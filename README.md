@@ -35,6 +35,8 @@ app ──▶ tesla-proxy (vehicle-command) ──▶ Fleet API   (podpisana kon
 
 ## Wdrożenie na VPS krok po kroku
 
+Szczegółowa instrukcja przygotowania serwera (SSH, firewall, Docker, domena, kopie zapasowe): [docs/serwer.md](docs/serwer.md).
+
 Potrzebujesz VPS z Linuksem, Dockerem (z `docker compose`) i domeny (subdomeny), np. `tesla.twojadomena.pl`.
 
 1. **DNS**: ustaw rekord A domeny na IP VPS-a. Na firewallu otwórz porty **80, 443 i 4443**.

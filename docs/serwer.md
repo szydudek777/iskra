@@ -1,0 +1,160 @@
+# Przygotowanie VPS pod Iskrę (Ubuntu 24.04 LTS)
+
+Instrukcja krok po kroku, od pierwszego logowania do działającej aplikacji. Zajmie ok. 30–45 minut.
+Polecenia oznaczone **[komputer]** wpisujesz na swoim komputerze, a **[VPS]** na serwerze.
+
+> Hasła, klucze i sekrety wpisujesz tylko na serwerze lub u dostawcy. Nigdzie ich nie wklejaj, także na czacie z Claude.
+> Gdy coś nie zadziała, wklej na czacie samą treść błędu (bez haseł).
+
+## 0. Co przygotować
+
+- IP serwera i dane pierwszego logowania od dostawcy VPS (root + hasło albo klucz SSH),
+- domenę lub subdomenę, np. `tesla.twojadomena.pl`,
+- konto GitHub z dostępem do repo `szydudek777/iskra`.
+
+## 1. Klucz SSH na Twoim komputerze
+
+Jeśli nie masz jeszcze klucza **[komputer]** (Windows: PowerShell, macOS/Linux: Terminal):
+
+```bash
+ssh-keygen -t ed25519 -C "iskra-vps"
+```
+
+Wciśnij Enter przy pytaniu o ścieżkę. Hasło do klucza jest zalecane. Klucz publiczny znajdziesz w `~/.ssh/id_ed25519.pub`.
+
+Wgraj go na serwer jako root **[komputer]**:
+
+```bash
+ssh-copy-id root@IP_SERWERA
+```
+
+Na Windowsie, gdzie nie ma `ssh-copy-id`:
+
+```powershell
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh root@IP_SERWERA "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+```
+
+Sprawdź, czy `ssh root@IP_SERWERA` loguje bez hasła do serwera. Jeśli dostawca pozwala dodać klucz w panelu przy tworzeniu VPS, ten krok możesz pominąć.
+
+## 2. Skrypt startowy serwera
+
+Repo jest prywatne, więc skrypt najprościej przenieść metodą kopiuj-wklej:
+1. Otwórz na GitHubie plik [scripts/vps-bootstrap.sh](https://github.com/szydudek777/iskra/blob/main/scripts/vps-bootstrap.sh) i kliknij *Copy raw file*.
+2. **[VPS]** jako root: `nano /root/vps-bootstrap.sh`, wklej treść, zapisz (Ctrl+O, Enter) i wyjdź (Ctrl+X).
+
+Uruchom **[VPS]** (`szymon` to przykładowa nazwa użytkownika):
+
+```bash
+bash /root/vps-bootstrap.sh szymon
+```
+
+Skrypt:
+- aktualizuje system i włącza automatyczne poprawki bezpieczeństwa,
+- ustawia strefę czasową i dodaje swap, gdy RAM < 4 GB,
+- tworzy użytkownika z `sudo` (poprosi o hasło do sudo) i kopiuje mu Twój klucz SSH,
+- instaluje Docker i Docker Compose z oficjalnego repozytorium,
+- włącza firewall (otwarte tylko 22, 80, 443 i 4443) oraz fail2ban,
+- wyłącza logowanie roota i logowanie hasłem przez SSH, ale tylko wtedy, gdy klucz działa.
+
+**Nie zamykaj okna z rootem.** W nowym oknie **[komputer]** sprawdź:
+
+```bash
+ssh szymon@IP_SERWERA
+docker run --rm hello-world
+```
+
+Jeśli oba polecenia działają, możesz zamknąć sesję roota. Od teraz loguj się jako `szymon`.
+
+> Docker sam otwiera porty kontenerów, z pominięciem ufw. W `docker-compose.yml` wystawione są tylko 80, 443 i 4443, a baza i MQTT nie są dostępne z zewnątrz. Nie dodawaj innych `ports:` bez potrzeby.
+
+## 3. Domena
+
+U operatora domeny dodaj rekord **A**: `tesla` (lub inna subdomena) → IP serwera. Po kilku minutach sprawdź **[VPS]**:
+
+```bash
+getent hosts tesla.twojadomena.pl     # powinno pokazać IP serwera
+```
+
+Certyfikat HTTPS (Let's Encrypt) Caddy pobierze sam przy pierwszym starcie, ale tylko gdy domena już wskazuje na serwer.
+
+## 4. Dostęp serwera do repo (deploy key)
+
+**[VPS]** jako `szymon`:
+
+```bash
+ssh-keygen -t ed25519 -C "iskra-deploy" -f ~/.ssh/iskra_deploy -N ""
+cat ~/.ssh/iskra_deploy.pub
+```
+
+Skopiuj wypisaną linię (to klucz **publiczny**, można go pokazać) i dodaj na GitHubie: repo `iskra` → *Settings* → *Deploy keys* → *Add deploy key*. Zostaw „Allow write access” odznaczone.
+
+```bash
+cat >> ~/.ssh/config <<'CFG'
+Host github-iskra
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/iskra_deploy
+CFG
+git clone github-iskra:szydudek777/iskra.git ~/iskra
+cd ~/iskra
+```
+
+## 5. Konfiguracja i pierwsze uruchomienie
+
+```bash
+cp .env.example .env
+openssl rand -hex 32        # uruchom 2×: jeden wynik do SESSION_SECRET, drugi do POSTGRES_PASSWORD
+nano .env
+```
+
+W `.env` ustaw `DOMAIN`, `ACME_EMAIL`, `APP_PASSWORD` (hasło do logowania w aplikacji), `SESSION_SECRET` i `POSTGRES_PASSWORD`.
+Pola `TESLA_CLIENT_ID` i `TESLA_CLIENT_SECRET` zostaw na razie puste. Potem:
+
+```bash
+chmod 600 .env
+./scripts/setup.sh
+docker compose up -d --build
+docker compose ps            # wszystkie usługi powinny mieć status "running"
+```
+
+Sprawdź w przeglądarce:
+- `https://TWOJA_DOMENA`: powinien pokazać się ekran logowania Iskry,
+- `https://TWOJA_DOMENA/.well-known/appspecific/com.tesla.3p.public-key.pem`: powinien pokazać się klucz publiczny.
+
+Kontener `telemetry` może się restartować, dopóki Caddy nie pobierze certyfikatu (ok. minuty). Podgląd: `docker compose logs -f caddy telemetry`.
+
+## 6. Zadania okresowe (cron)
+
+```bash
+crontab -e
+```
+
+Dopisz (zmień `szymon`, jeśli masz inną nazwę użytkownika):
+
+```
+# kopia bazy codziennie 3:30
+30 3 * * * /home/szymon/iskra/scripts/backup.sh >> /home/szymon/iskra/backups/backup.log 2>&1
+# fleet-telemetry wczytuje odnowiony certyfikat po restarcie
+0 4 * * 1 cd /home/szymon/iskra && docker compose restart telemetry
+```
+
+Kopie trafiają do `~/iskra/backups` (14 ostatnich). Raz na jakiś czas warto je skopiować poza serwer, np. **[komputer]** `scp szymon@IP:iskra/backups/*.gz .`.
+
+## 7. Tesla
+
+Dalej przejdź do README, od kroku 4: konto i aplikacja na developer.tesla.com, rejestracja w regionie EU, połączenie konta, wirtualny klucz i włączenie telemetrii.
+
+## Aktualizacja aplikacji
+
+```bash
+cd ~/iskra && git pull && docker compose up -d --build
+```
+
+## Gdy coś nie działa
+
+| Objaw | Sprawdź |
+|---|---|
+| Brak HTTPS / błąd certyfikatu | czy domena wskazuje na IP (`getent hosts`), czy porty 80/443 są otwarte, `docker compose logs caddy` |
+| Telemetria się restartuje | `docker compose logs telemetry`: zwykle brak certyfikatu w `data/caddy/...` (poczekaj na Caddy) |
+| Brak danych z auta | `docker compose logs app telemetry`, czy wirtualny klucz jest dodany, czy auto ma internet |
+| Nie mogę się zalogować przez SSH | zaloguj się przez konsolę w panelu dostawcy VPS i sprawdź `/etc/ssh/sshd_config.d/99-iskra.conf` |
