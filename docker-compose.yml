@@ -1,0 +1,71 @@
+# Iskra – całość na jednym VPS. Konfiguracja w pliku .env (zob. .env.example).
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./keys/public-key.pem:/srv/tesla/public-key.pem:ro
+      - ./data/caddy:/data
+    depends_on: [app]
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://iskra:${POSTGRES_PASSWORD}@db:5432/iskra
+      MQTT_URL: mqtt://mosquitto:1883
+      PUBLIC_URL: https://${DOMAIN}
+      TELEMETRY_HOSTNAME: ${DOMAIN}
+      TELEMETRY_PORT: "4443"
+      TELEMETRY_CA_FILE: /config/telemetry-ca.pem
+      TESLA_PROXY_URL: https://tesla-proxy:4443
+      TESLA_PROXY_CA_FILE: /config/proxy/tls-cert.pem
+    volumes:
+      - ./keys/proxy/tls-cert.pem:/config/proxy/tls-cert.pem:ro
+      - ./keys/telemetry-ca.pem:/config/telemetry-ca.pem:ro
+    depends_on: [db, mosquitto]
+
+  db:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: iskra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: iskra
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    volumes:
+      - ./deploy/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  # Serwer Tesli odbierający dane z auta (mTLS). Certyfikat bierze z Caddy (Let's Encrypt).
+  telemetry:
+    image: tesla/fleet-telemetry:v0.10.2
+    restart: unless-stopped
+    command: ["/fleet-telemetry", "-config=/etc/fleet-telemetry/config.json"]
+    ports: ["4443:4443"]
+    environment:
+      SUPPRESS_TLS_HANDSHAKE_ERROR_LOGGING: "true"
+    volumes:
+      - ./data/telemetry/config.json:/etc/fleet-telemetry/config.json:ro
+      - ./data/caddy/caddy/certificates/acme-v02.api.letsencrypt.org-directory/${DOMAIN}:/certs:ro
+    depends_on: [mosquitto, caddy]
+
+  # Proxy Tesli podpisujące konfigurację telemetrii (a w v2 komendy) kluczem prywatnym aplikacji.
+  tesla-proxy:
+    image: tesla/vehicle-command:0.4.1
+    restart: unless-stopped
+    command: ["-tls-key", "/config/tls-key.pem", "-cert", "/config/tls-cert.pem", "-key-file", "/config/fleet-key.pem", "-host", "0.0.0.0", "-port", "4443"]
+    volumes:
+      - ./keys/proxy/tls-key.pem:/config/tls-key.pem:ro
+      - ./keys/proxy/tls-cert.pem:/config/tls-cert.pem:ro
+      - ./keys/private-key.pem:/config/fleet-key.pem:ro

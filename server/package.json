@@ -1,0 +1,32 @@
+{
+  "name": "iskra-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "migrate": "node dist/migrate.js",
+    "register-partner": "node dist/tools/registerPartner.js",
+    "configure-telemetry": "node dist/tools/configureTelemetry.js",
+    "simulate": "tsx src/dev/simulate.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.9",
+    "mqtt": "^5.17.0",
+    "pg": "^8.23.1",
+    "undici": "^8.14.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

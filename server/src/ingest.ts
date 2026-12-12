@@ -1,0 +1,221 @@
+import mqtt from 'mqtt';
+import { EventEmitter } from 'node:events';
+import { config } from './config.js';
+import { pool, query } from './db.js';
+import { snapshot, parseTopic, type VehicleState, type Snapshot } from './lib/telemetry.js';
+import { TripDetector, type DetectorEvent } from './lib/detector.js';
+import { computeDriveStats, type PositionPoint } from './lib/analysis.js';
+import { findPlace, routeKey, type Place } from './lib/geo.js';
+
+/** Zdarzenia na żywo dla przeglądarki (SSE): 'state' z pełnym stanem auta. */
+export const live = new EventEmitter();
+live.setMaxListeners(50);
+
+interface VinCtx {
+  state: VehicleState;
+  detector: TripDetector;
+  driveId: number | null;
+  chargeId: number | null;
+  chargeMaxPower: number;
+  lastPositionAt: number;
+  dirty: boolean;
+  online: boolean;
+}
+
+const vins = new Map<string, VinCtx>();
+let places: Place[] = [];
+
+export async function reloadPlaces() {
+  places = (await query<Place>('SELECT * FROM places')).rows;
+}
+
+async function ensureVehicle(vin: string) {
+  await query('INSERT INTO vehicles (vin) VALUES ($1) ON CONFLICT DO NOTHING', [vin]);
+  await query('INSERT INTO vehicle_state (vin) VALUES ($1) ON CONFLICT DO NOTHING', [vin]);
+}
+
+async function ctxFor(vin: string): Promise<VinCtx> {
+  let c = vins.get(vin);
+  if (c) return c;
+  await ensureVehicle(vin);
+  const st = await query<{ state: VehicleState }>('SELECT state FROM vehicle_state WHERE vin=$1', [vin]);
+  // Wznowienie po restarcie: otwarte jazdy/ładowania kontynuujemy
+  const d = await query<{ id: number }>('SELECT id FROM drives WHERE vin=$1 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1', [vin]);
+  const ch = await query<{ id: number }>('SELECT id FROM charges WHERE vin=$1 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1', [vin]);
+  c = {
+    state: st.rows[0]?.state ?? {},
+    detector: new TripDetector({}, { driving: !!d.rows[0], charging: !!ch.rows[0] }),
+    driveId: d.rows[0]?.id ?? null,
+    chargeId: ch.rows[0]?.id ?? null,
+    chargeMaxPower: 0,
+    lastPositionAt: 0,
+    dirty: false,
+    online: false,
+  };
+  vins.set(vin, c);
+  return c;
+}
+
+const POSITION_INTERVAL_PARKED_MS = 15 * 60_000;
+
+async function onField(vin: string, field: string, value: unknown, ts: Date) {
+  const c = await ctxFor(vin);
+  c.state[field] = value;
+  c.state._updatedAt = ts.toISOString();
+  c.dirty = true;
+  c.online = true;
+
+  const snap = snapshot(c.state);
+  if (snap.chargePowerKw > c.chargeMaxPower) c.chargeMaxPower = snap.chargePowerKw;
+
+  // Punkt GPS: przy każdej zmianie lokalizacji w trakcie jazdy, rzadziej na postoju
+  if (field === 'Location' && snap.location) {
+    const now = ts.getTime();
+    if (c.detector.driving || now - c.lastPositionAt > POSITION_INTERVAL_PARKED_MS) {
+      c.lastPositionAt = now;
+      await query(
+        `INSERT INTO positions (vin, ts, lat, lon, speed_kmh, heading, odometer_km, soc, energy_kwh, outside_temp)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        [vin, ts, snap.location.lat, snap.location.lon, snap.speedKmh, snap.heading, snap.odometerKm, snap.soc, snap.energyKwh, snap.outsideTemp],
+      );
+    }
+  }
+
+  for (const ev of c.detector.update(ts, snap)) await handleEvent(vin, c, ev);
+}
+
+async function handleEvent(vin: string, c: VinCtx, ev: DetectorEvent) {
+  const s = ev.snap;
+  switch (ev.type) {
+    case 'drive_start': {
+      const r = await query<{ id: number }>(
+        `INSERT INTO drives (vin, started_at, start_lat, start_lon, start_odometer, start_soc, start_energy_kwh)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+        [vin, ev.ts, s.location?.lat ?? null, s.location?.lon ?? null, s.odometerKm, s.soc, s.energyKwh],
+      );
+      c.driveId = r.rows[0].id;
+      // Pierwszy punkt trasy od razu
+      if (s.location) {
+        c.lastPositionAt = ev.ts.getTime();
+        await query(
+          `INSERT INTO positions (vin, ts, lat, lon, speed_kmh, heading, odometer_km, soc, energy_kwh, outside_temp)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+          [vin, ev.ts, s.location.lat, s.location.lon, s.speedKmh, s.heading, s.odometerKm, s.soc, s.energyKwh, s.outsideTemp],
+        );
+      }
+      break;
+    }
+    case 'drive_end': {
+      if (c.driveId !== null) await finalizeDrive(c.driveId, ev.ts, s);
+      c.driveId = null;
+      break;
+    }
+    case 'charge_start': {
+      c.chargeMaxPower = s.chargePowerKw;
+      const r = await query<{ id: number }>(
+        `INSERT INTO charges (vin, started_at, lat, lon, start_soc, fast_charger) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+        [vin, ev.ts, s.location?.lat ?? null, s.location?.lon ?? null, s.soc, s.fastCharger],
+      );
+      c.chargeId = r.rows[0].id;
+      break;
+    }
+    case 'charge_end': {
+      if (c.chargeId !== null) await finalizeCharge(c.chargeId, ev.ts, s, c.chargeMaxPower);
+      c.chargeId = null;
+      break;
+    }
+  }
+}
+
+export async function finalizeDrive(id: number, endedAt: Date, s: Snapshot) {
+  const d = (await query('SELECT d.*, v.battery_kwh FROM drives d JOIN vehicles v USING (vin) WHERE d.id=$1', [id])).rows[0];
+  if (!d) return;
+  const pts = (await query<PositionPoint>(
+    'SELECT ts, lat, lon, speed_kmh, odometer_km, soc, energy_kwh, outside_temp FROM positions WHERE vin=$1 AND ts BETWEEN $2 AND $3 ORDER BY ts',
+    [d.vin, d.started_at, endedAt],
+  )).rows;
+  // Krótkie "jazdy" (np. przestawienie auta na podjeździe) bez punktów usuwamy
+  if (pts.length < 2) {
+    await query('DELETE FROM drives WHERE id=$1', [id]);
+    return;
+  }
+  const st = computeDriveStats(pts, d.battery_kwh);
+  const startPt = pts[0];
+  const endPt = s.location ?? pts[pts.length - 1];
+  const endLat = 'lat' in endPt ? endPt.lat : null;
+  const endLon = 'lon' in endPt ? endPt.lon : null;
+  await query(
+    `UPDATE drives SET ended_at=$2, end_lat=$3, end_lon=$4, end_odometer=$5, end_soc=$6, end_energy_kwh=$7,
+       distance_km=$8, energy_kwh=$9, wh_per_km=$10, avg_speed_kmh=$11, max_speed_kmh=$12, avg_outside_temp=$13, route_key=$14,
+       start_lat=COALESCE(start_lat,$15), start_lon=COALESCE(start_lon,$16)
+     WHERE id=$1`,
+    [id, endedAt, endLat, endLon, s.odometerKm, s.soc, s.energyKwh,
+      st.distance_km, st.energy_kwh, st.wh_per_km, st.avg_speed_kmh, st.max_speed_kmh, st.avg_outside_temp,
+      endLat !== null && endLon !== null ? routeKey(places, { lat: d.start_lat ?? startPt.lat, lon: d.start_lon ?? startPt.lon }, { lat: endLat, lon: endLon }) : null,
+      startPt.lat, startPt.lon],
+  );
+}
+
+export async function finalizeCharge(id: number, endedAt: Date, s: Snapshot, maxPower: number) {
+  const ch = (await query('SELECT * FROM charges WHERE id=$1', [id])).rows[0];
+  if (!ch) return;
+  const energy = s.chargeEnergyKwh;
+  const lat = ch.lat ?? s.location?.lat, lon = ch.lon ?? s.location?.lon;
+  const place = lat != null && lon != null ? findPlace(places, lat, lon) : undefined;
+  const fast = ch.fast_charger ?? s.fastCharger ?? false;
+  const price = place?.price_per_kwh ?? (fast ? config.defaultFastPricePerKwh : config.defaultPricePerKwh);
+  await query(
+    `UPDATE charges SET ended_at=$2, end_soc=$3, energy_added_kwh=$4, max_power_kw=$5, cost_pln=$6, lat=$7, lon=$8 WHERE id=$1`,
+    [id, endedAt, s.soc, energy, maxPower || null, energy !== null ? energy * price : null, lat ?? null, lon ?? null],
+  );
+}
+
+/** Zapis stanu do bazy i powiadomienie przeglądarek – co 2 s, tylko gdy coś się zmieniło. */
+async function flush() {
+  for (const [vin, c] of vins) {
+    if (!c.dirty) continue;
+    c.dirty = false;
+    await query('UPDATE vehicle_state SET state=$2, online=$3, updated_at=now() WHERE vin=$1', [vin, c.state, c.online]);
+    live.emit('state', { vin, state: c.state, online: c.online, driving: c.detector.driving, charging: c.detector.charging });
+  }
+}
+
+async function tick() {
+  const now = new Date();
+  for (const [vin, c] of vins) for (const ev of c.detector.tick(now)) await handleEvent(vin, c, ev);
+}
+
+export function startIngest() {
+  const client = mqtt.connect(config.mqttUrl, { clientId: `iskra-${process.pid}`, reconnectPeriod: 5000 });
+  const base = config.mqttTopicBase;
+  client.on('connect', () => {
+    console.log('MQTT połączone');
+    client.subscribe([`${base}/+/v/+`, `${base}/+/connectivity`], { qos: 1 });
+  });
+  client.on('error', (e) => console.error('MQTT', e.message));
+
+  // Kolejka szeregowa, żeby zdarzenia jednego auta przetwarzać po kolei
+  let chain: Promise<unknown> = Promise.resolve();
+  client.on('message', (topic, payload) => {
+    const t = parseTopic(topic, base);
+    if (!t) return;
+    const ts = new Date();
+    chain = chain.then(async () => {
+      let value: unknown;
+      try { value = JSON.parse(payload.toString()); } catch { value = payload.toString(); }
+      if (t.kind === 'v') await onField(t.vin, t.field!, value, ts);
+      else {
+        const c = await ctxFor(t.vin);
+        const status = (value as { Status?: string })?.Status;
+        c.online = status ? status.toUpperCase() === 'CONNECTED' : c.online;
+        c.dirty = true;
+      }
+    }).catch((e) => console.error('ingest', e));
+  });
+
+  const flushTimer = setInterval(() => { chain = chain.then(flush).catch((e) => console.error('flush', e)); }, 2000);
+  const tickTimer = setInterval(() => { chain = chain.then(tick).catch((e) => console.error('tick', e)); }, 60_000);
+  return async () => { clearInterval(flushTimer); clearInterval(tickTimer); await chain; client.end(); };
+}
+
+export { pool };

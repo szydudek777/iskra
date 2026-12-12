@@ -1,0 +1,81 @@
+import { Link, useParams } from 'react-router-dom';
+import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { Drive } from '../api';
+import { useApi } from '../hooks';
+import { fmt, fmtDate, fmtDuration, place } from '../format';
+import Stat from '../components/Stat';
+import RouteMap, { type Seg } from '../components/RouteMap';
+
+interface Detail {
+  drive: Drive;
+  points: { ts: string; lat: number; lon: number; speed_kmh: number | null; soc: number | null; energy_kwh: number | null }[];
+  segments: Seg[];
+  sameRoute: { n: number; avg_wh_per_km: number | null; avg_duration_min: number | null; best_wh_per_km: number | null } | null;
+}
+
+const axis = { stroke: '#8b93a1', fontSize: 12 };
+
+export default function DriveDetail() {
+  const { id } = useParams();
+  const { data, error } = useApi<Detail>(`/api/drives/${id}`);
+  if (error) return <p className="error">{error}</p>;
+  if (!data) return null;
+  const { drive: d, points, segments, sameRoute } = data;
+  const t0 = points.length ? new Date(points[0].ts).getTime() : 0;
+  const series = points.map((p) => ({ min: (new Date(p.ts).getTime() - t0) / 60000, speed: p.speed_kmh, soc: p.soc }));
+  const segSeries = segments.map((s) => ({ km: Number(s.to_km.toFixed(1)), wh: s.wh_per_km === null ? null : Math.round(s.wh_per_km), speed: s.avg_speed_kmh }));
+  const diff = sameRoute?.n && sameRoute.avg_wh_per_km && d.wh_per_km ? ((d.wh_per_km - sameRoute.avg_wh_per_km) / sameRoute.avg_wh_per_km) * 100 : null;
+
+  return (
+    <>
+      <p><Link to="/drives" className="muted">← Jazdy</Link></p>
+      <h1>{place(d.start_place, d.start_lat, d.start_lon)} → {place(d.end_place, d.end_lat, d.end_lon)}</h1>
+      <p className="muted">{fmtDate(d.started_at)} – {fmtDate(d.ended_at)}</p>
+      <div className="grid">
+        <Stat label="Dystans" value={fmt(d.distance_km, 1, 'km')} sub={fmtDuration(d.duration_min)} />
+        <Stat label="Zużycie" value={fmt(d.wh_per_km, 0, 'Wh/km')} sub={fmt(d.energy_kwh, 2, 'kWh')} />
+        <Stat label="Prędkość" value={fmt(d.avg_speed_kmh, 0, 'km/h')} sub={`maks. ${fmt(d.max_speed_kmh, 0, 'km/h')}`} />
+        <Stat label="Bateria" value={`${fmt(d.start_soc, 0, '%')} → ${fmt(d.end_soc, 0, '%')}`} sub={`na zewnątrz ${fmt(d.avg_outside_temp, 0, '°C')}`} />
+      </div>
+
+      {sameRoute && sameRoute.n > 0 && (
+        <div className="card" style={{ marginTop: 14 }}>
+          Wcześniejsze przejazdy tą trasą: {sameRoute.n}. Średnio {fmt(sameRoute.avg_wh_per_km, 0, 'Wh/km')} i {fmtDuration(sameRoute.avg_duration_min)}
+          {diff !== null && <> · ten przejazd: <b style={{ color: diff > 0 ? '#e74c3c' : '#2ecc71' }}>{diff > 0 ? '+' : ''}{fmt(diff, 0, '%')}</b> zużycia względem średniej</>}
+          {' '}· <Link to={`/drives?route=${encodeURIComponent(d.route_key ?? '')}`} style={{ color: '#f5b041' }}>wszystkie przejazdy</Link>
+        </div>
+      )}
+
+      <h2>Trasa (kolor = zużycie energii)</h2>
+      <RouteMap points={points} segments={segments} />
+
+      <h2>Zużycie na kolejnych kilometrach</h2>
+      <div className="card chart">
+        <ResponsiveContainer>
+          <AreaChart data={segSeries}>
+            <CartesianGrid stroke="#2a2f3a" />
+            <XAxis dataKey="km" {...axis} unit=" km" />
+            <YAxis {...axis} unit=" Wh" />
+            <Tooltip contentStyle={{ background: '#171a21', border: '1px solid #2a2f3a' }} />
+            <Area type="monotone" dataKey="wh" name="Wh/km" stroke="#f5b041" fill="#f5b04133" />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+
+      <h2>Prędkość i bateria</h2>
+      <div className="card chart">
+        <ResponsiveContainer>
+          <LineChart data={series}>
+            <CartesianGrid stroke="#2a2f3a" />
+            <XAxis dataKey="min" {...axis} type="number" tickFormatter={(v) => `${Math.round(v)} min`} />
+            <YAxis yAxisId="s" {...axis} unit=" km/h" />
+            <YAxis yAxisId="b" orientation="right" {...axis} unit="%" domain={[0, 100]} />
+            <Tooltip contentStyle={{ background: '#171a21', border: '1px solid #2a2f3a' }} labelFormatter={(v) => `${Number(v).toFixed(1)} min`} />
+            <Line yAxisId="s" dataKey="speed" name="km/h" stroke="#5dade2" dot={false} />
+            <Line yAxisId="b" dataKey="soc" name="Bateria %" stroke="#2ecc71" dot={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </>
+  );
+}

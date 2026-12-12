@@ -1,0 +1,27 @@
+{
+  "host": "0.0.0.0",
+  "port": 4443,
+  "log_level": "info",
+  "json_log_enable": true,
+  "namespace": "tesla_telemetry",
+  "reliable_ack": false,
+  "transmit_decoded_records": true,
+  "rate_limit": { "enabled": true, "message_interval_time": 30, "message_limit": 1000 },
+  "mqtt": {
+    "broker": "mosquitto:1883",
+    "client_id": "fleet-telemetry",
+    "topic_base": "telemetry",
+    "qos": 1,
+    "retained": false
+  },
+  "records": {
+    "V": ["mqtt"],
+    "connectivity": ["mqtt"],
+    "alerts": ["logger"],
+    "errors": ["logger"]
+  },
+  "tls": {
+    "server_cert": "/certs/__DOMAIN__.crt",
+    "server_key": "/certs/__DOMAIN__.key"
+  }
+}

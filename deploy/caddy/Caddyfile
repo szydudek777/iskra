@@ -1,0 +1,21 @@
+{
+	email {$ACME_EMAIL}
+	# Let's Encrypt z kluczem RSA: auto weryfikuje serwer telemetrii względem ISRG Root X1
+	acme_ca https://acme-v02.api.letsencrypt.org/directory
+	key_type rsa2048
+}
+
+{$DOMAIN} {
+	encode gzip
+
+	# Klucz publiczny aplikacji – Tesla pobiera go przy rejestracji i parowaniu klucza z autem
+	handle /.well-known/appspecific/com.tesla.3p.public-key.pem {
+		root * /srv/tesla
+		rewrite * /public-key.pem
+		file_server
+	}
+
+	handle {
+		reverse_proxy app:3000
+	}
+}

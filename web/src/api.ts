@@ -1,0 +1,48 @@
+export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const res = await fetch(path, {
+    method: init.method ?? 'GET',
+    headers: init.body !== undefined ? { 'content-type': 'application/json' } : undefined,
+    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.error ?? res.statusText);
+  return data as T;
+}
+
+export interface Summary {
+  location: { lat: number; lon: number } | null;
+  speedKmh: number | null; heading: number | null; odometerKm: number | null;
+  soc: number | null; rangeKm: number | null; energyKwh: number | null;
+  outsideTemp: number | null; insideTemp: number | null;
+  gear: 'P' | 'R' | 'N' | 'D' | null;
+  charge: string | null; chargeEnergyKwh: number | null; chargePowerKw: number;
+  fastCharger: boolean | null; locked: boolean | null;
+}
+
+export interface Vehicle {
+  vin: string; name: string | null; battery_kwh: number | null;
+  online: boolean; updated_at: string; state: Record<string, unknown>; summary: Summary;
+}
+
+export interface Drive {
+  id: number; vin: string; started_at: string; ended_at: string | null;
+  start_lat: number | null; start_lon: number | null; end_lat: number | null; end_lon: number | null;
+  distance_km: number | null; energy_kwh: number | null; wh_per_km: number | null;
+  avg_speed_kmh: number | null; max_speed_kmh: number | null; avg_outside_temp: number | null;
+  start_soc: number | null; end_soc: number | null; duration_min: number | null;
+  route_key: string | null; start_place?: string | null; end_place?: string | null;
+}
+
+export interface Charge {
+  id: number; started_at: string; ended_at: string | null; lat: number | null; lon: number | null;
+  start_soc: number | null; end_soc: number | null; energy_added_kwh: number | null;
+  max_power_kw: number | null; fast_charger: boolean | null; cost_pln: number | null;
+  duration_min: number | null; place: string | null;
+}
+
+export interface Place { id: number; name: string; lat: number; lon: number; radius_m: number; price_per_kwh: number | null }

@@ -1,0 +1,172 @@
+import type { FastifyInstance } from 'fastify';
+import { query } from '../db.js';
+import { live, reloadPlaces } from '../ingest.js';
+import { downsample } from '../lib/geo.js';
+import { segmentProfile, type PositionPoint } from '../lib/analysis.js';
+import { snapshot } from '../lib/telemetry.js';
+import { syncVehicles } from '../lib/tesla.js';
+import { config } from '../config.js';
+
+const periodSql = (p?: string) => {
+  const m = /^(\d{1,4})d$/.exec(p ?? '');
+  return m ? `${m[1]} days` : '30 days';
+};
+
+export async function apiRoutes(app: FastifyInstance) {
+  app.get('/api/vehicles', async () => {
+    const r = await query(
+      `SELECT v.*, s.state, s.online, s.updated_at FROM vehicles v LEFT JOIN vehicle_state s USING (vin) ORDER BY v.created_at`,
+    );
+    return r.rows.map((row) => ({ ...row, summary: snapshot(row.state ?? {}) }));
+  });
+
+  app.post('/api/vehicles/sync', async () => ({ vehicles: await syncVehicles() }));
+
+  app.patch<{ Params: { vin: string }; Body: { name?: string; battery_kwh?: number } }>('/api/vehicles/:vin', async (req) => {
+    const { name, battery_kwh } = req.body ?? {};
+    await query('UPDATE vehicles SET name=COALESCE($2,name), battery_kwh=COALESCE($3,battery_kwh) WHERE vin=$1', [req.params.vin, name ?? null, battery_kwh ?? null]);
+    return { ok: true };
+  });
+
+  // Stan na żywo (Server-Sent Events)
+  app.get('/api/live', (req, reply) => {
+    reply.raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'x-accel-buffering': 'no' });
+    const send = (data: unknown) => reply.raw.write(`data: ${JSON.stringify(data)}\n\n`);
+    const onState = (e: { state: Record<string, unknown> }) => send({ ...e, summary: snapshot(e.state) });
+    live.on('state', onState);
+    const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25_000);
+    req.raw.on('close', () => { live.off('state', onState); clearInterval(ping); });
+  });
+
+  app.get<{ Querystring: { vin?: string; limit?: string; before?: string; route_key?: string } }>('/api/drives', async (req) => {
+    const { vin, route_key } = req.query;
+    const limit = Math.min(Number(req.query.limit ?? 50), 200);
+    const r = await query(
+      `SELECT d.*, EXTRACT(EPOCH FROM (d.ended_at - d.started_at))/60 AS duration_min,
+              ps.name AS start_place, pe.name AS end_place
+       FROM drives d
+       LEFT JOIN LATERAL (SELECT name FROM places p WHERE d.start_lat IS NOT NULL
+         AND 6371000*2*asin(sqrt(power(sin(radians(p.lat-d.start_lat)/2),2)+cos(radians(d.start_lat))*cos(radians(p.lat))*power(sin(radians(p.lon-d.start_lon)/2),2))) <= p.radius_m LIMIT 1) ps ON true
+       LEFT JOIN LATERAL (SELECT name FROM places p WHERE d.end_lat IS NOT NULL
+         AND 6371000*2*asin(sqrt(power(sin(radians(p.lat-d.end_lat)/2),2)+cos(radians(d.end_lat))*cos(radians(p.lat))*power(sin(radians(p.lon-d.end_lon)/2),2))) <= p.radius_m LIMIT 1) pe ON true
+       WHERE ($1::text IS NULL OR d.vin=$1) AND ($2::timestamptz IS NULL OR d.started_at < $2)
+         AND ($4::text IS NULL OR d.route_key=$4)
+       ORDER BY d.started_at DESC LIMIT $3`,
+      [vin ?? null, req.query.before ?? null, limit, route_key ?? null],
+    );
+    return r.rows;
+  });
+
+  app.get<{ Params: { id: string } }>('/api/drives/:id', async (req, reply) => {
+    const d = (await query('SELECT *, EXTRACT(EPOCH FROM (ended_at - started_at))/60 AS duration_min FROM drives WHERE id=$1', [req.params.id])).rows[0];
+    if (!d) return reply.code(404).send({ error: 'Nie ma takiej jazdy' });
+    const pts = (await query<PositionPoint>(
+      `SELECT ts, lat, lon, speed_kmh, odometer_km, soc, energy_kwh, outside_temp FROM positions
+       WHERE vin=$1 AND ts BETWEEN $2 AND COALESCE($3, now()) ORDER BY ts`,
+      [d.vin, d.started_at, d.ended_at],
+    )).rows;
+    // Porównanie z innymi przejazdami tą samą trasą
+    const same = d.route_key ? (await query(
+      `SELECT count(*)::int AS n, avg(wh_per_km) AS avg_wh_per_km, avg(EXTRACT(EPOCH FROM (ended_at-started_at))/60) AS avg_duration_min,
+              min(wh_per_km) AS best_wh_per_km
+       FROM drives WHERE route_key=$1 AND id<>$2 AND ended_at IS NOT NULL`, [d.route_key, d.id])).rows[0] : null;
+    return { drive: d, points: downsample(pts, 1500), segments: segmentProfile(pts, 1), sameRoute: same };
+  });
+
+  app.get<{ Querystring: { vin?: string; limit?: string } }>('/api/charges', async (req) => {
+    const limit = Math.min(Number(req.query.limit ?? 50), 200);
+    const r = await query(
+      `SELECT c.*, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min,
+              (SELECT name FROM places p WHERE c.lat IS NOT NULL AND
+                6371000*2*asin(sqrt(power(sin(radians(p.lat-c.lat)/2),2)+cos(radians(c.lat))*cos(radians(p.lat))*power(sin(radians(p.lon-c.lon)/2),2))) <= p.radius_m LIMIT 1) AS place
+       FROM charges c WHERE ($1::text IS NULL OR vin=$1) ORDER BY started_at DESC LIMIT $2`,
+      [req.query.vin ?? null, limit],
+    );
+    return r.rows;
+  });
+
+  app.get<{ Querystring: { vin?: string; period?: string } }>('/api/stats/summary', async (req) => {
+    const p = periodSql(req.query.period);
+    const vin = req.query.vin ?? null;
+    const drives = (await query(
+      `SELECT count(*)::int AS drives, coalesce(sum(distance_km),0) AS distance_km, coalesce(sum(energy_kwh),0) AS energy_kwh,
+              sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km,
+              coalesce(sum(EXTRACT(EPOCH FROM (ended_at-started_at))/3600),0) AS hours
+       FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)`, [p, vin])).rows[0];
+    const charges = (await query(
+      `SELECT count(*)::int AS charges, coalesce(sum(energy_added_kwh),0) AS energy_added_kwh, coalesce(sum(cost_pln),0) AS cost_pln
+       FROM charges WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)`, [p, vin])).rows[0];
+    const perDay = (await query(
+      `SELECT date_trunc('day', started_at) AS day, sum(distance_km) AS distance_km, sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km
+       FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)
+       GROUP BY 1 ORDER BY 1`, [p, vin])).rows;
+    const costPerKm = Number(drives.distance_km) > 0 ? Number(charges.cost_pln) / Number(drives.distance_km) : null;
+    return { period: p, ...drives, ...charges, cost_per_100km_pln: costPerKm === null ? null : costPerKm * 100, perDay };
+  });
+
+  // Analiza: jak prędkość i temperatura wpływają na zużycie
+  app.get<{ Querystring: { vin?: string; period?: string } }>('/api/stats/efficiency', async (req) => {
+    const p = periodSql(req.query.period ?? '365d');
+    const vin = req.query.vin ?? null;
+    const bySpeed = (await query(
+      `SELECT (floor(avg_speed_kmh/10)*10)::int AS bucket, count(*)::int AS drives, sum(distance_km) AS distance_km,
+              sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km
+       FROM drives WHERE wh_per_km IS NOT NULL AND distance_km > 1 AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)
+       GROUP BY 1 ORDER BY 1`, [p, vin])).rows;
+    const byTemp = (await query(
+      `SELECT (floor(avg_outside_temp/5)*5)::int AS bucket, count(*)::int AS drives, sum(distance_km) AS distance_km,
+              sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km
+       FROM drives WHERE wh_per_km IS NOT NULL AND avg_outside_temp IS NOT NULL AND distance_km > 1 AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)
+       GROUP BY 1 ORDER BY 1`, [p, vin])).rows;
+    return { bySpeed, byTemp };
+  });
+
+  // Najczęstsze trasy (ten sam start i cel) z porównaniem przejazdów
+  app.get<{ Querystring: { vin?: string } }>('/api/routes', async (req) => {
+    const r = await query(
+      `SELECT route_key, count(*)::int AS drives,
+              avg(distance_km) AS avg_distance_km,
+              avg(EXTRACT(EPOCH FROM (ended_at-started_at))/60) AS avg_duration_min,
+              min(EXTRACT(EPOCH FROM (ended_at-started_at))/60) AS best_duration_min,
+              sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS avg_wh_per_km,
+              min(wh_per_km) AS best_wh_per_km, max(wh_per_km) AS worst_wh_per_km,
+              max(started_at) AS last_drive,
+              (array_agg(start_lat ORDER BY started_at DESC))[1] AS start_lat, (array_agg(start_lon ORDER BY started_at DESC))[1] AS start_lon,
+              (array_agg(end_lat ORDER BY started_at DESC))[1] AS end_lat, (array_agg(end_lon ORDER BY started_at DESC))[1] AS end_lon
+       FROM drives WHERE route_key IS NOT NULL AND ended_at IS NOT NULL AND ($1::text IS NULL OR vin=$1)
+       GROUP BY route_key HAVING count(*) >= 2 ORDER BY count(*) DESC LIMIT 30`,
+      [req.query.vin ?? null],
+    );
+    const places = (await query('SELECT id, name FROM places')).rows as { id: number; name: string }[];
+    const label = (k: string) => {
+      const m = /^place:(\d+)$/.exec(k);
+      return m ? places.find((p) => p.id === Number(m[1]))?.name ?? null : null;
+    };
+    return r.rows.map((row) => {
+      const [a, b] = String(row.route_key).split('>');
+      return { ...row, start_place: label(a), end_place: label(b) };
+    });
+  });
+
+  // Miejsca (dom, praca) z ceną prądu
+  app.get('/api/places', async () => (await query('SELECT * FROM places ORDER BY name')).rows);
+  app.post<{ Body: { name: string; lat: number; lon: number; radius_m?: number; price_per_kwh?: number | null } }>('/api/places', async (req, reply) => {
+    const b = req.body;
+    if (!b?.name || typeof b.lat !== 'number' || typeof b.lon !== 'number') return reply.code(400).send({ error: 'Podaj nazwę i współrzędne' });
+    const r = await query('INSERT INTO places (name, lat, lon, radius_m, price_per_kwh) VALUES ($1,$2,$3,$4,$5) RETURNING *',
+      [b.name, b.lat, b.lon, b.radius_m ?? 150, b.price_per_kwh ?? null]);
+    await reloadPlaces();
+    return r.rows[0];
+  });
+  app.delete<{ Params: { id: string } }>('/api/places/:id', async (req) => {
+    await query('DELETE FROM places WHERE id=$1', [req.params.id]);
+    await reloadPlaces();
+    return { ok: true };
+  });
+
+  app.get('/api/config', async () => ({
+    defaultPricePerKwh: config.defaultPricePerKwh,
+    defaultFastPricePerKwh: config.defaultFastPricePerKwh,
+    telemetryHostname: config.telemetry.hostname,
+  }));
+}
