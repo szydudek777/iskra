@@ -49,7 +49,7 @@ const MI_TO_KM = 1.609344;
 export function snapshot(state: VehicleState) {
   const speedMph = num(state.VehicleSpeed);
   const odoMi = num(state.Odometer);
-  const rangeMi = num(state.EstBatteryRange) ?? num(state.RatedRange);
+  const rangeMi = num(state.EstBatteryRange) ?? num(state.RatedRange) ?? num(state.IdealBatteryRange);
   return {
     location: location(state.Location),
     speedKmh: speedMph === null ? null : speedMph * MI_TO_KM,
@@ -69,6 +69,50 @@ export function snapshot(state: VehicleState) {
   };
 }
 export type Snapshot = ReturnType<typeof snapshot>;
+
+/** Pola telemetrii opisujące baterię (do sekcji Bateria i historii). */
+export const BATTERY_FIELDS = new Set([
+  'NominalFullPackEnergyKwh', 'LifetimeEnergyChargedKwh', 'LifetimeDcChargeEnergyKwh', 'LifetimeEnergyGainedRegen',
+  'LifetimeEnergyUsed', 'ModuleTempMin', 'ModuleTempMax', 'BrickVoltageMin', 'BrickVoltageMax', 'BatteryHeaterOn',
+  'PackVoltage', 'PackCurrent', 'IdealBatteryRange', 'BMSState', 'BrickSocMinPercent', 'EnergyRemaining', 'BatteryLevel',
+]);
+
+export function batterySnapshot(state: VehicleState) {
+  const s = snapshot(state);
+  const idealMi = num(state.IdealBatteryRange);
+  const vMin = num(state.BrickVoltageMin);
+  const vMax = num(state.BrickVoltageMax);
+  const packV = num(state.PackVoltage);
+  const packA = num(state.PackCurrent);
+  const bms = typeof state.BMSState === 'string' ? state.BMSState.replace(/^BMSState/, '') : null;
+  return {
+    soc: s.soc,
+    energyKwh: s.energyKwh,
+    nominalFullKwh: num(state.NominalFullPackEnergyKwh),
+    idealRangeKm: idealMi === null ? null : idealMi * MI_TO_KM,
+    moduleTempMin: num(state.ModuleTempMin),
+    moduleTempMax: num(state.ModuleTempMax),
+    brickVMin: vMin,
+    brickVMax: vMax,
+    /** Rozrzut napięć ogniw w mV – miara zbalansowania pakietu */
+    imbalanceMv: vMin !== null && vMax !== null ? (vMax - vMin) * 1000 : null,
+    brickSocMin: num(state.BrickSocMinPercent),
+    packVoltage: packV,
+    packCurrent: packA,
+    /** Moc chwilowa pakietu w kW (dodatnia = pobór, ujemna = ładowanie/rekuperacja, zależnie od konwencji auta) */
+    packPowerKw: packV !== null && packA !== null ? (packV * packA) / 1000 : null,
+    heaterOn: bool(state.BatteryHeaterOn),
+    bmsState: bms,
+    lifetimeChargedKwh: num(state.LifetimeEnergyChargedKwh),
+    lifetimeDcKwh: num(state.LifetimeDcChargeEnergyKwh),
+    lifetimeRegenKwh: num(state.LifetimeEnergyGainedRegen),
+    lifetimeUsedKwh: num(state.LifetimeEnergyUsed),
+    odometerKm: s.odometerKm,
+    outsideTemp: s.outsideTemp,
+  };
+}
+export type BatterySnapshot = ReturnType<typeof batterySnapshot>;
+
 
 export function parseTopic(topic: string, base: string): { vin: string; kind: 'v' | 'connectivity'; field?: string } | null {
   const parts = topic.split('/');

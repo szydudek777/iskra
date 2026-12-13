@@ -51,6 +51,11 @@ services:
   telemetry:
     image: tesla/fleet-telemetry:v0.10.2
     restart: unless-stopped
+    # Certyfikaty Caddy mają uprawnienia 600 (root), więc proces musi działać jako root.
+    # Ograniczamy go: bez żadnych uprawnień jądra i bez możliwości ich podniesienia.
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     command: ["/fleet-telemetry", "-config=/etc/fleet-telemetry/config.json"]
     ports: ["4443:4443"]
     environment:

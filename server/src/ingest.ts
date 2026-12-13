@@ -2,7 +2,7 @@ import mqtt from 'mqtt';
 import { EventEmitter } from 'node:events';
 import { config } from './config.js';
 import { pool, query } from './db.js';
-import { snapshot, parseTopic, type VehicleState, type Snapshot } from './lib/telemetry.js';
+import { snapshot, batterySnapshot, parseTopic, BATTERY_FIELDS, type VehicleState, type Snapshot } from './lib/telemetry.js';
 import { TripDetector, type DetectorEvent } from './lib/detector.js';
 import { computeDriveStats, type PositionPoint } from './lib/analysis.js';
 import { findPlace, routeKey, type Place } from './lib/geo.js';
@@ -18,6 +18,8 @@ interface VinCtx {
   chargeId: number | null;
   chargeMaxPower: number;
   lastPositionAt: number;
+  lastBatteryAt: number;
+  batteryDirty: boolean;
   dirty: boolean;
   online: boolean;
 }
@@ -49,6 +51,8 @@ async function ctxFor(vin: string): Promise<VinCtx> {
     chargeId: ch.rows[0]?.id ?? null,
     chargeMaxPower: 0,
     lastPositionAt: 0,
+    lastBatteryAt: 0,
+    batteryDirty: false,
     dirty: false,
     online: false,
   };
@@ -81,7 +85,24 @@ async function onField(vin: string, field: string, value: unknown, ts: Date) {
     }
   }
 
+  if (BATTERY_FIELDS.has(field)) c.batteryDirty = true;
+
   for (const ev of c.detector.update(ts, snap)) await handleEvent(vin, c, ev);
+}
+
+const BATTERY_SAMPLE_INTERVAL_MS = 10 * 60_000;
+
+async function saveBatterySample(vin: string, ts: Date, state: VehicleState) {
+  const b = batterySnapshot(state);
+  await query(
+    `INSERT INTO battery_samples (vin, ts, soc, energy_kwh, nominal_full_kwh, ideal_range_km, module_temp_min, module_temp_max,
+       brick_v_min, brick_v_max, brick_soc_min, pack_voltage, pack_current, heater_on, bms_state,
+       lifetime_charged_kwh, lifetime_dc_kwh, lifetime_regen_kwh, lifetime_used_kwh, odometer_km, outside_temp)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+    [vin, ts, b.soc, b.energyKwh, b.nominalFullKwh, b.idealRangeKm, b.moduleTempMin, b.moduleTempMax,
+      b.brickVMin, b.brickVMax, b.brickSocMin, b.packVoltage, b.packCurrent, b.heaterOn, b.bmsState,
+      b.lifetimeChargedKwh, b.lifetimeDcKwh, b.lifetimeRegenKwh, b.lifetimeUsedKwh, b.odometerKm, b.outsideTemp],
+  );
 }
 
 async function handleEvent(vin: string, c: VinCtx, ev: DetectorEvent) {
@@ -172,7 +193,18 @@ export async function finalizeCharge(id: number, endedAt: Date, s: Snapshot, max
 
 /** Zapis stanu do bazy i powiadomienie przeglądarek – co 2 s, tylko gdy coś się zmieniło. */
 async function flush() {
+  const now = Date.now();
   for (const [vin, c] of vins) {
+    // Próbka baterii z połączonego stanu (ostatnie znane wartości wszystkich pól), co najwyżej raz na 10 minut.
+    // Pierwszą próbkę odkładamy o minutę, żeby zdążyły dotrzeć pola o dłuższych interwałach.
+    if (c.batteryDirty) {
+      if (c.lastBatteryAt === 0) c.lastBatteryAt = now - BATTERY_SAMPLE_INTERVAL_MS + 60_000;
+      else if (now - c.lastBatteryAt >= BATTERY_SAMPLE_INTERVAL_MS) {
+        c.lastBatteryAt = now;
+        c.batteryDirty = false;
+        await saveBatterySample(vin, new Date(now), c.state);
+      }
+    }
     if (!c.dirty) continue;
     c.dirty = false;
     await query('UPDATE vehicle_state SET state=$2, online=$3, updated_at=now() WHERE vin=$1', [vin, c.state, c.online]);

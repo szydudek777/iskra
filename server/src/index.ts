@@ -11,6 +11,7 @@ import { startIngest, reloadPlaces } from './ingest.js';
 import { isLoggedIn } from './lib/session.js';
 import { authRoutes } from './routes/auth.js';
 import { apiRoutes } from './routes/api.js';
+import { batteryRoutes } from './routes/battery.js';
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'info' }, trustProxy: true });
 await app.register(cookie);
@@ -24,6 +25,7 @@ await app.register(async (secured) => {
     if (!isLoggedIn(req)) return reply.code(401).send({ error: 'Zaloguj się' });
   });
   await secured.register(apiRoutes);
+  await secured.register(batteryRoutes);
 });
 
 // Zbudowany frontend (web/dist) serwowany przez ten sam serwer

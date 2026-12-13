@@ -1,13 +1,16 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { api } from './api';
 
-/** Pobiera dane z API; reload() odświeża. */
+/** Pobiera dane z API (null = jeszcze nie pobieraj); reload() odświeża. */
 export function useApi<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const lastPath = useRef<string | null>(null);
   useEffect(() => {
     if (!path) return;
+    // Inne auto lub inny adres: nie pokazuj starych danych
+    if (lastPath.current !== path) { setData(null); lastPath.current = path; }
     let alive = true;
     api<T>(path).then((d) => alive && (setData(d), setError(null))).catch((e) => alive && setError(String(e.message ?? e)));
     return () => { alive = false; };

@@ -18,6 +18,11 @@ export const FIELDS: Record<string, number> = {
   DetailedChargeState: 1, ACChargingPower: 30, DCChargingPower: 10, ACChargingEnergyIn: 60, DCChargingEnergyIn: 60,
   ChargeLimitSoc: 300, FastChargerPresent: 30, TimeToFullCharge: 60, ChargerVoltage: 60, ChargeAmps: 60,
   Locked: 1, SentryMode: 1, HvacACEnabled: 10, VehicleName: 3600, Version: 3600,
+  // Bateria – rzadkie interwały, bo te wartości zmieniają się powoli
+  NominalFullPackEnergyKwh: 3600, LifetimeEnergyChargedKwh: 600, LifetimeDcChargeEnergyKwh: 600,
+  LifetimeEnergyGainedRegen: 600, LifetimeEnergyUsed: 600, IdealBatteryRange: 300, BrickSocMinPercent: 300,
+  ModuleTempMin: 60, ModuleTempMax: 60, BrickVoltageMin: 60, BrickVoltageMax: 60,
+  BatteryHeaterOn: 10, BMSState: 10, PackVoltage: 30, PackCurrent: 30,
 };
 
 const vins = process.argv.slice(2).length

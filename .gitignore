@@ -5,3 +5,4 @@ data/
 keys/
 *.log
 backups/
+*.tsbuildinfo

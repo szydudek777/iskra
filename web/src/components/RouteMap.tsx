@@ -11,8 +11,9 @@ function Fit({ bounds }: { bounds: LatLngBoundsExpression | null }) {
   return null;
 }
 
-const TILES = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const ATTR = '&copy; OpenStreetMap &copy; CARTO';
+// Kafelki OpenStreetMap (bez klucza API), przyciemnione filtrem CSS .tiles-dark
+const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 /** Mapa trasy. Gdy podano segmenty, trasa jest kolorowana zużyciem energii. */
 export default function RouteMap({ points, segments, marker, small }: {
@@ -32,7 +33,7 @@ export default function RouteMap({ points, segments, marker, small }: {
   return (
     <div className={`map ${small ? 'small' : ''}`}>
       <MapContainer center={center} zoom={14} style={{ height: '100%' }} scrollWheelZoom>
-        <TileLayer url={TILES} attribution={ATTR} />
+        <TileLayer url={TILES} attribution={ATTR} className="tiles-dark" maxZoom={19} />
         <Fit bounds={bounds} />
         {segLines.length
           ? segLines.map((l, i) => (

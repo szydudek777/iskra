@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { api, type Place, type Vehicle } from '../api';
+import { api, type Place } from '../api';
+import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
 import { fmt } from '../format';
 
 export default function Settings({ me, onLogout }: { me: { teslaConnected?: boolean; teslaConfigured: boolean }; onLogout: () => void }) {
   const [params] = useSearchParams();
-  const { data: vehicles, reload: reloadVehicles } = useApi<Vehicle[]>('/api/vehicles');
+  const { vehicles, vehicle, reload: reloadVehicles } = useVehicle();
   const { data: places, reload: reloadPlaces } = useApi<Place[]>('/api/places');
   const { data: cfg } = useApi<{ defaultPricePerKwh: number; defaultFastPricePerKwh: number }>('/api/config');
   const [msg, setMsg] = useState<string | null>(null);
@@ -27,13 +28,16 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
   };
 
   const useCurrent = () => {
-    const loc = vehicles?.[0]?.summary.location;
+    const loc = vehicle?.summary.location;
     if (loc) setForm((f) => ({ ...f, coords: `${loc.lat.toFixed(5)}, ${loc.lon.toFixed(5)}` }));
   };
 
   const saveBattery = async (vin: string, value: string) => {
     const n = Number(value.replace(',', '.'));
     if (n > 0) { await api(`/api/vehicles/${vin}`, { method: 'PATCH', body: { battery_kwh: n } }); reloadVehicles(); }
+  };
+  const saveName = async (vin: string, name: string) => {
+    if (name.trim()) { await api(`/api/vehicles/${vin}`, { method: 'PATCH', body: { name: name.trim() } }); reloadVehicles(); }
   };
 
   return (
@@ -59,13 +63,15 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
 
       <h2>Auta</h2>
       <div className="card">
-        <table><thead><tr><th>Nazwa</th><th>VIN</th><th>Pojemność baterii (kWh)</th></tr></thead><tbody>
+        <table className="cards"><thead><tr><th>Nazwa</th><th>VIN</th><th>Pojemność nowej baterii (kWh)</th></tr></thead><tbody>
           {vehicles?.map((v) => (
-            <tr key={v.vin}><td>{v.name ?? '–'}</td><td className="muted">{v.vin}</td>
-              <td><input style={{ maxWidth: 120 }} defaultValue={v.battery_kwh ?? ''} placeholder="np. 75" onBlur={(e) => saveBattery(v.vin, e.target.value)} /></td></tr>
+            <tr key={v.vin}>
+              <td data-label="Nazwa"><input style={{ maxWidth: 220 }} defaultValue={v.name ?? ''} placeholder="np. Model 3" onBlur={(e) => saveName(v.vin, e.target.value)} /></td>
+              <td data-label="VIN" className="muted">{v.vin}</td>
+              <td data-label="Pojemność (kWh)"><input style={{ maxWidth: 120 }} inputMode="decimal" defaultValue={v.battery_kwh ?? ''} placeholder="np. 75" onBlur={(e) => saveBattery(v.vin, e.target.value)} /></td></tr>
           ))}
         </tbody></table>
-        <p className="muted" style={{ fontSize: 13 }}>Pojemność przydaje się do szacowania zużycia, gdy auto nie raportuje energii w kWh.</p>
+        <p className="muted" style={{ fontSize: 13 }}>Pojemność nowej baterii służy do liczenia degradacji i szacowania zużycia, gdy auto nie raportuje energii w kWh.</p>
       </div>
 
       <h2>Miejsca i ceny prądu</h2>
@@ -73,9 +79,9 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
         <p className="muted" style={{ fontSize: 13 }}>
           Nazwane miejsca grupują trasy (np. Dom → Praca) i ustalają cenę ładowania. Poza nimi: {fmt(cfg?.defaultPricePerKwh, 2, 'zł/kWh')} (AC), {fmt(cfg?.defaultFastPricePerKwh, 2, 'zł/kWh')} (DC).
         </p>
-        <table><thead><tr><th>Nazwa</th><th>Współrzędne</th><th>Cena</th><th /></tr></thead><tbody>
+        <table className="cards"><thead><tr><th>Nazwa</th><th>Współrzędne</th><th>Cena</th><th /></tr></thead><tbody>
           {places?.map((p) => (
-            <tr key={p.id}><td>{p.name}</td><td className="muted">{p.lat.toFixed(4)}, {p.lon.toFixed(4)}</td><td>{fmt(p.price_per_kwh, 2, 'zł/kWh')}</td>
+            <tr key={p.id}><td className="title">{p.name}</td><td data-label="Współrzędne" className="muted">{p.lat.toFixed(4)}, {p.lon.toFixed(4)}</td><td data-label="Cena">{fmt(p.price_per_kwh, 2, 'zł/kWh')}</td>
               <td><button className="ghost" onClick={async () => { await api(`/api/places/${p.id}`, { method: 'DELETE' }); reloadPlaces(); }}>Usuń</button></td></tr>
           ))}
         </tbody></table>
@@ -83,7 +89,7 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
           <input style={{ maxWidth: 160 }} placeholder="Nazwa, np. Dom" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <input style={{ maxWidth: 220 }} placeholder="52.2297, 21.0122" value={form.coords} onChange={(e) => setForm({ ...form, coords: e.target.value })} />
           <input style={{ maxWidth: 130 }} placeholder="zł/kWh" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
-          <button type="button" className="ghost" onClick={useCurrent}>Obecna pozycja auta</button>
+          <button type="button" className="ghost" onClick={useCurrent}>Pozycja wybranego auta</button>
           <button type="submit">Dodaj</button>
         </form>
       </div>

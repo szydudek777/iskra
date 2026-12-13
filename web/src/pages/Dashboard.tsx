@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Drive, Summary, Vehicle } from '../api';
+import type { Drive, Summary } from '../api';
 import { useApi } from '../hooks';
+import { useVehicle, useVinPath, vehicleName } from '../vehicle';
 import { CHARGE, GEAR, fmt, fmtDate, fmtDuration } from '../format';
 import Stat from '../components/Stat';
 import RouteMap from '../components/RouteMap';
@@ -9,9 +10,9 @@ import RouteMap from '../components/RouteMap';
 interface LiveEvent { vin: string; online: boolean; driving: boolean; charging: boolean; summary: Summary; state: Record<string, unknown> }
 
 export default function Dashboard({ teslaConnected }: { teslaConnected: boolean }) {
-  const { data: vehicles } = useApi<Vehicle[]>('/api/vehicles');
-  const { data: stats } = useApi<any>('/api/stats/summary?period=30d');
-  const { data: drives } = useApi<Drive[]>('/api/drives?limit=5');
+  const { vehicles, vehicle } = useVehicle();
+  const { data: stats } = useApi<any>(useVinPath('/api/stats/summary?period=30d'));
+  const { data: drives } = useApi<Drive[]>(useVinPath('/api/drives?limit=5'));
   const [live, setLive] = useState<Record<string, LiveEvent>>({});
 
   useEffect(() => {
@@ -21,7 +22,7 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
   }, []);
 
   if (!vehicles) return null;
-  if (!vehicles.length) {
+  if (!vehicle) {
     return (
       <div className="card">
         <h1>Witaj w Iskrze</h1>
@@ -33,46 +34,45 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
     );
   }
 
+  const l = live[vehicle.vin];
+  const s = l?.summary ?? vehicle.summary;
+  const online = l?.online ?? vehicle.online;
+  const updated = (l?.state._updatedAt as string) ?? vehicle.updated_at;
+  const charging = s.charge === 'charging' || s.charge === 'starting';
+  const status = l?.driving ? 'W trasie' : charging ? 'Ładuje się' : s.gear ? GEAR[s.gear] : 'Postój';
+
   return (
     <>
-      {vehicles.map((v) => {
-        const l = live[v.vin];
-        const s = l?.summary ?? v.summary;
-        const online = l?.online ?? v.online;
-        const updated = (l?.state._updatedAt as string) ?? v.updated_at;
-        const status = l?.driving ? 'W trasie' : s.charge === 'charging' ? 'Ładuje się' : s.gear ? GEAR[s.gear] : 'Postój';
-        return (
-          <section key={v.vin}>
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <h1>{v.name ?? (v.state.VehicleName as string) ?? v.vin}</h1>
-              <div className="row">
-                <span className={`pill ${online ? 'on' : 'off'}`}>{online ? 'online' : 'offline'}</span>
-                <span className="pill">{status}</span>
-                <span className="muted" style={{ fontSize: 13 }}>aktualizacja {fmtDate(updated)}</span>
-              </div>
-            </div>
-            <div className="grid">
-              <div className="card stat">
-                <div className="label">Bateria</div>
-                <div className="value">{fmt(s.soc, 0, '%')}</div>
-                <div className="sub">{fmt(s.rangeKm, 0, 'km zasięgu')}</div>
-                <div className="battery"><div style={{ width: `${s.soc ?? 0}%` }} /></div>
-              </div>
-              <Stat label="Prędkość" value={fmt(s.speedKmh, 0, 'km/h')} sub={s.gear ? GEAR[s.gear] : undefined} />
-              <Stat label="Ładowanie" value={s.charge ? CHARGE[s.charge] ?? s.charge : '–'} sub={s.chargePowerKw ? fmt(s.chargePowerKw, 1, 'kW') : undefined} />
-              <Stat label="Temperatura" value={fmt(s.insideTemp, 0, '°C')} sub={`na zewnątrz ${fmt(s.outsideTemp, 0, '°C')}`} />
-              <Stat label="Zamki" value={s.locked === null ? '–' : s.locked ? 'Zamknięte' : 'Otwarte'} />
-              <Stat label="Przebieg" value={fmt(s.odometerKm, 0, 'km')} />
-            </div>
-            {s.location && (
-              <>
-                <h2>Lokalizacja</h2>
-                <RouteMap marker={{ ...s.location }} small />
-              </>
-            )}
-          </section>
-        );
-      })}
+      <div className="card hero">
+        <div className={`ring ${charging ? 'charging' : ''}`} style={{ ['--p' as string]: s.soc ?? 0 }}>
+          <div><b>{fmt(s.soc, 0, '%')}</b><small>{fmt(s.rangeKm, 0, 'km')}</small></div>
+        </div>
+        <div>
+          <h1>{vehicleName(vehicle)}</h1>
+          <div className="row chips">
+            <span className={`pill ${online ? 'on' : 'off'}`}>{online ? 'online' : 'offline'}</span>
+            <span className="pill">{status}</span>
+            {charging && <span className="pill on">{fmt(s.chargePowerKw, 1, 'kW')}</span>}
+            <span className="pill">{s.locked === null ? 'zamki: –' : s.locked ? 'zamknięta' : 'otwarta'}</span>
+          </div>
+          <p className="muted" style={{ fontSize: 13, marginBottom: 0 }}>aktualizacja {fmtDate(updated)} · <Link to="/battery" className="link">szczegóły baterii</Link></p>
+        </div>
+      </div>
+
+      <h2>Teraz</h2>
+      <div className="grid">
+        <Stat label="Prędkość" value={fmt(s.speedKmh, 0, 'km/h')} sub={s.gear ? GEAR[s.gear] : undefined} />
+        <Stat label="Ładowanie" value={s.charge ? CHARGE[s.charge] ?? s.charge : '–'} sub={s.chargeEnergyKwh ? `+${fmt(s.chargeEnergyKwh, 1, 'kWh')} w tej sesji` : undefined} />
+        <Stat label="W kabinie" value={fmt(s.insideTemp, 0, '°C')} sub={`na zewnątrz ${fmt(s.outsideTemp, 0, '°C')}`} />
+        <Stat label="Przebieg" value={fmt(s.odometerKm, 0, 'km')} />
+      </div>
+
+      {s.location && (
+        <>
+          <h2>Lokalizacja</h2>
+          <RouteMap marker={{ ...s.location }} small />
+        </>
+      )}
 
       {stats && (
         <>
@@ -89,11 +89,15 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
       {drives && drives.length > 0 && (
         <>
           <h2>Ostatnie jazdy</h2>
-          <div className="card">
-            <table><tbody>
+          <div className="card flush">
+            <table className="cards"><tbody>
               {drives.map((d) => (
-                <tr key={d.id}><td><Link to={`/drives/${d.id}`}>{fmtDate(d.started_at)}</Link></td>
-                  <td>{fmt(d.distance_km, 1, 'km')}</td><td>{fmtDuration(d.duration_min)}</td><td>{fmt(d.wh_per_km, 0, 'Wh/km')}</td></tr>
+                <tr key={d.id}>
+                  <td className="title"><Link to={`/drives/${d.id}`} className="link">{fmtDate(d.started_at)}</Link></td>
+                  <td data-label="Dystans">{fmt(d.distance_km, 1, 'km')}</td>
+                  <td data-label="Czas">{fmtDuration(d.duration_min)}</td>
+                  <td data-label="Zużycie">{fmt(d.wh_per_km, 0, 'Wh/km')}</td>
+                </tr>
               ))}
             </tbody></table>
           </div>

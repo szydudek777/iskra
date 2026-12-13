@@ -42,7 +42,7 @@ export default function DriveDetail() {
         <div className="card" style={{ marginTop: 14 }}>
           Wcześniejsze przejazdy tą trasą: {sameRoute.n}. Średnio {fmt(sameRoute.avg_wh_per_km, 0, 'Wh/km')} i {fmtDuration(sameRoute.avg_duration_min)}
           {diff !== null && <> · ten przejazd: <b style={{ color: diff > 0 ? '#e74c3c' : '#2ecc71' }}>{diff > 0 ? '+' : ''}{fmt(diff, 0, '%')}</b> zużycia względem średniej</>}
-          {' '}· <Link to={`/drives?route=${encodeURIComponent(d.route_key ?? '')}`} style={{ color: '#f5b041' }}>wszystkie przejazdy</Link>
+          {' '}· <Link to={`/drives?route=${encodeURIComponent(d.route_key ?? '')}`} className="link">wszystkie przejazdy</Link>
         </div>
       )}
 

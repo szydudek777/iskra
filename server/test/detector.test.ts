@@ -51,3 +51,19 @@ describe('parseTopic', () => {
     expect(parseTopic('other/VIN1/v/Soc', 'telemetry')).toBeNull();
   });
 });
+
+import { batterySnapshot } from '../src/lib/telemetry.js';
+describe('batterySnapshot', () => {
+  it('liczy rozrzut ogniw, moc pakietu i odczytuje stan BMS', () => {
+    const b = batterySnapshot({
+      BrickVoltageMin: 3.912, BrickVoltageMax: '3.927', PackVoltage: 390, PackCurrent: -25.5,
+      BMSState: 'BMSStateDrive', BatteryHeaterOn: false, IdealBatteryRange: 200, NominalFullPackEnergyKwh: 72.4,
+    });
+    expect(b.imbalanceMv).toBeCloseTo(15, 6);
+    expect(b.packPowerKw).toBeCloseTo(-9.945, 6);
+    expect(b.bmsState).toBe('Drive');
+    expect(b.heaterOn).toBe(false);
+    expect(b.idealRangeKm).toBeCloseTo(321.87, 1);
+    expect(b.nominalFullKwh).toBe(72.4);
+  });
+});

@@ -30,6 +30,13 @@ await pub('Location', { latitude: route[0][0], longitude: route[0][1] });
 await pub('BatteryLevel', soc); await pub('EnergyRemaining', energy); await pub('Odometer', odoMi);
 await pub('OutsideTemp', 4); await pub('InsideTemp', 19); await pub('Locked', true);
 await pub('DetailedChargeState', 'DetailedChargeStateDisconnected');
+// Bateria
+await pub('NominalFullPackEnergyKwh', 72.6); await pub('IdealBatteryRange', 260);
+await pub('ModuleTempMin', 9.5); await pub('ModuleTempMax', 11.0);
+await pub('BrickVoltageMin', 3.905); await pub('BrickVoltageMax', 3.918); await pub('BrickSocMinPercent', 73);
+await pub('PackVoltage', 388.2); await pub('PackCurrent', -1.2); await pub('BatteryHeaterOn', false); await pub('BMSState', 'BMSStateStandby');
+await pub('LifetimeEnergyChargedKwh', 4120.5); await pub('LifetimeDcChargeEnergyKwh', 980.2);
+await pub('LifetimeEnergyGainedRegen', 610.4); await pub('LifetimeEnergyUsed', 3890.1);
 await sleep(2000);
 
 await pub('Locked', false);
