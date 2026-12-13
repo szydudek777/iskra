@@ -3,16 +3,17 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDate, fmtDuration } from '../format';
+import MonthlyStats from '../components/MonthlyStats';
 
 interface Bucket { bucket: number; drives: number; distance_km: number; wh_per_km: number }
 interface RouteRow {
   route_key: string; drives: number; avg_distance_km: number; avg_duration_min: number; best_duration_min: number;
   avg_wh_per_km: number; best_wh_per_km: number; worst_wh_per_km: number; last_drive: string;
-  start_lat: number; start_lon: number; end_lat: number; end_lon: number; start_place: string | null; end_place: string | null;
+  start_lat: number | null; start_lon: number | null; end_lat: number | null; end_lon: number | null; start_place: string | null; end_place: string | null;
 }
 
 const axis = { stroke: '#8b93a1', fontSize: 12 };
-const loc = (name: string | null, lat: number, lon: number) => name ?? `${lat.toFixed(3)}, ${lon.toFixed(3)}`;
+const loc = (name: string | null, lat: number | null, lon: number | null) => name ?? (lat !== null && lon !== null ? `${lat.toFixed(3)}, ${lon.toFixed(3)}` : '–');
 
 function EffChart({ data, unit }: { data: Bucket[]; unit: string }) {
   const rows = data.map((b) => ({ ...b, label: `${b.bucket}${unit}`, wh: Math.round(b.wh_per_km) }));
@@ -37,6 +38,8 @@ export default function Analysis() {
   return (
     <>
       <h1>Analiza tras i zużycia</h1>
+
+      <MonthlyStats />
 
       <h2>Najczęstsze trasy</h2>
       {routes && !routes.length && <p className="muted">Trasy pojawią się, gdy przejedziesz tę samą drogę co najmniej dwa razy. Dodaj miejsca (dom, praca) w Ustawieniach, żeby lepiej je grupować.</p>}
