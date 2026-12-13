@@ -1,3 +1,4 @@
+import { MOTION } from '../motion';
 import { Link, useParams } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Drive } from '../api';
@@ -13,7 +14,7 @@ interface Detail {
   sameRoute: { n: number; avg_wh_per_km: number | null; avg_duration_min: number | null; best_wh_per_km: number | null } | null;
 }
 
-const axis = { stroke: '#8b93a1', fontSize: 12 };
+const axis = { stroke: '#A8AEDA', fontSize: 12 };
 
 export default function DriveDetail() {
   const { id } = useParams();
@@ -41,7 +42,7 @@ export default function DriveDetail() {
       {sameRoute && sameRoute.n > 0 && (
         <div className="card" style={{ marginTop: 14 }}>
           Wcześniejsze przejazdy tą trasą: {sameRoute.n}. Średnio {fmt(sameRoute.avg_wh_per_km, 0, 'Wh/km')} i {fmtDuration(sameRoute.avg_duration_min)}
-          {diff !== null && <> · ten przejazd: <b style={{ color: diff > 0 ? '#e74c3c' : '#2ecc71' }}>{diff > 0 ? '+' : ''}{fmt(diff, 0, '%')}</b> zużycia względem średniej</>}
+          {diff !== null && <> · ten przejazd: <b style={{ color: diff > 0 ? '#FF6B8A' : '#4BE3A0' }}>{diff > 0 ? '+' : ''}{fmt(diff, 0, '%')}</b> zużycia względem średniej</>}
           {' '}· <Link to={`/drives?route=${encodeURIComponent(d.route_key ?? '')}`} className="link">wszystkie przejazdy</Link>
         </div>
       )}
@@ -53,11 +54,11 @@ export default function DriveDetail() {
       <div className="card chart">
         <ResponsiveContainer>
           <AreaChart data={segSeries}>
-            <CartesianGrid stroke="#2a2f3a" />
+            <CartesianGrid stroke="rgba(255,255,255,.08)" />
             <XAxis dataKey="km" {...axis} unit=" km" />
             <YAxis {...axis} unit=" Wh" />
-            <Tooltip contentStyle={{ background: '#171a21', border: '1px solid #2a2f3a' }} />
-            <Area type="monotone" dataKey="wh" name="Wh/km" stroke="#f5b041" fill="#f5b04133" />
+            <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} />
+            <Area isAnimationActive={MOTION} type="monotone" dataKey="wh" name="Wh/km" stroke="#A99BFF" fill="#7B6BFF55" />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -66,13 +67,13 @@ export default function DriveDetail() {
       <div className="card chart">
         <ResponsiveContainer>
           <LineChart data={series}>
-            <CartesianGrid stroke="#2a2f3a" />
+            <CartesianGrid stroke="rgba(255,255,255,.08)" />
             <XAxis dataKey="min" {...axis} type="number" tickFormatter={(v) => `${Math.round(v)} min`} />
             <YAxis yAxisId="s" {...axis} unit=" km/h" />
             <YAxis yAxisId="b" orientation="right" {...axis} unit="%" domain={[0, 100]} />
-            <Tooltip contentStyle={{ background: '#171a21', border: '1px solid #2a2f3a' }} labelFormatter={(v) => `${Number(v).toFixed(1)} min`} />
-            <Line yAxisId="s" dataKey="speed" name="km/h" stroke="#5dade2" dot={false} />
-            <Line yAxisId="b" dataKey="soc" name="Bateria %" stroke="#2ecc71" dot={false} />
+            <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} labelFormatter={(v) => `${Number(v).toFixed(1)} min`} />
+            <Line isAnimationActive={MOTION} yAxisId="s" dataKey="speed" name="km/h" stroke="#6EE7FF" dot={false} />
+            <Line isAnimationActive={MOTION} yAxisId="b" dataKey="soc" name="Bateria %" stroke="#4BE3A0" dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

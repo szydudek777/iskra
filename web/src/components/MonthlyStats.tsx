@@ -1,3 +1,4 @@
+import { MOTION } from '../motion';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
@@ -10,7 +11,7 @@ interface Month {
   charges: number; energy_added_kwh: number | null; dc_kwh: number | null; cost_pln: number | null; cost_per_100km_pln: number | null;
 }
 
-const axis = { stroke: '#8b93a1', fontSize: 12 };
+const axis = { stroke: '#A8AEDA', fontSize: 12 };
 const monthName = (m: string, long = false) => {
   const [y, mm] = m.split('-').map(Number);
   const s = new Date(y, mm - 1, 1).toLocaleDateString('pl-PL', long ? { month: 'long', year: 'numeric' } : { month: 'short', year: '2-digit' });
@@ -48,13 +49,14 @@ export default function MonthlyStats() {
           <div className="card chart">
             <ResponsiveContainer>
               <ComposedChart data={chart}>
-                <CartesianGrid stroke="#2a2f3a" vertical={false} />
+                <defs><linearGradient id="g-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8E7BFF" /><stop offset="1" stopColor="#4F6BFF" /></linearGradient></defs>
+                <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
                 <XAxis dataKey="label" {...axis} />
                 <YAxis yAxisId="km" {...axis} unit=" km" />
                 <YAxis yAxisId="wh" orientation="right" {...axis} unit=" Wh" />
-                <Tooltip contentStyle={{ background: '#171a21', border: '1px solid #2a2f3a' }} />
-                <Bar yAxisId="km" dataKey="km" name="km (zarejestrowane jazdy)" fill="#f5b041" radius={[6, 6, 0, 0]} />
-                <Line yAxisId="wh" dataKey="wh" name="Wh/km" stroke="#5dade2" dot connectNulls />
+                <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} />
+                <Bar isAnimationActive={MOTION} yAxisId="km" dataKey="km" name="km (zarejestrowane jazdy)" fill="url(#g-bar)" radius={[6, 6, 0, 0]} />
+                <Line isAnimationActive={MOTION} yAxisId="wh" dataKey="wh" name="Wh/km" stroke="#6EE7FF" dot connectNulls />
                 <Legend />
               </ComposedChart>
             </ResponsiveContainer>

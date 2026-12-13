@@ -3,6 +3,7 @@ import { NavLink, Route, Routes, Link } from 'react-router-dom';
 import { api } from './api';
 import { VehicleProvider } from './vehicle';
 import Icon from './components/Icon';
+import Logo, { Aurora } from './components/Logo';
 import VehicleSwitcher from './components/VehicleSwitcher';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -15,10 +16,9 @@ import Settings from './pages/Settings';
 
 interface Me { loggedIn: boolean; teslaConnected?: boolean; teslaConfigured: boolean }
 
-const Logo = () => <svg viewBox="0 0 64 64" className="logo"><path d="M36 6 14 36h14l-4 22 24-32H34z" fill="currentColor" /></svg>;
 
 const NAV = [
-  { to: '/', label: 'Auto', icon: 'car', end: true },
+  { to: '/', label: 'Panel', icon: 'gauge', end: true },
   { to: '/drives', label: 'Jazdy', icon: 'route' },
   { to: '/battery', label: 'Bateria', icon: 'battery' },
   { to: '/charges', label: 'Ładowania', icon: 'plug' },
@@ -31,10 +31,11 @@ export default function App() {
   useEffect(() => { refresh(); }, []);
 
   if (!me) return null;
-  if (!me.loggedIn) return <Login onLogin={refresh} />;
+  if (!me.loggedIn) return <><Aurora /><Login onLogin={refresh} /></>;
 
   return (
     <VehicleProvider>
+      <Aurora />
       <div className="layout">
         {/* Komputer i tablet: boczne menu z wyborem auta */}
         <aside className="sidebar">

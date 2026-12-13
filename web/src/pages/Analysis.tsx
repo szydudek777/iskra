@@ -1,3 +1,4 @@
+import { MOTION } from '../motion';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../hooks';
@@ -12,7 +13,7 @@ interface RouteRow {
   start_lat: number | null; start_lon: number | null; end_lat: number | null; end_lon: number | null; start_place: string | null; end_place: string | null;
 }
 
-const axis = { stroke: '#8b93a1', fontSize: 12 };
+const axis = { stroke: '#A8AEDA', fontSize: 12 };
 const loc = (name: string | null, lat: number | null, lon: number | null) => name ?? (lat !== null && lon !== null ? `${lat.toFixed(3)}, ${lon.toFixed(3)}` : '–');
 
 function EffChart({ data, unit }: { data: Bucket[]; unit: string }) {
@@ -21,11 +22,11 @@ function EffChart({ data, unit }: { data: Bucket[]; unit: string }) {
     <div className="card chart">
       <ResponsiveContainer>
         <BarChart data={rows}>
-          <CartesianGrid stroke="#2a2f3a" vertical={false} />
+          <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
           <XAxis dataKey="label" {...axis} />
           <YAxis {...axis} unit=" Wh" />
-          <Tooltip contentStyle={{ background: '#171a21', border: '1px solid #2a2f3a' }} formatter={(v, _n, p) => [`${v} Wh/km (${p.payload.drives} jazd, ${Math.round(p.payload.distance_km)} km)`, 'Zużycie']} />
-          <Bar dataKey="wh">{rows.map((r, i) => <Cell key={i} fill={effColor(r.wh)} />)}</Bar>
+          <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} formatter={(v, _n, p) => [`${v} Wh/km (${p.payload.drives} jazd, ${Math.round(p.payload.distance_km)} km)`, 'Zużycie']} />
+          <Bar isAnimationActive={MOTION} dataKey="wh">{rows.map((r, i) => <Cell key={i} fill={effColor(r.wh)} />)}</Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

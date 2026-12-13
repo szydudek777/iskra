@@ -1,3 +1,4 @@
+import { MOTION } from '../motion';
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
@@ -29,8 +30,8 @@ const BMS: Record<string, string> = {
   Standby: 'Czuwanie', Drive: 'Jazda', Support: 'Podtrzymanie', Charge: 'Ładowanie', FEIM: 'FEIM', ClearFault: 'Kasowanie błędu',
   Fault: 'Błąd', Weld: 'Weld', Test: 'Test', SNA: 'Niedostępny', Unknown: 'Nieznany',
 };
-const axis = { stroke: '#8b93a1', fontSize: 12 };
-const tip = { contentStyle: { background: '#171a21', border: '1px solid #2a2f3a' } };
+const axis = { stroke: '#A8AEDA', fontSize: 12 };
+const tip = { contentStyle: { background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 } };
 const dayLabel = (d: string) => new Date(d).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
 const round = (v: number | null, d = 1) => (v === null ? null : Number(v.toFixed(d)));
 
@@ -88,11 +89,11 @@ export default function Battery() {
           <div className="card chart">
             <ResponsiveContainer>
               <LineChart data={days}>
-                <CartesianGrid stroke="#2a2f3a" />
+                <CartesianGrid stroke="rgba(255,255,255,.08)" />
                 <XAxis dataKey="label" {...axis} />
                 <YAxis {...axis} unit=" kWh" domain={['dataMin - 2', 'dataMax + 1']} />
                 <Tooltip {...tip} />
-                <Line dataKey="full" name="Pojemność przy 100%" stroke="#f5b041" dot={false} connectNulls />
+                <Line isAnimationActive={MOTION} dataKey="full" name="Pojemność przy 100%" stroke="#8E7BFF" dot={false} connectNulls />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -101,12 +102,12 @@ export default function Battery() {
           <div className="card chart">
             <ResponsiveContainer>
               <ComposedChart data={days}>
-                <CartesianGrid stroke="#2a2f3a" />
+                <CartesianGrid stroke="rgba(255,255,255,.08)" />
                 <XAxis dataKey="label" {...axis} />
                 <YAxis {...axis} unit="°C" />
                 <Tooltip {...tip} />
-                <Area dataKey="tempRange" name="Moduły min–max" stroke="#e67e22" fill="#e67e2244" connectNulls />
-                <Line dataKey="out" name="Na zewnątrz" stroke="#5dade2" dot={false} connectNulls />
+                <Area isAnimationActive={MOTION} dataKey="tempRange" name="Moduły min–max" stroke="#B26BFF" fill="#B26BFF44" connectNulls />
+                <Line isAnimationActive={MOTION} dataKey="out" name="Na zewnątrz" stroke="#6EE7FF" dot={false} connectNulls />
                 <Legend />
               </ComposedChart>
             </ResponsiveContainer>
@@ -116,12 +117,12 @@ export default function Battery() {
           <div className="card chart">
             <ResponsiveContainer>
               <LineChart data={days}>
-                <CartesianGrid stroke="#2a2f3a" />
+                <CartesianGrid stroke="rgba(255,255,255,.08)" />
                 <XAxis dataKey="label" {...axis} />
                 <YAxis {...axis} unit=" mV" />
                 <Tooltip {...tip} />
-                <Line dataKey="imb" name="Średnio" stroke="#2ecc71" dot={false} connectNulls />
-                <Line dataKey="imbMax" name="Maksymalnie" stroke="#e74c3c" dot={false} connectNulls strokeDasharray="4 3" />
+                <Line isAnimationActive={MOTION} dataKey="imb" name="Średnio" stroke="#4BE3A0" dot={false} connectNulls />
+                <Line isAnimationActive={MOTION} dataKey="imbMax" name="Maksymalnie" stroke="#FF6B8A" dot={false} connectNulls strokeDasharray="4 3" />
                 <Legend />
               </LineChart>
             </ResponsiveContainer>
@@ -131,13 +132,13 @@ export default function Battery() {
           <div className="card chart">
             <ResponsiveContainer>
               <BarChart data={days}>
-                <CartesianGrid stroke="#2a2f3a" vertical={false} />
+                <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
                 <XAxis dataKey="label" {...axis} />
                 <YAxis {...axis} unit=" kWh" />
                 <Tooltip {...tip} />
-                <Bar dataKey="ac" name="AC" stackId="c" fill="#2ecc71" />
-                <Bar dataKey="dc" name="DC" stackId="c" fill="#e67e22" />
-                <Bar dataKey="regen" name="Rekuperacja" fill="#5dade2" />
+                <Bar isAnimationActive={MOTION} dataKey="ac" name="AC" stackId="c" fill="#4BE3A0" />
+                <Bar isAnimationActive={MOTION} dataKey="dc" name="DC" stackId="c" fill="#B26BFF" />
+                <Bar isAnimationActive={MOTION} dataKey="regen" name="Rekuperacja" fill="#6EE7FF" />
                 <Legend />
               </BarChart>
             </ResponsiveContainer>

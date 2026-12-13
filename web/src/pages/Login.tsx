@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api';
+import Logo from '../components/Logo';
 
 export default function Login({ onLogin }: { onLogin: () => void }) {
   const [password, setPassword] = useState('');
@@ -11,7 +12,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
   };
   return (
     <form className="login card" onSubmit={submit}>
-      <h1>Iskra</h1>
+      <div className="brand"><Logo /><span>Iskra</span></div>
       <input type="password" placeholder="Hasło do aplikacji" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
       {error && <div className="error">{error}</div>}
       <button type="submit">Zaloguj</button>
