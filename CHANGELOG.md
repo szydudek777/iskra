@@ -2,6 +2,13 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.7.0] - 2026-12-13
+
+### Nowe
+- Panel: prawdziwe zdjęcia aut z Wikimedia Commons: Model 3 Highland, Model Y (2020–2024) i Model Y Juniper (od 2025), z podpisem autora i licencji.
+- Zdjęcie dobierane automatycznie po modelu i roczniku z numeru VIN; w Ustawieniach można wybrać inne.
+- Serwer prosi auto o typ modelu (po ponownej konfiguracji telemetrii).
+
 ## [0.6.0] - 2026-12-13
 
 ### Nowe

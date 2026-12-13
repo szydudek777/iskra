@@ -23,9 +23,11 @@ export async function apiRoutes(app: FastifyInstance) {
 
   app.post('/api/vehicles/sync', async () => ({ vehicles: await syncVehicles() }));
 
-  app.patch<{ Params: { vin: string }; Body: { name?: string; battery_kwh?: number } }>('/api/vehicles/:vin', async (req) => {
-    const { name, battery_kwh } = req.body ?? {};
+  app.patch<{ Params: { vin: string }; Body: { name?: string; battery_kwh?: number; look?: string } }>('/api/vehicles/:vin', async (req) => {
+    const { name, battery_kwh, look } = req.body ?? {};
     await query('UPDATE vehicles SET name=COALESCE($2,name), battery_kwh=COALESCE($3,battery_kwh) WHERE vin=$1', [req.params.vin, name ?? null, battery_kwh ?? null]);
+    // Puste = zdjęcie dobierane automatycznie po modelu i roczniku
+    if (look !== undefined) await query('UPDATE vehicles SET look=$2 WHERE vin=$1', [req.params.vin, ['m3', 'my', 'myj'].includes(look) ? look : null]);
     return { ok: true };
   });
 

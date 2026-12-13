@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { APP_VERSION, RELEASES } from '../changelog';
+import CarPhoto, { PHOTOS, autoLook, carLook } from '../components/CarPhoto';
 import { api, type Place } from '../api';
 import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
@@ -37,6 +38,9 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
     const n = Number(value.replace(',', '.'));
     if (n > 0) { await api(`/api/vehicles/${vin}`, { method: 'PATCH', body: { battery_kwh: n } }); reloadVehicles(); }
   };
+  const saveLook = async (vin: string, look: string) => {
+    await api(`/api/vehicles/${vin}`, { method: 'PATCH', body: { look } }); reloadVehicles();
+  };
   const saveName = async (vin: string, name: string) => {
     if (name.trim()) { await api(`/api/vehicles/${vin}`, { method: 'PATCH', body: { name: name.trim() } }); reloadVehicles(); }
   };
@@ -64,12 +68,21 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
 
       <h2>Auta</h2>
       <div className="card">
-        <table className="cards"><thead><tr><th>Nazwa</th><th>VIN</th><th>Pojemność nowej baterii (kWh)</th></tr></thead><tbody>
+        <table className="cards"><thead><tr><th>Nazwa</th><th>VIN</th><th>Pojemność nowej baterii (kWh)</th><th>Zdjęcie</th></tr></thead><tbody>
           {vehicles?.map((v) => (
             <tr key={v.vin}>
               <td data-label="Nazwa"><input style={{ maxWidth: 220 }} defaultValue={v.name ?? ''} placeholder="np. Model 3" onBlur={(e) => saveName(v.vin, e.target.value)} /></td>
               <td data-label="VIN" className="muted">{v.vin}</td>
-              <td data-label="Pojemność (kWh)"><input style={{ maxWidth: 120 }} inputMode="decimal" defaultValue={v.battery_kwh ?? ''} placeholder="np. 75" onBlur={(e) => saveBattery(v.vin, e.target.value)} /></td></tr>
+              <td data-label="Pojemność (kWh)"><input style={{ maxWidth: 120 }} inputMode="decimal" defaultValue={v.battery_kwh ?? ''} placeholder="np. 75" onBlur={(e) => saveBattery(v.vin, e.target.value)} /></td>
+              <td data-label="Zdjęcie">
+                <div className="paint-pick">
+                  <div className="paint-preview"><CarPhoto look={carLook(v)} credit={false} /></div>
+                  <select value={v.look ?? ''} onChange={(e) => saveLook(v.vin, e.target.value)}>
+                    <option value="">Automatycznie ({PHOTOS[autoLook(v)].label})</option>
+                    {Object.entries(PHOTOS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
+                  </select>
+                </div>
+              </td></tr>
           ))}
         </tbody></table>
         <p className="muted" style={{ fontSize: 13 }}>Pojemność nowej baterii służy do liczenia degradacji i szacowania zużycia, gdy auto nie raportuje energii w kWh.</p>

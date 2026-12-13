@@ -27,20 +27,6 @@ export function BatteryRing({ soc, sub, charging }: { soc: number | null; sub?: 
 }
 
 /** Sylwetka auta (własna, ogólna – bez odwzorowania konkretnego modelu). */
-export function CarArt() {
-  const gid = 'g' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  return (
-    <svg className="car-art" viewBox="0 0 420 140" aria-hidden="true">
-      <defs><linearGradient id={gid} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#5B8CFF" /><stop offset="1" stopColor="#B26BFF" /></linearGradient></defs>
-      <ellipse cx="210" cy="122" rx="190" ry="10" fill="#5B6BFF" opacity=".35" />
-      <path d="M22 100c4-20 40-30 92-36l52-30c16-9 40-12 70-12h28c26 0 44 6 62 18l40 26c30 4 46 14 50 28v8c0 4-3 6-6 6H28c-4 0-7-3-6-8z" fill={`url(#${gid})`} opacity=".9" />
-      <path d="M150 62l30-22c12-7 26-9 46-9h22v31z M262 31c18 1 30 6 44 16l18 15h-62z" fill="#0B1030" opacity=".55" />
-      <circle cx="104" cy="108" r="22" fill="#0B1030" stroke="#C9CFFF" strokeWidth="4" />
-      <circle cx="318" cy="108" r="22" fill="#0B1030" stroke="#C9CFFF" strokeWidth="4" />
-    </svg>
-  );
-}
-
 /** Miniatura trasy: punkty GPS rzutowane do prostokąta, linia rysuje się przy wczytaniu. */
 export function MiniRoute({ points }: { points: { lat: number; lon: number }[] }) {
   const gid = 'g' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
