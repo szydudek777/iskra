@@ -183,6 +183,11 @@ tr.click:hover td { background: rgba(255,255,255,.04); }
 @media (max-width: 1100px) { .sidebar .app-version { padding: 0; } }
 @media (max-width: 700px) { .release-date { margin-left: 0; width: 100%; } }
 
+/* ---------- Przełącznik okresu ---------- */
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-line); }
+.seg button { background: transparent; box-shadow: none; color: var(--muted); padding: 6px 12px; min-height: 34px; border-radius: 10px; font-size: 13px; font-weight: 500; }
+.seg button.on { color: #fff; background: linear-gradient(135deg, rgba(91,140,255,.55), rgba(178,107,255,.45)); }
+
 /* ---------- Tablet ---------- */
 @media (max-width: 1100px) {
   .sidebar { width: 88px; padding: 20px 10px; align-items: center; }

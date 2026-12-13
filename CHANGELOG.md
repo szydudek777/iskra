@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.6.0] - 2026-12-13
+
+### Nowe
+- Analiza: wykres postojów, czyli ile godzin zaparkowane auto spało, a ile było wybudzone, każdego dnia.
+- Ubytek baterii na postoju (drenaż): % i km zasięgu na dobę, łącznie stracone kWh i lista ostatnich postojów.
+- Przełącznik okresu 7, 30 albo 90 dni.
+- Serwer zapisuje odtąd każde połączenie i rozłączenie auta, więc wykres snu zbiera dane od tej wersji.
+
 ## [0.5.0] - 2026-12-13
 
 ### Nowe

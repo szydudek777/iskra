@@ -3,9 +3,10 @@ import { query } from '../db.js';
 import { live, reloadPlaces } from '../ingest.js';
 import { downsample } from '../lib/geo.js';
 import { segmentProfile, type PositionPoint } from '../lib/analysis.js';
-import { snapshot } from '../lib/telemetry.js';
+import { snapshot, type VehicleState } from '../lib/telemetry.js';
 import { syncVehicles } from '../lib/tesla.js';
 import { config } from '../config.js';
+import { analyzeIdle } from '../lib/idle.js';
 
 const periodSql = (p?: string) => {
   const m = /^(\d{1,4})d$/.exec(p ?? '');
@@ -171,6 +172,37 @@ export async function apiRoutes(app: FastifyInstance) {
   });
 
   // Najczęstsze trasy (ten sam start i cel) z porównaniem przejazdów
+  // Postoje: sen auta i ubytek baterii na postoju (drenaż), dla jednego auta
+  app.get<{ Querystring: { vin?: string; days?: string } }>('/api/stats/idle', async (req, reply) => {
+    const days = Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 365);
+    const v = (await query<{ vin: string; battery_kwh: number | null; state: Record<string, unknown> | null }>(
+      `SELECT v.vin, v.battery_kwh, s.state FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
+       WHERE $1::text IS NULL OR v.vin=$1 ORDER BY v.created_at LIMIT 1`, [req.query.vin ?? null])).rows[0];
+    if (!v) return reply.code(404).send({ error: 'Nie znaleziono auta' });
+    const to = new Date();
+    const from = new Date(to.getTime() - days * 86_400_000);
+    // Aktywności z marginesem, żeby znać koniec jazdy sprzed początku okna
+    const acts = (await query<{ start: Date; end: Date; soc_start: number | null; soc_end: number | null }>(
+      `SELECT started_at AS start, coalesce(ended_at, now()) AS end, start_soc AS soc_start, end_soc AS soc_end
+         FROM drives WHERE vin=$1 AND coalesce(ended_at, now()) > $2::timestamptz - interval '14 days'
+       UNION ALL
+       SELECT started_at, coalesce(ended_at, now()), start_soc, end_soc
+         FROM charges WHERE vin=$1 AND coalesce(ended_at, now()) > $2::timestamptz - interval '14 days'`,
+      [v.vin, from])).rows;
+    const events = (await query<{ ts: Date; online: boolean }>(
+      `(SELECT ts, online FROM connectivity_events WHERE vin=$1 AND ts < $2 ORDER BY ts DESC LIMIT 1)
+       UNION ALL SELECT ts, online FROM connectivity_events WHERE vin=$1 AND ts >= $2`, [v.vin, from])).rows;
+    const eff = (await query<{ wh: number | null }>(
+      `SELECT sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh FROM drives
+       WHERE vin=$1 AND ended_at > now() - interval '90 days' AND energy_kwh > 0`, [v.vin])).rows[0]?.wh ?? null;
+    const current = v.state ? snapshot(v.state as VehicleState) : null;
+    const r = analyzeIdle({
+      activities: acts.map((a) => ({ start: a.start, end: a.end, socStart: a.soc_start, socEnd: a.soc_end })),
+      events, from, to, currentSoc: current?.soc ?? null, batteryKwh: v.battery_kwh, whPerKm: eff,
+    });
+    return { vin: v.vin, windowDays: days, whPerKm: eff, summary: r.summary, days: r.days, periods: r.periods.slice(0, 30) };
+  });
+
   app.get<{ Querystring: { vin?: string } }>('/api/routes', async (req) => {
     const r = await query(
       `SELECT route_key, count(*)::int AS drives,

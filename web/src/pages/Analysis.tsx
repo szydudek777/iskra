@@ -5,6 +5,7 @@ import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDate, fmtDuration } from '../format';
 import MonthlyStats from '../components/MonthlyStats';
+import IdleStats from '../components/IdleStats';
 
 interface Bucket { bucket: number; drives: number; distance_km: number; wh_per_km: number }
 interface RouteRow {
@@ -41,6 +42,8 @@ export default function Analysis() {
       <h1>Analiza tras i zużycia</h1>
 
       <MonthlyStats />
+
+      <IdleStats />
 
       <h2>Najczęstsze trasy</h2>
       {routes && !routes.length && <p className="muted">Trasy pojawią się, gdy przejedziesz tę samą drogę co najmniej dwa razy. Dodaj miejsca (dom, praca) w Ustawieniach, żeby lepiej je grupować.</p>}

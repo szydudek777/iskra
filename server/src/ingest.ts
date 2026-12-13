@@ -44,6 +44,7 @@ async function ctxFor(vin: string): Promise<VinCtx> {
   // Wznowienie po restarcie: otwarte jazdy/ładowania kontynuujemy
   const d = await query<{ id: number }>('SELECT id FROM drives WHERE vin=$1 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1', [vin]);
   const ch = await query<{ id: number }>('SELECT id FROM charges WHERE vin=$1 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1', [vin]);
+  const conn = await query<{ online: boolean }>('SELECT online FROM connectivity_events WHERE vin=$1 ORDER BY ts DESC LIMIT 1', [vin]);
   c = {
     state: st.rows[0]?.state ?? {},
     detector: new TripDetector({}, { driving: !!d.rows[0], charging: !!ch.rows[0] }),
@@ -54,7 +55,7 @@ async function ctxFor(vin: string): Promise<VinCtx> {
     lastBatteryAt: 0,
     batteryDirty: false,
     dirty: false,
-    online: false,
+    online: conn.rows[0]?.online ?? false,
   };
   vins.set(vin, c);
   return c;
@@ -67,7 +68,8 @@ async function onField(vin: string, field: string, value: unknown, ts: Date) {
   c.state[field] = value;
   c.state._updatedAt = ts.toISOString();
   c.dirty = true;
-  c.online = true;
+  // Dane z auta = auto nie śpi (na wypadek, gdyby komunikat o połączeniu nie dotarł)
+  await setOnline(vin, c, true, ts);
 
   const snap = snapshot(c.state);
   if (snap.chargePowerKw > c.chargeMaxPower) c.chargeMaxPower = snap.chargePowerKw;
@@ -88,6 +90,14 @@ async function onField(vin: string, field: string, value: unknown, ts: Date) {
   if (BATTERY_FIELDS.has(field)) c.batteryDirty = true;
 
   for (const ev of c.detector.update(ts, snap)) await handleEvent(vin, c, ev);
+}
+
+/** Zapis zmiany połączenia (tylko przy zmianie stanu) – podstawa wykresu snu na postojach. */
+async function setOnline(vin: string, c: VinCtx, online: boolean, ts: Date) {
+  if (c.online === online) return;
+  c.online = online;
+  c.dirty = true;
+  await query('INSERT INTO connectivity_events (vin, ts, online) VALUES ($1,$2,$3)', [vin, ts, online]);
 }
 
 const BATTERY_SAMPLE_INTERVAL_MS = 10 * 60_000;
@@ -239,8 +249,7 @@ export function startIngest() {
       else {
         const c = await ctxFor(t.vin);
         const status = (value as { Status?: string })?.Status;
-        c.online = status ? status.toUpperCase() === 'CONNECTED' : c.online;
-        c.dirty = true;
+        if (status) await setOnline(t.vin, c, status.toUpperCase() === 'CONNECTED', ts);
       }
     }).catch((e) => console.error('ingest', e));
   });
