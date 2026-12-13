@@ -4,6 +4,7 @@ WORKDIR /app/web
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
+COPY CHANGELOG.md /app/CHANGELOG.md
 RUN npm run build
 
 # --- backend ---

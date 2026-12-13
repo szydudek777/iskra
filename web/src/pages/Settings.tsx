@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { APP_VERSION, RELEASES } from '../changelog';
 import { api, type Place } from '../api';
 import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
@@ -93,6 +94,15 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
           <button type="submit">Dodaj</button>
         </form>
       </div>
+
+      <h2>Wersja aplikacji</h2>
+      <Link to="/changelog" className="card between" style={{ display: 'flex' }}>
+        <div>
+          <div className="row" style={{ gap: 10 }}><span className="version-chip big">v{APP_VERSION}</span><span className="muted" style={{ fontSize: 13 }}>Co nowego</span></div>
+          <p className="muted" style={{ fontSize: 13, margin: '10px 0 0' }}>{RELEASES[0]?.sections[0]?.items[0] ?? 'Historia zmian aplikacji'}</p>
+        </div>
+        <span aria-hidden style={{ fontSize: 22, color: 'var(--muted)' }}>›</span>
+      </Link>
 
       <h2>Sesja</h2>
       <button className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onLogout(); }}>Wyloguj</button>

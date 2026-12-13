@@ -72,6 +72,10 @@ Potrzebujesz VPS z Linuksem, Dockerem (z `docker compose`) i domeny (subdomeny),
 **Odnawianie certyfikatu**: Caddy odnawia certyfikat sam, ale fleet-telemetry wczytuje go przy starcie. Dodaj do crona:
 `0 4 * * 1 cd /ścieżka/iskra && docker compose restart telemetry`.
 
+## Wersje i historia zmian
+
+Każda zmiana trafia do [CHANGELOG.md](CHANGELOG.md) jako nowa wersja (np. 0.5.0 dla nowej funkcji, 0.5.1 dla poprawki). Numer wersji jest w `web/package.json` i `server/package.json`, a w aplikacji widać go w menu i w zakładce „Co nowego” (Ustawienia → Wersja aplikacji). Wydania są oznaczane tagami Git `vX.Y.Z`.
+
 ## Koszty Fleet API
 
 Od 2025 roku Tesla nalicza opłaty za użycie API, ale daje 10 USD miesięcznie zniżki dla indywidualnych twórców. Telemetria kosztuje ok. 0,0067 USD za godzinę na auto ([cennik](https://developer.tesla.com/docs/fleet-api/billing-and-limits)), więc jedno auto powinno się zmieścić w tej zniżce. Interwały pól ustawisz w `server/src/tools/configureTelemetry.ts`: rzadsze odczyty oznaczają niższy koszt.

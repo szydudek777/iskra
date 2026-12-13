@@ -1,0 +1,45 @@
+# Historia zmian
+
+Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
+
+## [0.5.0] - 2026-12-13
+
+### Nowe
+- Zakładka „Co nowego” z historią zmian, dostępna z Ustawień i z numeru wersji w menu.
+- Numer wersji aplikacji widoczny w menu bocznym i w Ustawieniach.
+- Plik CHANGELOG.md w repozytorium, uzupełniany przy każdej nowej wersji.
+
+## [0.4.0] - 2026-12-13
+
+### Nowe
+- Nowy wygląd „Zorza”: ciemne tło z animowaną zorzą, szklane karty i gradient niebiesko‑fioletowy.
+- Panel z grafiką auta, pierścieniem baterii, mini‑mapą ostatniej trasy i wykresem tygodnia.
+- Animacje kart i rysowania trasy na mapie (wyłączane, gdy system prosi o ograniczenie ruchu).
+
+### Poprawki
+- Logo i gradienty wyświetlają się poprawnie w każdym widoku.
+- Dolny pasek na telefonie jest nieprzezroczysty i czytelny.
+
+## [0.3.0] - 2026-12-13
+
+### Nowe
+- Analiza: zestawienie miesięczne z kilometrami, liczbą jazd, zużyciem energii, ładowaniami i kosztem.
+
+## [0.2.0] - 2026-12-13
+
+### Nowe
+- Sekcja Bateria: stan, pojemność, degradacja, temperatura, napięcie i historia.
+- Wybór auta w menu głównym; wszystkie zakładki pokazują dane wybranego samochodu.
+- Interfejs dopasowany do telefonu i tabletu (dolny pasek, karty zamiast tabel).
+
+### Poprawki
+- Mapa korzysta z OpenStreetMap, zniknął komunikat „API KEY REQUIRED”.
+- Telemetria działa poprawnie z certyfikatem Caddy na serwerze.
+
+## [0.1.0] - 2026-12-12
+
+### Nowe
+- Pierwsza wersja: logowanie, połączenie z kontem Tesli, odbiór telemetrii na żywo.
+- Panel na żywo, historia jazd i ładowań z mapą, zużycie energii i koszt w PLN.
+- Analiza tras: częste trasy, kolorowanie zużycia na odcinkach, wpływ prędkości i temperatury.
+- Instrukcja i skrypty przygotowania serwera VPS, kopie zapasowe bazy.

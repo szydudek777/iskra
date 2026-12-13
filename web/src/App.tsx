@@ -13,6 +13,8 @@ import Charges from './pages/Charges';
 import Analysis from './pages/Analysis';
 import Battery from './pages/Battery';
 import Settings from './pages/Settings';
+import Changelog from './pages/Changelog';
+import { APP_VERSION } from './changelog';
 
 interface Me { loggedIn: boolean; teslaConnected?: boolean; teslaConfigured: boolean }
 
@@ -46,6 +48,7 @@ export default function App() {
               <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false}><Icon name={n.icon} /><span>{n.label}</span></NavLink>
             ))}
           </nav>
+          <Link to="/changelog" className="app-version" title="Co nowego">v{APP_VERSION}</Link>
         </aside>
 
         <div className="content">
@@ -64,6 +67,7 @@ export default function App() {
               <Route path="/charges" element={<Charges />} />
               <Route path="/analysis" element={<Analysis />} />
               <Route path="/settings" element={<Settings me={me} onLogout={refresh} />} />
+              <Route path="/changelog" element={<Changelog />} />
             </Routes>
           </main>
         </div>
