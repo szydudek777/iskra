@@ -4,6 +4,7 @@ import { APP_VERSION, releasesFor } from '../changelog';
 import CarPhoto, { PHOTOS, autoLook, carLook } from '../components/CarPhoto';
 import { api, type Me, type Place } from '../api';
 import VehicleSetup from '../components/VehicleSetup';
+import GuideVideo from '../components/GuideVideo';
 import { ChangeEmail, ChangePassword } from './Login';
 import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
@@ -108,6 +109,10 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
         <p className="muted" style={{ fontSize: 13 }}>
           Nowe auto: najpierw na telefonie z aplikacją Tesla otwórz „Dodaj klucz” i zatwierdź klucz Iskry w aucie, potem kliknij „Włącz telemetrię”.
         </p>
+        <details className="guide-details">
+          <summary>Obejrzyj film: pierwsze kroki z Iskrą (2 min)</summary>
+          <GuideVideo compact />
+        </details>
         <p className="muted" style={{ fontSize: 13 }}>Pojemność nowej baterii służy do liczenia degradacji i szacowania zużycia, gdy auto nie raportuje energii w kWh.</p>
       </div>
 
