@@ -298,3 +298,11 @@ select option { background: #121838; }
 .edit-cost button { padding: 6px 10px; min-height: 0; }
 .switch-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
 .switch-row input[type=checkbox] { width: 20px; height: 20px; accent-color: #8E7BFF; }
+
+/* 0.9.0: konta użytkowników */
+.stack-form { display: flex; flex-direction: column; gap: 10px; max-width: 380px; }
+.secret { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 17px; letter-spacing: .5px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px dashed var(--glass-line); user-select: all; }
+.setup-steps { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.setup-steps .row { gap: 8px; }
+.setup-steps button, .admin-actions button { padding: 6px 12px; min-height: 34px; font-size: 13px; }
+.admin-actions { display: flex; gap: 6px; flex-wrap: wrap; }

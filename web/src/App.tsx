@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes, Link } from 'react-router-dom';
-import { api } from './api';
+import { api, type Me } from './api';
 import { VehicleProvider } from './vehicle';
 import Icon from './components/Icon';
 import Logo, { Aurora } from './components/Logo';
 import VehicleSwitcher from './components/VehicleSwitcher';
-import Login from './pages/Login';
+import Login, { ChangePassword } from './pages/Login';
+import Admin from './pages/Admin';
 import Dashboard from './pages/Dashboard';
 import Drives from './pages/Drives';
 import DriveDetail from './pages/DriveDetail';
@@ -18,7 +19,6 @@ import Activity from './pages/Activity';
 import Software from './pages/Software';
 import { APP_VERSION } from './changelog';
 
-interface Me { loggedIn: boolean; teslaConnected?: boolean; teslaConfigured: boolean }
 
 
 const NAV = [
@@ -42,6 +42,8 @@ export default function App() {
 
   if (!me) return null;
   if (!me.loggedIn) return <><Aurora /><Login onLogin={refresh} /></>;
+  if (me.user?.mustChangePassword) return <><Aurora /><ChangePassword forced onDone={refresh} /></>;
+  const isAdmin = !!me.user?.isAdmin;
 
   return (
     <VehicleProvider>
@@ -52,7 +54,7 @@ export default function App() {
           <div className="brand"><Logo /><span>Iskra</span></div>
           <div className="sidebar-switcher"><VehicleSwitcher /></div>
           <nav>
-            {[...NAV, ...SIDE_EXTRA, { to: '/settings', label: 'Ustawienia', icon: 'gear' }].map((n) => (
+            {[...NAV, ...SIDE_EXTRA, ...(isAdmin ? [{ to: '/admin', label: 'Użytkownicy', icon: 'users' }] : []), { to: '/settings', label: 'Ustawienia', icon: 'gear' }].map((n) => (
               <NavLink key={n.to} to={n.to} end={'end' in n ? Boolean(n.end) : false}><Icon name={n.icon} /><span>{n.label}</span></NavLink>
             ))}
           </nav>
@@ -75,7 +77,8 @@ export default function App() {
               <Route path="/charges" element={<Charges />} />
               <Route path="/analysis" element={<Analysis />} />
               <Route path="/settings" element={<Settings me={me} onLogout={refresh} />} />
-              <Route path="/changelog" element={<Changelog />} />
+              <Route path="/changelog" element={<Changelog isAdmin={isAdmin} />} />
+              {isAdmin && <Route path="/admin" element={<Admin myId={me.user!.id} />} />}
               <Route path="/activity" element={<Activity />} />
               <Route path="/software" element={<Software />} />
             </Routes>

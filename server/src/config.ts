@@ -12,8 +12,9 @@ export const config = {
   mqttTopicBase: opt('MQTT_TOPIC_BASE', 'telemetry'),
   /** Publiczny adres aplikacji, np. https://tesla.example.pl */
   publicUrl: opt('PUBLIC_URL', 'http://localhost:3000'),
-  /** Hasło do panelu aplikacji (jedyny użytkownik) */
-  appPassword: req('APP_PASSWORD'),
+  /** Pierwsze konto administratora (zakładane raz, gdy w bazie nie ma żadnego użytkownika). Potem loguje się tym e-mailem i hasłem. */
+  adminEmail: opt('ADMIN_EMAIL', 'admin'),
+  appPassword: opt('APP_PASSWORD', ''),
   sessionSecret: req('SESSION_SECRET'),
   tesla: {
     clientId: opt('TESLA_CLIENT_ID', ''),
@@ -26,6 +27,8 @@ export const config = {
     scopes: opt('TESLA_SCOPES', 'openid offline_access vehicle_device_data vehicle_location vehicle_cmds vehicle_charging_cmds'),
     /** vehicle-command proxy (podpisuje konfigurację telemetrii i komendy) */
     proxyUrl: opt('TESLA_PROXY_URL', 'https://tesla-proxy:4443'),
+    /** Domena z kluczem publicznym aplikacji (domyślnie host z PUBLIC_URL) */
+    keyDomain: opt('TESLA_KEY_DOMAIN', ''),
     proxyCaFile: opt('TESLA_PROXY_CA_FILE', '/config/proxy/tls-cert.pem'),
   },
   telemetry: {

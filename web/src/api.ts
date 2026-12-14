@@ -14,6 +14,11 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
   return data as T;
 }
 
+export interface Me {
+  loggedIn: boolean; teslaConfigured: boolean; teslaConnected?: boolean; keyUrl?: string;
+  user?: { id: number; email: string; name: string | null; isAdmin: boolean; mustChangePassword: boolean };
+}
+
 export interface Summary {
   location: { lat: number; lon: number } | null;
   speedKmh: number | null; heading: number | null; odometerKm: number | null;

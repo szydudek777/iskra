@@ -1,5 +1,3 @@
-import Fastify from 'fastify';
-import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -7,28 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
 import { pool } from './db.js';
 import { migrate } from './migrate.js';
-import { startIngest, reloadPlaces } from './ingest.js';
-import { isLoggedIn } from './lib/session.js';
-import { authRoutes } from './routes/auth.js';
-import { apiRoutes } from './routes/api.js';
-import { batteryRoutes } from './routes/battery.js';
-import { featureRoutes } from './routes/features.js';
+import { startIngest } from './ingest.js';
+import { bootstrapAdmin } from './lib/users.js';
+import { buildApp } from './app.js';
 
-const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'info' }, trustProxy: true });
-await app.register(cookie);
-
-app.get('/healthz', async () => ({ ok: true }));
-await app.register(authRoutes);
-
-// Wszystko pod /api (poza logowaniem) wymaga zalogowania
-await app.register(async (secured) => {
-  secured.addHook('onRequest', async (req, reply) => {
-    if (!isLoggedIn(req)) return reply.code(401).send({ error: 'Zaloguj się' });
-  });
-  await secured.register(apiRoutes);
-  await secured.register(batteryRoutes);
-  await secured.register(featureRoutes);
-});
+const app = await buildApp();
 
 // Zbudowany frontend (web/dist) serwowany przez ten sam serwer
 const webDist = process.env.WEB_DIST ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
@@ -41,7 +22,7 @@ if (existsSync(webDist)) {
 }
 
 await migrate();
-await reloadPlaces();
+await bootstrapAdmin(config.adminEmail, config.appPassword);
 const stopIngest = startIngest();
 
 await app.listen({ port: config.port, host: '0.0.0.0' });

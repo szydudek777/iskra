@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { APP_VERSION, RELEASES } from '../changelog';
+import { APP_VERSION, releasesFor } from '../changelog';
 
 const fmtDate = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
-export default function Changelog() {
+export default function Changelog({ isAdmin }: { isAdmin: boolean }) {
+  const releases = releasesFor(isAdmin);
   return (
     <>
       <div className="page-head">
@@ -13,7 +14,7 @@ export default function Changelog() {
       <p className="muted">Na serwerze działa wersja <span className="version-chip">v{APP_VERSION}</span></p>
 
       <div className="releases">
-        {RELEASES.map((r, i) => (
+        {releases.map((r, i) => (
           <section key={r.version} className={`card release${r.version === APP_VERSION ? ' current' : ''}`} style={{ animationDelay: `${i * 60}ms` }}>
             <header>
               <span className="version-chip big">v{r.version}</span>

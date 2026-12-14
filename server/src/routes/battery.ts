@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { batterySnapshot } from '../lib/telemetry.js';
 import { batteryForecast } from '../lib/forecast.js';
+import { oneVin, scope } from '../lib/access.js';
 
 const periodSql = (p?: string) => {
   const m = /^(\d{1,4})d$/.exec(p ?? '');
@@ -13,7 +14,7 @@ export async function batteryRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { vin?: string } }>('/api/battery', async (req, reply) => {
     const v = (await query(
       `SELECT v.vin, v.name, v.battery_kwh, s.state, s.updated_at FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
-       WHERE ($1::text IS NULL OR v.vin=$1) ORDER BY v.created_at LIMIT 1`, [req.query.vin ?? null])).rows[0];
+       WHERE v.vin = $1 LIMIT 1`, [oneVin(req, req.query.vin)])).rows[0];
     if (!v) return reply.code(404).send({ error: 'Brak auta' });
     const b = batterySnapshot(v.state ?? {});
 
@@ -83,7 +84,7 @@ export async function batteryRoutes(app: FastifyInstance) {
                 max(lifetime_regen_kwh) AS regen, max(lifetime_used_kwh) AS used,
                 bool_or(heater_on) AS heater_used
          FROM battery_samples
-         WHERE ts > now() - $1::interval AND ($2::text IS NULL OR vin = $2)
+         WHERE ts > now() - $1::interval AND vin = ANY($2::text[])
          GROUP BY 1
        )
        SELECT day, nominal_full_kwh, est_full_kwh, module_temp_min, module_temp_max, outside_temp,
@@ -93,7 +94,7 @@ export async function batteryRoutes(app: FastifyInstance) {
               regen - lag(regen) OVER w AS regen_kwh,
               used - lag(used) OVER w AS used_kwh
        FROM daily WINDOW w AS (ORDER BY day) ORDER BY day`,
-      [periodSql(req.query.period), req.query.vin ?? null],
+      [periodSql(req.query.period), scope(req, req.query.vin)],
     );
     // Ujemne przyrosty (reset licznika, brak danych) traktujemy jako brak
     const pos = (x: number | null) => (x === null || x < 0 ? null : x);

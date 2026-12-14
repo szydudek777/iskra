@@ -26,10 +26,10 @@ interface VinCtx {
 }
 
 const vins = new Map<string, VinCtx>();
-let places: Place[] = [];
 
-export async function reloadPlaces() {
-  places = (await query<Place>('SELECT * FROM places')).rows;
+/** Miejsca właściciela auta (każdy użytkownik ma własne). */
+async function placesForVin(vin: string): Promise<Place[]> {
+  return (await query<Place>('SELECT p.* FROM places p JOIN vehicles v ON v.user_id = p.user_id WHERE v.vin=$1', [vin])).rows;
 }
 
 async function ensureVehicle(vin: string) {
@@ -185,6 +185,7 @@ export async function finalizeDrive(id: number, endedAt: Date, s: Snapshot) {
     return;
   }
   const st = computeDriveStats(pts, d.battery_kwh);
+  const places = await placesForVin(d.vin);
   const startPt = pts[0];
   const endPt = s.location ?? pts[pts.length - 1];
   const endLat = 'lat' in endPt ? endPt.lat : null;
@@ -206,7 +207,7 @@ export async function finalizeCharge(id: number, endedAt: Date, s: Snapshot, max
   if (!ch) return;
   const energy = s.chargeEnergyKwh;
   const lat = ch.lat ?? s.location?.lat, lon = ch.lon ?? s.location?.lon;
-  const place = lat != null && lon != null ? findPlace(places, lat, lon) : undefined;
+  const place = lat != null && lon != null ? findPlace(await placesForVin(ch.vin), lat, lon) : undefined;
   const fast = ch.fast_charger ?? s.fastCharger ?? false;
   const price = place?.price_per_kwh ?? (fast ? config.defaultFastPricePerKwh : config.defaultPricePerKwh);
   // Koszt wpisany ręcznie zostaje bez zmian
@@ -244,9 +245,11 @@ async function tick() {
   // Powiadomienia (błąd jednego auta lub pogody nie zatrzymuje reszty)
   for (const [vin, c] of vins) {
     try {
-      const v = (await query<{ name: string | null }>('SELECT name FROM vehicles WHERE vin=$1', [vin])).rows[0];
-      const name = v?.name ?? (typeof c.state.VehicleName === 'string' ? c.state.VehicleName : 'Tesla');
-      await checkAlerts(vin, c.state, c.detector.driving, name, now);
+      const v = (await query<{ name: string | null; user_id: number | null }>('SELECT name, user_id FROM vehicles WHERE vin=$1', [vin])).rows[0];
+      // Auto bez właściciela: nie ma komu wysłać powiadomienia
+      if (!v?.user_id) continue;
+      const name = v.name ?? (typeof c.state.VehicleName === 'string' ? c.state.VehicleName : 'Tesla');
+      await checkAlerts(v.user_id, vin, c.state, c.detector.driving, name, now);
     } catch (e) { console.error('powiadomienia', e); }
   }
 }

@@ -24,3 +24,13 @@ export function parseChangelog(md: string): Release[] {
 }
 
 export const RELEASES = parseChangelog(raw);
+
+/** Sekcje „### Administrator” i „### Uwagi” (panel administratora, wdrożenie na serwerze) widzi tylko administrator. */
+export const isAdminSection = (title: string) => /^(administrator|uwagi)/i.test(title);
+
+export function releasesFor(isAdmin: boolean): Release[] {
+  if (isAdmin) return RELEASES;
+  return RELEASES
+    .map((r) => ({ ...r, sections: r.sections.filter((s) => !isAdminSection(s.title)) }))
+    .filter((r) => r.sections.length > 0);
+}
