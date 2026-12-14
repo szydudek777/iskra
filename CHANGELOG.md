@@ -9,6 +9,8 @@ Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmia
 - Każdy widzi wyłącznie swoje auta i ich historię: jazdy, ładowania, baterię, statystyki, miejsca, ustawienia i powiadomienia.
 - Ustawienia → Auta: dodanie klucza Iskry do auta jednym linkiem i przycisk „Włącz telemetrię”, ze sprawdzaniem, czy klucz jest dodany i czy auto pobrało konfigurację.
 - Konto Tesli można odłączyć w Ustawieniach; historia aut zostaje.
+- Nowy ekran logowania: animowana sieć świecących punktów, po której biegną iskry (reaguje na kursor, kliknięcie wypuszcza serię iskier).
+- Nowe logo aplikacji, także jako ikona na telefonie i w karcie przeglądarki.
 
 ### Administrator
 - Panel „Użytkownicy” (menu boczne i Ustawienia → Administracja): zakładanie kont z hasłem startowym, nowe hasło, blokowanie i usuwanie kont razem z autami i historią.

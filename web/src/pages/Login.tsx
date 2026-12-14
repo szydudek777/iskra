@@ -1,25 +1,58 @@
 import { useState } from 'react';
 import { api } from '../api';
 import Logo from '../components/Logo';
+import SparkField from '../components/SparkField';
+
+/** Ekran logowania i pierwszego hasła: animowana sieć iskier w tle, po lewej logo z hasłem, po prawej formularz. */
+export function AuthScreen({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="auth">
+      <SparkField />
+      <div className="auth-glow" aria-hidden="true" />
+      <section className="auth-hero">
+        <div className="auth-mark"><Logo className="auth-logo" /></div>
+        <h1 className="auth-title">Iskra</h1>
+        <p className="auth-tagline">Twoja Tesla w liczbach. Na żywo.</p>
+        <ul className="auth-points">
+          <li><span />Jazdy, trasy i zużycie na mapie</li>
+          <li><span />Ładowania i koszty w złotówkach</li>
+          <li><span />Stan baterii i powiadomienia</li>
+        </ul>
+      </section>
+      <div className="auth-card-wrap">{children}</div>
+    </div>
+  );
+}
 
 export default function Login({ onLogin }: { onLogin: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setBusy(true);
     try { await api('/api/login', { method: 'POST', body: { email, password } }); onLogin(); }
-    catch (err) { setError((err as Error).message); }
+    catch (err) { setError((err as Error).message); setBusy(false); }
   };
   return (
-    <form className="login card" onSubmit={submit}>
-      <div className="brand"><Logo /><span>Iskra</span></div>
-      <input type="text" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
-      <input type="password" autoComplete="current-password" placeholder="Hasło" value={password} onChange={(e) => setPassword(e.target.value)} />
-      {error && <div className="error">{error}</div>}
-      <button type="submit">Zaloguj</button>
-      <p className="muted" style={{ fontSize: 13, margin: 0 }}>Konto zakłada administrator aplikacji.</p>
-    </form>
+    <AuthScreen>
+      <form className="auth-card" onSubmit={submit}>
+        <div className="auth-card-head">
+          <Logo className="logo" />
+          <div><h2>Zaloguj się</h2><p className="muted">Wpisz e-mail i hasło do Iskry</p></div>
+        </div>
+        <label className="field"><span>E-mail</span>
+          <input type="email" autoComplete="username" autoCapitalize="none" placeholder="ty@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+        </label>
+        <label className="field"><span>Hasło</span>
+          <input type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </label>
+        {error && <div className="error">{error}</div>}
+        <button type="submit" className="auth-submit" disabled={busy}>{busy ? 'Logowanie…' : 'Zaloguj'}</button>
+        <p className="muted auth-note">Konto zakłada administrator aplikacji.</p>
+      </form>
+    </AuthScreen>
   );
 }
 
@@ -71,12 +104,16 @@ export function ChangePassword({ forced, onDone }: { forced?: boolean; onDone: (
   );
   if (forced) {
     return (
-      <form className="login card" onSubmit={submit}>
-        <div className="brand"><Logo /><span>Iskra</span></div>
-        <p style={{ margin: 0 }}>Witaj! Ustaw własne hasło, którym będziesz się logować.</p>
-        {form}
-        <button type="button" className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onDone(); }}>Wyloguj</button>
-      </form>
+      <AuthScreen>
+        <form className="auth-card" onSubmit={submit}>
+          <div className="auth-card-head">
+            <Logo className="logo" />
+            <div><h2>Witaj w Iskrze!</h2><p className="muted">Ustaw własne hasło, którym będziesz się logować.</p></div>
+          </div>
+          {form}
+          <button type="button" className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onDone(); }}>Wyloguj</button>
+        </form>
+      </AuthScreen>
     );
   }
   return <form className="stack-form" onSubmit={submit}>{form}</form>;

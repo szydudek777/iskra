@@ -41,8 +41,8 @@ export default function App() {
   useEffect(() => { refresh(); }, []);
 
   if (!me) return null;
-  if (!me.loggedIn) return <><Aurora /><Login onLogin={refresh} /></>;
-  if (me.user?.mustChangePassword) return <><Aurora /><ChangePassword forced onDone={refresh} /></>;
+  if (!me.loggedIn) return <Login onLogin={refresh} />;
+  if (me.user?.mustChangePassword) return <ChangePassword forced onDone={refresh} />;
   const isAdmin = !!me.user?.isAdmin;
 
   return (
