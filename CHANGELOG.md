@@ -2,6 +2,11 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.9.1] - 2026-12-14
+
+### Poprawki
+- Logowanie: pole loginu nie wymaga już znaku „@”, więc da się zalogować loginem „admin”.
+
 ## [0.9.0] - 2026-12-14
 
 ### Nowe
