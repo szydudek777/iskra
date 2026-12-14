@@ -367,3 +367,10 @@ select option { background: #121838; }
   .auth-points li { opacity: 1; }
 }
 .auth-tagline, .auth-points li { text-shadow: 0 2px 12px rgba(9,13,34,.9), 0 0 2px rgba(9,13,34,.8); }
+/* 0.10.0: film „Pierwsze kroki” */
+.guide-video video { width: 100%; max-width: 820px; aspect-ratio: 16 / 10; display: block; border-radius: 18px; background: #000;
+  border: 1px solid var(--glass-line); box-shadow: 0 18px 50px rgba(0,0,0,.4); }
+.guide-video p { font-size: 13px; margin: 8px 0 0; }
+.guide-details { margin: 12px 0; }
+.guide-details summary { cursor: pointer; color: var(--c1); font-size: 14px; padding: 6px 0; }
+.guide-details .guide-video { margin-top: 10px; }

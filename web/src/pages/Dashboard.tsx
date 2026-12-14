@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Charge, Drive, Summary } from '../api';
 import { useApi } from '../hooks';
 import { useVehicle, useVinPath, vehicleName } from '../vehicle';
+import GuideVideo from '../components/GuideVideo';
 import { GEAR, fmt, fmtDate, fmtDuration } from '../format';
 import Stat from '../components/Stat';
 import RouteMap from '../components/RouteMap';
@@ -65,6 +66,8 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
           {teslaConnected ? 'Konto Tesli jest połączone, ale nie widzę jeszcze żadnego auta. Odśwież listę w Ustawieniach.' : 'Połącz konto Tesli w Ustawieniach, żeby zobaczyć swoje auto.'}
         </p>
         <Link to="/settings"><button>Przejdź do ustawień</button></Link>
+        <h3 style={{ marginTop: 24 }}>Pierwsze kroki z Iskrą</h3>
+        <GuideVideo />
       </div>
     );
   }
