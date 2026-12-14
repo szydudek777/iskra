@@ -7,6 +7,10 @@ import Stat from '../components/Stat';
 
 interface BatteryResp {
   updated_at: string;
+  forecast: {
+    ratedCycles: number; cyclesLeft: number | null; yearsLeft: number | null; kmAtEnd: number | null; kmPerCycle: number | null;
+    cyclesPerMonth: number | null; kmPerMonth: number | null; rateSource: 'battery' | 'charges' | null;
+  };
   current: {
     soc: number | null; energyKwh: number | null; nominalFullKwh: number | null; idealRangeKm: number | null;
     moduleTempMin: number | null; moduleTempMax: number | null; brickVMin: number | null; brickVMax: number | null;
@@ -65,6 +69,23 @@ export default function Battery() {
         <Stat label="Zasięg przy 100%" value={fmt(d.rangeAt100Km, 0, 'km')} sub="idealny, wg auta" />
         <Stat label="Pełne cykle" value={fmt(d.cycles, 0)} sub={`naładowano łącznie ${fmt(c.lifetimeChargedKwh, 0, 'kWh')}`} />
       </div>
+
+      {data.forecast && (
+        <>
+          <h2>Prognoza żywotności</h2>
+          <div className="grid">
+            <Stat label="Wystarczy jeszcze na" value={data.forecast.yearsLeft !== null ? `${fmt(data.forecast.yearsLeft, 1)} lat` : '–'}
+              sub={data.forecast.cyclesLeft !== null ? `${fmt(data.forecast.cyclesLeft, 0)} z ${data.forecast.ratedCycles} cykli` : 'potrzebna pojemność baterii i liczniki energii'} />
+            <Stat label="Przebieg na koniec" value={fmt(data.forecast.kmAtEnd, 0, 'km')} sub={data.forecast.kmPerCycle ? `ok. ${fmt(data.forecast.kmPerCycle, 0, 'km')} na jeden cykl` : undefined} />
+            <Stat label="Tempo" value={data.forecast.cyclesPerMonth !== null ? `${fmt(data.forecast.cyclesPerMonth, 1)} cyklu / mies.` : '–'}
+              sub={data.forecast.kmPerMonth !== null ? `${fmt(data.forecast.kmPerMonth, 0, 'km')} miesięcznie` : undefined} />
+          </div>
+          <p className="muted" style={{ fontSize: 13 }}>
+            Cykl to naładowanie całej pojemności, np. dwa ładowania 20→70% to jeden cykl. Zakładamy, że bateria wytrzyma co najmniej {data.forecast.ratedCycles} cykli,
+            a tempo liczymy {data.forecast.rateSource === 'battery' ? 'z liczników energii baterii' : 'z ładowań z ostatnich 90 dni'}. To szacunek: wiele baterii wytrzymuje znacznie więcej.
+          </p>
+        </>
+      )}
 
       <h2>Teraz</h2>
       <div className="grid">

@@ -39,7 +39,7 @@ export default function Analysis() {
   const { data: routes } = useApi<RouteRow[]>(useVinPath('/api/routes'));
   return (
     <>
-      <h1>Analiza tras i zużycia</h1>
+      <div className="between"><h1>Analiza tras i zużycia</h1><Link to="/activity" className="link">Aktywność w dowolnym okresie ›</Link></div>
 
       <MonthlyStats />
 

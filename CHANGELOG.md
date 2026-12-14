@@ -2,6 +2,24 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.8.0] - 2026-12-14
+
+### Nowe
+- Porównanie z autem spalinowym: koszt paliwa na tym samym dystansie i oszczędność w jazdach, ładowaniach, na Panelu i w zestawieniu miesięcznym. Cenę paliwa i spalanie ustawiasz w Ustawieniach.
+- Jazdy: filtry (dystans od–do, daty, miejsce), sortowanie oraz rekordy, w tym najdłuższy odcinek bez ładowania.
+- Szczegóły jazdy: koszt prądu i koszt tej samej trasy na paliwie.
+- Ładowania: sprawność (energia z sieci a dodana do baterii), dodany zasięg, podsumowanie za 30 dni, 90 dni lub rok.
+- Ładowania: ręczna zmiana kosztu sesji (kwota albo cena za kWh), np. dla Superchargera i ładowarek publicznych.
+- Panel: mapa zasięgu z obecnego poziomu baterii (w jedną stronę oraz tam i z powrotem), liczona z Twojego średniego zużycia.
+- Panel: ciśnienie w oponach z ostrzeżeniem o zbyt niskim lub nierównym ciśnieniu.
+- Oprogramowanie: aktualna wersja, oczekująca aktualizacja z postępem pobierania i historia aktualizacji auta.
+- Bateria: prognoza żywotności (ile lat i kilometrów do 1500 cykli przy obecnym tempie).
+- Powiadomienia push na telefon i komputer: auto niezamknięte, deszcz przy otwartych szybach, nowa aktualizacja oprogramowania.
+- Aktywność: oś czasu (online, sen, jazdy, ładowania) i wykresy baterii dla dowolnego zakresu dat.
+
+### Uwagi
+- Opony, szyby i postęp aktualizacji wymagają ponownego wysłania konfiguracji telemetrii (configureTelemetry).
+
 ## [0.7.0] - 2026-12-13
 
 ### Nowe

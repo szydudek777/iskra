@@ -6,6 +6,7 @@ import { api, type Place } from '../api';
 import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
 import { fmt } from '../format';
+import { FuelSettingsCard, NotificationsCard } from '../components/SettingsExtras';
 
 export default function Settings({ me, onLogout }: { me: { teslaConnected?: boolean; teslaConfigured: boolean }; onLogout: () => void }) {
   const [params] = useSearchParams();
@@ -107,6 +108,12 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
           <button type="submit">Dodaj</button>
         </form>
       </div>
+
+      <h2>Porównanie z autem spalinowym</h2>
+      <FuelSettingsCard />
+
+      <h2>Powiadomienia</h2>
+      <NotificationsCard />
 
       <h2>Wersja aplikacji</h2>
       <Link to="/changelog" className="card between" style={{ display: 'flex' }}>

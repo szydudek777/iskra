@@ -1,12 +1,17 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { live, reloadPlaces } from '../ingest.js';
-import { downsample } from '../lib/geo.js';
+import { downsample, findPlace, type Place } from '../lib/geo.js';
+
+const placesList = async () => (await query<Place>('SELECT * FROM places')).rows;
 import { segmentProfile, type PositionPoint } from '../lib/analysis.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
 import { syncVehicles } from '../lib/tesla.js';
 import { config } from '../config.js';
 import { analyzeIdle } from '../lib/idle.js';
+import { avgPricePerKwh, avgWhPerKm } from '../lib/stats.js';
+import { getFuel } from '../lib/settings.js';
+import { chargeEfficiency, fuelCost, kmFromEnergy } from '../lib/costs.js';
 
 const periodSql = (p?: string) => {
   const m = /^(\d{1,4})d$/.exec(p ?? '');
@@ -41,23 +46,40 @@ export async function apiRoutes(app: FastifyInstance) {
     req.raw.on('close', () => { live.off('state', onState); clearInterval(ping); });
   });
 
-  app.get<{ Querystring: { vin?: string; limit?: string; before?: string; route_key?: string } }>('/api/drives', async (req) => {
+  app.get<{ Querystring: { vin?: string; limit?: string; before?: string; route_key?: string; min_km?: string; max_km?: string; from?: string; to?: string; place?: string; sort?: string } }>('/api/drives', async (req) => {
     const { vin, route_key } = req.query;
-    const limit = Math.min(Number(req.query.limit ?? 50), 200);
+    const limit = Math.min(Number(req.query.limit ?? 50) || 50, 500);
+    const numOrNull = (v?: string) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+    const dateOrNull = (v?: string) => (v && !Number.isNaN(Date.parse(v)) ? v : null);
+    // Sortowanie z białej listy (wstawiane do SQL)
+    const order = ({ distance: 'distance_km DESC NULLS LAST', wh: 'wh_per_km ASC NULLS LAST', speed: 'max_speed_kmh DESC NULLS LAST' } as Record<string, string>)[req.query.sort ?? ''] ?? 'started_at DESC';
     const r = await query(
-      `SELECT d.*, EXTRACT(EPOCH FROM (d.ended_at - d.started_at))/60 AS duration_min,
-              ps.name AS start_place, pe.name AS end_place
-       FROM drives d
-       LEFT JOIN LATERAL (SELECT name FROM places p WHERE d.start_lat IS NOT NULL
-         AND 6371000*2*asin(sqrt(power(sin(radians(p.lat-d.start_lat)/2),2)+cos(radians(d.start_lat))*cos(radians(p.lat))*power(sin(radians(p.lon-d.start_lon)/2),2))) <= p.radius_m LIMIT 1) ps ON true
-       LEFT JOIN LATERAL (SELECT name FROM places p WHERE d.end_lat IS NOT NULL
-         AND 6371000*2*asin(sqrt(power(sin(radians(p.lat-d.end_lat)/2),2)+cos(radians(d.end_lat))*cos(radians(p.lat))*power(sin(radians(p.lon-d.end_lon)/2),2))) <= p.radius_m LIMIT 1) pe ON true
-       WHERE ($1::text IS NULL OR d.vin=$1) AND ($2::timestamptz IS NULL OR d.started_at < $2)
-         AND ($4::text IS NULL OR d.route_key=$4)
-       ORDER BY d.started_at DESC LIMIT $3`,
-      [vin ?? null, req.query.before ?? null, limit, route_key ?? null],
+      `SELECT * FROM (
+         SELECT d.*, EXTRACT(EPOCH FROM (d.ended_at - d.started_at))/60 AS duration_min,
+                ps.name AS start_place, pe.name AS end_place
+         FROM drives d
+         LEFT JOIN LATERAL (SELECT name FROM places p WHERE d.start_lat IS NOT NULL
+           AND 6371000*2*asin(sqrt(power(sin(radians(p.lat-d.start_lat)/2),2)+cos(radians(d.start_lat))*cos(radians(p.lat))*power(sin(radians(p.lon-d.start_lon)/2),2))) <= p.radius_m LIMIT 1) ps ON true
+         LEFT JOIN LATERAL (SELECT name FROM places p WHERE d.end_lat IS NOT NULL
+           AND 6371000*2*asin(sqrt(power(sin(radians(p.lat-d.end_lat)/2),2)+cos(radians(d.end_lat))*cos(radians(p.lat))*power(sin(radians(p.lon-d.end_lon)/2),2))) <= p.radius_m LIMIT 1) pe ON true
+         WHERE ($1::text IS NULL OR d.vin=$1) AND ($2::timestamptz IS NULL OR d.started_at < $2)
+           AND ($4::text IS NULL OR d.route_key=$4)
+           AND ($5::real IS NULL OR d.distance_km >= $5) AND ($6::real IS NULL OR d.distance_km <= $6)
+           AND ($7::timestamptz IS NULL OR d.started_at >= $7) AND ($8::timestamptz IS NULL OR d.started_at < $8)
+       ) x
+       WHERE ($9::text IS NULL OR x.start_place ILIKE '%' || $9 || '%' OR x.end_place ILIKE '%' || $9 || '%')
+       ORDER BY ${order} LIMIT $3`,
+      [vin ?? null, req.query.before ?? null, limit, route_key ?? null,
+        numOrNull(req.query.min_km), numOrNull(req.query.max_km), dateOrNull(req.query.from), dateOrNull(req.query.to),
+        req.query.place?.trim() ? req.query.place.trim() : null],
     );
-    return r.rows;
+    // Koszt prądu (średnia cena z ładowań) i ile kosztowałoby paliwo
+    const [price, fuel] = await Promise.all([avgPricePerKwh(vin ?? null), getFuel()]);
+    return r.rows.map((d) => ({
+      ...d,
+      cost_pln: d.energy_kwh !== null ? Number(d.energy_kwh) * price : null,
+      fuel_cost_pln: fuelCost(d.distance_km, fuel),
+    }));
   });
 
   app.get<{ Params: { id: string } }>('/api/drives/:id', async (req, reply) => {
@@ -73,19 +95,64 @@ export async function apiRoutes(app: FastifyInstance) {
       `SELECT count(*)::int AS n, avg(wh_per_km) AS avg_wh_per_km, avg(EXTRACT(EPOCH FROM (ended_at-started_at))/60) AS avg_duration_min,
               min(wh_per_km) AS best_wh_per_km
        FROM drives WHERE route_key=$1 AND id<>$2 AND ended_at IS NOT NULL`, [d.route_key, d.id])).rows[0] : null;
-    return { drive: d, points: downsample(pts, 1500), segments: segmentProfile(pts, 1), sameRoute: same };
+    const [price, fuel] = await Promise.all([avgPricePerKwh(d.vin), getFuel()]);
+    const electricity = d.energy_kwh !== null ? Number(d.energy_kwh) * price : null;
+    const fuelPln = fuelCost(d.distance_km, fuel);
+    const costs = { price_per_kwh: price, electricity_pln: electricity, fuel_pln: fuelPln, saved_pln: electricity !== null && fuelPln !== null ? fuelPln - electricity : null, fuel };
+    return { drive: d, points: downsample(pts, 1500), segments: segmentProfile(pts, 1), sameRoute: same, costs };
   });
 
   app.get<{ Querystring: { vin?: string; limit?: string } }>('/api/charges', async (req) => {
-    const limit = Math.min(Number(req.query.limit ?? 50), 200);
+    const limit = Math.min(Number(req.query.limit ?? 50) || 50, 500);
+    const vin = req.query.vin ?? null;
     const r = await query(
       `SELECT c.*, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min,
               (SELECT name FROM places p WHERE c.lat IS NOT NULL AND
-                6371000*2*asin(sqrt(power(sin(radians(p.lat-c.lat)/2),2)+cos(radians(c.lat))*cos(radians(p.lat))*power(sin(radians(p.lon-c.lon)/2),2))) <= p.radius_m LIMIT 1) AS place
+                6371000*2*asin(sqrt(power(sin(radians(p.lat-c.lat)/2),2)+cos(radians(c.lat))*cos(radians(p.lat))*power(sin(radians(p.lon-c.lon)/2),2))) <= p.radius_m LIMIT 1) AS place,
+              -- Starsze ładowania nie mają energii baterii na starcie/końcu: bierzemy najbliższe próbki baterii
+              coalesce(c.start_energy_kwh, (SELECT b.energy_kwh FROM battery_samples b WHERE b.vin=c.vin AND b.energy_kwh IS NOT NULL
+                 AND b.ts BETWEEN c.started_at - interval '30 minutes' AND c.started_at + interval '2 minutes' ORDER BY b.ts DESC LIMIT 1)) AS e_start,
+              coalesce(c.end_energy_kwh, (SELECT b.energy_kwh FROM battery_samples b WHERE b.vin=c.vin AND b.energy_kwh IS NOT NULL
+                 AND b.ts BETWEEN c.ended_at - interval '2 minutes' AND c.ended_at + interval '30 minutes' ORDER BY b.ts LIMIT 1)) AS e_end
        FROM charges c WHERE ($1::text IS NULL OR vin=$1) ORDER BY started_at DESC LIMIT $2`,
-      [req.query.vin ?? null, limit],
+      [vin, limit],
     );
-    return r.rows;
+    const [wh, fuel] = await Promise.all([avgWhPerKm(vin), getFuel()]);
+    return r.rows.map(({ e_start, e_end, ...c }) => {
+      const battery = e_start !== null && e_end !== null && c.ended_at ? Number(e_end) - Number(e_start) : null;
+      const eff = chargeEfficiency(c.energy_added_kwh, battery);
+      const rangeAdded = c.start_range_km !== null && c.end_range_km !== null ? Number(c.end_range_km) - Number(c.start_range_km) : null;
+      // Ile kilometrów da ta energia przy średnim zużyciu i ile kosztowałoby tyle km na paliwie
+      const km = kmFromEnergy(eff !== null ? battery : c.energy_added_kwh, wh);
+      return {
+        ...c,
+        battery_added_kwh: eff !== null ? battery : null,
+        efficiency_pct: eff,
+        range_added_km: rangeAdded !== null && rangeAdded > 0 ? rangeAdded : null,
+        km_equivalent: km,
+        fuel_cost_pln: fuelCost(km, fuel),
+      };
+    });
+  });
+
+  // Ręczna zmiana kosztu ładowania: kwota albo cena za kWh; oba puste = powrót do automatycznego
+  app.patch<{ Params: { id: string }; Body: { cost_pln?: number | null; price_per_kwh?: number | null } }>('/api/charges/:id', async (req, reply) => {
+    const ch = (await query('SELECT * FROM charges WHERE id=$1', [req.params.id])).rows[0];
+    if (!ch) return reply.code(404).send({ error: 'Nie ma takiego ładowania' });
+    const { cost_pln, price_per_kwh } = req.body ?? {};
+    const valid = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 100_000;
+    if (valid(cost_pln)) {
+      await query('UPDATE charges SET cost_pln=$2, cost_manual=true WHERE id=$1', [ch.id, cost_pln]);
+    } else if (valid(price_per_kwh)) {
+      if (ch.energy_added_kwh === null) return reply.code(400).send({ error: 'To ładowanie nie ma zapisanej energii, podaj kwotę' });
+      await query('UPDATE charges SET cost_pln=$2, cost_manual=true WHERE id=$1', [ch.id, Number(ch.energy_added_kwh) * Number(price_per_kwh)]);
+    } else if (cost_pln === null && (price_per_kwh === null || price_per_kwh === undefined)) {
+      // Przywróć koszt liczony z ceny miejsca / domyślnej
+      const place = ch.lat !== null ? findPlace(await placesList(), ch.lat, ch.lon) : undefined;
+      const price = place?.price_per_kwh ?? (ch.fast_charger ? config.defaultFastPricePerKwh : config.defaultPricePerKwh);
+      await query('UPDATE charges SET cost_pln=$2, cost_manual=false WHERE id=$1', [ch.id, ch.energy_added_kwh !== null ? Number(ch.energy_added_kwh) * price : null]);
+    } else return reply.code(400).send({ error: 'Podaj kwotę w zł albo cenę za kWh' });
+    return (await query('SELECT * FROM charges WHERE id=$1', [ch.id])).rows[0];
   });
 
   app.get<{ Querystring: { vin?: string; period?: string } }>('/api/stats/summary', async (req) => {
@@ -104,7 +171,13 @@ export async function apiRoutes(app: FastifyInstance) {
        FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)
        GROUP BY 1 ORDER BY 1`, [p, vin])).rows;
     const costPerKm = Number(drives.distance_km) > 0 ? Number(charges.cost_pln) / Number(drives.distance_km) : null;
-    return { period: p, ...drives, ...charges, cost_per_100km_pln: costPerKm === null ? null : costPerKm * 100, perDay };
+    const fuel = await getFuel();
+    const fuelPln = fuelCost(drives.distance_km, fuel);
+    return {
+      period: p, ...drives, ...charges, cost_per_100km_pln: costPerKm === null ? null : costPerKm * 100, perDay,
+      cost_per_km_pln: costPerKm, fuel_cost_pln: fuelPln, fuel_per_100km_pln: fuelCost(100, fuel),
+      saved_pln: fuelPln !== null ? fuelPln - Number(charges.cost_pln) : null,
+    };
   });
 
   // Analiza: jak prędkość i temperatura wpływają na zużycie
@@ -170,7 +243,12 @@ export async function apiRoutes(app: FastifyInstance) {
        ORDER BY m.month DESC`,
       [vin, months],
     );
-    return r.rows;
+    const fuel = await getFuel();
+    return r.rows.map((row) => {
+      const km = row.odometer_km !== null && Number(row.odometer_km) > Number(row.distance_km) ? row.odometer_km : row.distance_km;
+      const f = fuelCost(km, fuel);
+      return { ...row, fuel_cost_pln: f, saved_pln: f !== null && row.cost_pln !== null ? f - Number(row.cost_pln) : null };
+    });
   });
 
   // Najczęstsze trasy (ten sam start i cel) z porównaniem przejazdów

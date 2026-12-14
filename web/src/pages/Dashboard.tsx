@@ -8,6 +8,7 @@ import Stat from '../components/Stat';
 import RouteMap from '../components/RouteMap';
 import { BatteryRing, MiniRoute, Sparkline, WeekBars, chargeLabel } from '../components/Viz';
 import CarPhoto, { carLook } from '../components/CarPhoto';
+import Tires from '../components/Tires';
 
 interface LiveEvent { vin: string; online: boolean; driving: boolean; charging: boolean; summary: Summary; state: Record<string, unknown> }
 interface Month { month: string; wh_per_km: number | null }
@@ -31,6 +32,7 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
   const lastId = drives?.find((d) => d.ended_at)?.id;
   const { data: lastDrive } = useApi<{ drive: Drive; points: { lat: number; lon: number }[] }>(lastId ? `/api/drives/${lastId}` : null);
   const [live, setLive] = useState<Record<string, LiveEvent>>({});
+  const [showRange, setShowRange] = useState(true);
 
   useEffect(() => {
     const es = new EventSource('/api/live');
@@ -83,6 +85,16 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
   const prevName = prevM ? MONTH_LOC[Number(prevM.month.slice(5, 7)) - 1] : '';
   const health = battery?.derived.degradationPct != null ? 100 - battery.derived.degradationPct : null;
   const ld = lastDrive?.drive;
+
+  // Zasięg realny: energia w baterii / Twoje średnie zużycie z 30 dni (gdy brak – zasięg wg auta).
+  // Okręgi liczone w linii prostej, z poprawką ~1,25 na to, że drogi nie są proste.
+  const ROAD = 1.25;
+  const realRange = s.energyKwh && stats?.wh_per_km ? (s.energyKwh * 1000) / stats.wh_per_km : s.rangeKm;
+  const circles = showRange && realRange ? [
+    { radiusKm: realRange / ROAD, color: '#8E7BFF', label: `W jedną stronę: ok. ${fmt(realRange, 0)} km drogą` },
+    { radiusKm: realRange / 2 / ROAD, color: '#4BE3A0', label: `Tam i z powrotem: ok. ${fmt(realRange / 2, 0)} km w jedną stronę` },
+  ] : undefined;
+  const sw = s.software;
 
   return (
     <>
@@ -152,12 +164,37 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
               : 'Wpisz pojemność nowej baterii w Ustawieniach, żeby policzyć kondycję.'}
           </div>
         </section>
+
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <h3>Opony</h3>
+          {s.tires ? <Tires tires={s.tires} /> : <p className="muted">Brak danych z czujników.</p>}
+        </section>
+
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="between"><h3>Oprogramowanie</h3><Link to="/software" className="link" style={{ fontSize: 13 }}>Historia</Link></div>
+          <div className="big" style={{ fontSize: 28 }}>{sw?.version ?? '–'}</div>
+          {sw?.updateVersion ? (
+            <>
+              <div style={{ fontSize: 14 }}>Dostępna aktualizacja <b>{sw.updateVersion}</b>{sw.expectedMinutes ? <span className="muted"> · instalacja ok. {fmt(sw.expectedMinutes, 0, 'min')}</span> : null}</div>
+              {sw.installPct ? <><div className="progress"><div style={{ width: `${sw.installPct}%` }} /></div><div className="muted" style={{ fontSize: 12 }}>Instalacja {fmt(sw.installPct, 0, '%')}</div></>
+                : sw.downloadPct !== null ? <><div className="progress"><div style={{ width: `${sw.downloadPct}%` }} /></div><div className="muted" style={{ fontSize: 12 }}>Pobrano {fmt(sw.downloadPct, 0, '%')}</div></> : null}
+            </>
+          ) : <div className="muted" style={{ fontSize: 13 }}>{sw?.version ? 'Brak oczekujących aktualizacji' : 'Wersja pojawi się po kolejnym połączeniu auta'}</div>}
+          {s.windowsOpen && <div className="pill" style={{ alignSelf: 'flex-start', color: '#FFC857' }}>Szyby otwarte</div>}
+        </section>
       </div>
 
       {s.location && (
         <>
-          <h2>Lokalizacja</h2>
-          <RouteMap marker={{ ...s.location }} small />
+          <div className="between"><h2>Lokalizacja i zasięg</h2>
+            <label className="switch-row" style={{ fontSize: 13 }}><input type="checkbox" checked={showRange} onChange={(e) => setShowRange(e.target.checked)} />Pokaż zasięg</label></div>
+          <RouteMap marker={{ ...s.location }} small={!showRange} circles={circles} />
+          {showRange && realRange ? (
+            <p className="muted" style={{ fontSize: 13 }}>
+              Przy {fmt(s.soc, 0, '%')} baterii dojedziesz ok. {fmt(realRange, 0, 'km')}{s.energyKwh && stats?.wh_per_km ? ` (Twoje średnie zużycie ${fmt(stats.wh_per_km, 0, 'Wh/km')})` : ' (wg auta)'}.
+              Fioletowy okrąg to cel w jedną stronę, zielony to wyjazd z powrotem bez ładowania. Okręgi uwzględniają, że droga jest ok. 25% dłuższa niż linia prosta.
+            </p>
+          ) : null}
         </>
       )}
 
@@ -169,6 +206,8 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
             <Stat label="Średnie zużycie" value={fmt(stats.wh_per_km, 0, 'Wh/km')} />
             <Stat label="Naładowano" value={fmt(stats.energy_added_kwh, 0, 'kWh')} sub={`${stats.charges} sesji`} />
             <Stat label="Koszt prądu" value={fmt(stats.cost_pln, 0, 'zł')} sub={stats.cost_per_100km_pln ? `${fmt(stats.cost_per_100km_pln, 2)} zł / 100 km` : undefined} />
+            <Stat label="Paliwo na tym dystansie" value={fmt(stats.fuel_cost_pln, 0, 'zł')}
+              sub={stats.saved_pln !== null && stats.saved_pln !== undefined ? `${stats.saved_pln >= 0 ? 'oszczędność' : 'drożej o'} ${fmt(Math.abs(stats.saved_pln), 0, 'zł')} · ${fmt(stats.fuel_per_100km_pln, 2)} zł / 100 km` : undefined} />
           </div>
         </>
       )}

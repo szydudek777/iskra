@@ -9,6 +9,8 @@ const P: Record<string, string> = {
   chevron: 'M6 9l6 6 6-6',
   back: 'M15 18l-6-6 6-6',
   check: 'M5 12l5 5L20 7',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
 };
 
 export default function Icon({ name, size = 22 }: { name: keyof typeof P | string; size?: number }) {

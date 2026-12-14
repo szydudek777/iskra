@@ -25,6 +25,12 @@ export const FIELDS: Record<string, number> = {
   LifetimeEnergyGainedRegen: 600, LifetimeEnergyUsed: 600, IdealBatteryRange: 300, BrickSocMinPercent: 300,
   ModuleTempMin: 60, ModuleTempMax: 60, BrickVoltageMin: 60, BrickVoltageMax: 60,
   BatteryHeaterOn: 10, BMSState: 10, PackVoltage: 30, PackCurrent: 30,
+  // 0.8.0: opony, szyby (powiadomienie o deszczu) i aktualizacje oprogramowania
+  TpmsPressureFl: 600, TpmsPressureFr: 600, TpmsPressureRl: 600, TpmsPressureRr: 600,
+  TpmsSoftWarnings: 600, TpmsHardWarnings: 600,
+  FdWindow: 10, FpWindow: 10, RdWindow: 10, RpWindow: 10,
+  SoftwareUpdateVersion: 600, SoftwareUpdateDownloadPercentComplete: 600,
+  SoftwareUpdateInstallationPercentComplete: 60, SoftwareUpdateExpectedDurationMinutes: 600,
 };
 
 const vins = process.argv.slice(2).length

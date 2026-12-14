@@ -1,4 +1,4 @@
-import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Polyline, CircleMarker, Circle, Tooltip, useMap } from 'react-leaflet';
 import { useEffect } from 'react';
 import type { LatLngBoundsExpression, LatLngExpression } from 'leaflet';
 import { effColor, fmt } from '../format';
@@ -20,7 +20,9 @@ export interface Seg { path: [number, number][]; wh_per_km: number | null; avg_s
 
 function Fit({ bounds }: { bounds: LatLngBoundsExpression | null }) {
   const map = useMap();
-  useEffect(() => { if (bounds) map.fitBounds(bounds, { padding: [30, 30] }); }, [map, bounds]);
+  // Dopasuj widok tylko, gdy zmienią się współrzędne (nie przy każdym odświeżeniu stanu na żywo)
+  const key = JSON.stringify(bounds);
+  useEffect(() => { if (bounds) map.fitBounds(bounds, { padding: [30, 30] }); }, [map, key]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -29,14 +31,27 @@ const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 /** Mapa trasy. Gdy podano segmenty, trasa jest kolorowana zużyciem energii. */
-export default function RouteMap({ points, segments, marker, small }: {
+export interface RangeCircle { radiusKm: number; color: string; label: string }
+
+/** Prostokąt obejmujący okrąg o danym promieniu (do dopasowania widoku mapy). */
+const circleBounds = (lat: number, lon: number, km: number): LatLngExpression[] => {
+  const dLat = km / 111.32;
+  const dLon = km / (111.32 * Math.cos((lat * Math.PI) / 180));
+  return [[lat - dLat, lon - dLon], [lat + dLat, lon + dLon]];
+};
+
+export default function RouteMap({ points, segments, marker, small, circles }: {
   points?: { lat: number; lon: number }[];
   segments?: Seg[];
   marker?: { lat: number; lon: number; label?: string } | null;
   small?: boolean;
+  /** Okręgi zasięgu wokół znacznika */
+  circles?: RangeCircle[];
 }) {
   const latlngs: LatLngExpression[] = (points ?? []).map((p) => [p.lat, p.lon]);
-  const all = [...latlngs, ...(marker ? [[marker.lat, marker.lon] as LatLngExpression] : [])];
+  const maxCircle = marker && circles?.length ? Math.max(...circles.map((c) => c.radiusKm)) : 0;
+  const all = [...latlngs, ...(marker ? [[marker.lat, marker.lon] as LatLngExpression] : []),
+    ...(maxCircle > 0 && marker ? circleBounds(marker.lat, marker.lon, maxCircle) : [])];
   const bounds = all.length > 1 ? (all as LatLngBoundsExpression) : null;
   const center: LatLngExpression = marker ? [marker.lat, marker.lon] : latlngs[0] ?? [52.23, 21.01];
 
@@ -56,6 +71,12 @@ export default function RouteMap({ points, segments, marker, small }: {
               </Polyline>
             ))
           : latlngs.length > 1 && <Polyline positions={latlngs} pathOptions={{ color: '#8E7BFF', weight: 4 }} eventHandlers={{ add: (e) => drawIn(pathEl(e), 0, 2.2) }} />}
+        {marker && circles?.filter((c) => c.radiusKm > 0).map((c) => (
+          <Circle key={c.label} center={[marker.lat, marker.lon]} radius={c.radiusKm * 1000}
+            pathOptions={{ color: c.color, weight: 2, fillColor: c.color, fillOpacity: 0.08, dashArray: '6 6' }}>
+            <Tooltip sticky>{c.label}</Tooltip>
+          </Circle>
+        ))}
         {marker && (
           <CircleMarker center={[marker.lat, marker.lon]} radius={9} pathOptions={{ color: '#8E7BFF', fillOpacity: 0.9 }}>
             {marker.label && <Tooltip permanent direction="top">{marker.label}</Tooltip>}

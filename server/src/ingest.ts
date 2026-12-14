@@ -2,7 +2,8 @@ import mqtt from 'mqtt';
 import { EventEmitter } from 'node:events';
 import { config } from './config.js';
 import { pool, query } from './db.js';
-import { snapshot, batterySnapshot, parseTopic, BATTERY_FIELDS, type VehicleState, type Snapshot } from './lib/telemetry.js';
+import { snapshot, batterySnapshot, parseTopic, cleanVersion, windowsOpen, BATTERY_FIELDS, type VehicleState, type Snapshot } from './lib/telemetry.js';
+import { checkAlerts } from './lib/notify.js';
 import { TripDetector, type DetectorEvent } from './lib/detector.js';
 import { computeDriveStats, type PositionPoint } from './lib/analysis.js';
 import { findPlace, routeKey, type Place } from './lib/geo.js';
@@ -63,9 +64,21 @@ async function ctxFor(vin: string): Promise<VinCtx> {
 
 const POSITION_INTERVAL_PARKED_MS = 15 * 60_000;
 
+const WINDOW_FIELDS = new Set(['FdWindow', 'FpWindow', 'RdWindow', 'RpWindow']);
+
 async function onField(vin: string, field: string, value: unknown, ts: Date) {
   const c = await ctxFor(vin);
+  const prevLocked = snapshot(c.state).locked;
+  const prevWindows = windowsOpen(c.state);
   c.state[field] = value;
+  // Od kiedy auto jest otwarte / szyby otwarte – podstawa powiadomień (zapisywane razem ze stanem)
+  if (field === 'Locked' && snapshot(c.state).locked !== prevLocked) c.state._LockedChangedAt = ts.toISOString();
+  if (WINDOW_FIELDS.has(field) && windowsOpen(c.state) !== prevWindows) c.state._WindowsChangedAt = ts.toISOString();
+  // Historia wersji oprogramowania: pierwsze pojawienie się wersji = data aktualizacji
+  if (field === 'Version') {
+    const v = cleanVersion(value);
+    if (v) await query('INSERT INTO software_versions (vin, version, first_seen) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [vin, v, ts]);
+  }
   c.state._updatedAt = ts.toISOString();
   c.dirty = true;
   // Dane z auta = auto nie śpi (na wypadek, gdyby komunikat o połączeniu nie dotarł)
@@ -144,8 +157,9 @@ async function handleEvent(vin: string, c: VinCtx, ev: DetectorEvent) {
     case 'charge_start': {
       c.chargeMaxPower = s.chargePowerKw;
       const r = await query<{ id: number }>(
-        `INSERT INTO charges (vin, started_at, lat, lon, start_soc, fast_charger) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-        [vin, ev.ts, s.location?.lat ?? null, s.location?.lon ?? null, s.soc, s.fastCharger],
+        `INSERT INTO charges (vin, started_at, lat, lon, start_soc, fast_charger, start_energy_kwh, start_range_km)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+        [vin, ev.ts, s.location?.lat ?? null, s.location?.lon ?? null, s.soc, s.fastCharger, s.energyKwh, s.rangeKm],
       );
       c.chargeId = r.rows[0].id;
       break;
@@ -195,9 +209,11 @@ export async function finalizeCharge(id: number, endedAt: Date, s: Snapshot, max
   const place = lat != null && lon != null ? findPlace(places, lat, lon) : undefined;
   const fast = ch.fast_charger ?? s.fastCharger ?? false;
   const price = place?.price_per_kwh ?? (fast ? config.defaultFastPricePerKwh : config.defaultPricePerKwh);
+  // Koszt wpisany ręcznie zostaje bez zmian
   await query(
-    `UPDATE charges SET ended_at=$2, end_soc=$3, energy_added_kwh=$4, max_power_kw=$5, cost_pln=$6, lat=$7, lon=$8 WHERE id=$1`,
-    [id, endedAt, s.soc, energy, maxPower || null, energy !== null ? energy * price : null, lat ?? null, lon ?? null],
+    `UPDATE charges SET ended_at=$2, end_soc=$3, energy_added_kwh=$4, max_power_kw=$5,
+       cost_pln=CASE WHEN cost_manual THEN cost_pln ELSE $6 END, lat=$7, lon=$8, end_energy_kwh=$9, end_range_km=$10 WHERE id=$1`,
+    [id, endedAt, s.soc, energy, maxPower || null, energy !== null ? energy * price : null, lat ?? null, lon ?? null, s.energyKwh, s.rangeKm],
   );
 }
 
@@ -225,6 +241,14 @@ async function flush() {
 async function tick() {
   const now = new Date();
   for (const [vin, c] of vins) for (const ev of c.detector.tick(now)) await handleEvent(vin, c, ev);
+  // Powiadomienia (błąd jednego auta lub pogody nie zatrzymuje reszty)
+  for (const [vin, c] of vins) {
+    try {
+      const v = (await query<{ name: string | null }>('SELECT name FROM vehicles WHERE vin=$1', [vin])).rows[0];
+      const name = v?.name ?? (typeof c.state.VehicleName === 'string' ? c.state.VehicleName : 'Tesla');
+      await checkAlerts(vin, c.state, c.detector.driving, name, now);
+    } catch (e) { console.error('powiadomienia', e); }
+  }
 }
 
 export function startIngest() {
