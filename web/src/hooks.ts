@@ -8,8 +8,8 @@ export function useApi<T>(path: string | null) {
   const [tick, setTick] = useState(0);
   const lastPath = useRef<string | null>(null);
   useEffect(() => {
-    if (!path) return;
-    // Inne auto lub inny adres: nie pokazuj starych danych
+    // Brak adresu (np. auto bez jazd) albo inne auto: nie pokazuj starych danych
+    if (!path) { setData(null); setError(null); lastPath.current = null; return; }
     if (lastPath.current !== path) { setData(null); lastPath.current = path; }
     let alive = true;
     api<T>(path).then((d) => alive && (setData(d), setError(null))).catch((e) => alive && setError(String(e.message ?? e)));
