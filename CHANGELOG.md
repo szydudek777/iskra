@@ -2,6 +2,11 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.10.1] - 2026-12-15
+
+### Poprawki
+- Film „Pierwsze kroki z Iskrą” ma teraz lektorkę, która czyta instrukcję krok po kroku, i cichą muzykę w tle. Numery VIN aut w filmie są rozmyte.
+
 ## [0.10.0] - 2026-12-14
 
 ### Nowe
