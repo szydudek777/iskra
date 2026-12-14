@@ -2,6 +2,11 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.10.2] - 2026-12-15
+
+### Poprawki
+- Panel: po przełączeniu na auto bez jazd karta „Ostatnia jazda” nie pokazuje już jazdy poprzedniego auta.
+
 ## [0.10.1] - 2026-12-15
 
 ### Poprawki
