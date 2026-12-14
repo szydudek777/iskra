@@ -65,6 +65,15 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     expect((await call(adminCookie, 'GET', '/api/settings/fuel')).json().pricePerL).toBe(6.5);
   });
 
+  it('administrator zmienia login „admin” na swój e-mail', async () => {
+    expect((await call(adminCookie, 'POST', '/api/account/email', { email: 'nie-email', current: 'stare-haslo-123' })).statusCode).toBe(400);
+    expect((await call(adminCookie, 'POST', '/api/account/email', { email: 'szef@example.com', current: 'zle' })).statusCode).toBe(400);
+    expect((await call(adminCookie, 'POST', '/api/account/email', { email: 'Szef@Example.com', current: 'stare-haslo-123' })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/api/login', payload: { email: 'admin', password: 'stare-haslo-123' } })).statusCode).toBe(401);
+    adminCookie = await login('szef@example.com', 'stare-haslo-123');
+    expect((await call(adminCookie, 'GET', '/api/me')).json().user.email).toBe('szef@example.com');
+  });
+
   it('administrator zakłada konto, a nowy użytkownik musi zmienić hasło startowe', async () => {
     const r = await call(adminCookie, 'POST', '/api/admin/users', { email: 'Bob@Example.com', name: 'Bob' });
     expect(r.statusCode).toBe(200);
@@ -125,7 +134,7 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     expect((await call(bobCookie, 'GET', '/api/admin/users')).statusCode).toBe(403);
     expect((await call(bobCookie, 'POST', '/api/admin/users', { email: 'x@y.pl' })).statusCode).toBe(403);
     const users = (await call(adminCookie, 'GET', '/api/admin/users')).json();
-    expect(users.map((u: { email: string }) => u.email)).toEqual(['admin', 'bob@example.com']);
+    expect(users.map((u: { email: string }) => u.email)).toEqual(['szef@example.com', 'bob@example.com']);
     expect(users[1].vehicles.map((v: { vin: string }) => v.vin)).toEqual(['VINBOB0000000001']);
     expect((await call(adminCookie, 'DELETE', `/api/admin/users/${users[0].id}`)).statusCode).toBe(400);
   });

@@ -35,7 +35,7 @@ export function generatePassword(): string {
 
 export const MIN_PASSWORD = 8;
 export const normEmail = (e: string) => e.trim().toLowerCase();
-export const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e === 'admin';
+export const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
 export async function findActiveUser(id: number): Promise<User | null> {
   return (await query<User>(`SELECT ${COLS} FROM users WHERE id=$1 AND NOT disabled`, [id])).rows[0] ?? null;

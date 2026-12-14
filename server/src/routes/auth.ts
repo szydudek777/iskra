@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import { clearSession, currentUser, setSession } from '../lib/session.js';
-import { authenticate, MIN_PASSWORD, setPassword, verifyPassword } from '../lib/users.js';
+import { authenticate, MIN_PASSWORD, normEmail, setPassword, validEmail, verifyPassword } from '../lib/users.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, hasTeslaAccount, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
 import { query } from '../db.js';
 import { config } from '../config.js';
@@ -79,6 +79,18 @@ export async function accountRoutes(app: FastifyInstance) {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 80) : undefined;
     if (name !== undefined) await query('UPDATE users SET name=$2 WHERE id=$1', [req.user.id, name || null]);
     return { ok: true };
+  });
+
+  // Zmiana e-maila, którym się logujesz (wymaga obecnego hasła)
+  app.post<{ Body: { email?: string; current?: string } }>('/api/account/email', async (req, reply) => {
+    const email = normEmail(String(req.body?.email ?? ''));
+    if (!validEmail(email)) return reply.code(400).send({ error: 'Podaj poprawny adres e-mail' });
+    const row = (await query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id=$1', [req.user.id])).rows[0];
+    if (!row || !(await verifyPassword(String(req.body?.current ?? ''), row.password_hash))) return reply.code(400).send({ error: 'Hasło jest nieprawidłowe' });
+    const taken = await query('SELECT 1 FROM users WHERE lower(email)=$1 AND id<>$2', [email, req.user.id]);
+    if (taken.rowCount) return reply.code(409).send({ error: 'Ten adres ma już inne konto' });
+    await query('UPDATE users SET email=$2 WHERE id=$1', [req.user.id, email]);
+    return { ok: true, email };
   });
 
   // Odłączenie konta Tesli: usuwa tokeny, historia aut zostaje

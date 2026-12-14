@@ -4,7 +4,7 @@ import { APP_VERSION, releasesFor } from '../changelog';
 import CarPhoto, { PHOTOS, autoLook, carLook } from '../components/CarPhoto';
 import { api, type Me, type Place } from '../api';
 import VehicleSetup from '../components/VehicleSetup';
-import { ChangePassword } from './Login';
+import { ChangeEmail, ChangePassword } from './Login';
 import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
 import { fmt } from '../format';
@@ -162,6 +162,9 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
       <h2>Moje konto</h2>
       <div className="card">
         <p style={{ marginTop: 0 }}>Zalogowano jako <b>{me.user?.name ?? me.user?.email}</b>{me.user?.name && <span className="muted"> ({me.user.email})</span>}</p>
+        {me.user && !me.user.email.includes('@') && <p className="error" style={{ fontSize: 13 }}>Logujesz się loginem „{me.user.email}”. Ustaw poniżej swój adres e-mail, który będzie loginem.</p>}
+        <h3>E-mail (login)</h3>
+        <ChangeEmail current={me.user?.email ?? ''} onDone={onLogout} />
         <h3>Zmiana hasła</h3>
         <ChangePassword onDone={() => undefined} />
         <div className="row" style={{ marginTop: 16 }}>

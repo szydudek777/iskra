@@ -23,6 +23,29 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
   );
 }
 
+/** Zmiana e-maila, którym się logujesz (wymaga hasła). */
+export function ChangeEmail({ current, onDone }: { current: string; onDone: () => void }) {
+  const [f, setF] = useState({ email: current.includes('@') ? current : '', password: '' });
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api('/api/account/email', { method: 'POST', body: { email: f.email, current: f.password } });
+      setF({ ...f, password: '' });
+      setMsg({ ok: true, text: 'Zapisano. Od teraz logujesz się tym adresem.' });
+      onDone();
+    } catch (err) { setMsg({ ok: false, text: (err as Error).message }); }
+  };
+  return (
+    <form className="stack-form" onSubmit={submit}>
+      <input type="email" autoComplete="email" placeholder="Nowy e-mail" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+      <input type="password" autoComplete="current-password" placeholder="Obecne hasło" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+      {msg && <div className={msg.ok ? 'muted' : 'error'}>{msg.text}</div>}
+      <button type="submit">Zmień e-mail</button>
+    </form>
+  );
+}
+
 /** Zmiana hasła: wymuszona po pierwszym logowaniu (hasło startowe) albo z Ustawień. */
 export function ChangePassword({ forced, onDone }: { forced?: boolean; onDone: () => void }) {
   const [f, setF] = useState({ current: '', password: '', repeat: '' });
