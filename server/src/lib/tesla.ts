@@ -134,10 +134,10 @@ export async function syncVehicles(userId: number): Promise<SyncedVehicle[]> {
          name = CASE WHEN vehicles.user_id IS NULL OR vehicles.user_id = EXCLUDED.user_id THEN COALESCE(EXCLUDED.name, vehicles.name) ELSE vehicles.name END,
          user_id = COALESCE(vehicles.user_id, EXCLUDED.user_id)
        RETURNING user_id`,
-      [v.vin, v.display_name ?? null, userId],
+      [v.vin, v.display_name?.trim() || null, userId],
     );
     await query('INSERT INTO vehicle_state (vin) VALUES ($1) ON CONFLICT DO NOTHING', [v.vin]);
-    out.push({ vin: v.vin, name: v.display_name ?? null, taken: r.rows[0].user_id !== userId });
+    out.push({ vin: v.vin, name: v.display_name?.trim() || null, taken: r.rows[0].user_id !== userId });
   }
   return out;
 }

@@ -2,6 +2,11 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.9.2] - 2026-12-14
+
+### Poprawki
+- Wybór auta: auta bez nadanej nazwy pokazują model (np. „Model 3”) zamiast pustego pola.
+
 ## [0.9.1] - 2026-12-14
 
 ### Poprawki

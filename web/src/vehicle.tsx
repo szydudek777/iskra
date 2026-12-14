@@ -42,5 +42,11 @@ export function useVinPath(path: string): string | null {
   return `${path}${path.includes('?') ? '&' : '?'}vin=${encodeURIComponent(vin)}`;
 }
 
-export const vehicleName = (v: Vehicle | null | undefined) =>
-  v ? v.name ?? (v.state?.VehicleName as string | undefined) ?? v.vin : '';
+const text = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
+
+/** Nazwa auta: wpisana w Iskrze, potem nazwa z auta, potem model z VIN; pusty tekst traktujemy jak brak. */
+export const vehicleName = (v: Vehicle | null | undefined) => {
+  if (!v) return '';
+  const model = ({ '3': 'Model 3', Y: 'Model Y', S: 'Model S', X: 'Model X' } as Record<string, string>)[v.vin.charAt(3)];
+  return text(v.name) ?? text(v.state?.VehicleName) ?? model ?? v.vin;
+};
