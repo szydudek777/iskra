@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { APP_VERSION, RELEASES } from '../changelog';
+import { APP_VERSION, releasesFor } from '../changelog';
 import CarPhoto, { PHOTOS, autoLook, carLook } from '../components/CarPhoto';
-import { api, type Place } from '../api';
+import { api, type Me, type Place } from '../api';
+import VehicleSetup from '../components/VehicleSetup';
+import { ChangeEmail, ChangePassword } from './Login';
 import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
 import { fmt } from '../format';
 import { FuelSettingsCard, NotificationsCard } from '../components/SettingsExtras';
 
-export default function Settings({ me, onLogout }: { me: { teslaConnected?: boolean; teslaConfigured: boolean }; onLogout: () => void }) {
+export default function Settings({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [params] = useSearchParams();
   const { vehicles, vehicle, reload: reloadVehicles } = useVehicle();
   const { data: places, reload: reloadPlaces } = useApi<Place[]>('/api/places');
@@ -17,7 +19,12 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
   const [form, setForm] = useState({ name: '', coords: '', price: '' });
 
   const sync = async () => {
-    try { const r = await api<{ vehicles: unknown[] }>('/api/vehicles/sync', { method: 'POST' }); setMsg(`Znaleziono aut: ${r.vehicles.length}`); reloadVehicles(); }
+    try {
+      const r = await api<{ vehicles: { taken: boolean }[] }>('/api/vehicles/sync', { method: 'POST' });
+      const taken = r.vehicles.filter((v) => v.taken).length;
+      setMsg(`Znaleziono aut: ${r.vehicles.length}.${taken ? ` ${taken} z nich jest już przypisanych do innego konta w Iskrze i nie zostały dodane.` : ''}`);
+      reloadVehicles();
+    }
     catch (e) { setMsg((e as Error).message); }
   };
 
@@ -50,6 +57,7 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
     <>
       <h1>Ustawienia</h1>
       {params.get('tesla') === 'ok' && <p className="pill on">Konto Tesli połączone</p>}
+      {params.get('taken') && <p className="muted">Auta przypisane już do innego konta w Iskrze: {params.get('taken')}. Nie zostały dodane.</p>}
       {params.get('tesla_error') && <p className="error">Błąd logowania do Tesli: {params.get('tesla_error')}</p>}
       {msg && <p className="muted">{msg}</p>}
 
@@ -62,6 +70,10 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
             <span className={`pill ${me.teslaConnected ? 'on' : 'off'}`}>{me.teslaConnected ? 'połączone' : 'niepołączone'}</span>
             <a href="/auth/tesla"><button>{me.teslaConnected ? 'Połącz ponownie' : 'Połącz z Teslą'}</button></a>
             {me.teslaConnected && <button className="ghost" onClick={sync}>Odśwież listę aut</button>}
+            {me.teslaConnected && <button className="ghost" onClick={async () => {
+              if (!confirm('Odłączyć konto Tesli? Historia aut zostanie, ale nowe dane przestaną spływać do czasu ponownego połączenia.')) return;
+              await api('/api/tesla', { method: 'DELETE' }); onLogout();
+            }}>Odłącz</button>}
           </div>
         )}
         <p className="muted" style={{ fontSize: 13 }}>Logujesz się na stronie Tesli. Aplikacja nie widzi Twojego hasła, dostaje tylko token z wybranymi uprawnieniami.</p>
@@ -86,6 +98,16 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
               </td></tr>
           ))}
         </tbody></table>
+        <h3 style={{ marginTop: 18 }}>Klucz i telemetria</h3>
+        {vehicles?.map((v) => (
+          <div key={v.vin} className="row" style={{ alignItems: 'flex-start', padding: '8px 0', borderTop: '1px solid var(--glass-line)' }}>
+            <div style={{ minWidth: 160 }}><b>{v.name ?? v.vin}</b><div className="muted" style={{ fontSize: 12 }}>{v.vin}</div></div>
+            <VehicleSetup vin={v.vin} keyUrl={me.keyUrl ?? ''} />
+          </div>
+        ))}
+        <p className="muted" style={{ fontSize: 13 }}>
+          Nowe auto: najpierw na telefonie z aplikacją Tesla otwórz „Dodaj klucz” i zatwierdź klucz Iskry w aucie, potem kliknij „Włącz telemetrię”.
+        </p>
         <p className="muted" style={{ fontSize: 13 }}>Pojemność nowej baterii służy do liczenia degradacji i szacowania zużycia, gdy auto nie raportuje energii w kWh.</p>
       </div>
 
@@ -115,17 +137,40 @@ export default function Settings({ me, onLogout }: { me: { teslaConnected?: bool
       <h2>Powiadomienia</h2>
       <NotificationsCard />
 
+      {me.user?.isAdmin && (
+        <>
+          <h2>Administracja</h2>
+          <Link to="/admin" className="card between" style={{ display: 'flex' }}>
+            <div>
+              <div>Użytkownicy</div>
+              <p className="muted" style={{ fontSize: 13, margin: '6px 0 0' }}>Zakładanie kont, nowe hasła, blokowanie i usuwanie</p>
+            </div>
+            <span aria-hidden style={{ fontSize: 22, color: 'var(--muted)' }}>›</span>
+          </Link>
+        </>
+      )}
+
       <h2>Wersja aplikacji</h2>
       <Link to="/changelog" className="card between" style={{ display: 'flex' }}>
         <div>
           <div className="row" style={{ gap: 10 }}><span className="version-chip big">v{APP_VERSION}</span><span className="muted" style={{ fontSize: 13 }}>Co nowego</span></div>
-          <p className="muted" style={{ fontSize: 13, margin: '10px 0 0' }}>{RELEASES[0]?.sections[0]?.items[0] ?? 'Historia zmian aplikacji'}</p>
+          <p className="muted" style={{ fontSize: 13, margin: '10px 0 0' }}>{releasesFor(!!me.user?.isAdmin)[0]?.sections[0]?.items[0] ?? 'Historia zmian aplikacji'}</p>
         </div>
         <span aria-hidden style={{ fontSize: 22, color: 'var(--muted)' }}>›</span>
       </Link>
 
-      <h2>Sesja</h2>
-      <button className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onLogout(); }}>Wyloguj</button>
+      <h2>Moje konto</h2>
+      <div className="card">
+        <p style={{ marginTop: 0 }}>Zalogowano jako <b>{me.user?.name ?? me.user?.email}</b>{me.user?.name && <span className="muted"> ({me.user.email})</span>}</p>
+        {me.user && !me.user.email.includes('@') && <p className="error" style={{ fontSize: 13 }}>Logujesz się loginem „{me.user.email}”. Ustaw poniżej swój adres e-mail, który będzie loginem.</p>}
+        <h3>E-mail (login)</h3>
+        <ChangeEmail current={me.user?.email ?? ''} onDone={onLogout} />
+        <h3>Zmiana hasła</h3>
+        <ChangePassword onDone={() => undefined} />
+        <div className="row" style={{ marginTop: 16 }}>
+          <button className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onLogout(); }}>Wyloguj</button>
+        </div>
+      </div>
     </>
   );
 }

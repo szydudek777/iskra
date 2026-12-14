@@ -13,12 +13,25 @@ export async function setSetting<T extends object>(key: string, value: T): Promi
   );
 }
 
+/** Ustawienia konkretnego użytkownika (tabela user_settings), z wartościami domyślnymi. */
+export async function getUserSetting<T extends object>(userId: number, key: string, defaults: T): Promise<T> {
+  const r = await query<{ value: Partial<T> }>('SELECT value FROM user_settings WHERE user_id=$1 AND key=$2', [userId, key]);
+  return { ...defaults, ...(r.rows[0]?.value ?? {}) };
+}
+
+export async function setUserSetting<T extends object>(userId: number, key: string, value: T): Promise<void> {
+  await query(
+    `INSERT INTO user_settings (user_id, key, value) VALUES ($1, $2, $3) ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value`,
+    [userId, key, JSON.stringify(value)],
+  );
+}
+
 /** Porównanie z autem spalinowym: cena paliwa i spalanie. */
 export interface FuelSettings { pricePerL: number; lPer100km: number }
 export const FUEL_DEFAULTS: FuelSettings = { pricePerL: 6.0, lPer100km: 7.0 };
-export const getFuel = () => getSetting('fuel', FUEL_DEFAULTS);
+export const getFuel = (userId: number) => getUserSetting(userId, 'fuel', FUEL_DEFAULTS);
 
 /** Które powiadomienia wysyłać. */
 export interface NotifySettings { unlocked: boolean; unlockedMinutes: number; rain: boolean; update: boolean }
 export const NOTIFY_DEFAULTS: NotifySettings = { unlocked: true, unlockedMinutes: 10, rain: true, update: true };
-export const getNotify = () => getSetting('notifications', NOTIFY_DEFAULTS);
+export const getNotify = (userId: number) => getUserSetting(userId, 'notifications', NOTIFY_DEFAULTS);

@@ -80,9 +80,11 @@ export async function vapidKeys(): Promise<Vapid> {
   return vapid;
 }
 
-export async function sendPush(title: string, body: string, url = '/'): Promise<{ sent: number; failed: number }> {
+/** Wysyła powiadomienie na wszystkie urządzenia danego użytkownika. */
+export async function sendPush(userId: number, title: string, body: string, url = '/'): Promise<{ sent: number; failed: number }> {
   const keys = await vapidKeys();
-  const subs = (await query<{ endpoint: string; keys: { p256dh: string; auth: string } }>('SELECT endpoint, keys FROM push_subscriptions')).rows;
+  const subs = (await query<{ endpoint: string; keys: { p256dh: string; auth: string } }>(
+    'SELECT endpoint, keys FROM push_subscriptions WHERE user_id=$1', [userId])).rows;
   let sent = 0, failed = 0;
   const payload = JSON.stringify({ title, body, url });
   for (const s of subs) {
@@ -104,22 +106,22 @@ export async function sendPush(title: string, body: string, url = '/'): Promise<
 }
 
 /** Wysyła powiadomienie, jeśli takie samo (rodzaj + ref) nie poszło wcześniej. Deszcz: najwyżej raz na 3 h. */
-export async function deliver(vin: string, a: Alert): Promise<boolean> {
+export async function deliver(userId: number, vin: string, a: Alert): Promise<boolean> {
   const dup = await query(
     `SELECT 1 FROM notifications_log WHERE vin=$1 AND kind=$2 AND (ref=$3 OR ($2='rain' AND sent_at > now() - interval '3 hours')) LIMIT 1`,
     [vin, a.kind, a.ref]);
   if (dup.rowCount) return false;
   await query('INSERT INTO notifications_log (vin, kind, ref, title, body) VALUES ($1,$2,$3,$4,$5)', [vin, a.kind, a.ref, a.title, a.body]);
-  await sendPush(a.title, a.body);
+  await sendPush(userId, a.title, a.body);
   return true;
 }
 
 const RAIN_CHECK_MS = 10 * 60_000;
 const lastRainCheck = new Map<string, { at: number; raining: boolean | null }>();
 
-/** Wywoływane co minutę dla każdego auta (z ingest.ts). */
-export async function checkAlerts(vin: string, state: VehicleState, driving: boolean, name: string, now = new Date()) {
-  const settings = await getNotify();
+/** Wywoływane co minutę dla każdego auta (z ingest.ts); powiadomienia idą do właściciela auta. */
+export async function checkAlerts(userId: number, vin: string, state: VehicleState, driving: boolean, name: string, now = new Date()) {
+  const settings = await getNotify(userId);
   const s = snapshot(state);
   let raining: boolean | null = null;
   // Pogodę sprawdzamy tylko, gdy szyby są otwarte na postoju (i nie częściej niż co 10 min)
@@ -131,5 +133,5 @@ export async function checkAlerts(vin: string, state: VehicleState, driving: boo
       lastRainCheck.set(vin, { at: now.getTime(), raining });
     }
   }
-  for (const a of evaluateRules({ now, state, driving, name, settings, raining })) await deliver(vin, a);
+  for (const a of evaluateRules({ now, state, driving, name, settings, raining })) await deliver(userId, vin, a);
 }

@@ -2,6 +2,23 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.9.0] - 2026-12-14
+
+### Nowe
+- Własne konto w Iskrze: logujesz się swoim adresem e-mail i hasłem. Przy pierwszym logowaniu ustawiasz własne hasło. E-mail i hasło zmienisz w Ustawieniach (Moje konto).
+- Każdy widzi wyłącznie swoje auta i ich historię: jazdy, ładowania, baterię, statystyki, miejsca, ustawienia i powiadomienia.
+- Ustawienia → Auta: dodanie klucza Iskry do auta jednym linkiem i przycisk „Włącz telemetrię”, ze sprawdzaniem, czy klucz jest dodany i czy auto pobrało konfigurację.
+- Konto Tesli można odłączyć w Ustawieniach; historia aut zostaje.
+- Nowy ekran logowania: animowana sieć świecących punktów, po której biegną iskry (reaguje na kursor, kliknięcie wypuszcza serię iskier).
+- Nowe logo aplikacji, także jako ikona na telefonie i w karcie przeglądarki.
+
+### Administrator
+- Panel „Użytkownicy” (menu boczne i Ustawienia → Administracja): zakładanie kont z hasłem startowym, nowe hasło, blokowanie i usuwanie kont razem z autami i historią.
+- Pierwsze uruchomienie zakłada konto administratora z loginem z ADMIN_EMAIL (domyślnie „admin”, do zmiany na swój e-mail w Ustawieniach) i dotychczasowym hasłem APP_PASSWORD. Wszystkie dotychczasowe auta, tokeny Tesli, miejsca, ustawienia i urządzenia z powiadomieniami trafiają na to konto.
+- Auto może mieć w Iskrze tylko jednego właściciela; auto przypisane już do innego konta nie zostanie dodane drugiej osobie.
+- Telemetrię każdego auta konfigurujemy tokenem jego właściciela, także w npm run configure-telemetry. Koszty Fleet API za auta wszystkich użytkowników idą na jedno konto deweloperskie Tesli.
+- Zmiana hasła, blokada lub reset hasła wylogowują użytkownika ze wszystkich urządzeń.
+
 ## [0.8.0] - 2026-12-14
 
 ### Nowe

@@ -107,7 +107,7 @@ openssl rand -hex 32        # uruchom 2×: jeden wynik do SESSION_SECRET, drugi 
 nano .env
 ```
 
-W `.env` ustaw `DOMAIN`, `ACME_EMAIL`, `APP_PASSWORD` (hasło do logowania w aplikacji), `SESSION_SECRET` i `POSTGRES_PASSWORD`.
+W `.env` ustaw `DOMAIN`, `ACME_EMAIL`, `ADMIN_EMAIL` i `APP_PASSWORD` (login i hasło pierwszego konta administratora), `SESSION_SECRET` i `POSTGRES_PASSWORD`.
 Pola `TESLA_CLIENT_ID` i `TESLA_CLIENT_SECRET` zostaw na razie puste. Potem:
 
 ```bash

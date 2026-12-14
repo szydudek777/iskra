@@ -1,31 +1,30 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
-import { FUEL_DEFAULTS, NOTIFY_DEFAULTS, getFuel, getNotify, setSetting } from '../lib/settings.js';
+import { FUEL_DEFAULTS, NOTIFY_DEFAULTS, getFuel, getNotify, setUserSetting } from '../lib/settings.js';
+import { oneVin, scope } from '../lib/access.js';
 import { sendPush, vapidKeys } from '../lib/notify.js';
 import { stretchesBetweenCharges, type RecCharge, type RecDrive } from '../lib/records.js';
 import { chargeEfficiency, fuelCost, kmFromEnergy } from '../lib/costs.js';
 import { avgWhPerKm } from '../lib/stats.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
 
-const firstVin = async (vin?: string) =>
-  (await query<{ vin: string }>('SELECT vin FROM vehicles WHERE $1::text IS NULL OR vin=$1 ORDER BY created_at LIMIT 1', [vin ?? null])).rows[0]?.vin ?? null;
 
 export async function featureRoutes(app: FastifyInstance) {
   // --- Porównanie z autem spalinowym ---
-  app.get('/api/settings/fuel', async () => getFuel());
+  app.get('/api/settings/fuel', async (req) => getFuel(req.user.id));
   app.put<{ Body: { pricePerL?: number; lPer100km?: number } }>('/api/settings/fuel', async (req, reply) => {
     const b = req.body ?? {};
     const ok = (v: unknown, max: number) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v < max;
     if (!ok(b.pricePerL, 100) || !ok(b.lPer100km, 50)) return reply.code(400).send({ error: 'Podaj cenę paliwa (zł/l) i spalanie (l/100 km)' });
     const v = { ...FUEL_DEFAULTS, pricePerL: b.pricePerL!, lPer100km: b.lPer100km! };
-    await setSetting('fuel', v);
+    await setUserSetting(req.user.id, 'fuel', v);
     return v;
   });
 
   // --- Powiadomienia ---
-  app.get('/api/settings/notifications', async () => getNotify());
+  app.get('/api/settings/notifications', async (req) => getNotify(req.user.id));
   app.put<{ Body: Partial<typeof NOTIFY_DEFAULTS> }>('/api/settings/notifications', async (req) => {
-    const cur = await getNotify();
+    const cur = await getNotify(req.user.id);
     const b = req.body ?? {};
     const v = {
       unlocked: typeof b.unlocked === 'boolean' ? b.unlocked : cur.unlocked,
@@ -33,7 +32,7 @@ export async function featureRoutes(app: FastifyInstance) {
       update: typeof b.update === 'boolean' ? b.update : cur.update,
       unlockedMinutes: typeof b.unlockedMinutes === 'number' && b.unlockedMinutes >= 1 && b.unlockedMinutes <= 240 ? Math.round(b.unlockedMinutes) : cur.unlockedMinutes,
     };
-    await setSetting('notifications', v);
+    await setUserSetting(req.user.id, 'notifications', v);
     return v;
   });
   app.get('/api/push/key', async () => ({ publicKey: (await vapidKeys()).publicKey }));
@@ -41,32 +40,34 @@ export async function featureRoutes(app: FastifyInstance) {
     const b = req.body ?? {};
     if (!b.endpoint?.startsWith('https://') || !b.keys?.p256dh || !b.keys?.auth) return reply.code(400).send({ error: 'Nieprawidłowa subskrypcja' });
     await query(
-      `INSERT INTO push_subscriptions (endpoint, keys, user_agent) VALUES ($1,$2,$3)
-       ON CONFLICT (endpoint) DO UPDATE SET keys=EXCLUDED.keys, user_agent=EXCLUDED.user_agent`,
-      [b.endpoint, { p256dh: b.keys.p256dh, auth: b.keys.auth }, String(req.headers['user-agent'] ?? '').slice(0, 300)]);
+      // Urządzenie należy do tego, kto ostatnio na nim włączył powiadomienia
+      `INSERT INTO push_subscriptions (endpoint, keys, user_agent, user_id) VALUES ($1,$2,$3,$4)
+       ON CONFLICT (endpoint) DO UPDATE SET keys=EXCLUDED.keys, user_agent=EXCLUDED.user_agent, user_id=EXCLUDED.user_id`,
+      [b.endpoint, { p256dh: b.keys.p256dh, auth: b.keys.auth }, String(req.headers['user-agent'] ?? '').slice(0, 300), req.user.id]);
     return { ok: true };
   });
   app.delete<{ Body: { endpoint?: string } }>('/api/push/subscribe', async (req) => {
-    if (req.body?.endpoint) await query('DELETE FROM push_subscriptions WHERE endpoint=$1', [req.body.endpoint]);
+    if (req.body?.endpoint) await query('DELETE FROM push_subscriptions WHERE endpoint=$1 AND user_id=$2', [req.body.endpoint, req.user.id]);
     return { ok: true };
   });
-  app.get('/api/push/devices', async () => (await query('SELECT endpoint, user_agent, created_at FROM push_subscriptions ORDER BY created_at')).rows);
-  app.post('/api/push/test', async () => sendPush('Iskra', 'Powiadomienia działają na tym urządzeniu.'));
-  app.get('/api/notifications', async () =>
-    (await query('SELECT id, vin, kind, title, body, sent_at FROM notifications_log ORDER BY sent_at DESC LIMIT 50')).rows);
+  app.get('/api/push/devices', async (req) =>
+    (await query('SELECT endpoint, user_agent, created_at FROM push_subscriptions WHERE user_id=$1 ORDER BY created_at', [req.user.id])).rows);
+  app.post('/api/push/test', async (req) => sendPush(req.user.id, 'Iskra', 'Powiadomienia działają na tym urządzeniu.'));
+  app.get('/api/notifications', async (req) =>
+    (await query('SELECT id, vin, kind, title, body, sent_at FROM notifications_log WHERE vin = ANY($1::text[]) ORDER BY sent_at DESC LIMIT 50', [req.vins])).rows);
 
   // --- Rekordy jazd ---
   app.get<{ Querystring: { vin?: string } }>('/api/drives/records', async (req) => {
-    const vin = req.query.vin ?? null;
+    const vin = scope(req, req.query.vin);
     const drives = (await query<RecDrive>(
       `SELECT id, started_at, ended_at, distance_km, start_soc, end_soc FROM drives
-       WHERE ($1::text IS NULL OR vin=$1) AND ended_at IS NOT NULL ORDER BY started_at`, [vin])).rows;
+       WHERE vin = ANY($1::text[]) AND ended_at IS NOT NULL ORDER BY started_at`, [vin])).rows;
     const charges = (await query<RecCharge>(
       // Ładowania z minimum energii – krótkie podłączenia bez prądu nie przerywają odcinka
-      `SELECT started_at FROM charges WHERE ($1::text IS NULL OR vin=$1) AND coalesce(energy_added_kwh, 1) >= 0.5`, [vin])).rows;
+      `SELECT started_at FROM charges WHERE vin = ANY($1::text[]) AND coalesce(energy_added_kwh, 1) >= 0.5`, [vin])).rows;
     const stretches = stretchesBetweenCharges(drives, charges);
     const one = async (sql: string) => (await query(sql, [vin])).rows[0] ?? null;
-    const base = `FROM drives WHERE ($1::text IS NULL OR vin=$1) AND ended_at IS NOT NULL`;
+    const base = `FROM drives WHERE vin = ANY($1::text[]) AND ended_at IS NOT NULL`;
     return {
       longestStretch: stretches[0] ?? null,
       topStretches: stretches.slice(0, 5),
@@ -82,14 +83,14 @@ export async function featureRoutes(app: FastifyInstance) {
   // --- Podsumowanie ładowań: sprawność, energia z sieci vs w baterii, porównanie z paliwem ---
   app.get<{ Querystring: { vin?: string; days?: string } }>('/api/charges/summary', async (req) => {
     const days = Math.min(Math.max(Number(req.query.days ?? 365) || 365, 1), 3650);
-    const vin = req.query.vin ?? null;
+    const vin = scope(req, req.query.vin);
     const rows = (await query(
       `SELECT c.energy_added_kwh, c.cost_pln, c.fast_charger, c.cost_manual, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/3600 AS hours,
               coalesce(c.start_energy_kwh, (SELECT b.energy_kwh FROM battery_samples b WHERE b.vin=c.vin AND b.energy_kwh IS NOT NULL
                  AND b.ts BETWEEN c.started_at - interval '30 minutes' AND c.started_at + interval '2 minutes' ORDER BY b.ts DESC LIMIT 1)) AS e_start,
               coalesce(c.end_energy_kwh, (SELECT b.energy_kwh FROM battery_samples b WHERE b.vin=c.vin AND b.energy_kwh IS NOT NULL
                  AND b.ts BETWEEN c.ended_at - interval '2 minutes' AND c.ended_at + interval '30 minutes' ORDER BY b.ts LIMIT 1)) AS e_end
-       FROM charges c WHERE ($1::text IS NULL OR vin=$1) AND ended_at IS NOT NULL AND started_at > now() - make_interval(days => $2)`,
+       FROM charges c WHERE vin = ANY($1::text[]) AND ended_at IS NOT NULL AND started_at > now() - make_interval(days => $2)`,
       [vin, days])).rows;
     let grid = 0, cost = 0, hours = 0, effGrid = 0, effBattery = 0, dcKwh = 0;
     for (const r of rows) {
@@ -100,7 +101,7 @@ export async function featureRoutes(app: FastifyInstance) {
       // Sprawność liczymy tylko z sesji AC – przy DC licznik podaje energię już po stronie baterii
       if (!r.fast_charger && chargeEfficiency(g, b) !== null) { effGrid += g; effBattery += b!; }
     }
-    const [wh, fuel] = await Promise.all([avgWhPerKm(vin), getFuel()]);
+    const [wh, fuel] = await Promise.all([avgWhPerKm(vin), getFuel(req.user.id)]);
     const km = kmFromEnergy(grid, wh);
     const fuelPln = fuelCost(km, fuel);
     return {
@@ -115,7 +116,7 @@ export async function featureRoutes(app: FastifyInstance) {
 
   // --- Oprogramowanie: wersja, oczekująca aktualizacja, historia ---
   app.get<{ Querystring: { vin?: string } }>('/api/software', async (req, reply) => {
-    const vin = await firstVin(req.query.vin);
+    const vin = oneVin(req, req.query.vin);
     if (!vin) return reply.code(404).send({ error: 'Brak auta' });
     const st = (await query<{ state: VehicleState }>('SELECT state FROM vehicle_state WHERE vin=$1', [vin])).rows[0]?.state ?? {};
     const history = (await query<{ version: string; first_seen: Date }>(
@@ -135,7 +136,7 @@ export async function featureRoutes(app: FastifyInstance) {
 
   // --- Aktywność w dowolnym okresie: jazdy, ładowania, sen/online i wykresy baterii ---
   app.get<{ Querystring: { vin?: string; from?: string; to?: string } }>('/api/activity', async (req, reply) => {
-    const vin = await firstVin(req.query.vin);
+    const vin = oneVin(req, req.query.vin);
     if (!vin) return reply.code(404).send({ error: 'Brak auta' });
     const to = req.query.to && !Number.isNaN(Date.parse(req.query.to)) ? new Date(req.query.to) : new Date();
     const from = req.query.from && !Number.isNaN(Date.parse(req.query.from)) ? new Date(req.query.from) : new Date(to.getTime() - 72 * 3_600_000);

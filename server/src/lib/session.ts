@@ -1,8 +1,12 @@
 import { createHmac, timingSafeEqual, randomBytes } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { config } from '../config.js';
+import { findActiveUser, type User } from './users.js';
 
-/** Prosta sesja w podpisanym ciasteczku – aplikacja ma jednego użytkownika (właściciela auta). */
+/**
+ * Sesja w podpisanym ciasteczku: id użytkownika, „epoka” sesji, data ważności.
+ * Zmiana hasła, blokada lub reset przez administratora zwiększa epokę, co unieważnia stare ciasteczka.
+ */
 const COOKIE = 'iskra_session';
 const MAX_AGE_S = 30 * 24 * 3600;
 
@@ -10,14 +14,8 @@ function sign(payload: string) {
   return createHmac('sha256', config.sessionSecret).update(payload).digest('base64url');
 }
 
-export function checkPassword(given: string): boolean {
-  const a = Buffer.from(createHmac('sha256', 'pw').update(given).digest());
-  const b = Buffer.from(createHmac('sha256', 'pw').update(config.appPassword).digest());
-  return timingSafeEqual(a, b);
-}
-
-export function setSession(reply: FastifyReply) {
-  const payload = `${Date.now() + MAX_AGE_S * 1000}.${randomBytes(8).toString('hex')}`;
+export function setSession(reply: FastifyReply, user: Pick<User, 'id' | 'session_epoch'>) {
+  const payload = `${user.id}.${user.session_epoch}.${Date.now() + MAX_AGE_S * 1000}.${randomBytes(8).toString('hex')}`;
   reply.setCookie(COOKIE, `${payload}.${sign(payload)}`, {
     path: '/', httpOnly: true, sameSite: 'lax', secure: config.publicUrl.startsWith('https'), maxAge: MAX_AGE_S,
   });
@@ -27,13 +25,24 @@ export function clearSession(reply: FastifyReply) {
   reply.clearCookie(COOKIE, { path: '/' });
 }
 
-export function isLoggedIn(req: FastifyRequest): boolean {
-  const raw = req.cookies[COOKIE];
-  if (!raw) return false;
+/** Odczyt ciasteczka sesji (bez bazy): id użytkownika i epoka, albo null. */
+export function parseSession(raw: string | undefined): { userId: number; epoch: number } | null {
+  if (!raw) return null;
   const i = raw.lastIndexOf('.');
+  if (i < 0) return null;
   const payload = raw.slice(0, i);
   const sig = raw.slice(i + 1);
   const expected = sign(payload);
-  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
-  return Number(payload.split('.')[0]) > Date.now();
+  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  const [id, epoch, exp] = payload.split('.').map(Number);
+  if (!Number.isInteger(id) || !Number.isInteger(epoch) || !(exp > Date.now())) return null;
+  return { userId: id, epoch };
+}
+
+/** Zalogowany użytkownik (aktywny, z aktualną epoką sesji) albo null. */
+export async function currentUser(req: FastifyRequest): Promise<User | null> {
+  const s = parseSession(req.cookies[COOKIE]);
+  if (!s) return null;
+  const u = await findActiveUser(s.userId);
+  return u && u.session_epoch === s.epoch ? u : null;
 }

@@ -96,9 +96,11 @@ cd server && npm i
 export DATABASE_URL=postgres://iskra:iskra@localhost:5432/iskra APP_PASSWORD=test SESSION_SECRET=dev MQTT_URL=mqtt://localhost:1883
 npm run dev                         # API na :3000
 npm run simulate -- TESTVIN 20      # symulowany przejazd po Warszawie i ładowanie (20× szybciej)
-npm test
+npm test                            # testy izolacji kont: TEST_DATABASE_URL=postgres://…/iskra_test npm test (czyści tę bazę)
 
 cd ../web && npm i && npm run dev   # frontend na :5173 (proxy do API)
 ```
+
+Logujesz się loginem `admin` i hasłem z `APP_PASSWORD` (konto administratora powstaje przy pierwszym starcie). Symulowane auto nie ma właściciela, więc przypisz je sobie: `UPDATE vehicles SET user_id=1 WHERE vin='TESTVIN';`.
 
 Przy przyspieszonej symulacji czas jazdy jest skrócony, więc średnia prędkość wychodzi nierealnie wysoka. To oczekiwane.

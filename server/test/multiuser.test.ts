@@ -1,0 +1,157 @@
+/**
+ * Konta wielu użytkowników: każdy widzi wyłącznie swoje auta i ich historię.
+ * Test na prawdziwej bazie PostgreSQL; uruchamia się tylko z TEST_DATABASE_URL
+ * (np. TEST_DATABASE_URL=postgres://iskra:iskra@localhost:5432/iskra_test npm test). Czyści tę bazę!
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const url = process.env.TEST_DATABASE_URL;
+
+describe.skipIf(!url)('wielu użytkowników', () => {
+  let app: Awaited<ReturnType<typeof import('../src/app.js')['buildApp']>>;
+  let q: typeof import('../src/db.js')['query'];
+  let pool: typeof import('../src/db.js')['pool'];
+  let adminCookie = '';
+  let bobCookie = '';
+  let bobId = 0;
+  let aliceDrive = 0;
+  let aliceCharge = 0;
+
+  const cookieOf = (res: { headers: Record<string, unknown> }) => {
+    const h = res.headers['set-cookie'];
+    const raw = Array.isArray(h) ? h.find((c: string) => c.startsWith('iskra_session=')) : String(h);
+    return String(raw).split(';')[0];
+  };
+  const call = (cookie: string, method: string, path: string, payload?: unknown) =>
+    app.inject({ method: method as 'GET', url: path, headers: { cookie }, payload: payload as object });
+  const login = async (email: string, password: string) => {
+    const r = await app.inject({ method: 'POST', url: '/api/login', payload: { email, password } });
+    expect(r.statusCode).toBe(200);
+    return cookieOf(r);
+  };
+
+  beforeAll(async () => {
+    Object.assign(process.env, { DATABASE_URL: url, SESSION_SECRET: 'test', APP_PASSWORD: '' });
+    const db = await import('../src/db.js');
+    q = db.query; pool = db.pool;
+    await q('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
+    await (await import('../src/migrate.js')).migrate();
+
+    // Dane sprzed 0.9.0: jedno auto, jazda, ładowanie, miejsce, tokeny Tesli i ustawienie paliwa bez właściciela
+    await q(`INSERT INTO vehicles (vin, name) VALUES ('VINALICE00000001', 'Model 3')`);
+    await q(`INSERT INTO vehicle_state (vin) VALUES ('VINALICE00000001')`);
+    aliceDrive = (await q(`INSERT INTO drives (vin, started_at, ended_at, distance_km, energy_kwh) VALUES ('VINALICE00000001', now() - interval '2 hours', now() - interval '1 hour', 42, 6) RETURNING id`)).rows[0].id;
+    aliceCharge = (await q(`INSERT INTO charges (vin, started_at, ended_at, energy_added_kwh, cost_pln) VALUES ('VINALICE00000001', now() - interval '5 hours', now() - interval '4 hours', 20, 22) RETURNING id`)).rows[0].id;
+    await q(`INSERT INTO places (name, lat, lon) VALUES ('Dom', 52.2, 21.0)`);
+    await q(`INSERT INTO tesla_tokens (id, access_token, refresh_token, expires_at) VALUES (1, 'a', 'r', now() + interval '1 hour')`);
+    await q(`INSERT INTO settings (key, value) VALUES ('fuel', '{"pricePerL": 6.5, "lPer100km": 8}')`);
+
+    const { bootstrapAdmin } = await import('../src/lib/users.js');
+    await expect(bootstrapAdmin('admin', '')).rejects.toThrow(/APP_PASSWORD/);
+    await bootstrapAdmin('admin', 'stare-haslo-123');
+    app = await (await import('../src/app.js')).buildApp({ logger: false });
+  });
+
+  afterAll(async () => { await app?.close(); await pool?.end(); });
+
+  it('administrator dostaje dotychczasowe dane i loguje się starym hasłem', async () => {
+    expect((await app.inject({ method: 'POST', url: '/api/login', payload: { email: 'admin', password: 'zle' } })).statusCode).toBe(401);
+    adminCookie = await login('admin', 'stare-haslo-123');
+    const me = (await call(adminCookie, 'GET', '/api/me')).json();
+    expect(me.user.isAdmin).toBe(true);
+    expect(me.teslaConnected).toBe(true);
+    expect((await call(adminCookie, 'GET', '/api/vehicles')).json().map((v: { vin: string }) => v.vin)).toEqual(['VINALICE00000001']);
+    expect((await call(adminCookie, 'GET', '/api/places')).json()).toHaveLength(1);
+    expect((await call(adminCookie, 'GET', '/api/settings/fuel')).json().pricePerL).toBe(6.5);
+  });
+
+  it('administrator zmienia login „admin” na swój e-mail', async () => {
+    expect((await call(adminCookie, 'POST', '/api/account/email', { email: 'nie-email', current: 'stare-haslo-123' })).statusCode).toBe(400);
+    expect((await call(adminCookie, 'POST', '/api/account/email', { email: 'szef@example.com', current: 'zle' })).statusCode).toBe(400);
+    expect((await call(adminCookie, 'POST', '/api/account/email', { email: 'Szef@Example.com', current: 'stare-haslo-123' })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/api/login', payload: { email: 'admin', password: 'stare-haslo-123' } })).statusCode).toBe(401);
+    adminCookie = await login('szef@example.com', 'stare-haslo-123');
+    expect((await call(adminCookie, 'GET', '/api/me')).json().user.email).toBe('szef@example.com');
+  });
+
+  it('administrator zakłada konto, a nowy użytkownik musi zmienić hasło startowe', async () => {
+    const r = await call(adminCookie, 'POST', '/api/admin/users', { email: 'Bob@Example.com', name: 'Bob' });
+    expect(r.statusCode).toBe(200);
+    const { user, password } = r.json();
+    bobId = user.id;
+    expect(user.email).toBe('bob@example.com');
+    expect(password).toHaveLength(12);
+    expect((await call(adminCookie, 'POST', '/api/admin/users', { email: 'bob@example.com' })).statusCode).toBe(409);
+
+    bobCookie = await login('bob@example.com', password);
+    expect((await call(bobCookie, 'GET', '/api/vehicles')).statusCode).toBe(403);
+    const ch = await call(bobCookie, 'POST', '/api/account/password', { current: password, password: 'nowe-haslo-bob' });
+    expect(ch.statusCode).toBe(200);
+    bobCookie = cookieOf(ch);
+    expect((await call(bobCookie, 'GET', '/api/vehicles')).json()).toEqual([]);
+    expect((await call(bobCookie, 'GET', '/api/me')).json().teslaConnected).toBe(false);
+  });
+
+  it('każdy widzi wyłącznie swoje auta i ich historię', async () => {
+    await q(`INSERT INTO vehicles (vin, name, user_id) VALUES ('VINBOB0000000001', 'Model Y', $1)`, [bobId]);
+    await q(`INSERT INTO vehicle_state (vin) VALUES ('VINBOB0000000001')`);
+    await q(`INSERT INTO drives (vin, started_at, ended_at, distance_km, energy_kwh) VALUES ('VINBOB0000000001', now() - interval '3 hours', now() - interval '2 hours', 10, 2)`);
+
+    const vins = (c: string) => call(c, 'GET', '/api/vehicles').then((r) => r.json().map((v: { vin: string }) => v.vin));
+    expect(await vins(bobCookie)).toEqual(['VINBOB0000000001']);
+    expect(await vins(adminCookie)).toEqual(['VINALICE00000001']);
+
+    const bobDrives = (await call(bobCookie, 'GET', '/api/drives')).json();
+    expect(bobDrives.map((d: { vin: string }) => d.vin)).toEqual(['VINBOB0000000001']);
+    expect((await call(adminCookie, 'GET', '/api/drives')).json().map((d: { vin: string }) => d.vin)).toEqual(['VINALICE00000001']);
+    expect((await call(bobCookie, 'GET', '/api/stats/summary')).json().drives).toBe(1);
+    expect((await call(bobCookie, 'GET', '/api/charges')).json()).toEqual([]);
+    expect((await call(bobCookie, 'GET', '/api/places')).json()).toEqual([]);
+
+    // Cudze auto i cudze rekordy: 404, jakby nie istniały
+    for (const path of ['/api/drives?vin=VINALICE00000001', '/api/charges?vin=VINALICE00000001', '/api/battery?vin=VINALICE00000001',
+      '/api/battery/history?vin=VINALICE00000001', '/api/stats/monthly?vin=VINALICE00000001', '/api/stats/idle?vin=VINALICE00000001',
+      '/api/activity?vin=VINALICE00000001', '/api/software?vin=VINALICE00000001', '/api/routes?vin=VINALICE00000001',
+      '/api/drives/records?vin=VINALICE00000001', '/api/charges/summary?vin=VINALICE00000001', `/api/drives/${aliceDrive}`,
+      '/api/vehicles/VINALICE00000001/setup']) {
+      expect((await call(bobCookie, 'GET', path)).statusCode, path).toBe(404);
+    }
+    expect((await call(bobCookie, 'PATCH', '/api/vehicles/VINALICE00000001', { name: 'moje' })).statusCode).toBe(404);
+    expect((await call(bobCookie, 'PATCH', `/api/charges/${aliceCharge}`, { cost_pln: 0 })).statusCode).toBe(404);
+    expect((await call(bobCookie, 'POST', '/api/vehicles/VINALICE00000001/telemetry')).statusCode).toBe(404);
+    const place = (await call(adminCookie, 'GET', '/api/places')).json()[0];
+    await call(bobCookie, 'DELETE', `/api/places/${place.id}`);
+    expect((await call(adminCookie, 'GET', '/api/places')).json()).toHaveLength(1);
+    expect((await q(`SELECT name FROM vehicles WHERE vin='VINALICE00000001'`)).rows[0].name).toBe('Model 3');
+    expect((await q(`SELECT cost_pln FROM charges WHERE id=$1`, [aliceCharge])).rows[0].cost_pln).toBe(22);
+
+    // Ustawienia są osobne
+    await call(bobCookie, 'PUT', '/api/settings/fuel', { pricePerL: 7, lPer100km: 5 });
+    expect((await call(adminCookie, 'GET', '/api/settings/fuel')).json().pricePerL).toBe(6.5);
+  });
+
+  it('panel administratora jest tylko dla administratora', async () => {
+    expect((await call(bobCookie, 'GET', '/api/admin/users')).statusCode).toBe(403);
+    expect((await call(bobCookie, 'POST', '/api/admin/users', { email: 'x@y.pl' })).statusCode).toBe(403);
+    const users = (await call(adminCookie, 'GET', '/api/admin/users')).json();
+    expect(users.map((u: { email: string }) => u.email)).toEqual(['szef@example.com', 'bob@example.com']);
+    expect(users[1].vehicles.map((v: { vin: string }) => v.vin)).toEqual(['VINBOB0000000001']);
+    expect((await call(adminCookie, 'DELETE', `/api/admin/users/${users[0].id}`)).statusCode).toBe(400);
+  });
+
+  it('reset hasła i blokada wylogowują użytkownika', async () => {
+    const r = await call(adminCookie, 'POST', `/api/admin/users/${bobId}/reset-password`);
+    expect((await call(bobCookie, 'GET', '/api/vehicles')).statusCode).toBe(401);
+    bobCookie = await login('bob@example.com', r.json().password);
+    await call(adminCookie, 'PATCH', `/api/admin/users/${bobId}`, { disabled: true });
+    expect((await call(bobCookie, 'GET', '/api/vehicles')).statusCode).toBe(401);
+    expect((await app.inject({ method: 'POST', url: '/api/login', payload: { email: 'bob@example.com', password: r.json().password } })).statusCode).toBe(401);
+  });
+
+  it('usunięcie konta usuwa auta i historię tylko tego użytkownika', async () => {
+    expect((await call(adminCookie, 'DELETE', `/api/admin/users/${bobId}`)).statusCode).toBe(200);
+    expect((await q(`SELECT count(*)::int AS n FROM vehicles WHERE vin='VINBOB0000000001'`)).rows[0].n).toBe(0);
+    expect((await q(`SELECT count(*)::int AS n FROM drives`)).rows[0].n).toBe(1);
+    expect((await call(adminCookie, 'GET', '/api/vehicles')).json()).toHaveLength(1);
+  });
+});

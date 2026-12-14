@@ -28,17 +28,17 @@ async function tokenRequest(body: Record<string, string>): Promise<TokenResponse
   return (await res.json()) as TokenResponse;
 }
 
-async function saveTokens(t: TokenResponse) {
+async function saveTokens(userId: number, t: TokenResponse) {
   await query(
-    `INSERT INTO tesla_tokens (id, access_token, refresh_token, expires_at, updated_at)
-     VALUES (1, $1, $2, now() + make_interval(secs => $3), now())
-     ON CONFLICT (id) DO UPDATE SET access_token=EXCLUDED.access_token, refresh_token=EXCLUDED.refresh_token,
+    `INSERT INTO tesla_accounts (user_id, access_token, refresh_token, expires_at, updated_at)
+     VALUES ($1, $2, $3, now() + make_interval(secs => $4), now())
+     ON CONFLICT (user_id) DO UPDATE SET access_token=EXCLUDED.access_token, refresh_token=EXCLUDED.refresh_token,
        expires_at=EXCLUDED.expires_at, updated_at=now()`,
-    [t.access_token, t.refresh_token, t.expires_in],
+    [userId, t.access_token, t.refresh_token, t.expires_in],
   );
 }
 
-export async function exchangeCode(code: string) {
+export async function exchangeCode(userId: number, code: string) {
   const t = await tokenRequest({
     grant_type: 'authorization_code',
     client_id: config.tesla.clientId,
@@ -47,7 +47,7 @@ export async function exchangeCode(code: string) {
     audience: config.tesla.audience,
     redirect_uri: `${config.publicUrl}/auth/tesla/callback`,
   });
-  await saveTokens(t);
+  await saveTokens(userId, t);
 }
 
 /** Token partnera (client_credentials) – potrzebny tylko do rejestracji w regionie. */
@@ -62,19 +62,34 @@ export async function partnerToken(): Promise<string> {
   return t.access_token;
 }
 
-export async function hasTeslaAccount(): Promise<boolean> {
-  const r = await query('SELECT 1 FROM tesla_tokens WHERE id=1');
+export async function hasTeslaAccount(userId: number): Promise<boolean> {
+  const r = await query('SELECT 1 FROM tesla_accounts WHERE user_id=$1', [userId]);
   return (r.rowCount ?? 0) > 0;
 }
 
-export async function accessToken(): Promise<string> {
-  const r = await query<{ access_token: string; refresh_token: string; expires_at: Date }>('SELECT * FROM tesla_tokens WHERE id=1');
+export async function disconnectTesla(userId: number) {
+  await query('DELETE FROM tesla_accounts WHERE user_id=$1', [userId]);
+}
+
+// Odświeżenie tokenu robimy raz naraz dla danego użytkownika (Tesla unieważnia stary refresh token)
+const refreshing = new Map<number, Promise<string>>();
+
+/** Ważny token dostępu Tesli danego użytkownika (odświeżany, gdy wygasa). */
+export async function accessToken(userId: number): Promise<string> {
+  const r = await query<{ access_token: string; refresh_token: string; expires_at: Date }>('SELECT * FROM tesla_accounts WHERE user_id=$1', [userId]);
   const row = r.rows[0];
   if (!row) throw new Error('Konto Tesli nie jest połączone');
   if (row.expires_at.getTime() - Date.now() > 5 * 60_000) return row.access_token;
-  const t = await tokenRequest({ grant_type: 'refresh_token', client_id: config.tesla.clientId, refresh_token: row.refresh_token });
-  await saveTokens(t);
-  return t.access_token;
+  let p = refreshing.get(userId);
+  if (!p) {
+    p = (async () => {
+      const t = await tokenRequest({ grant_type: 'refresh_token', client_id: config.tesla.clientId, refresh_token: row.refresh_token });
+      await saveTokens(userId, t);
+      return t.access_token;
+    })().finally(() => refreshing.delete(userId));
+    refreshing.set(userId, p);
+  }
+  return p;
 }
 
 let proxyAgent: Agent | undefined;
@@ -87,9 +102,10 @@ function getProxyAgent(): Agent | undefined {
 }
 
 /** Wywołanie Fleet API. via='proxy' kieruje żądanie przez vehicle-command proxy (podpisane komendy/konfiguracja). */
-export async function fleet<T = any>(path: string, init: { method?: string; body?: unknown; via?: 'api' | 'proxy'; token?: string } = {}): Promise<T> {
+export async function fleet<T = any>(path: string, init: { method?: string; body?: unknown; via?: 'api' | 'proxy'; token?: string; userId?: number } = {}): Promise<T> {
   const base = init.via === 'proxy' ? config.tesla.proxyUrl : config.tesla.apiBase;
-  const token = init.token ?? (await accessToken());
+  if (!init.token && init.userId === undefined) throw new Error('fleet(): brak tokenu i użytkownika');
+  const token = init.token ?? (await accessToken(init.userId!));
   const res = await fetch(base + path, {
     method: init.method ?? 'GET',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -102,17 +118,42 @@ export async function fleet<T = any>(path: string, init: { method?: string; body
 }
 
 interface FleetVehicle { vin: string; display_name?: string; state?: string }
+export interface SyncedVehicle { vin: string; name: string | null; taken: boolean }
 
-/** Pobiera listę aut z konta i zapisuje w bazie. */
-export async function syncVehicles() {
-  const data = await fleet<{ response: FleetVehicle[] }>('/api/1/vehicles');
+/**
+ * Pobiera listę aut z konta Tesli użytkownika i przypisuje je do niego.
+ * Auto, które ma już innego właściciela w Iskrze, zostaje u niego (taken = true).
+ */
+export async function syncVehicles(userId: number): Promise<SyncedVehicle[]> {
+  const data = await fleet<{ response: FleetVehicle[] }>('/api/1/vehicles', { userId });
+  const out: SyncedVehicle[] = [];
   for (const v of data.response) {
-    await query(
-      `INSERT INTO vehicles (vin, name) VALUES ($1, $2)
-       ON CONFLICT (vin) DO UPDATE SET name = COALESCE(EXCLUDED.name, vehicles.name)`,
-      [v.vin, v.display_name ?? null],
+    const r = await query<{ user_id: number | null }>(
+      `INSERT INTO vehicles (vin, name, user_id) VALUES ($1, $2, $3)
+       ON CONFLICT (vin) DO UPDATE SET
+         name = CASE WHEN vehicles.user_id IS NULL OR vehicles.user_id = EXCLUDED.user_id THEN COALESCE(EXCLUDED.name, vehicles.name) ELSE vehicles.name END,
+         user_id = COALESCE(vehicles.user_id, EXCLUDED.user_id)
+       RETURNING user_id`,
+      [v.vin, v.display_name ?? null, userId],
     );
     await query('INSERT INTO vehicle_state (vin) VALUES ($1) ON CONFLICT DO NOTHING', [v.vin]);
+    out.push({ vin: v.vin, name: v.display_name ?? null, taken: r.rows[0].user_id !== userId });
   }
-  return data.response;
+  return out;
+}
+
+/** Domena aplikacji, pod którą wisi klucz publiczny (do linku z wirtualnym kluczem). */
+export const keyDomain = () => config.tesla.keyDomain || new URL(config.publicUrl).hostname;
+
+/** Link otwierany na telefonie z aplikacją Tesla: dodaje wirtualny klucz Iskry do auta. */
+export const virtualKeyUrl = (vin?: string) => `https://tesla.com/_ak/${keyDomain()}${vin ? `?vin=${encodeURIComponent(vin)}` : ''}`;
+
+/** Które auta mają już dodany klucz Iskry (Fleet API: fleet_status). */
+export async function keyStatus(userId: number, vins: string[]): Promise<Record<string, boolean | null>> {
+  if (!vins.length) return {};
+  const r = await fleet<{ response?: { key_paired_vins?: string[]; unpaired_vins?: string[] } }>(
+    '/api/1/vehicles/fleet_status', { method: 'POST', body: { vins }, userId });
+  const paired = new Set(r.response?.key_paired_vins ?? []);
+  const unpaired = new Set(r.response?.unpaired_vins ?? []);
+  return Object.fromEntries(vins.map((v) => [v, paired.has(v) ? true : unpaired.has(v) ? false : null]));
 }

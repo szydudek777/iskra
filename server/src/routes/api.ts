@@ -1,12 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
-import { live, reloadPlaces } from '../ingest.js';
+import { live } from '../ingest.js';
 import { downsample, findPlace, type Place } from '../lib/geo.js';
+import { assertOwns, oneVin, scope } from '../lib/access.js';
 
-const placesList = async () => (await query<Place>('SELECT * FROM places')).rows;
+const placesList = async (userId: number) => (await query<Place>('SELECT * FROM places WHERE user_id=$1', [userId])).rows;
 import { segmentProfile, type PositionPoint } from '../lib/analysis.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
-import { syncVehicles } from '../lib/tesla.js';
+import { keyStatus, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
+import { configureTelemetry, telemetryReady, telemetryStatus } from '../lib/telemetryConfig.js';
 import { config } from '../config.js';
 import { analyzeIdle } from '../lib/idle.js';
 import { avgPricePerKwh, avgWhPerKm } from '../lib/stats.js';
@@ -19,16 +21,44 @@ const periodSql = (p?: string) => {
 };
 
 export async function apiRoutes(app: FastifyInstance) {
-  app.get('/api/vehicles', async () => {
+  app.get('/api/vehicles', async (req) => {
     const r = await query(
-      `SELECT v.*, s.state, s.online, s.updated_at FROM vehicles v LEFT JOIN vehicle_state s USING (vin) ORDER BY v.created_at`,
+      `SELECT v.*, s.state, s.online, s.updated_at FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
+       WHERE v.user_id=$1 ORDER BY v.created_at`, [req.user.id],
     );
     return r.rows.map((row) => ({ ...row, summary: snapshot(row.state ?? {}) }));
   });
 
-  app.post('/api/vehicles/sync', async () => ({ vehicles: await syncVehicles() }));
+  app.post('/api/vehicles/sync', async (req) => ({ vehicles: await syncVehicles(req.user.id) }));
+
+  // Konfiguracja aut w Teslą: wirtualny klucz i telemetria (wywołania Fleet API tokenem użytkownika)
+  app.get<{ Params: { vin: string } }>('/api/vehicles/:vin/setup', async (req) => {
+    const vin = req.params.vin;
+    assertOwns(req, vin);
+    const [keys, telemetry] = await Promise.all([
+      keyStatus(req.user.id, [vin]).catch(() => ({} as Record<string, boolean | null>)),
+      telemetryStatus(req.user.id, vin).catch((e) => ({ error: String((e as Error).message ?? e) })),
+    ]);
+    const tel = 'error' in telemetry ? null : telemetry;
+    return {
+      vin,
+      keyUrl: virtualKeyUrl(vin),
+      keyPaired: keys[vin] ?? tel?.keyPaired ?? null,
+      telemetryReady: telemetryReady(),
+      telemetry: tel,
+      error: 'error' in telemetry ? telemetry.error : null,
+    };
+  });
+  app.post<{ Params: { vin: string } }>('/api/vehicles/:vin/telemetry', async (req) => {
+    assertOwns(req, req.params.vin);
+    const r = await configureTelemetry(req.user.id, [req.params.vin]);
+    const skipped = r.response?.skipped_vehicles ?? {};
+    const reasons = Object.entries(skipped).filter(([, v]) => v?.includes(req.params.vin)).map(([k]) => k);
+    return { ok: (r.response?.updated_vehicles ?? 0) > 0, skipped: reasons };
+  });
 
   app.patch<{ Params: { vin: string }; Body: { name?: string; battery_kwh?: number; look?: string } }>('/api/vehicles/:vin', async (req) => {
+    assertOwns(req, req.params.vin);
     const { name, battery_kwh, look } = req.body ?? {};
     await query('UPDATE vehicles SET name=COALESCE($2,name), battery_kwh=COALESCE($3,battery_kwh) WHERE vin=$1', [req.params.vin, name ?? null, battery_kwh ?? null]);
     // Puste = zdjęcie dobierane automatycznie po modelu i roczniku
@@ -40,7 +70,9 @@ export async function apiRoutes(app: FastifyInstance) {
   app.get('/api/live', (req, reply) => {
     reply.raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'x-accel-buffering': 'no' });
     const send = (data: unknown) => reply.raw.write(`data: ${JSON.stringify(data)}\n\n`);
-    const onState = (e: { state: Record<string, unknown> }) => send({ ...e, summary: snapshot(e.state) });
+    // Tylko auta zalogowanego użytkownika
+    const mine = new Set(req.vins);
+    const onState = (e: { vin: string; state: Record<string, unknown> }) => { if (mine.has(e.vin)) send({ ...e, summary: snapshot(e.state) }); };
     live.on('state', onState);
     const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25_000);
     req.raw.on('close', () => { live.off('state', onState); clearInterval(ping); });
@@ -48,6 +80,7 @@ export async function apiRoutes(app: FastifyInstance) {
 
   app.get<{ Querystring: { vin?: string; limit?: string; before?: string; route_key?: string; min_km?: string; max_km?: string; from?: string; to?: string; place?: string; sort?: string } }>('/api/drives', async (req) => {
     const { vin, route_key } = req.query;
+    const vins = scope(req, vin);
     const limit = Math.min(Number(req.query.limit ?? 50) || 50, 500);
     const numOrNull = (v?: string) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
     const dateOrNull = (v?: string) => (v && !Number.isNaN(Date.parse(v)) ? v : null);
@@ -58,23 +91,23 @@ export async function apiRoutes(app: FastifyInstance) {
          SELECT d.*, EXTRACT(EPOCH FROM (d.ended_at - d.started_at))/60 AS duration_min,
                 ps.name AS start_place, pe.name AS end_place
          FROM drives d
-         LEFT JOIN LATERAL (SELECT name FROM places p WHERE d.start_lat IS NOT NULL
+         LEFT JOIN LATERAL (SELECT name FROM places p WHERE p.user_id=$10 AND d.start_lat IS NOT NULL
            AND 6371000*2*asin(sqrt(power(sin(radians(p.lat-d.start_lat)/2),2)+cos(radians(d.start_lat))*cos(radians(p.lat))*power(sin(radians(p.lon-d.start_lon)/2),2))) <= p.radius_m LIMIT 1) ps ON true
-         LEFT JOIN LATERAL (SELECT name FROM places p WHERE d.end_lat IS NOT NULL
+         LEFT JOIN LATERAL (SELECT name FROM places p WHERE p.user_id=$10 AND d.end_lat IS NOT NULL
            AND 6371000*2*asin(sqrt(power(sin(radians(p.lat-d.end_lat)/2),2)+cos(radians(d.end_lat))*cos(radians(p.lat))*power(sin(radians(p.lon-d.end_lon)/2),2))) <= p.radius_m LIMIT 1) pe ON true
-         WHERE ($1::text IS NULL OR d.vin=$1) AND ($2::timestamptz IS NULL OR d.started_at < $2)
+         WHERE d.vin = ANY($1::text[]) AND ($2::timestamptz IS NULL OR d.started_at < $2)
            AND ($4::text IS NULL OR d.route_key=$4)
            AND ($5::real IS NULL OR d.distance_km >= $5) AND ($6::real IS NULL OR d.distance_km <= $6)
            AND ($7::timestamptz IS NULL OR d.started_at >= $7) AND ($8::timestamptz IS NULL OR d.started_at < $8)
        ) x
        WHERE ($9::text IS NULL OR x.start_place ILIKE '%' || $9 || '%' OR x.end_place ILIKE '%' || $9 || '%')
        ORDER BY ${order} LIMIT $3`,
-      [vin ?? null, req.query.before ?? null, limit, route_key ?? null,
+      [vins, req.query.before ?? null, limit, route_key ?? null,
         numOrNull(req.query.min_km), numOrNull(req.query.max_km), dateOrNull(req.query.from), dateOrNull(req.query.to),
-        req.query.place?.trim() ? req.query.place.trim() : null],
+        req.query.place?.trim() ? req.query.place.trim() : null, req.user.id],
     );
     // Koszt prądu (średnia cena z ładowań) i ile kosztowałoby paliwo
-    const [price, fuel] = await Promise.all([avgPricePerKwh(vin ?? null), getFuel()]);
+    const [price, fuel] = await Promise.all([avgPricePerKwh(vins), getFuel(req.user.id)]);
     return r.rows.map((d) => ({
       ...d,
       cost_pln: d.energy_kwh !== null ? Number(d.energy_kwh) * price : null,
@@ -84,7 +117,7 @@ export async function apiRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>('/api/drives/:id', async (req, reply) => {
     const d = (await query('SELECT *, EXTRACT(EPOCH FROM (ended_at - started_at))/60 AS duration_min FROM drives WHERE id=$1', [req.params.id])).rows[0];
-    if (!d) return reply.code(404).send({ error: 'Nie ma takiej jazdy' });
+    if (!d || !req.vins.includes(d.vin)) return reply.code(404).send({ error: 'Nie ma takiej jazdy' });
     const pts = (await query<PositionPoint>(
       `SELECT ts, lat, lon, speed_kmh, odometer_km, soc, energy_kwh, outside_temp FROM positions
        WHERE vin=$1 AND ts BETWEEN $2 AND COALESCE($3, now()) ORDER BY ts`,
@@ -94,8 +127,8 @@ export async function apiRoutes(app: FastifyInstance) {
     const same = d.route_key ? (await query(
       `SELECT count(*)::int AS n, avg(wh_per_km) AS avg_wh_per_km, avg(EXTRACT(EPOCH FROM (ended_at-started_at))/60) AS avg_duration_min,
               min(wh_per_km) AS best_wh_per_km
-       FROM drives WHERE route_key=$1 AND id<>$2 AND ended_at IS NOT NULL`, [d.route_key, d.id])).rows[0] : null;
-    const [price, fuel] = await Promise.all([avgPricePerKwh(d.vin), getFuel()]);
+       FROM drives WHERE route_key=$1 AND id<>$2 AND ended_at IS NOT NULL AND vin = ANY($3::text[])`, [d.route_key, d.id, req.vins])).rows[0] : null;
+    const [price, fuel] = await Promise.all([avgPricePerKwh([d.vin]), getFuel(req.user.id)]);
     const electricity = d.energy_kwh !== null ? Number(d.energy_kwh) * price : null;
     const fuelPln = fuelCost(d.distance_km, fuel);
     const costs = { price_per_kwh: price, electricity_pln: electricity, fuel_pln: fuelPln, saved_pln: electricity !== null && fuelPln !== null ? fuelPln - electricity : null, fuel };
@@ -104,20 +137,20 @@ export async function apiRoutes(app: FastifyInstance) {
 
   app.get<{ Querystring: { vin?: string; limit?: string } }>('/api/charges', async (req) => {
     const limit = Math.min(Number(req.query.limit ?? 50) || 50, 500);
-    const vin = req.query.vin ?? null;
+    const vins = scope(req, req.query.vin);
     const r = await query(
       `SELECT c.*, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min,
-              (SELECT name FROM places p WHERE c.lat IS NOT NULL AND
+              (SELECT name FROM places p WHERE p.user_id=$3 AND c.lat IS NOT NULL AND
                 6371000*2*asin(sqrt(power(sin(radians(p.lat-c.lat)/2),2)+cos(radians(c.lat))*cos(radians(p.lat))*power(sin(radians(p.lon-c.lon)/2),2))) <= p.radius_m LIMIT 1) AS place,
               -- Starsze ładowania nie mają energii baterii na starcie/końcu: bierzemy najbliższe próbki baterii
               coalesce(c.start_energy_kwh, (SELECT b.energy_kwh FROM battery_samples b WHERE b.vin=c.vin AND b.energy_kwh IS NOT NULL
                  AND b.ts BETWEEN c.started_at - interval '30 minutes' AND c.started_at + interval '2 minutes' ORDER BY b.ts DESC LIMIT 1)) AS e_start,
               coalesce(c.end_energy_kwh, (SELECT b.energy_kwh FROM battery_samples b WHERE b.vin=c.vin AND b.energy_kwh IS NOT NULL
                  AND b.ts BETWEEN c.ended_at - interval '2 minutes' AND c.ended_at + interval '30 minutes' ORDER BY b.ts LIMIT 1)) AS e_end
-       FROM charges c WHERE ($1::text IS NULL OR vin=$1) ORDER BY started_at DESC LIMIT $2`,
-      [vin, limit],
+       FROM charges c WHERE vin = ANY($1::text[]) ORDER BY started_at DESC LIMIT $2`,
+      [vins, limit, req.user.id],
     );
-    const [wh, fuel] = await Promise.all([avgWhPerKm(vin), getFuel()]);
+    const [wh, fuel] = await Promise.all([avgWhPerKm(vins), getFuel(req.user.id)]);
     return r.rows.map(({ e_start, e_end, ...c }) => {
       const battery = e_start !== null && e_end !== null && c.ended_at ? Number(e_end) - Number(e_start) : null;
       const eff = chargeEfficiency(c.energy_added_kwh, battery);
@@ -138,7 +171,7 @@ export async function apiRoutes(app: FastifyInstance) {
   // Ręczna zmiana kosztu ładowania: kwota albo cena za kWh; oba puste = powrót do automatycznego
   app.patch<{ Params: { id: string }; Body: { cost_pln?: number | null; price_per_kwh?: number | null } }>('/api/charges/:id', async (req, reply) => {
     const ch = (await query('SELECT * FROM charges WHERE id=$1', [req.params.id])).rows[0];
-    if (!ch) return reply.code(404).send({ error: 'Nie ma takiego ładowania' });
+    if (!ch || !req.vins.includes(ch.vin)) return reply.code(404).send({ error: 'Nie ma takiego ładowania' });
     const { cost_pln, price_per_kwh } = req.body ?? {};
     const valid = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 100_000;
     if (valid(cost_pln)) {
@@ -148,7 +181,7 @@ export async function apiRoutes(app: FastifyInstance) {
       await query('UPDATE charges SET cost_pln=$2, cost_manual=true WHERE id=$1', [ch.id, Number(ch.energy_added_kwh) * Number(price_per_kwh)]);
     } else if (cost_pln === null && (price_per_kwh === null || price_per_kwh === undefined)) {
       // Przywróć koszt liczony z ceny miejsca / domyślnej
-      const place = ch.lat !== null ? findPlace(await placesList(), ch.lat, ch.lon) : undefined;
+      const place = ch.lat !== null ? findPlace(await placesList(req.user.id), ch.lat, ch.lon) : undefined;
       const price = place?.price_per_kwh ?? (ch.fast_charger ? config.defaultFastPricePerKwh : config.defaultPricePerKwh);
       await query('UPDATE charges SET cost_pln=$2, cost_manual=false WHERE id=$1', [ch.id, ch.energy_added_kwh !== null ? Number(ch.energy_added_kwh) * price : null]);
     } else return reply.code(400).send({ error: 'Podaj kwotę w zł albo cenę za kWh' });
@@ -157,21 +190,21 @@ export async function apiRoutes(app: FastifyInstance) {
 
   app.get<{ Querystring: { vin?: string; period?: string } }>('/api/stats/summary', async (req) => {
     const p = periodSql(req.query.period);
-    const vin = req.query.vin ?? null;
+    const vin = scope(req, req.query.vin);
     const drives = (await query(
       `SELECT count(*)::int AS drives, coalesce(sum(distance_km),0) AS distance_km, coalesce(sum(energy_kwh),0) AS energy_kwh,
               sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km,
               coalesce(sum(EXTRACT(EPOCH FROM (ended_at-started_at))/3600),0) AS hours
-       FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)`, [p, vin])).rows[0];
+       FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND vin = ANY($2::text[])`, [p, vin])).rows[0];
     const charges = (await query(
       `SELECT count(*)::int AS charges, coalesce(sum(energy_added_kwh),0) AS energy_added_kwh, coalesce(sum(cost_pln),0) AS cost_pln
-       FROM charges WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)`, [p, vin])).rows[0];
+       FROM charges WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND vin = ANY($2::text[])`, [p, vin])).rows[0];
     const perDay = (await query(
       `SELECT date_trunc('day', started_at) AS day, sum(distance_km) AS distance_km, sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km
-       FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)
+       FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND vin = ANY($2::text[])
        GROUP BY 1 ORDER BY 1`, [p, vin])).rows;
     const costPerKm = Number(drives.distance_km) > 0 ? Number(charges.cost_pln) / Number(drives.distance_km) : null;
-    const fuel = await getFuel();
+    const fuel = await getFuel(req.user.id);
     const fuelPln = fuelCost(drives.distance_km, fuel);
     return {
       period: p, ...drives, ...charges, cost_per_100km_pln: costPerKm === null ? null : costPerKm * 100, perDay,
@@ -183,16 +216,16 @@ export async function apiRoutes(app: FastifyInstance) {
   // Analiza: jak prędkość i temperatura wpływają na zużycie
   app.get<{ Querystring: { vin?: string; period?: string } }>('/api/stats/efficiency', async (req) => {
     const p = periodSql(req.query.period ?? '365d');
-    const vin = req.query.vin ?? null;
+    const vin = scope(req, req.query.vin);
     const bySpeed = (await query(
       `SELECT (floor(avg_speed_kmh/10)*10)::int AS bucket, count(*)::int AS drives, sum(distance_km) AS distance_km,
               sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km
-       FROM drives WHERE wh_per_km IS NOT NULL AND distance_km > 1 AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)
+       FROM drives WHERE wh_per_km IS NOT NULL AND distance_km > 1 AND started_at > now() - $1::interval AND vin = ANY($2::text[])
        GROUP BY 1 ORDER BY 1`, [p, vin])).rows;
     const byTemp = (await query(
       `SELECT (floor(avg_outside_temp/5)*5)::int AS bucket, count(*)::int AS drives, sum(distance_km) AS distance_km,
               sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km
-       FROM drives WHERE wh_per_km IS NOT NULL AND avg_outside_temp IS NOT NULL AND distance_km > 1 AND started_at > now() - $1::interval AND ($2::text IS NULL OR vin=$2)
+       FROM drives WHERE wh_per_km IS NOT NULL AND avg_outside_temp IS NOT NULL AND distance_km > 1 AND started_at > now() - $1::interval AND vin = ANY($2::text[])
        GROUP BY 1 ORDER BY 1`, [p, vin])).rows;
     return { bySpeed, byTemp };
   });
@@ -200,7 +233,7 @@ export async function apiRoutes(app: FastifyInstance) {
   // Zestawienie miesięczne (miesiące liczone w czasie polskim)
   app.get<{ Querystring: { vin?: string; months?: string } }>('/api/stats/monthly', async (req) => {
     const months = Math.min(Math.max(Number(req.query.months ?? 24) || 24, 1), 120);
-    const vin = req.query.vin ?? null;
+    const vin = scope(req, req.query.vin);
     const r = await query(
       `WITH d AS (
          SELECT date_trunc('month', started_at AT TIME ZONE 'Europe/Warsaw') AS month,
@@ -214,7 +247,7 @@ export async function apiRoutes(app: FastifyInstance) {
                 avg(avg_outside_temp) AS avg_outside_temp,
                 count(DISTINCT (started_at AT TIME ZONE 'Europe/Warsaw')::date)::int AS driving_days
          FROM drives
-         WHERE ended_at IS NOT NULL AND ($1::text IS NULL OR vin=$1)
+         WHERE ended_at IS NOT NULL AND vin = ANY($1::text[])
            AND started_at > date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') - make_interval(months => $2 - 1)
          GROUP BY 1),
        c AS (
@@ -222,14 +255,14 @@ export async function apiRoutes(app: FastifyInstance) {
                 count(*)::int AS charges, sum(energy_added_kwh) AS energy_added_kwh, sum(cost_pln) AS cost_pln,
                 sum(energy_added_kwh) FILTER (WHERE fast_charger) AS dc_kwh
          FROM charges
-         WHERE ended_at IS NOT NULL AND ($1::text IS NULL OR vin=$1)
+         WHERE ended_at IS NOT NULL AND vin = ANY($1::text[])
            AND started_at > date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') - make_interval(months => $2 - 1)
          GROUP BY 1),
        o AS (
          -- Kilometry wg licznika (obejmują też jazdy, których nie zarejestrowano)
          SELECT date_trunc('month', ts AT TIME ZONE 'Europe/Warsaw') AS month, max(odometer_km) - min(odometer_km) AS odometer_km
          FROM positions
-         WHERE odometer_km IS NOT NULL AND ($1::text IS NULL OR vin=$1)
+         WHERE odometer_km IS NOT NULL AND vin = ANY($1::text[])
            AND ts > date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') - make_interval(months => $2 - 1)
          GROUP BY 1)
        SELECT to_char(m.month, 'YYYY-MM') AS month,
@@ -243,7 +276,7 @@ export async function apiRoutes(app: FastifyInstance) {
        ORDER BY m.month DESC`,
       [vin, months],
     );
-    const fuel = await getFuel();
+    const fuel = await getFuel(req.user.id);
     return r.rows.map((row) => {
       const km = row.odometer_km !== null && Number(row.odometer_km) > Number(row.distance_km) ? row.odometer_km : row.distance_km;
       const f = fuelCost(km, fuel);
@@ -257,7 +290,7 @@ export async function apiRoutes(app: FastifyInstance) {
     const days = Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 365);
     const v = (await query<{ vin: string; battery_kwh: number | null; state: Record<string, unknown> | null }>(
       `SELECT v.vin, v.battery_kwh, s.state FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
-       WHERE $1::text IS NULL OR v.vin=$1 ORDER BY v.created_at LIMIT 1`, [req.query.vin ?? null])).rows[0];
+       WHERE v.vin = $1 LIMIT 1`, [oneVin(req, req.query.vin)])).rows[0];
     if (!v) return reply.code(404).send({ error: 'Nie znaleziono auta' });
     const to = new Date();
     const from = new Date(to.getTime() - days * 86_400_000);
@@ -294,11 +327,11 @@ export async function apiRoutes(app: FastifyInstance) {
               max(started_at) AS last_drive,
               (array_agg(start_lat ORDER BY started_at DESC))[1] AS start_lat, (array_agg(start_lon ORDER BY started_at DESC))[1] AS start_lon,
               (array_agg(end_lat ORDER BY started_at DESC))[1] AS end_lat, (array_agg(end_lon ORDER BY started_at DESC))[1] AS end_lon
-       FROM drives WHERE route_key IS NOT NULL AND ended_at IS NOT NULL AND ($1::text IS NULL OR vin=$1)
+       FROM drives WHERE route_key IS NOT NULL AND ended_at IS NOT NULL AND vin = ANY($1::text[])
        GROUP BY route_key HAVING count(*) >= 2 ORDER BY count(*) DESC LIMIT 30`,
-      [req.query.vin ?? null],
+      [scope(req, req.query.vin)],
     );
-    const places = (await query('SELECT id, name FROM places')).rows as { id: number; name: string }[];
+    const places = (await query('SELECT id, name FROM places WHERE user_id=$1', [req.user.id])).rows as { id: number; name: string }[];
     const label = (k: string) => {
       const m = /^place:(\d+)$/.exec(k);
       return m ? places.find((p) => p.id === Number(m[1]))?.name ?? null : null;
@@ -310,18 +343,16 @@ export async function apiRoutes(app: FastifyInstance) {
   });
 
   // Miejsca (dom, praca) z ceną prądu
-  app.get('/api/places', async () => (await query('SELECT * FROM places ORDER BY name')).rows);
+  app.get('/api/places', async (req) => (await query('SELECT * FROM places WHERE user_id=$1 ORDER BY name', [req.user.id])).rows);
   app.post<{ Body: { name: string; lat: number; lon: number; radius_m?: number; price_per_kwh?: number | null } }>('/api/places', async (req, reply) => {
     const b = req.body;
     if (!b?.name || typeof b.lat !== 'number' || typeof b.lon !== 'number') return reply.code(400).send({ error: 'Podaj nazwę i współrzędne' });
-    const r = await query('INSERT INTO places (name, lat, lon, radius_m, price_per_kwh) VALUES ($1,$2,$3,$4,$5) RETURNING *',
-      [b.name, b.lat, b.lon, b.radius_m ?? 150, b.price_per_kwh ?? null]);
-    await reloadPlaces();
+    const r = await query('INSERT INTO places (name, lat, lon, radius_m, price_per_kwh, user_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
+      [b.name, b.lat, b.lon, b.radius_m ?? 150, b.price_per_kwh ?? null, req.user.id]);
     return r.rows[0];
   });
   app.delete<{ Params: { id: string } }>('/api/places/:id', async (req) => {
-    await query('DELETE FROM places WHERE id=$1', [req.params.id]);
-    await reloadPlaces();
+    await query('DELETE FROM places WHERE id=$1 AND user_id=$2', [req.params.id, req.user.id]);
     return { ok: true };
   });
 
