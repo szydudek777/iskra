@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { batterySnapshot } from '../lib/telemetry.js';
+import { batteryForecast } from '../lib/forecast.js';
 
 const periodSql = (p?: string) => {
   const m = /^(\d{1,4})d$/.exec(p ?? '');
@@ -24,9 +25,33 @@ export async function batteryRoutes(app: FastifyInstance) {
     const estFullKwh = b.nominalFullKwh ?? (b.energyKwh !== null && b.soc !== null && b.soc > 50 ? b.energyKwh / (b.soc / 100) : null);
     const degradationPct = referenceKwh && estFullKwh ? Math.max(0, (1 - estFullKwh / referenceKwh) * 100) : null;
 
+    // Tempo zużywania cykli i kilometrów: z liczników baterii (min. 14 dni historii), a gdy ich brak – z ładowań z 90 dni
+    const span = (await query<{ days: number | null; charged: number | null; km: number | null }>(
+      `SELECT EXTRACT(EPOCH FROM (max(ts) - min(ts)))/86400 AS days,
+              max(lifetime_charged_kwh) - min(lifetime_charged_kwh) AS charged,
+              max(odometer_km) - min(odometer_km) AS km
+       FROM battery_samples WHERE vin=$1 AND ts > now() - interval '365 days'`, [v.vin])).rows[0];
+    const recent = (await query<{ kwh: number | null; km: number | null }>(
+      `SELECT (SELECT sum(energy_added_kwh) FROM charges WHERE vin=$1 AND started_at > now() - interval '90 days') AS kwh,
+              (SELECT sum(distance_km) FROM drives WHERE vin=$1 AND started_at > now() - interval '90 days') AS km`, [v.vin])).rows[0];
+    const MONTH = 30.44;
+    let cyclesPerMonth: number | null = null, kmPerMonth: number | null = null, rateSource: 'battery' | 'charges' | null = null;
+    if (referenceKwh && span.days && span.days >= 14 && span.charged !== null && span.charged > 0) {
+      cyclesPerMonth = (Number(span.charged) / referenceKwh) * (MONTH / Number(span.days));
+      kmPerMonth = span.km !== null ? Number(span.km) * (MONTH / Number(span.days)) : null;
+      rateSource = 'battery';
+    } else if (referenceKwh && recent.kwh) {
+      cyclesPerMonth = (Number(recent.kwh) / referenceKwh) / (90 / MONTH);
+      kmPerMonth = recent.km !== null ? Number(recent.km) / (90 / MONTH) : null;
+      rateSource = 'charges';
+    }
+    const cycles = referenceKwh && b.lifetimeChargedKwh ? b.lifetimeChargedKwh / referenceKwh : null;
+    const forecast = { ...batteryForecast({ cycles, cyclesPerMonth, kmPerMonth, odometerKm: b.odometerKm }), cyclesPerMonth, kmPerMonth, rateSource };
+
     return {
       vin: v.vin,
       updated_at: v.updated_at,
+      forecast,
       current: b,
       derived: {
         referenceKwh,
@@ -37,7 +62,7 @@ export async function batteryRoutes(app: FastifyInstance) {
         rangeAt100Km: b.idealRangeKm !== null && b.soc ? b.idealRangeKm / (b.soc / 100) : null,
         dcSharePct: b.lifetimeChargedKwh && b.lifetimeDcKwh !== null ? (b.lifetimeDcKwh / b.lifetimeChargedKwh) * 100 : null,
         regenSharePct: b.lifetimeUsedKwh && b.lifetimeRegenKwh !== null ? (b.lifetimeRegenKwh / b.lifetimeUsedKwh) * 100 : null,
-        cycles: referenceKwh && b.lifetimeChargedKwh ? b.lifetimeChargedKwh / referenceKwh : null,
+        cycles,
         trackingSince: peak.first_ts,
       },
     };

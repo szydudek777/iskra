@@ -66,6 +66,53 @@ export function snapshot(state: VehicleState) {
     chargePowerKw: Math.max(num(state.ACChargingPower) ?? 0, num(state.DCChargingPower) ?? 0),
     fastCharger: bool(state.FastChargerPresent),
     locked: bool(state.Locked),
+    tires: tires(state),
+    windowsOpen: windowsOpen(state),
+    software: software(state),
+  };
+}
+
+/** Stan szyby: true = otwarta (także uchylona), false = zamknięta, null = nieznany. */
+export function windowOpen(v: unknown): boolean | null {
+  if (typeof v !== 'string') return null;
+  if (/closed/i.test(v)) return false;
+  if (/open/i.test(v)) return true;
+  return null;
+}
+
+/** Czy któraś z czterech szyb jest otwarta; null, gdy auto nie podało żadnej. */
+export function windowsOpen(state: VehicleState): boolean | null {
+  const w = ['FdWindow', 'FpWindow', 'RdWindow', 'RpWindow'].map((k) => windowOpen(state[k]));
+  if (w.every((x) => x === null)) return null;
+  return w.some((x) => x === true);
+}
+
+/** Ciśnienie w oponach w barach (przód/tył, lewa/prawa) i ostrzeżenia TPMS. */
+export function tires(state: VehicleState) {
+  const fl = num(state.TpmsPressureFl), fr = num(state.TpmsPressureFr), rl = num(state.TpmsPressureRl), rr = num(state.TpmsPressureRr);
+  const warn = (v: unknown) => (v === null || v === undefined || v === '' || v === 0 || v === '0' || v === false ? false : true);
+  return {
+    fl, fr, rl, rr,
+    hardWarning: warn(state.TpmsHardWarnings),
+    softWarning: warn(state.TpmsSoftWarnings),
+  };
+}
+
+/** Wersja oprogramowania auta („2024.26.3 abc123” → „2024.26.3”) i ewentualna oczekująca aktualizacja. */
+export function cleanVersion(v: unknown): string | null {
+  if (typeof v !== 'string' || !v.trim()) return null;
+  return v.trim().split(/\s+/)[0];
+}
+
+export function software(state: VehicleState) {
+  const current = cleanVersion(state.Version);
+  const pending = cleanVersion(state.SoftwareUpdateVersion);
+  return {
+    version: current,
+    updateVersion: pending && pending !== current ? pending : null,
+    downloadPct: num(state.SoftwareUpdateDownloadPercentComplete),
+    installPct: num(state.SoftwareUpdateInstallationPercentComplete),
+    expectedMinutes: num(state.SoftwareUpdateExpectedDurationMinutes),
   };
 }
 export type Snapshot = ReturnType<typeof snapshot>;

@@ -12,6 +12,7 @@ interface Detail {
   points: { ts: string; lat: number; lon: number; speed_kmh: number | null; soc: number | null; energy_kwh: number | null }[];
   segments: Seg[];
   sameRoute: { n: number; avg_wh_per_km: number | null; avg_duration_min: number | null; best_wh_per_km: number | null } | null;
+  costs?: { price_per_kwh: number; electricity_pln: number | null; fuel_pln: number | null; saved_pln: number | null; fuel: { pricePerL: number; lPer100km: number } };
 }
 
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
@@ -21,7 +22,7 @@ export default function DriveDetail() {
   const { data, error } = useApi<Detail>(`/api/drives/${id}`);
   if (error) return <p className="error">{error}</p>;
   if (!data) return null;
-  const { drive: d, points, segments, sameRoute } = data;
+  const { drive: d, points, segments, sameRoute, costs } = data;
   const t0 = points.length ? new Date(points[0].ts).getTime() : 0;
   const series = points.map((p) => ({ min: (new Date(p.ts).getTime() - t0) / 60000, speed: p.speed_kmh, soc: p.soc }));
   const segSeries = segments.map((s) => ({ km: Number(s.to_km.toFixed(1)), wh: s.wh_per_km === null ? null : Math.round(s.wh_per_km), speed: s.avg_speed_kmh }));
@@ -37,6 +38,9 @@ export default function DriveDetail() {
         <Stat label="Zużycie" value={fmt(d.wh_per_km, 0, 'Wh/km')} sub={fmt(d.energy_kwh, 2, 'kWh')} />
         <Stat label="Prędkość" value={fmt(d.avg_speed_kmh, 0, 'km/h')} sub={`maks. ${fmt(d.max_speed_kmh, 0, 'km/h')}`} />
         <Stat label="Bateria" value={`${fmt(d.start_soc, 0, '%')} → ${fmt(d.end_soc, 0, '%')}`} sub={`na zewnątrz ${fmt(d.avg_outside_temp, 0, '°C')}`} />
+        {costs && <Stat label="Koszt prądu" value={fmt(costs.electricity_pln, 2, 'zł')} sub={`średnio ${fmt(costs.price_per_kwh, 2, 'zł/kWh')}`} />}
+        {costs && <Stat label="Autem spalinowym" value={fmt(costs.fuel_pln, 2, 'zł')}
+          sub={costs.saved_pln !== null ? `${costs.saved_pln >= 0 ? 'oszczędność' : 'drożej o'} ${fmt(Math.abs(costs.saved_pln), 2, 'zł')} · ${fmt(costs.fuel.lPer100km, 1)} l/100 km` : undefined} />}
       </div>
 
       {sameRoute && sameRoute.n > 0 && (

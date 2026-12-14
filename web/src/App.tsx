@@ -14,6 +14,8 @@ import Analysis from './pages/Analysis';
 import Battery from './pages/Battery';
 import Settings from './pages/Settings';
 import Changelog from './pages/Changelog';
+import Activity from './pages/Activity';
+import Software from './pages/Software';
 import { APP_VERSION } from './changelog';
 
 interface Me { loggedIn: boolean; teslaConnected?: boolean; teslaConfigured: boolean }
@@ -25,6 +27,12 @@ const NAV = [
   { to: '/battery', label: 'Bateria', icon: 'battery' },
   { to: '/charges', label: 'Ładowania', icon: 'plug' },
   { to: '/analysis', label: 'Analiza', icon: 'chart' },
+];
+
+// Dodatkowe pozycje tylko w bocznym menu (na telefonie są pod linkami w Analizie i na Panelu)
+const SIDE_EXTRA = [
+  { to: '/activity', label: 'Aktywność', icon: 'clock' },
+  { to: '/software', label: 'Oprogramowanie', icon: 'chip' },
 ];
 
 export default function App() {
@@ -44,8 +52,8 @@ export default function App() {
           <div className="brand"><Logo /><span>Iskra</span></div>
           <div className="sidebar-switcher"><VehicleSwitcher /></div>
           <nav>
-            {[...NAV, { to: '/settings', label: 'Ustawienia', icon: 'gear' }].map((n) => (
-              <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false}><Icon name={n.icon} /><span>{n.label}</span></NavLink>
+            {[...NAV, ...SIDE_EXTRA, { to: '/settings', label: 'Ustawienia', icon: 'gear' }].map((n) => (
+              <NavLink key={n.to} to={n.to} end={'end' in n ? Boolean(n.end) : false}><Icon name={n.icon} /><span>{n.label}</span></NavLink>
             ))}
           </nav>
           <Link to="/changelog" className="app-version" title="Co nowego">v{APP_VERSION}</Link>
@@ -68,6 +76,8 @@ export default function App() {
               <Route path="/analysis" element={<Analysis />} />
               <Route path="/settings" element={<Settings me={me} onLogout={refresh} />} />
               <Route path="/changelog" element={<Changelog />} />
+              <Route path="/activity" element={<Activity />} />
+              <Route path="/software" element={<Software />} />
             </Routes>
           </main>
         </div>

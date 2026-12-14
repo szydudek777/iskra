@@ -22,6 +22,9 @@ export interface Summary {
   gear: 'P' | 'R' | 'N' | 'D' | null;
   charge: string | null; chargeEnergyKwh: number | null; chargePowerKw: number;
   fastCharger: boolean | null; locked: boolean | null;
+  tires: { fl: number | null; fr: number | null; rl: number | null; rr: number | null; hardWarning: boolean; softWarning: boolean };
+  windowsOpen: boolean | null;
+  software: { version: string | null; updateVersion: string | null; downloadPct: number | null; installPct: number | null; expectedMinutes: number | null };
 }
 
 export interface Vehicle {
@@ -36,13 +39,19 @@ export interface Drive {
   avg_speed_kmh: number | null; max_speed_kmh: number | null; avg_outside_temp: number | null;
   start_soc: number | null; end_soc: number | null; duration_min: number | null;
   route_key: string | null; start_place?: string | null; end_place?: string | null;
+  cost_pln?: number | null; fuel_cost_pln?: number | null;
 }
 
 export interface Charge {
   id: number; started_at: string; ended_at: string | null; lat: number | null; lon: number | null;
   start_soc: number | null; end_soc: number | null; energy_added_kwh: number | null;
   max_power_kw: number | null; fast_charger: boolean | null; cost_pln: number | null;
-  duration_min: number | null; place: string | null;
+  duration_min: number | null; place: string | null; cost_manual?: boolean;
+  battery_added_kwh?: number | null; efficiency_pct?: number | null; range_added_km?: number | null;
+  km_equivalent?: number | null; fuel_cost_pln?: number | null;
 }
+
+export interface FuelSettings { pricePerL: number; lPer100km: number }
+export interface NotifySettings { unlocked: boolean; unlockedMinutes: number; rain: boolean; update: boolean }
 
 export interface Place { id: number; name: string; lat: number; lon: number; radius_m: number; price_per_kwh: number | null }

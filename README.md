@@ -17,6 +17,13 @@ Dane pochodzą z oficjalnego **Tesla Fleet API** i **Fleet Telemetry**. Auto sam
 - **Interfejs** dopasowany do komputera, tabletu i telefonu. Możesz go dodać do ekranu głównego jak aplikację.
 - **Ładowania**: energia, moc maksymalna, czas i koszt w zł (cena zależy od miejsca: dom, praca albo domyślna AC/DC).
 - **Podsumowanie 30 dni**: km, Wh/km, kWh, zł i zł/100 km.
+- **Porównanie z paliwem**: ile kosztowałby ten sam dystans autem spalinowym (cena paliwa i spalanie w Ustawieniach).
+- **Jazdy**: filtry, sortowanie i rekordy (m.in. najdłuższy odcinek bez ładowania).
+- **Ładowania**: sprawność (energia z sieci a w baterii), dodany zasięg i ręczna zmiana kosztu sesji.
+- **Panel**: mapa zasięgu, ciśnienie w oponach i wersja oprogramowania z oczekującą aktualizacją.
+- **Prognoza baterii**: ile lat i kilometrów zostało do 1500 cykli.
+- **Aktywność**: oś czasu i wykresy baterii dla dowolnego okresu; **Oprogramowanie**: historia aktualizacji.
+- **Powiadomienia push** (Web Push, bez zewnętrznych kont): auto niezamknięte, deszcz przy otwartych szybach (pogoda z Open-Meteo), nowa aktualizacja. Na iPhonie działają po dodaniu Iskry do ekranu początkowego.
 
 Komendy (zamek, klimatyzacja, ładowanie) są planowane na v2. Proxy do ich podpisywania jest już w zestawie.
 

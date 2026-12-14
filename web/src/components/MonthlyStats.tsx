@@ -9,6 +9,7 @@ interface Month {
   energy_kwh: number | null; wh_per_km: number | null; avg_speed_kmh: number | null; longest_km: number | null;
   max_speed_kmh: number | null; avg_outside_temp: number | null; driving_days: number;
   charges: number; energy_added_kwh: number | null; dc_kwh: number | null; cost_pln: number | null; cost_per_100km_pln: number | null;
+  fuel_cost_pln: number | null; saved_pln: number | null;
 }
 
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
@@ -44,6 +45,8 @@ export default function MonthlyStats() {
               <div className="sub">{sum((m) => m.drives)} jazd · {fmt(ytdKm ? (ytdKwh * 1000) / ytdKm : null, 0, 'Wh/km')}</div></div>
             <div className="card stat"><div className="label">Średnio na miesiąc</div><div className="value">{fmt(ytd.length ? ytdKm / ytd.length : null, 0, 'km')}</div>
               <div className="sub">{fmt(sum((m) => m.cost_pln), 0, 'zł')} za prąd w {year}</div></div>
+            <div className="card stat"><div className="label">Oszczędność vs paliwo w {year}</div><div className="value saved">{fmt(sum((m) => m.saved_pln), 0, 'zł')}</div>
+              <div className="sub">paliwo kosztowałoby {fmt(sum((m) => m.fuel_cost_pln), 0, 'zł')} (Ustawienia → porównanie)</div></div>
           </div>
 
           <div className="card chart">
@@ -67,7 +70,7 @@ export default function MonthlyStats() {
               <thead><tr>
                 <th>Miesiąc</th><th>Kilometry</th><th>Wg licznika</th><th>Jazdy</th><th>Dni z jazdą</th><th>Czas jazdy</th>
                 <th>Zużycie</th><th>Energia</th><th>Śr. prędkość</th><th>Najdłuższa</th><th>Temp.</th>
-                <th>Ładowania</th><th>Naładowano</th><th>Koszt</th><th>Zł / 100 km</th>
+                <th>Ładowania</th><th>Naładowano</th><th>Koszt</th><th>Zł / 100 km</th><th>Paliwo</th><th>Oszczędność</th>
               </tr></thead>
               <tbody>
                 {data.map((m) => (
@@ -87,6 +90,8 @@ export default function MonthlyStats() {
                     <td data-label="Naładowano">{fmt(m.energy_added_kwh, 0, 'kWh')}{m.dc_kwh ? <span className="muted"> (DC {fmt(m.dc_kwh, 0)})</span> : null}</td>
                     <td data-label="Koszt">{fmt(m.cost_pln, 0, 'zł')}</td>
                     <td data-label="Zł / 100 km">{fmt(m.cost_per_100km_pln, 2, 'zł')}</td>
+                    <td data-label="Paliwo">{fmt(m.fuel_cost_pln, 0, 'zł')}</td>
+                    <td data-label="Oszczędność" className={m.saved_pln && m.saved_pln > 0 ? 'saved' : ''}>{fmt(m.saved_pln, 0, 'zł')}</td>
                   </tr>
                 ))}
               </tbody>

@@ -12,6 +12,7 @@ import { isLoggedIn } from './lib/session.js';
 import { authRoutes } from './routes/auth.js';
 import { apiRoutes } from './routes/api.js';
 import { batteryRoutes } from './routes/battery.js';
+import { featureRoutes } from './routes/features.js';
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'info' }, trustProxy: true });
 await app.register(cookie);
@@ -26,6 +27,7 @@ await app.register(async (secured) => {
   });
   await secured.register(apiRoutes);
   await secured.register(batteryRoutes);
+  await secured.register(featureRoutes);
 });
 
 // Zbudowany frontend (web/dist) serwowany przez ten sam serwer
