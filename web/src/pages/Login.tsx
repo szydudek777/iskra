@@ -42,8 +42,8 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
           <Logo className="logo" />
           <div><h2>Zaloguj się</h2><p className="muted">Wpisz e-mail i hasło do Iskry</p></div>
         </div>
-        <label className="field"><span>E-mail</span>
-          <input type="email" autoComplete="username" autoCapitalize="none" placeholder="ty@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+        <label className="field"><span>E-mail (login)</span>
+          <input type="text" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder="ty@example.com lub admin" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
         </label>
         <label className="field"><span>Hasło</span>
           <input type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
