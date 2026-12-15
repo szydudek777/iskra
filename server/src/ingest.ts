@@ -6,6 +6,7 @@ import { snapshot, batterySnapshot, parseTopic, cleanVersion, windowsOpen, BATTE
 import { checkAlerts } from './lib/notify.js';
 import { TripDetector, type DetectorEvent } from './lib/detector.js';
 import { computeDriveStats, type PositionPoint } from './lib/analysis.js';
+import { chargeGridEnergy } from './lib/costs.js';
 import { findPlace, routeKey, type Place } from './lib/geo.js';
 
 /** Zdarzenia na żywo dla przeglądarki (SSE): 'state' z pełnym stanem auta. */
@@ -157,9 +158,9 @@ async function handleEvent(vin: string, c: VinCtx, ev: DetectorEvent) {
     case 'charge_start': {
       c.chargeMaxPower = s.chargePowerKw;
       const r = await query<{ id: number }>(
-        `INSERT INTO charges (vin, started_at, lat, lon, start_soc, fast_charger, start_energy_kwh, start_range_km)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-        [vin, ev.ts, s.location?.lat ?? null, s.location?.lon ?? null, s.soc, s.fastCharger, s.energyKwh, s.rangeKm],
+        `INSERT INTO charges (vin, started_at, lat, lon, start_soc, fast_charger, start_energy_kwh, start_range_km, start_counter_kwh)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+        [vin, ev.ts, s.location?.lat ?? null, s.location?.lon ?? null, s.soc, s.fastCharger, s.energyKwh, s.rangeKm, s.chargeEnergyKwh],
       );
       c.chargeId = r.rows[0].id;
       break;
@@ -205,7 +206,8 @@ export async function finalizeDrive(id: number, endedAt: Date, s: Snapshot) {
 export async function finalizeCharge(id: number, endedAt: Date, s: Snapshot, maxPower: number) {
   const ch = (await query('SELECT * FROM charges WHERE id=$1', [id])).rows[0];
   if (!ch) return;
-  const energy = s.chargeEnergyKwh;
+  const batteryAdded = ch.start_energy_kwh != null && s.energyKwh !== null ? s.energyKwh - Number(ch.start_energy_kwh) : null;
+  const energy = chargeGridEnergy(ch.start_counter_kwh, s.chargeEnergyKwh, batteryAdded);
   const lat = ch.lat ?? s.location?.lat, lon = ch.lon ?? s.location?.lon;
   const place = lat != null && lon != null ? findPlace(await placesForVin(ch.vin), lat, lon) : undefined;
   const fast = ch.fast_charger ?? s.fastCharger ?? false;
