@@ -1,4 +1,8 @@
-/** Zdjęcia aut z Wikimedia Commons (szczegóły licencji w public/cars/CREDITS.md). */
+/**
+ * Obrazek auta: najpierw wizualizacja z konfiguratora Tesli (Twój kolor, felgi i wersja),
+ * a gdy jej nie ma albo się nie wczyta, zdjęcie z Wikimedia Commons (licencje w public/cars/CREDITS.md).
+ */
+import { useEffect, useState } from 'react';
 
 export type CarLook = 'm3' | 'my' | 'myj';
 
@@ -39,8 +43,26 @@ export function carLook(v: V): CarLook {
   return l === 'm3' || l === 'my' || l === 'myj' ? l : autoLook(v);
 }
 
-export default function CarPhoto({ look, credit = true }: { look: CarLook; credit?: boolean }) {
+/** Adresy wizualizacji Tesli dla auta; wybrane ręcznie zdjęcie w Ustawieniach ma pierwszeństwo. */
+export function teslaRenders(v: { look?: string | null; tesla_images?: string[] } | null | undefined): string[] {
+  return v?.look ? [] : v?.tesla_images ?? [];
+}
+
+export default function CarPhoto({ look, renders = [], credit = true }: { look: CarLook; renders?: string[]; credit?: boolean }) {
+  const key = renders.join('|');
+  const [i, setI] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { setI(0); setLoaded(false); }, [key]);
   const p = PHOTOS[look];
+  if (i < renders.length) {
+    return (
+      <figure className={`car-photo render${loaded ? ' loaded' : ''}`}>
+        <img key={renders[i]} src={renders[i]} alt="Twoja Tesla" decoding="async" referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)} onError={() => { setLoaded(false); setI((n) => n + 1); }} />
+        {credit && <figcaption>Wizualizacja: konfigurator Tesli</figcaption>}
+      </figure>
+    );
+  }
   return (
     <figure className="car-photo">
       <img src={p.src} alt={`Tesla ${p.label}`} loading="lazy" decoding="async" />

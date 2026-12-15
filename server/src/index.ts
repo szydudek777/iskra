@@ -8,6 +8,7 @@ import { migrate } from './migrate.js';
 import { startIngest } from './ingest.js';
 import { bootstrapAdmin } from './lib/users.js';
 import { buildApp } from './app.js';
+import { startLookRefresh } from './lib/carImage.js';
 
 const app = await buildApp();
 
@@ -24,11 +25,13 @@ if (existsSync(webDist)) {
 await migrate();
 await bootstrapAdmin(config.adminEmail, config.appPassword);
 const stopIngest = startIngest();
+const stopLooks = startLookRefresh();
 
 await app.listen({ port: config.port, host: '0.0.0.0' });
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, async () => {
+    stopLooks();
     await app.close();
     await stopIngest();
     await pool.end();
