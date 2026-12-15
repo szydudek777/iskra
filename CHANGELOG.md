@@ -2,6 +2,12 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.11.1] - 2026-12-15
+
+### Poprawki
+- Ładowania: bardzo krótkie wpięcie kabla (np. 30 sekund) nie pokazuje już energii „z sieci” z poprzedniego ładowania. Auto wysyła licznik energii z ładowarki najwyżej raz na minutę, więc przy krótkiej sesji zostawała stara wartość. Teraz, gdy licznik się nie zmienił, Iskra bierze przyrost energii w baterii. Błędne wpisy z przeszłości zostały poprawione.
+- Ładowania: energia z sieci jest brana z licznika zgodnego z rodzajem ładowarki (AC dla domowej, DC dla szybkiej), a nie z większego z dwóch.
+
 ## [0.11.0] - 2026-12-15
 
 ### Nowe

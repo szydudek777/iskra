@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { chargeEfficiency, fuelCost, kmFromEnergy } from '../src/lib/costs.js';
+import { chargeEfficiency, chargeGridEnergy, fuelCost, kmFromEnergy } from '../src/lib/costs.js';
 import { stretchesBetweenCharges } from '../src/lib/records.js';
 import { batteryForecast } from '../src/lib/forecast.js';
 import { evaluateRules } from '../src/lib/notify.js';
-import { cleanVersion, snapshot, windowOpen } from '../src/lib/telemetry.js';
+import { chargeCounter, cleanVersion, snapshot, windowOpen } from '../src/lib/telemetry.js';
 import { NOTIFY_DEFAULTS } from '../src/lib/settings.js';
 
 const t = (s: string) => new Date(s);
@@ -20,6 +20,23 @@ describe('koszty', () => {
     expect(chargeEfficiency(10, 2)).toBeNull();
     expect(chargeEfficiency(0.2, 0.2)).toBeNull();
     expect(chargeEfficiency(null, 5)).toBeNull();
+  });
+  it('energia z sieci: nieaktualny licznik z poprzedniej sesji nie liczy się', () => {
+    // 30 s wpięcia: licznik nie zdążył się zmienić (29,2 z poprzedniego ładowania), bateria bez zmian
+    expect(chargeGridEnergy(29.2, 29.2, 0.05)).toBeCloseTo(0.05);
+    expect(chargeGridEnergy(29.2, 29.2, -0.1)).toBe(0);
+    expect(chargeGridEnergy(29.2, 29.2, null)).toBeNull();
+    // licznik wyzerował się na nowej sesji i urósł
+    expect(chargeGridEnergy(29.2, 10, 8.1)).toBe(10);
+    expect(chargeGridEnergy(0, 10, 8.1)).toBe(10);
+    // brak licznika na starcie (starsze ładowania / restart)
+    expect(chargeGridEnergy(null, 10, 8.1)).toBe(10);
+  });
+  it('licznik ładowania zgodny z rodzajem ładowarki', () => {
+    expect(chargeCounter({ ACChargingEnergyIn: 10, DCChargingEnergyIn: 29.2, FastChargerPresent: false })).toBe(10);
+    expect(chargeCounter({ ACChargingEnergyIn: 10, DCChargingEnergyIn: 29.2, FastChargerPresent: true })).toBe(29.2);
+    expect(chargeCounter({ ACChargingEnergyIn: 10, DCChargingEnergyIn: 29.2 })).toBe(29.2);
+    expect(chargeCounter({})).toBeNull();
   });
   it('przelicza energię na km', () => {
     expect(kmFromEnergy(15, 150)).toBeCloseTo(100);

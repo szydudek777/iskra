@@ -62,7 +62,7 @@ export function snapshot(state: VehicleState) {
     insideTemp: num(state.InsideTemp),
     gear: gear(state.Gear),
     charge: chargeStatus(state.DetailedChargeState),
-    chargeEnergyKwh: Math.max(num(state.ACChargingEnergyIn) ?? 0, num(state.DCChargingEnergyIn) ?? 0) || null,
+    chargeEnergyKwh: chargeCounter(state),
     chargePowerKw: Math.max(num(state.ACChargingPower) ?? 0, num(state.DCChargingPower) ?? 0),
     fastCharger: bool(state.FastChargerPresent),
     locked: bool(state.Locked),
@@ -70,6 +70,19 @@ export function snapshot(state: VehicleState) {
     windowsOpen: windowsOpen(state),
     software: software(state),
   };
+}
+
+/**
+ * Licznik energii pobranej z ładowarki w bieżącej sesji (kWh), mierzony przez auto na wejściu ładowarki.
+ * Auto trzyma osobne liczniki AC i DC, a każdy zachowuje wartość z ostatniej sesji swojego typu,
+ * więc bierzemy licznik zgodny z rodzajem ładowarki (FastChargerPresent), a nie większy z dwóch.
+ */
+export function chargeCounter(state: VehicleState): number | null {
+  const ac = num(state.ACChargingEnergyIn), dc = num(state.DCChargingEnergyIn);
+  const fast = bool(state.FastChargerPresent);
+  if (fast === true) return dc ?? ac;
+  if (fast === false) return ac ?? dc;
+  return Math.max(ac ?? 0, dc ?? 0) || null;
 }
 
 /** Stan szyby: true = otwarta (także uchylona), false = zamknięta, null = nieznany. */
