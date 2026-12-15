@@ -10,6 +10,7 @@ interface BatteryResp {
   forecast: {
     ratedCycles: number; cyclesLeft: number | null; yearsLeft: number | null; kmAtEnd: number | null; kmPerCycle: number | null;
     cyclesPerMonth: number | null; kmPerMonth: number | null; rateSource: 'battery' | 'charges' | null;
+    historyDays?: number; minHistoryDays?: number;
   };
   current: {
     soc: number | null; energyKwh: number | null; nominalFullKwh: number | null; idealRangeKm: number | null;
@@ -54,6 +55,7 @@ export default function Battery() {
     tempRange: h.module_temp_min !== null && h.module_temp_max !== null ? [round(h.module_temp_min), round(h.module_temp_max)] : null,
   }));
   const hasData = Object.values(c).some((v) => v !== null);
+  const collecting = !!data.forecast && data.forecast.cyclesPerMonth === null && (data.forecast.historyDays ?? 0) < (data.forecast.minHistoryDays ?? 14);
 
   return (
     <>
@@ -74,15 +76,17 @@ export default function Battery() {
         <>
           <h2>Prognoza żywotności</h2>
           <div className="grid">
-            <Stat label="Wystarczy jeszcze na" value={data.forecast.yearsLeft !== null ? `${fmt(data.forecast.yearsLeft, 1)} lat` : '–'}
-              sub={data.forecast.cyclesLeft !== null ? `${fmt(data.forecast.cyclesLeft, 0)} z ${data.forecast.ratedCycles} cykli` : 'potrzebna pojemność baterii i liczniki energii'} />
+            <Stat label="Wystarczy jeszcze na" value={data.forecast.yearsLeft !== null ? `${fmt(data.forecast.yearsLeft, 1)} lat` : collecting ? 'zbieram dane' : '–'}
+              sub={collecting
+                ? `prognoza po ${data.forecast.minHistoryDays} dniach danych (jest ${fmt(data.forecast.historyDays, 0)})`
+                : data.forecast.cyclesLeft !== null ? `zostało ${fmt(data.forecast.cyclesLeft, 0)} z ${data.forecast.ratedCycles} cykli` : 'potrzebna pojemność baterii i liczniki energii'} />
             <Stat label="Przebieg na koniec" value={fmt(data.forecast.kmAtEnd, 0, 'km')} sub={data.forecast.kmPerCycle ? `ok. ${fmt(data.forecast.kmPerCycle, 0, 'km')} na jeden cykl` : undefined} />
-            <Stat label="Tempo" value={data.forecast.cyclesPerMonth !== null ? `${fmt(data.forecast.cyclesPerMonth, 1)} cyklu / mies.` : '–'}
+            <Stat label="Tempo" value={data.forecast.cyclesPerMonth !== null ? `${fmt(data.forecast.cyclesPerMonth, 1)} cyklu / mies.` : collecting ? 'zbieram dane' : '–'}
               sub={data.forecast.kmPerMonth !== null ? `${fmt(data.forecast.kmPerMonth, 0, 'km')} miesięcznie` : undefined} />
           </div>
           <p className="muted" style={{ fontSize: 13 }}>
             Cykl to naładowanie całej pojemności, np. dwa ładowania 20→70% to jeden cykl. Zakładamy, że bateria wytrzyma co najmniej {data.forecast.ratedCycles} cykli,
-            a tempo liczymy {data.forecast.rateSource === 'battery' ? 'z liczników energii baterii' : 'z ładowań z ostatnich 90 dni'}. To szacunek: wiele baterii wytrzymuje znacznie więcej.
+            a tempo liczymy {data.forecast.rateSource === 'battery' ? 'z liczników energii baterii' : 'z ładowań z ostatnich 90 dni'} (najwcześniej po {data.forecast.minHistoryDays ?? 14} dniach danych). Kilometry na cykl to przebieg auta podzielony przez dotychczasowe cykle. To szacunek: wiele baterii wytrzymuje znacznie więcej.
           </p>
         </>
       )}

@@ -22,7 +22,10 @@ export function batteryForecast(i: ForecastInput): Forecast {
   const rated = i.ratedCycles ?? 1500;
   const cyclesLeft = i.cycles !== null ? Math.max(0, rated - i.cycles) : null;
   const yearsLeft = cyclesLeft !== null && i.cyclesPerMonth && i.cyclesPerMonth > 0 ? cyclesLeft / i.cyclesPerMonth / 12 : null;
-  const kmPerCycle = i.kmPerMonth && i.cyclesPerMonth && i.cyclesPerMonth > 0 ? i.kmPerMonth / i.cyclesPerMonth : null;
+  // Km na cykl najpewniej z całego życia auta (przebieg / zużyte cykle), a dopiero gdy go brak – z bieżącego tempa
+  const lifetimeKmPerCycle = i.odometerKm && i.cycles && i.cycles >= 5 ? i.odometerKm / i.cycles : null;
+  const kmPerCycle = lifetimeKmPerCycle
+    ?? (i.kmPerMonth && i.cyclesPerMonth && i.cyclesPerMonth > 0 ? i.kmPerMonth / i.cyclesPerMonth : null);
   const kmAtEnd = kmPerCycle !== null && cyclesLeft !== null ? (i.odometerKm ?? 0) + cyclesLeft * kmPerCycle : null;
   return { ratedCycles: rated, cyclesLeft, yearsLeft, kmAtEnd, kmPerCycle };
 }

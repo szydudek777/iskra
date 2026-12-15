@@ -68,7 +68,12 @@ describe('prognoza baterii', () => {
     const f = batteryForecast({ cycles: 44, cyclesPerMonth: 7.5, kmPerMonth: 5000, odometerKm: 30000 });
     expect(f.cyclesLeft).toBe(1456);
     expect(f.yearsLeft).toBeCloseTo(1456 / 7.5 / 12);
-    expect(f.kmAtEnd).toBeCloseTo(30000 + 1456 * (5000 / 7.5));
+    expect(f.kmPerCycle).toBeCloseTo(30000 / 44);
+    expect(f.kmAtEnd).toBeCloseTo(30000 + 1456 * (30000 / 44));
+  });
+  it('km na cykl z bieżącego tempa, gdy brak przebiegu', () => {
+    const f = batteryForecast({ cycles: 44, cyclesPerMonth: 7.5, kmPerMonth: 5000, odometerKm: null });
+    expect(f.kmPerCycle).toBeCloseTo(5000 / 7.5);
   });
   it('bez tempa nie zgaduje', () => {
     expect(batteryForecast({ cycles: 10, cyclesPerMonth: null, kmPerMonth: null, odometerKm: null }).yearsLeft).toBeNull();
