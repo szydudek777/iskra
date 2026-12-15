@@ -5,6 +5,7 @@ import CarPhoto, { PHOTOS, autoLook, carLook } from '../components/CarPhoto';
 import { api, type Me, type Place } from '../api';
 import VehicleSetup from '../components/VehicleSetup';
 import GuideVideo from '../components/GuideVideo';
+import TwoFactorCard from '../components/TwoFactorCard';
 import { ChangeEmail, ChangePassword } from './Login';
 import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
@@ -172,6 +173,8 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
         <ChangeEmail current={me.user?.email ?? ''} onDone={onLogout} />
         <h3>Zmiana hasła</h3>
         <ChangePassword onDone={() => undefined} />
+        <h3 style={{ marginTop: 18 }}>Weryfikacja dwuetapowa</h3>
+        <TwoFactorCard onChange={() => undefined} />
         <div className="row" style={{ marginTop: 16 }}>
           <button className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onLogout(); }}>Wyloguj</button>
         </div>

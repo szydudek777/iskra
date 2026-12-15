@@ -16,7 +16,7 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
 
 export interface Me {
   loggedIn: boolean; teslaConfigured: boolean; teslaConnected?: boolean; keyUrl?: string;
-  user?: { id: number; email: string; name: string | null; isAdmin: boolean; mustChangePassword: boolean };
+  user?: { id: number; email: string; name: string | null; isAdmin: boolean; mustChangePassword: boolean; twoFactor?: boolean };
 }
 
 export interface Summary {

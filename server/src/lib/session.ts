@@ -10,8 +10,26 @@ import { findActiveUser, type User } from './users.js';
 const COOKIE = 'iskra_session';
 const MAX_AGE_S = 30 * 24 * 3600;
 
-function sign(payload: string) {
-  return createHmac('sha256', config.sessionSecret).update(payload).digest('base64url');
+function sign(payload: string, extraKey = '') {
+  return createHmac('sha256', config.sessionSecret + extraKey).update(payload).digest('base64url');
+}
+
+/** Podpisany token „część.część….podpis” (extraKey wiąże podpis np. z sekretem 2FA). */
+export function signToken(parts: (string | number)[], extraKey = '') {
+  const payload = parts.join('.');
+  return `${payload}.${sign(payload, extraKey)}`;
+}
+
+/** Sprawdza podpis tokenu z signToken; zwraca jego części albo null. */
+export function readToken(raw: string | undefined, extraKey = ''): string[] | null {
+  if (!raw) return null;
+  const i = raw.lastIndexOf('.');
+  if (i < 0) return null;
+  const payload = raw.slice(0, i);
+  const sig = raw.slice(i + 1);
+  const expected = sign(payload, extraKey);
+  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  return payload.split('.');
 }
 
 export function setSession(reply: FastifyReply, user: Pick<User, 'id' | 'session_epoch'>) {
@@ -27,14 +45,9 @@ export function clearSession(reply: FastifyReply) {
 
 /** Odczyt ciasteczka sesji (bez bazy): id użytkownika i epoka, albo null. */
 export function parseSession(raw: string | undefined): { userId: number; epoch: number } | null {
-  if (!raw) return null;
-  const i = raw.lastIndexOf('.');
-  if (i < 0) return null;
-  const payload = raw.slice(0, i);
-  const sig = raw.slice(i + 1);
-  const expected = sign(payload);
-  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
-  const [id, epoch, exp] = payload.split('.').map(Number);
+  const parts = readToken(raw);
+  if (!parts) return null;
+  const [id, epoch, exp] = parts.map(Number);
   if (!Number.isInteger(id) || !Number.isInteger(epoch) || !(exp > Date.now())) return null;
   return { userId: id, epoch };
 }

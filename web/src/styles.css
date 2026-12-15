@@ -377,3 +377,14 @@ select option { background: #121838; }
 
 /* Komunikat po automatycznym wylogowaniu */
 .auth-info { font-size: 13px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; background: rgba(124, 92, 255, .14); border: 1px solid rgba(124, 92, 255, .35); color: var(--text, #e8e9ff); }
+
+/* Weryfikacja dwuetapowa */
+.link-btn { background: none; border: 0; box-shadow: none; padding: 4px 0; min-height: 0; color: var(--c1); font-weight: 500; font-size: 13px; text-align: left; }
+.link-btn:hover { filter: none; text-decoration: underline; }
+.otp-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 26px; letter-spacing: .45em; text-align: center; padding-left: calc(14px + .45em); }
+.twofa-setup { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
+.twofa-qr { width: 184px; height: 184px; padding: 10px; border-radius: 16px; background: #fff; }
+.twofa-qr svg { width: 100%; height: 100%; display: block; }
+.twofa-steps { margin: 0 0 12px; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.backup-codes { display: grid; grid-template-columns: repeat(2, max-content); gap: 8px 18px; margin: 12px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; }
+@media (max-width: 640px) { .twofa-setup { grid-template-columns: 1fr; justify-items: center; } .twofa-setup > div { width: 100%; } }

@@ -6,10 +6,10 @@ const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) =>
 
 export interface User {
   id: number; email: string; name: string | null; is_admin: boolean; disabled: boolean;
-  must_change_password: boolean; session_epoch: number; created_at: Date; last_login_at: Date | null;
+  must_change_password: boolean; totp_enabled: boolean; session_epoch: number; created_at: Date; last_login_at: Date | null;
 }
 
-const COLS = 'id, email, name, is_admin, disabled, must_change_password, session_epoch, created_at, last_login_at';
+const COLS = 'id, email, name, is_admin, disabled, must_change_password, totp_enabled, session_epoch, created_at, last_login_at';
 
 /** Hasło: scrypt z losową solą, zapis „scrypt$sól$skrót”. */
 export async function hashPassword(pw: string): Promise<string> {
@@ -48,9 +48,13 @@ export async function authenticate(email: string, password: string): Promise<Use
   // Przy nieznanym e-mailu też liczymy skrót, żeby czas odpowiedzi nie zdradzał, czy konto istnieje
   const ok = await verifyPassword(password, r?.password_hash ?? `scrypt$${Buffer.alloc(16).toString('base64')}$${Buffer.alloc(64).toString('base64')}`);
   if (!r || !ok || r.disabled) return null;
-  await query('UPDATE users SET last_login_at=now() WHERE id=$1', [r.id]);
   const { password_hash: _, ...user } = r;
   return user;
+}
+
+/** Zapis udanego logowania (po haśle i ewentualnym drugim kroku). */
+export async function markLogin(id: number) {
+  await query('UPDATE users SET last_login_at=now() WHERE id=$1', [id]);
 }
 
 export async function createUser(u: { email: string; name?: string | null; password: string; isAdmin?: boolean; mustChange?: boolean }): Promise<User> {

@@ -3,7 +3,8 @@
  * Test na prawdziwej bazie PostgreSQL; uruchamia się tylko z TEST_DATABASE_URL
  * (np. TEST_DATABASE_URL=postgres://iskra:iskra@localhost:5432/iskra_test npm test). Czyści tę bazę!
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { currentStep, hotp } from '../src/lib/totp.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -153,5 +154,95 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     expect((await q(`SELECT count(*)::int AS n FROM vehicles WHERE vin='VINBOB0000000001'`)).rows[0].n).toBe(0);
     expect((await q(`SELECT count(*)::int AS n FROM drives`)).rows[0].n).toBe(1);
     expect((await call(adminCookie, 'GET', '/api/vehicles')).json()).toHaveLength(1);
+  });
+
+  it('weryfikacja dwuetapowa: włączenie, logowanie kodem, zaufane urządzenie, kody zapasowe', async () => {
+    const named = (res: { headers: Record<string, unknown> }, name: string) => {
+      const h = res.headers['set-cookie'];
+      const list = Array.isArray(h) ? h : h ? [String(h)] : [];
+      const c = list.find((x: string) => x.startsWith(`${name}=`));
+      return c ? c.split(';')[0] : '';
+    };
+    const created = (await call(adminCookie, 'POST', '/api/admin/users', { email: 'carol@example.com', password: 'carol-start-1' })).json();
+    let cookie = await login('carol@example.com', 'carol-start-1');
+    expect((await call(cookie, 'POST', '/api/account/password', { current: 'carol-start-1', password: 'carol-haslo-123' })).statusCode).toBe(200);
+    cookie = await login('carol@example.com', 'carol-haslo-123');
+    expect((await call(cookie, 'GET', '/api/account/2fa')).json()).toEqual({ enabled: false, backupCodesLeft: 0 });
+
+    // Włączenie: hasło → kod QR → pierwszy kod
+    expect((await call(cookie, 'POST', '/api/account/2fa/setup', { current: 'zle' })).statusCode).toBe(400);
+    const setup = (await call(cookie, 'POST', '/api/account/2fa/setup', { current: 'carol-haslo-123' })).json();
+    expect(setup.qrSvg).toContain('<svg');
+    expect(setup.otpauthUrl).toContain(setup.secret);
+    expect((await call(cookie, 'POST', '/api/account/2fa/enable', { code: '000000' === hotp(setup.secret, currentStep()) ? '111111' : '000000' })).statusCode).toBe(400);
+    let step = currentStep();
+    const enabled = await call(cookie, 'POST', '/api/account/2fa/enable', { code: hotp(setup.secret, step) });
+    expect(enabled.statusCode).toBe(200);
+    const backup: string[] = enabled.json().backupCodes;
+    expect(backup).toHaveLength(10);
+    expect((await call(cookie, 'GET', '/api/me')).json().user.twoFactor).toBe(true);
+    expect((await call(adminCookie, 'GET', '/api/admin/users')).json().find((u: { id: number }) => u.id === created.user.id).totp_enabled).toBe(true);
+
+    // Samo hasło nie loguje
+    const first = await app.inject({ method: 'POST', url: '/api/login', payload: { email: 'carol@example.com', password: 'carol-haslo-123' } });
+    expect(first.json()).toEqual({ ok: false, twoFactor: true });
+    expect(named(first, 'iskra_session')).toBe('');
+    const pending = named(first, 'iskra_2fa');
+    expect(pending).not.toBe('');
+    expect((await call(pending, 'GET', '/api/me')).json().loggedIn).toBe(false);
+    expect((await call(pending, 'GET', '/api/vehicles')).statusCode).toBe(401);
+    expect((await call('', 'POST', '/api/login/2fa', { code: '123456' })).statusCode).toBe(401);
+
+    // Zły kod i ten sam kod drugi raz są odrzucane; następny kod działa
+    expect((await call(pending, 'POST', '/api/login/2fa', { code: hotp(setup.secret, step + 5) })).statusCode).toBe(401);
+    expect((await call(pending, 'POST', '/api/login/2fa', { code: hotp(setup.secret, step) })).statusCode).toBe(401);
+    const second = await call(pending, 'POST', '/api/login/2fa', { code: hotp(setup.secret, step + 1), remember: true });
+    expect(second.statusCode).toBe(200);
+    const session = named(second, 'iskra_session');
+    const trusted = named(second, 'iskra_trusted');
+    expect(trusted).not.toBe('');
+    expect((await call(session, 'GET', '/api/me')).json().user.email).toBe('carol@example.com');
+
+    // Zapamiętane urządzenie loguje samym hasłem
+    const again = await app.inject({ method: 'POST', url: '/api/login', headers: { cookie: trusted }, payload: { email: 'carol@example.com', password: 'carol-haslo-123' } });
+    expect(again.json()).toEqual({ ok: true });
+
+    // Kod zapasowy działa raz
+    const p2 = named(await app.inject({ method: 'POST', url: '/api/login', payload: { email: 'carol@example.com', password: 'carol-haslo-123' } }), 'iskra_2fa');
+    const viaBackup = await call(p2, 'POST', '/api/login/2fa', { code: backup[0].toUpperCase() });
+    expect(viaBackup.json()).toMatchObject({ ok: true, usedBackupCode: true, backupCodesLeft: 9 });
+    expect((await call(p2, 'POST', '/api/login/2fa', { code: backup[0] })).statusCode).toBe(401);
+
+    // Minutę później: nowe kody zapasowe (stare przestają działać)
+    const now = Date.now();
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(now + 90_000);
+    step = currentStep();
+    const regen = await call(session, 'POST', '/api/account/2fa/backup-codes', { code: hotp(setup.secret, step) });
+    expect(regen.statusCode).toBe(200);
+    expect((await call(session, 'GET', '/api/account/2fa')).json()).toEqual({ enabled: true, backupCodesLeft: 10 });
+    const p3 = named(await app.inject({ method: 'POST', url: '/api/login', payload: { email: 'carol@example.com', password: 'carol-haslo-123' } }), 'iskra_2fa');
+    expect((await call(p3, 'POST', '/api/login/2fa', { code: backup[1] })).statusCode).toBe(401);
+
+    // Zmiana hasła unieważnia zapamiętane urządzenie
+    expect((await call(session, 'POST', '/api/account/password', { current: 'carol-haslo-123', password: 'carol-haslo-456' })).statusCode).toBe(200);
+    const afterPw = await app.inject({ method: 'POST', url: '/api/login', headers: { cookie: trusted }, payload: { email: 'carol@example.com', password: 'carol-haslo-456' } });
+    expect(afterPw.json().twoFactor).toBe(true);
+    spy.mockRestore();
+
+    // Administrator wyłącza 2FA (zgubiony telefon); potem samo hasło wystarcza
+    expect((await call(adminCookie, 'POST', `/api/admin/users/${created.user.id}/disable-2fa`)).statusCode).toBe(200);
+    const plain = await app.inject({ method: 'POST', url: '/api/login', payload: { email: 'carol@example.com', password: 'carol-haslo-456' } });
+    expect(plain.json()).toEqual({ ok: true });
+  });
+
+  it('wyłączenie 2FA przez użytkownika wymaga hasła i kodu', async () => {
+    let cookie = await login('carol@example.com', 'carol-haslo-456');
+    const setup = (await call(cookie, 'POST', '/api/account/2fa/setup', { current: 'carol-haslo-456' })).json();
+    const step = currentStep();
+    expect((await call(cookie, 'POST', '/api/account/2fa/enable', { code: hotp(setup.secret, step) })).statusCode).toBe(200);
+    expect((await call(cookie, 'POST', '/api/account/2fa/disable', { current: 'carol-haslo-456', code: hotp(setup.secret, step) })).statusCode).toBe(400);
+    expect((await call(cookie, 'POST', '/api/account/2fa/disable', { current: 'zle', code: hotp(setup.secret, step + 1) })).statusCode).toBe(400);
+    expect((await call(cookie, 'POST', '/api/account/2fa/disable', { current: 'carol-haslo-456', code: hotp(setup.secret, step + 1) })).statusCode).toBe(200);
+    expect((await call(cookie, 'GET', '/api/account/2fa')).json().enabled).toBe(false);
   });
 });

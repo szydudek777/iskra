@@ -2,6 +2,20 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.12.0] - 2026-12-15
+
+### Nowe
+- Weryfikacja dwuetapowa przy logowaniu. Włączysz ją w Ustawieniach → Moje konto: skanujesz kod QR aplikacją uwierzytelniającą na telefonie (Google Authenticator, Microsoft Authenticator, 1Password i inne) i od tej pory przy logowaniu oprócz hasła wpisujesz 6-cyfrowy kod z aplikacji.
+- 10 jednorazowych kodów zapasowych na wypadek, gdy nie masz przy sobie telefonu. Nowe kody wygenerujesz w Ustawieniach.
+- „Zapamiętaj to urządzenie na 30 dni”: na swoim telefonie czy komputerze nie musisz wpisywać kodu przy każdym logowaniu. Zmiana hasła unieważnia zapamiętane urządzenia.
+
+### Administrator
+- Panel „Użytkownicy” pokazuje, kto ma włączoną weryfikację dwuetapową (znaczek 2FA), i pozwala ją wyłączyć użytkownikowi, który zgubił telefon i kody zapasowe.
+- Po 5 błędnych kodach logowanie na dane konto jest wstrzymane na 5 minut.
+
+### Uwagi
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Migracja 009 dodaje kolumny 2FA w tabeli users. Nowa zależność serwera: qrcode.
+
 ## [0.11.1] - 2026-12-15
 
 ### Poprawki

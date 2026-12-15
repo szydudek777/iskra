@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
+import { disable as disableTwoFactor } from '../lib/twofactor.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
 
 /** Panel administratora: zakładanie kont i zarządzanie nimi. Tylko dla administratorów. */
@@ -9,7 +10,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.get('/api/admin/users', async () => (await query(
-    `SELECT u.id, u.email, u.name, u.is_admin, u.disabled, u.must_change_password, u.created_at, u.last_login_at,
+    `SELECT u.id, u.email, u.name, u.is_admin, u.disabled, u.must_change_password, u.totp_enabled, u.created_at, u.last_login_at,
             EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_connected,
             coalesce((SELECT json_agg(json_build_object('vin', v.vin, 'name', v.name, 'online', s.online, 'updated_at', s.updated_at) ORDER BY v.created_at)
                       FROM vehicles v LEFT JOIN vehicle_state s USING (vin) WHERE v.user_id = u.id), '[]') AS vehicles
@@ -51,6 +52,15 @@ export async function adminRoutes(app: FastifyInstance) {
     const password = generatePassword();
     await setPassword(id, password, true);
     return { password };
+  });
+
+  // Wyłączenie weryfikacji dwuetapowej, gdy użytkownik zgubił telefon i kody zapasowe
+  app.post<{ Params: { id: string } }>('/api/admin/users/:id/disable-2fa', async (req, reply) => {
+    const id = Number(req.params.id);
+    if (id === req.user.id) return reply.code(400).send({ error: 'Swoją weryfikację dwuetapową wyłączysz w Ustawieniach' });
+    const r = await disableTwoFactor(id);
+    if (!r.rowCount) return reply.code(404).send({ error: 'Nie ma takiego konta' });
+    return { ok: true };
   });
 
   // Usunięcie konta razem z autami i całą ich historią

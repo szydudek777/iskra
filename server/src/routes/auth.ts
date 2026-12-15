@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import { clearSession, currentUser, setSession } from '../lib/session.js';
-import { authenticate, MIN_PASSWORD, normEmail, setPassword, validEmail, verifyPassword } from '../lib/users.js';
+import { authenticate, markLogin, MIN_PASSWORD, normEmail, setPassword, validEmail, verifyPassword } from '../lib/users.js';
+import * as twoFactor from '../lib/twofactor.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, hasTeslaAccount, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
 import { query } from '../db.js';
 import { config } from '../config.js';
@@ -21,8 +22,32 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.code(401).send({ error: 'Zły e-mail lub hasło' });
     }
     failed.delete(req.ip);
+    // Weryfikacja dwuetapowa: pełna sesja dopiero po kodzie (chyba że to zapamiętane urządzenie)
+    if (user.totp_enabled && !(await twoFactor.isTrusted(req, user))) {
+      twoFactor.setPending(reply, user);
+      return { ok: false, twoFactor: true };
+    }
+    await markLogin(user.id);
     setSession(reply, user);
     return { ok: true };
+  });
+
+  // Drugi krok logowania: kod z aplikacji uwierzytelniającej albo kod zapasowy
+  app.post<{ Body: { code?: string; remember?: boolean } }>('/api/login/2fa', async (req, reply) => {
+    const user = await twoFactor.pendingUser(req);
+    if (!user) return reply.code(401).send({ error: 'Sesja logowania wygasła. Wpisz e-mail i hasło jeszcze raz.', expired: true });
+    if (twoFactor.codeLocked(user.id)) return reply.code(429).send({ error: 'Za dużo błędnych kodów, spróbuj za kilka minut' });
+    const r = await twoFactor.checkCode(user.id, String(req.body?.code ?? ''));
+    if (!r) {
+      twoFactor.codeFailed(user.id);
+      return reply.code(401).send({ error: 'Nieprawidłowy kod' });
+    }
+    twoFactor.codeOk(user.id);
+    twoFactor.clearPending(reply);
+    if (req.body?.remember) await twoFactor.setTrusted(reply, user);
+    await markLogin(user.id);
+    setSession(reply, user);
+    return { ok: true, usedBackupCode: r.kind === 'backup', backupCodesLeft: r.backupLeft };
   });
 
   app.post('/api/logout', async (_req, reply) => { clearSession(reply); return { ok: true }; });
@@ -32,7 +57,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (!u) return { loggedIn: false, teslaConfigured: !!config.tesla.clientId };
     return {
       loggedIn: true,
-      user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password },
+      user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password, twoFactor: u.totp_enabled },
       teslaConnected: await hasTeslaAccount(u.id),
       teslaConfigured: !!config.tesla.clientId,
       keyUrl: virtualKeyUrl(),
@@ -91,6 +116,46 @@ export async function accountRoutes(app: FastifyInstance) {
     if (taken.rowCount) return reply.code(409).send({ error: 'Ten adres ma już inne konto' });
     await query('UPDATE users SET email=$2 WHERE id=$1', [req.user.id, email]);
     return { ok: true, email };
+  });
+
+  // --- Weryfikacja dwuetapowa ---
+  const passwordOk = async (id: number, pw: unknown) => {
+    const row = (await query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id=$1', [id])).rows[0];
+    return !!row && (await verifyPassword(String(pw ?? ''), row.password_hash));
+  };
+
+  app.get('/api/account/2fa', async (req) => twoFactor.status(req.user.id));
+
+  // Włączanie, krok 1: hasło, potem kod QR do zeskanowania w aplikacji
+  app.post<{ Body: { current?: string } }>('/api/account/2fa/setup', async (req, reply) => {
+    if (req.user.totp_enabled) return reply.code(409).send({ error: 'Weryfikacja dwuetapowa jest już włączona' });
+    if (!(await passwordOk(req.user.id, req.body?.current))) return reply.code(400).send({ error: 'Hasło jest nieprawidłowe' });
+    return twoFactor.startSetup(req.user);
+  });
+
+  // Włączanie, krok 2: pierwszy kod z aplikacji; w odpowiedzi kody zapasowe (widoczne tylko teraz)
+  app.post<{ Body: { code?: string } }>('/api/account/2fa/enable', async (req, reply) => {
+    if (req.user.totp_enabled) return reply.code(409).send({ error: 'Weryfikacja dwuetapowa jest już włączona' });
+    const codes = await twoFactor.confirmSetup(req.user.id, String(req.body?.code ?? ''));
+    if (!codes) return reply.code(400).send({ error: 'Nieprawidłowy kod. Sprawdź, czy zegar w telefonie jest ustawiony automatycznie.' });
+    return { backupCodes: codes };
+  });
+
+  // Nowe kody zapasowe (stare przestają działać); wymaga kodu z aplikacji
+  app.post<{ Body: { code?: string } }>('/api/account/2fa/backup-codes', async (req, reply) => {
+    if (!req.user.totp_enabled) return reply.code(400).send({ error: 'Weryfikacja dwuetapowa jest wyłączona' });
+    const r = await twoFactor.checkCode(req.user.id, String(req.body?.code ?? ''));
+    if (!r || r.kind !== 'totp') return reply.code(400).send({ error: 'Nieprawidłowy kod z aplikacji' });
+    return { backupCodes: await twoFactor.newCodes(req.user.id) };
+  });
+
+  // Wyłączenie: hasło i kod (z aplikacji albo zapasowy)
+  app.post<{ Body: { current?: string; code?: string } }>('/api/account/2fa/disable', async (req, reply) => {
+    if (!req.user.totp_enabled) return { ok: true };
+    if (!(await passwordOk(req.user.id, req.body?.current))) return reply.code(400).send({ error: 'Hasło jest nieprawidłowe' });
+    if (!(await twoFactor.checkCode(req.user.id, String(req.body?.code ?? '')))) return reply.code(400).send({ error: 'Nieprawidłowy kod' });
+    await twoFactor.disable(req.user.id);
+    return { ok: true };
   });
 
   // Odłączenie konta Tesli: usuwa tokeny, historia aut zostaje
