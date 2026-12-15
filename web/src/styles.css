@@ -374,3 +374,6 @@ select option { background: #121838; }
 .guide-details { margin: 12px 0; }
 .guide-details summary { cursor: pointer; color: var(--c1); font-size: 14px; padding: 6px 0; }
 .guide-details .guide-video { margin-top: 10px; }
+
+/* Komunikat po automatycznym wylogowaniu */
+.auth-info { font-size: 13px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; background: rgba(124, 92, 255, .14); border: 1px solid rgba(124, 92, 255, .35); color: var(--text, #e8e9ff); }
