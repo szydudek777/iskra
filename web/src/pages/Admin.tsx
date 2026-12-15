@@ -4,7 +4,7 @@ import { useApi } from '../hooks';
 import { fmtDate } from '../format';
 
 interface AdminUser {
-  id: number; email: string; name: string | null; is_admin: boolean; disabled: boolean; must_change_password: boolean;
+  id: number; email: string; name: string | null; is_admin: boolean; disabled: boolean; must_change_password: boolean; totp_enabled: boolean;
   created_at: string; last_login_at: string | null; tesla_connected: boolean;
   vehicles: { vin: string; name: string | null; online: boolean | null; updated_at: string | null }[];
 }
@@ -35,6 +35,10 @@ export default function Admin({ myId }: { myId: number }) {
       const r = await api<{ password: string }>(`/api/admin/users/${u.id}/reset-password`, { method: 'POST' });
       setSecret({ email: u.email, password: r.password, isNew: false });
     });
+  };
+  const off2fa = (u: AdminUser) => {
+    if (!confirm(`Wyłączyć weryfikację dwuetapową dla ${u.email}? Zrób to, gdy użytkownik zgubił telefon i kody zapasowe. Potem zaloguje się samym hasłem i może ją włączyć ponownie.`)) return;
+    run(async () => { await api(`/api/admin/users/${u.id}/disable-2fa`, { method: 'POST' }); });
   };
   const toggle = (u: AdminUser) => run(async () => { await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { disabled: !u.disabled } }); });
   const remove = (u: AdminUser) => {
@@ -84,7 +88,7 @@ export default function Admin({ myId }: { myId: number }) {
           {users?.map((u) => (
             <tr key={u.id}>
               <td className="title">
-                <div>{u.name ?? u.email}{u.is_admin && <span className="pill on" style={{ marginLeft: 8, padding: '2px 8px' }}>admin</span>}</div>
+                <div>{u.name ?? u.email}{u.is_admin && <span className="pill on" style={{ marginLeft: 8, padding: '2px 8px' }}>admin</span>}{u.totp_enabled && <span className="pill on" style={{ marginLeft: 8, padding: '2px 8px' }} title="Weryfikacja dwuetapowa włączona">2FA</span>}</div>
                 {u.name && <div className="muted" style={{ fontSize: 13 }}>{u.email}</div>}
                 {u.disabled && <div className="error" style={{ fontSize: 13 }}>zablokowane</div>}
                 {!u.disabled && u.must_change_password && <div className="muted" style={{ fontSize: 13 }}>czeka na pierwsze logowanie</div>}
@@ -97,6 +101,7 @@ export default function Admin({ myId }: { myId: number }) {
               <td>{u.id !== myId && (
                 <div className="admin-actions">
                   <button className="ghost" onClick={() => reset(u)}>Nowe hasło</button>
+                  {u.totp_enabled && <button className="ghost" onClick={() => off2fa(u)}>Wyłącz 2FA</button>}
                   <button className="ghost" onClick={() => toggle(u)}>{u.disabled ? 'Odblokuj' : 'Zablokuj'}</button>
                   <button className="ghost" onClick={() => remove(u)}>Usuń</button>
                 </div>
