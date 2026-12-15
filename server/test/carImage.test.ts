@@ -24,7 +24,8 @@ describe('wizualizacja z konfiguratora Tesli', () => {
     expect(urls[0]).toContain('options=$MTY90,$PN01,$WY19P,$IPB12,$APBS,$PL31');
     expect(urls[0]).toContain('model=my');
     expect(urls[0]).toContain('view=FRONT34');
-    expect(urls[1]).toContain('options=$MTY90,$PN01,$WY19P,$IPB12&');
+    expect(urls[1]).toContain('view=STUD_3QTR');
+    expect(urls[2]).toContain('options=$MTY90,$PN01,$WY19P,$IPB12&');
     expect(urls.every((u) => u.startsWith('https://static-assets.tesla.com/configurator/compositor?'))).toBe(true);
     // VIN nigdy nie trafia do Tesli w adresie obrazka
     expect(urls.some((u) => u.includes('XP7'))).toBe(false);

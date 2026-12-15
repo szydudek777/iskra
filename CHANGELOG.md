@@ -2,6 +2,15 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.13.1] - 2026-12-15
+
+### Poprawki
+- Wizualizacja z Tesli pokazuje się także w autach, dla których wcześniej wybrano zdjęcie w Ustawieniach. To zdjęcie zostaje jako zapas, gdy obrazek z Tesli się nie wczyta. Wolisz zdjęcie? Wybierz je w Ustawieniach → Auta → Wygląd.
+- Starsze auta (np. Model 3 z 2019 roku) też dostają wizualizację z Tesli, w innym ujęciu.
+
+### Uwagi
+- Migracja 011 dodaje kolumnę vehicles.tesla_image (domyślnie włączona).
+
 ## [0.13.0] - 2026-12-15
 
 ### Nowe

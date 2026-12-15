@@ -43,9 +43,9 @@ export function carLook(v: V): CarLook {
   return l === 'm3' || l === 'my' || l === 'myj' ? l : autoLook(v);
 }
 
-/** Adresy wizualizacji Tesli dla auta; wybrane ręcznie zdjęcie w Ustawieniach ma pierwszeństwo. */
-export function teslaRenders(v: { look?: string | null; tesla_images?: string[] } | null | undefined): string[] {
-  return v?.look ? [] : v?.tesla_images ?? [];
+/** Adresy wizualizacji Tesli dla auta, chyba że w Ustawieniach wybrano zdjęcie. */
+export function teslaRenders(v: { tesla_image?: boolean; tesla_images?: string[] } | null | undefined): string[] {
+  return v?.tesla_image === false ? [] : v?.tesla_images ?? [];
 }
 
 export default function CarPhoto({ look, renders = [], credit = true }: { look: CarLook; renders?: string[]; credit?: boolean }) {
