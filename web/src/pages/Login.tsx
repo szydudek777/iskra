@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import Logo from '../components/Logo';
 import SparkField from '../components/SparkField';
+import { IDLE_MINUTES, resetIdle, takeIdleFlag } from '../idle';
 
 /** Ekran logowania i pierwszego hasła: animowana sieć iskier w tle, po lewej logo z hasłem, po prawej formularz. */
 export function AuthScreen({ children }: { children: React.ReactNode }) {
@@ -29,10 +30,11 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [idle] = useState(takeIdleFlag);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    try { await api('/api/login', { method: 'POST', body: { email, password } }); onLogin(); }
+    try { await api('/api/login', { method: 'POST', body: { email, password } }); resetIdle(); onLogin(); }
     catch (err) { setError((err as Error).message); setBusy(false); }
   };
   return (
@@ -48,6 +50,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
         <label className="field"><span>Hasło</span>
           <input type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
+        {idle && !error && <div className="auth-info">Wylogowano po {IDLE_MINUTES} minutach bez aktywności. Zaloguj się ponownie.</div>}
         {error && <div className="error">{error}</div>}
         <button type="submit" className="auth-submit" disabled={busy}>{busy ? 'Logowanie…' : 'Zaloguj'}</button>
         <p className="muted auth-note">Konto zakłada administrator aplikacji.</p>

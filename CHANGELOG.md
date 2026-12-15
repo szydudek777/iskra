@@ -2,6 +2,11 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.11.0] - 2026-12-15
+
+### Nowe
+- Automatyczne wylogowanie po 15 minutach bez aktywności (bez ruchu myszy, klawiatury i dotyku). Liczy się aktywność we wszystkich kartach Iskry na danym urządzeniu. Po powrocie do uśpionego telefonu lub komputera wylogowanie następuje od razu, jeśli minęło więcej czasu. Na ekranie logowania widać, dlaczego trzeba zalogować się ponownie.
+
 ## [0.10.2] - 2026-12-15
 
 ### Poprawki

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Route, Routes, Link } from 'react-router-dom';
 import { api, type Me } from './api';
 import { VehicleProvider } from './vehicle';
@@ -18,6 +18,7 @@ import Changelog from './pages/Changelog';
 import Activity from './pages/Activity';
 import Software from './pages/Software';
 import { APP_VERSION } from './changelog';
+import { useIdleLogout } from './idle';
 
 
 
@@ -39,6 +40,8 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const refresh = () => api<Me>('/api/me').then(setMe).catch(() => setMe({ loggedIn: false, teslaConfigured: false }));
   useEffect(() => { refresh(); }, []);
+  const onIdle = useCallback(() => setMe({ loggedIn: false, teslaConfigured: false }), []);
+  useIdleLogout(!!me?.loggedIn, onIdle);
 
   if (!me) return null;
   if (!me.loggedIn) return <Login onLogin={refresh} />;
