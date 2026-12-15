@@ -36,7 +36,7 @@ export interface Vehicle {
   vin: string; name: string | null; battery_kwh: number | null; look: string | null;
   online: boolean; updated_at: string; state: Record<string, unknown>; summary: Summary;
   /** Adresy wizualizacji z konfiguratora Tesli, do wypróbowania po kolei (pusta lista = zdjęcie z Wikimedii) */
-  tesla_images?: string[]; paint_name?: string | null;
+  tesla_images?: string[]; paint_name?: string | null; tesla_image?: boolean;
 }
 
 export interface Drive {

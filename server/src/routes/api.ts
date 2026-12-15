@@ -76,12 +76,14 @@ export async function apiRoutes(app: FastifyInstance) {
     return { ok: (r.response?.updated_vehicles ?? 0) > 0, skipped: reasons };
   });
 
-  app.patch<{ Params: { vin: string }; Body: { name?: string; battery_kwh?: number; look?: string } }>('/api/vehicles/:vin', async (req) => {
+  app.patch<{ Params: { vin: string }; Body: { name?: string; battery_kwh?: number; look?: string; tesla_image?: boolean } }>('/api/vehicles/:vin', async (req) => {
     assertOwns(req, req.params.vin);
-    const { name, battery_kwh, look } = req.body ?? {};
+    const { name, battery_kwh, look, tesla_image } = req.body ?? {};
     await query('UPDATE vehicles SET name=COALESCE($2,name), battery_kwh=COALESCE($3,battery_kwh) WHERE vin=$1', [req.params.vin, name?.trim() || null, battery_kwh ?? null]);
     // Puste = zdjęcie dobierane automatycznie po modelu i roczniku
     if (look !== undefined) await query('UPDATE vehicles SET look=$2 WHERE vin=$1', [req.params.vin, ['m3', 'my', 'myj'].includes(look) ? look : null]);
+    // Wizualizacja z konfiguratora Tesli albo zdjęcie
+    if (typeof tesla_image === 'boolean') await query('UPDATE vehicles SET tesla_image=$2 WHERE vin=$1', [req.params.vin, tesla_image]);
     return { ok: true };
   });
 

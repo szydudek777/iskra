@@ -99,6 +99,9 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     expect(v.tesla_images[0]).toContain('options=$MT369,$PN01');
     expect(v.paint_name).toBe('Stealth Grey');
     expect(v.option_codes).toBeUndefined();
+    expect(v.tesla_image).toBe(true);
+    expect((await call(adminCookie, 'PATCH', '/api/vehicles/VINALICE00000001', { look: 'm3', tesla_image: false })).statusCode).toBe(200);
+    expect((await call(adminCookie, 'GET', '/api/vehicles')).json()[0]).toMatchObject({ look: 'm3', tesla_image: false });
     expect((await call(bobCookie, 'POST', '/api/vehicles/VINALICE00000001/look')).statusCode).toBe(404);
   });
 

@@ -48,8 +48,10 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
     const n = Number(value.replace(',', '.'));
     if (n > 0) { await api(`/api/vehicles/${vin}`, { method: 'PATCH', body: { battery_kwh: n } }); reloadVehicles(); }
   };
+  // „tesla” = wizualizacja z Tesli (wybrane wcześniej zdjęcie zostaje jako zapas), inne = zdjęcie
   const saveLook = async (vin: string, look: string) => {
-    await api(`/api/vehicles/${vin}`, { method: 'PATCH', body: { look } }); reloadVehicles();
+    const body = look === 'tesla' ? { tesla_image: true } : { look, tesla_image: false };
+    await api(`/api/vehicles/${vin}`, { method: 'PATCH', body }); reloadVehicles();
   };
   const refreshLook = async (vin: string) => {
     try {
@@ -101,10 +103,9 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
                 <div className="paint-pick">
                   <div className="paint-preview"><CarPhoto look={carLook(v)} renders={teslaRenders(v)} credit={false} /></div>
                   <div className="stack">
-                    <select value={v.look ?? ''} onChange={(e) => saveLook(v.vin, e.target.value)}>
-                      <option value="">{v.tesla_images?.length
-                        ? `Z Tesli: ${v.paint_name ?? 'Twój kolor i felgi'}`
-                        : `Automatycznie (${PHOTOS[autoLook(v)].label})`}</option>
+                    <select value={teslaRenders(v).length ? 'tesla' : v.look ?? ''} onChange={(e) => saveLook(v.vin, e.target.value)}>
+                      {!!v.tesla_images?.length && <option value="tesla">Z Tesli: {v.paint_name ?? 'Twój kolor i felgi'}</option>}
+                      <option value="">Zdjęcie: automatycznie ({PHOTOS[autoLook(v)].label})</option>
                       {Object.entries(PHOTOS).map(([k, p]) => <option key={k} value={k}>Zdjęcie: {p.label}</option>)}
                     </select>
                     {me.teslaConnected && <button className="ghost small" onClick={() => refreshLook(v.vin)}>Pobierz wygląd z Tesli</button>}

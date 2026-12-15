@@ -117,6 +117,8 @@ export function teslaImageUrls(v: { vin: string; option_codes?: OptionCode[] | n
   const urls: string[] = [];
   if (all.some(isPaint)) {
     urls.push(compositorUrl(model, all));
+    // Starsze auta (np. Model 3 z 2019) Tesla rysuje tylko w widoku STUD_3QTR
+    urls.push(compositorUrl(model, all, 'STUD_3QTR'));
     const core = all.filter((c) => isTrim(c) || isPaint(c) || isWheel(c) || isInterior(c));
     if (core.length && core.length < all.length) urls.push(compositorUrl(model, core));
     if (core.length) urls.push(compositorUrl(model, core, 'STUD_3QTR'));
