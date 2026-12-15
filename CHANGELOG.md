@@ -2,7 +2,13 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
-## [0.13.1] - 2026-12-15
+## [0.13.2] - 2026-12-15
+
+### Poprawki
+- Prognoza żywotności baterii nie pokazuje już tysięcy lat. Przy świeżo podłączonym aucie Iskra dzieliła kilka dni ładowań przez 90 dni, przez co tempo zużywania cykli wychodziło kilkadziesiąt razy za małe. Teraz liczy tempo z rzeczywistego okresu danych, a dopóki nie ma 14 dni historii, pokazuje „zbieram dane”.
+- Kilometry na cykl (i przebieg na koniec) liczymy z całego życia auta: przebieg podzielony przez dotychczasowe cykle, zamiast z kilku ostatnich dni.
+
+ - 2026-12-15
 
 ### Poprawki
 - Wizualizacja z Tesli pokazuje się także w autach, dla których wcześniej wybrano zdjęcie w Ustawieniach. To zdjęcie zostaje jako zapas, gdy obrazek z Tesli się nie wczyta. Wolisz zdjęcie? Wybierz je w Ustawieniach → Auta → Wygląd.
