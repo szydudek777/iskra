@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { APP_VERSION, releasesFor } from '../changelog';
-import CarPhoto, { PHOTOS, autoLook, carLook } from '../components/CarPhoto';
+import CarPhoto, { PHOTOS, autoLook, carLook, teslaRenders } from '../components/CarPhoto';
 import { api, type Me, type Place } from '../api';
 import VehicleSetup from '../components/VehicleSetup';
 import GuideVideo from '../components/GuideVideo';
@@ -51,6 +51,14 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
   const saveLook = async (vin: string, look: string) => {
     await api(`/api/vehicles/${vin}`, { method: 'PATCH', body: { look } }); reloadVehicles();
   };
+  const refreshLook = async (vin: string) => {
+    try {
+      const r = await api<{ codes: number; config: boolean }>(`/api/vehicles/${vin}/look`, { method: 'POST' });
+      setMsg(r.codes || r.config ? 'Pobrano kolor, felgi i wersję auta z Tesli.'
+        : 'Tesla nie podała jeszcze wyglądu auta. Spróbuj, gdy auto będzie online (Iskra też sama ponawia próbę).');
+      reloadVehicles();
+    } catch (e) { setMsg((e as Error).message); }
+  };
   const saveName = async (vin: string, name: string) => {
     if (name.trim()) { await api(`/api/vehicles/${vin}`, { method: 'PATCH', body: { name: name.trim() } }); reloadVehicles(); }
   };
@@ -83,19 +91,24 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
 
       <h2>Auta</h2>
       <div className="card">
-        <table className="cards"><thead><tr><th>Nazwa</th><th>VIN</th><th>Pojemność nowej baterii (kWh)</th><th>Zdjęcie</th></tr></thead><tbody>
+        <table className="cards"><thead><tr><th>Nazwa</th><th>VIN</th><th>Pojemność nowej baterii (kWh)</th><th>Wygląd</th></tr></thead><tbody>
           {vehicles?.map((v) => (
             <tr key={v.vin}>
               <td data-label="Nazwa"><input style={{ maxWidth: 220 }} defaultValue={v.name ?? ''} placeholder="np. Model 3" onBlur={(e) => saveName(v.vin, e.target.value)} /></td>
               <td data-label="VIN" className="muted">{v.vin}</td>
               <td data-label="Pojemność (kWh)"><input style={{ maxWidth: 120 }} inputMode="decimal" defaultValue={v.battery_kwh ?? ''} placeholder="np. 75" onBlur={(e) => saveBattery(v.vin, e.target.value)} /></td>
-              <td data-label="Zdjęcie">
+              <td data-label="Wygląd">
                 <div className="paint-pick">
-                  <div className="paint-preview"><CarPhoto look={carLook(v)} credit={false} /></div>
-                  <select value={v.look ?? ''} onChange={(e) => saveLook(v.vin, e.target.value)}>
-                    <option value="">Automatycznie ({PHOTOS[autoLook(v)].label})</option>
-                    {Object.entries(PHOTOS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
-                  </select>
+                  <div className="paint-preview"><CarPhoto look={carLook(v)} renders={teslaRenders(v)} credit={false} /></div>
+                  <div className="stack">
+                    <select value={v.look ?? ''} onChange={(e) => saveLook(v.vin, e.target.value)}>
+                      <option value="">{v.tesla_images?.length
+                        ? `Z Tesli: ${v.paint_name ?? 'Twój kolor i felgi'}`
+                        : `Automatycznie (${PHOTOS[autoLook(v)].label})`}</option>
+                      {Object.entries(PHOTOS).map(([k, p]) => <option key={k} value={k}>Zdjęcie: {p.label}</option>)}
+                    </select>
+                    {me.teslaConnected && <button className="ghost small" onClick={() => refreshLook(v.vin)}>Pobierz wygląd z Tesli</button>}
+                  </div>
                 </div>
               </td></tr>
           ))}

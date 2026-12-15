@@ -10,6 +10,7 @@ import { snapshot, type VehicleState } from '../lib/telemetry.js';
 import { keyStatus, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
 import { configureTelemetry, telemetryReady, telemetryStatus } from '../lib/telemetryConfig.js';
 import { config } from '../config.js';
+import { paintName, refreshLook, teslaImageUrls } from '../lib/carImage.js';
 import { analyzeIdle } from '../lib/idle.js';
 import { avgPricePerKwh, avgWhPerKm } from '../lib/stats.js';
 import { getFuel } from '../lib/settings.js';
@@ -26,10 +27,28 @@ export async function apiRoutes(app: FastifyInstance) {
       `SELECT v.*, s.state, s.online, s.updated_at FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
        WHERE v.user_id=$1 ORDER BY v.created_at`, [req.user.id],
     );
-    return r.rows.map((row) => ({ ...row, summary: snapshot(row.state ?? {}) }));
+    return r.rows.map(({ option_codes, vehicle_config, ...row }) => ({
+      ...row,
+      summary: snapshot(row.state ?? {}),
+      // Wizualizacja z konfiguratora Tesli: adresy do wypróbowania po kolei (pusta lista = zdjęcie)
+      tesla_images: teslaImageUrls({ vin: row.vin, option_codes, vehicle_config }),
+      paint_name: paintName({ option_codes, vehicle_config }),
+    }));
   });
 
-  app.post('/api/vehicles/sync', async (req) => ({ vehicles: await syncVehicles(req.user.id) }));
+  app.post('/api/vehicles/sync', async (req) => {
+    const vehicles = await syncVehicles(req.user.id);
+    // Wygląd nowych aut pobieramy w tle, żeby nie wydłużać odświeżania listy
+    for (const v of vehicles) if (!v.taken) refreshLook(req.user.id, v.vin).catch((e) => console.warn('wygląd auta', v.vin, e.message));
+    return { vehicles };
+  });
+
+  // Ponowne pobranie koloru, felg i wersji auta z Tesli (przycisk w Ustawieniach)
+  app.post<{ Params: { vin: string } }>('/api/vehicles/:vin/look', async (req) => {
+    assertOwns(req, req.params.vin);
+    const online = (await query<{ online: boolean | null }>('SELECT online FROM vehicle_state WHERE vin=$1', [req.params.vin])).rows[0]?.online;
+    return refreshLook(req.user.id, req.params.vin, !!online);
+  });
 
   // Konfiguracja aut w Teslą: wirtualny klucz i telemetria (wywołania Fleet API tokenem użytkownika)
   app.get<{ Params: { vin: string } }>('/api/vehicles/:vin/setup', async (req) => {

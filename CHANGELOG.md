@@ -2,6 +2,18 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.13.0] - 2026-12-15
+
+### Nowe
+- Panel pokazuje teraz Twoje auto tak, jak w aplikacji Tesli: w Twoim kolorze, z Twoimi felgami i w Twojej wersji. Iskra pobiera te dane z Tesli, a obrazek rysuje konfigurator Tesli.
+- Ustawienia → Auta → Wygląd: podgląd wizualizacji z nazwą lakieru i przycisk „Pobierz wygląd z Tesli”. Jeśli wolisz zdjęcie, wybierz je z listy jak dotąd.
+- Gdy Tesla nie poda wyglądu auta albo obrazek się nie wczyta, zostaje zdjęcie z Wikimedia Commons.
+
+### Uwagi
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Migracja 010 dodaje w tabeli vehicles kolumny option_codes, vehicle_config i look_checked_at.
+- Kody opcji pochodzą z Fleet API /api/1/dx/vehicles/options (nie budzi auta). Gdy ta lista nie ma lakieru, Iskra pyta o vehicle_config, ale tylko gdy auto jest online. Serwer sprawdza wygląd sam: 20 s po starcie, potem co 30 minut dla aut bez danych i raz na 30 dni dla pozostałych.
+- Obrazek ładuje przeglądarka bezpośrednio z static-assets.tesla.com (bez nagłówka Referer, bez VIN w adresie). To nieoficjalny adres Tesli, a obrazki należą do Tesli: do prywatnego użytku.
+
 ## [0.12.0] - 2026-12-15
 
 ### Nowe

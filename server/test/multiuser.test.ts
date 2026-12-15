@@ -93,6 +93,15 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     expect((await call(bobCookie, 'GET', '/api/me')).json().teslaConnected).toBe(false);
   });
 
+  it('lista aut podaje wizualizację z konfiguratora Tesli, bez surowych kodów', async () => {
+    await q(`UPDATE vehicles SET option_codes=$1 WHERE vin='VINALICE00000001'`, [JSON.stringify([{ code: '$MT369', name: 'LR' }, { code: '$PN01', name: 'Stealth Grey' }])]);
+    const v = (await call(adminCookie, 'GET', '/api/vehicles')).json()[0];
+    expect(v.tesla_images[0]).toContain('options=$MT369,$PN01');
+    expect(v.paint_name).toBe('Stealth Grey');
+    expect(v.option_codes).toBeUndefined();
+    expect((await call(bobCookie, 'POST', '/api/vehicles/VINALICE00000001/look')).statusCode).toBe(404);
+  });
+
   it('każdy widzi wyłącznie swoje auta i ich historię', async () => {
     await q(`INSERT INTO vehicles (vin, name, user_id) VALUES ('VINBOB0000000001', 'Model Y', $1)`, [bobId]);
     await q(`INSERT INTO vehicle_state (vin) VALUES ('VINBOB0000000001')`);

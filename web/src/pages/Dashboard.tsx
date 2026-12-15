@@ -8,7 +8,7 @@ import { GEAR, fmt, fmtDate, fmtDuration } from '../format';
 import Stat from '../components/Stat';
 import RouteMap from '../components/RouteMap';
 import { BatteryRing, MiniRoute, Sparkline, WeekBars, chargeLabel } from '../components/Viz';
-import CarPhoto, { carLook } from '../components/CarPhoto';
+import CarPhoto, { carLook, teslaRenders } from '../components/CarPhoto';
 import Tires from '../components/Tires';
 
 interface LiveEvent { vin: string; online: boolean; driving: boolean; charging: boolean; summary: Summary; state: Record<string, unknown> }
@@ -116,7 +116,7 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
       <div className="dash-grid">
         <section className="card hero span2">
           <div className="hero-left">
-            <CarPhoto look={carLook({ ...vehicle, state })} />
+            <CarPhoto look={carLook({ ...vehicle, state })} renders={teslaRenders(vehicle)} />
             <div className="hero-stats">
               <div><div className="label">Zasięg</div><div className="v">{fmt(s.rangeKm, 0)} <span className="unit">km</span></div></div>
               <div><div className="label">Wewnątrz</div><div className="v">{fmt(s.insideTemp, 0)}°</div></div>
