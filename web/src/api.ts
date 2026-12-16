@@ -62,3 +62,28 @@ export interface FuelSettings { pricePerL: number; lPer100km: number }
 export interface NotifySettings { unlocked: boolean; unlockedMinutes: number; rain: boolean; update: boolean }
 
 export interface Place { id: number; name: string; lat: number; lon: number; radius_m: number; price_per_kwh: number | null }
+
+export interface CurveBin { soc: number; power_kw: number; n: number }
+export interface CurveStats {
+  peak_kw: number | null; peak_soc: number | null; avg_kw: number | null; taper_soc: number | null;
+  soc_start: number | null; soc_end: number | null; minutes: number | null; soc_per_min: number | null;
+  minutes_10_80: number | null; minutes_20_80: number | null; temp_start: number | null; temp_max: number | null;
+  energy_kwh: number | null; voltage: number | null; amps: number | null;
+}
+export interface ChargeCurve {
+  charge: Charge;
+  /** detailed = próbki co ok. 20 s; battery = przybliżenie z próbek baterii co 10 min; none = brak danych */
+  source: 'detailed' | 'battery' | 'none';
+  points: { min: number; soc: number | null; power_kw: number | null; temp: number | null }[];
+  bins: CurveBin[];
+  stats: CurveStats;
+  typical: { sessions: number; bins: CurveBin[] };
+  comparison: { diff_pct: number; overlap: [number, number] } | null;
+  insights: string[];
+}
+export interface ChargeCurves {
+  vin: string | null;
+  dc: { sessions: number; bins: CurveBin[]; best: { id: number; started_at: string; peak_kw: number; peak_soc: number | null } | null;
+    median_10_80: number | null; median_20_80: number | null; median_taper_soc: number | null } | null;
+  ac: { sessions: number; median_kw: number | null } | null;
+}

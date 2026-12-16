@@ -2,13 +2,26 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.14.0] - 2026-12-16
+
+### Nowe
+- Krzywa ładowania. Kliknij ładowanie na liście w zakładce Ładowania, a zobaczysz, jak zmieniała się moc wraz z poziomem baterii, moc i poziom baterii w czasie oraz najważniejsze liczby: szczyt mocy i przy jakim poziomie baterii, średnią moc, czas 10 → 80% i temperaturę baterii.
+- Porównanie z Twoim typowym ładowaniem: na wykresie widać przerywaną linią, jak zwykle ładuje się Twoje auto (osobno DC i AC), a kafelek pokazuje, o ile procent dane ładowanie było szybsze lub wolniejsze w tym samym zakresie baterii.
+- Krótkie wnioski pod liczbami, np. że zimna bateria ograniczyła moc, od jakiego poziomu moc wyraźnie spada albo jakie napięcie, prąd i liczba faz ograniczały ładowanie AC.
+- Na stronie Ładowania nowa sekcja „Krzywa ładowania”: typowa krzywa DC Twojego auta, najwyższa moc DC, typowy czas 10 → 80% i typowa moc AC.
+- Iskra zapisuje teraz moc, poziom baterii, napięcie, prąd i temperaturę co 20 sekund w trakcie każdego ładowania. Ładowania sprzed tej wersji mają krzywą przybliżoną z odczytów co 10 minut.
+
+### Uwagi
+- Migracja 012 dodaje tabelę charge_samples (próbki co ok. 20 s w trakcie ładowania, kasowane razem z ładowaniem). Wdrożenie: zwykłe git pull i docker compose up -d --build. Konfiguracji telemetrii nie trzeba wysyłać ponownie, bo Iskra korzysta z pól, które auto już wysyła.
+- Poprawiony nagłówek wersji 0.13.1 w historii zmian (jej punkty pokazywały się pod 0.13.2).
+
 ## [0.13.2] - 2026-12-15
 
 ### Poprawki
 - Prognoza żywotności baterii nie pokazuje już tysięcy lat. Przy świeżo podłączonym aucie Iskra dzieliła kilka dni ładowań przez 90 dni, przez co tempo zużywania cykli wychodziło kilkadziesiąt razy za małe. Teraz liczy tempo z rzeczywistego okresu danych, a dopóki nie ma 14 dni historii, pokazuje „zbieram dane”.
 - Kilometry na cykl (i przebieg na koniec) liczymy z całego życia auta: przebieg podzielony przez dotychczasowe cykle, zamiast z kilku ostatnich dni.
 
- - 2026-12-15
+## [0.13.1] - 2026-12-15
 
 ### Poprawki
 - Wizualizacja z Tesli pokazuje się także w autach, dla których wcześniej wybrano zdjęcie w Ustawieniach. To zdjęcie zostaje jako zapas, gdy obrazek z Tesli się nie wczyta. Wolisz zdjęcie? Wybierz je w Ustawieniach → Auta → Wygląd.

@@ -11,6 +11,7 @@ import Dashboard from './pages/Dashboard';
 import Drives from './pages/Drives';
 import DriveDetail from './pages/DriveDetail';
 import Charges from './pages/Charges';
+import ChargeDetail from './pages/ChargeDetail';
 import Analysis from './pages/Analysis';
 import Battery from './pages/Battery';
 import Settings from './pages/Settings';
@@ -78,6 +79,7 @@ export default function App() {
               <Route path="/drives/:id" element={<DriveDetail />} />
               <Route path="/battery" element={<Battery />} />
               <Route path="/charges" element={<Charges />} />
+              <Route path="/charges/:id" element={<ChargeDetail />} />
               <Route path="/analysis" element={<Analysis />} />
               <Route path="/settings" element={<Settings me={me} onLogout={refresh} />} />
               <Route path="/changelog" element={<Changelog isAdmin={isAdmin} />} />

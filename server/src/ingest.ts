@@ -2,7 +2,7 @@ import mqtt from 'mqtt';
 import { EventEmitter } from 'node:events';
 import { config } from './config.js';
 import { pool, query } from './db.js';
-import { snapshot, batterySnapshot, parseTopic, cleanVersion, windowsOpen, BATTERY_FIELDS, type VehicleState, type Snapshot } from './lib/telemetry.js';
+import { snapshot, batterySnapshot, num, parseTopic, cleanVersion, windowsOpen, BATTERY_FIELDS, type VehicleState, type Snapshot } from './lib/telemetry.js';
 import { checkAlerts } from './lib/notify.js';
 import { TripDetector, type DetectorEvent } from './lib/detector.js';
 import { computeDriveStats, type PositionPoint } from './lib/analysis.js';
@@ -21,6 +21,7 @@ interface VinCtx {
   chargeMaxPower: number;
   lastPositionAt: number;
   lastBatteryAt: number;
+  lastChargeSampleAt: number;
   batteryDirty: boolean;
   dirty: boolean;
   online: boolean;
@@ -55,6 +56,7 @@ async function ctxFor(vin: string): Promise<VinCtx> {
     chargeMaxPower: 0,
     lastPositionAt: 0,
     lastBatteryAt: 0,
+    lastChargeSampleAt: 0,
     batteryDirty: false,
     dirty: false,
     online: conn.rows[0]?.online ?? false,
@@ -115,6 +117,20 @@ async function setOnline(vin: string, c: VinCtx, online: boolean, ts: Date) {
 }
 
 const BATTERY_SAMPLE_INTERVAL_MS = 10 * 60_000;
+/** Próbki do krzywej ładowania: najwyżej co tyle ms (moc DC przychodzi co 10 s, AC co 30 s) */
+const CHARGE_SAMPLE_INTERVAL_MS = 20_000;
+
+async function saveChargeSample(vin: string, chargeId: number, ts: Date, state: VehicleState) {
+  const b = batterySnapshot(state);
+  const s = snapshot(state);
+  await query(
+    `INSERT INTO charge_samples (charge_id, vin, ts, soc, power_kw, charger_voltage, charger_amps, pack_voltage, pack_current,
+       energy_kwh, module_temp_min, module_temp_max, outside_temp)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+    [chargeId, vin, ts, s.soc, s.chargePowerKw, num(state.ChargerVoltage), num(state.ChargeAmps), b.packVoltage, b.packCurrent,
+      s.energyKwh, b.moduleTempMin, b.moduleTempMax, s.outsideTemp],
+  );
+}
 
 async function saveBatterySample(vin: string, ts: Date, state: VehicleState) {
   const b = batterySnapshot(state);
@@ -166,7 +182,11 @@ async function handleEvent(vin: string, c: VinCtx, ev: DetectorEvent) {
       break;
     }
     case 'charge_end': {
-      if (c.chargeId !== null) await finalizeCharge(c.chargeId, ev.ts, s, c.chargeMaxPower);
+      if (c.chargeId !== null) {
+        // Ostatni punkt krzywej (końcowy poziom baterii); przy zamknięciu po braku danych już go mamy
+        if (ev.reason === 'finished') await saveChargeSample(vin, c.chargeId, ev.ts, c.state);
+        await finalizeCharge(c.chargeId, ev.ts, s, c.chargeMaxPower);
+      }
       c.chargeId = null;
       break;
     }
@@ -235,6 +255,11 @@ async function flush() {
       }
     }
     if (!c.dirty) continue;
+    // Krzywa ładowania: próbka połączonego stanu w trakcie sesji, gdy przyszły nowe dane
+    if (c.chargeId !== null && now - c.lastChargeSampleAt >= CHARGE_SAMPLE_INTERVAL_MS) {
+      c.lastChargeSampleAt = now;
+      await saveChargeSample(vin, c.chargeId, new Date(now), c.state);
+    }
     c.dirty = false;
     await query('UPDATE vehicle_state SET state=$2, online=$3, updated_at=now() WHERE vin=$1', [vin, c.state, c.online]);
     live.emit('state', { vin, state: c.state, online: c.online, driving: c.detector.driving, charging: c.detector.charging });

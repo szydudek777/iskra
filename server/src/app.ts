@@ -6,6 +6,7 @@ import { accountRoutes, authRoutes } from './routes/auth.js';
 import { adminRoutes } from './routes/admin.js';
 import { apiRoutes } from './routes/api.js';
 import { batteryRoutes } from './routes/battery.js';
+import { chargeCurveRoutes } from './routes/chargeCurve.js';
 import { featureRoutes } from './routes/features.js';
 
 /** Serwer HTTP z API (bez plików frontendu i bez odbioru telemetrii) – używany też w testach. */
@@ -39,6 +40,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     await secured.register(adminRoutes);
     await secured.register(apiRoutes);
     await secured.register(batteryRoutes);
+    await secured.register(chargeCurveRoutes);
     await secured.register(featureRoutes);
   });
   return app;

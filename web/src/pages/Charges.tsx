@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api, type Charge } from '../api';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
 import Stat from '../components/Stat';
+import ChargeCurves from '../components/ChargeCurves';
 
 interface ChargeSummary {
   days: number; charges: number; grid_kwh: number; cost_pln: number; hours: number; dc_kwh: number;
@@ -33,7 +35,7 @@ function CostCell({ c, onSaved }: { c: Charge; onSaved: () => void }) {
   }
   const n = Number(val.replace(',', '.'));
   return (
-    <form className="edit-cost" onSubmit={(e) => { e.preventDefault(); if (val && n >= 0) save(mode === 'pln' ? { cost_pln: n } : { price_per_kwh: n }); }}>
+    <form className="edit-cost" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (val && n >= 0) save(mode === 'pln' ? { cost_pln: n } : { price_per_kwh: n }); }}>
       <input autoFocus inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} aria-label="Koszt" />
       <select value={mode} onChange={(e) => setMode(e.target.value as 'pln' | 'kwh')} style={{ minHeight: 0, padding: '6px 8px' }}>
         <option value="pln">zł</option><option value="kwh">zł/kWh</option>
@@ -47,6 +49,7 @@ function CostCell({ c, onSaved }: { c: Charge; onSaved: () => void }) {
 }
 
 export default function Charges() {
+  const nav = useNavigate();
   const [days, setDays] = useState(30);
   const { data, error, reload } = useApi<Charge[]>(useVinPath('/api/charges?limit=300'));
   const { data: sum, reload: reloadSum } = useApi<ChargeSummary>(useVinPath(`/api/charges/summary?days=${days}`));
@@ -73,6 +76,8 @@ export default function Charges() {
         Koszt ładowania poza znanymi miejscami (np. Supercharger, ładowarki publiczne) wpisz ręcznie ołówkiem przy kwocie.
       </p>
 
+      <ChargeCurves />
+
       {error && <p className="error">{error}</p>}
       {data && !data.length && <p className="muted">Brak zapisanych ładowań.</p>}
       {data && data.length > 0 && (
@@ -81,7 +86,7 @@ export default function Charges() {
             <thead><tr><th>Start</th><th>Miejsce</th><th>Bateria</th><th>Z sieci → do baterii</th><th>Sprawność</th><th>+ zasięg</th><th>Moc / czas</th><th>Koszt</th><th>Paliwo</th></tr></thead>
             <tbody>
               {data.map((c) => (
-                <tr key={c.id}>
+                <tr key={c.id} className="click" title="Pokaż krzywą ładowania" onClick={() => nav(`/charges/${c.id}`)}>
                   <td className="title">{fmtDate(c.started_at)}{!c.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>trwa</span>}</td>
                   <td data-label="Miejsce" className="wrap">{place(c.place, c.lat, c.lon)}{c.fast_charger && <span className="pill" style={{ marginLeft: 6 }}>DC</span>}</td>
                   <td data-label="Bateria">{fmt(c.start_soc, 0, '%')} → {fmt(c.end_soc, 0, '%')}</td>
