@@ -126,6 +126,7 @@ describe.skipIf(!url)('wielu użytkowników', () => {
       '/api/battery/history?vin=VINALICE00000001', '/api/stats/monthly?vin=VINALICE00000001', '/api/stats/idle?vin=VINALICE00000001',
       '/api/activity?vin=VINALICE00000001', '/api/software?vin=VINALICE00000001', '/api/routes?vin=VINALICE00000001',
       '/api/drives/records?vin=VINALICE00000001', '/api/charges/summary?vin=VINALICE00000001', `/api/drives/${aliceDrive}`,
+      `/api/charges/${aliceCharge}/curve`, '/api/charges/curves?vin=VINALICE00000001',
       '/api/vehicles/VINALICE00000001/setup']) {
       expect((await call(bobCookie, 'GET', path)).statusCode, path).toBe(404);
     }
@@ -256,5 +257,33 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     expect((await call(cookie, 'POST', '/api/account/2fa/disable', { current: 'zle', code: hotp(setup.secret, step + 1) })).statusCode).toBe(400);
     expect((await call(cookie, 'POST', '/api/account/2fa/disable', { current: 'carol-haslo-456', code: hotp(setup.secret, step + 1) })).statusCode).toBe(200);
     expect((await call(cookie, 'GET', '/api/account/2fa')).json().enabled).toBe(false);
+  });
+
+  it('krzywa ładowania: próbki z sesji, typowa krzywa z innych ładowań DC', async () => {
+    // Trzy ładowania DC Alicji z próbkami co 20 s; ostatnie wolniejsze
+    const ids: number[] = [];
+    for (const [i, scale] of [[3, 1], [2, 1], [1, 0.5]] as const) {
+      const id = (await q(`INSERT INTO charges (vin, started_at, ended_at, fast_charger, start_soc, end_soc)
+        VALUES ('VINALICE00000001', now() - interval '${i} days', now() - interval '${i} days' + interval '20 minutes', true, 10, 80) RETURNING id`)).rows[0].id;
+      ids.push(id);
+      for (let k = 0; k <= 60; k++) {
+        const soc = 10 + k * (70 / 60);
+        await q(`INSERT INTO charge_samples (charge_id, vin, ts, soc, power_kw, module_temp_max)
+          VALUES ($1, 'VINALICE00000001', now() - interval '${i} days' + $2::interval, $3, $4, 25)`,
+        [id, `${k * 20} seconds`, Math.round(soc), (soc < 40 ? 180 : 180 - (soc - 40) * 3) * scale]);
+      }
+    }
+    const r = (await call(adminCookie, 'GET', `/api/charges/${ids[2]}/curve`)).json();
+    expect(r.source).toBe('detailed');
+    expect(r.stats.peak_kw).toBe(90);
+    expect(r.typical.sessions).toBe(2);
+    expect(r.comparison.diff_pct).toBe(-50);
+    expect(r.insights.join(' ')).toContain('wolniejsze');
+    // Starsze ładowanie bez próbek: krzywa niedostępna, ale odpowiedź poprawna
+    expect((await call(adminCookie, 'GET', `/api/charges/${aliceCharge}/curve`)).json().source).toBe('none');
+    const sum = (await call(adminCookie, 'GET', '/api/charges/curves?vin=VINALICE00000001')).json();
+    expect(sum.dc.sessions).toBe(3);
+    expect(sum.dc.best.peak_kw).toBe(180);
+    expect(sum.ac).toBeNull();
   });
 });
