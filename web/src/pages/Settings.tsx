@@ -6,6 +6,7 @@ import { api, type Me, type Place } from '../api';
 import VehicleSetup from '../components/VehicleSetup';
 import GuideVideo from '../components/GuideVideo';
 import TwoFactorCard from '../components/TwoFactorCard';
+import { PrivacyCard } from '../components/Privacy';
 import { ChangeEmail, ChangePassword } from './Login';
 import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
@@ -83,8 +84,9 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
             <a href="/auth/tesla"><button>{me.teslaConnected ? 'Połącz ponownie' : 'Połącz z Teslą'}</button></a>
             {me.teslaConnected && <button className="ghost" onClick={sync}>Odśwież listę aut</button>}
             {me.teslaConnected && <button className="ghost" onClick={async () => {
-              if (!confirm('Odłączyć konto Tesli? Historia aut zostanie, ale nowe dane przestaną spływać do czasu ponownego połączenia.')) return;
-              await api('/api/tesla', { method: 'DELETE' }); onLogout();
+              if (!confirm('Odłączyć konto Tesli? Auta przestaną wysyłać dane do Iskry do czasu ponownego połączenia i włączenia telemetrii.')) return;
+              const wipe = confirm('Usunąć też całą historię aut (jazdy, ładowania, baterię)?\n\nOK = usuń historię, Anuluj = zostaw historię.');
+              await api(`/api/tesla${wipe ? '?deleteHistory=1' : ''}`, { method: 'DELETE' }); onLogout();
             }}>Odłącz</button>}
           </div>
         )}
@@ -178,6 +180,10 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
         </div>
         <span aria-hidden style={{ fontSize: 22, color: 'var(--muted)' }}>›</span>
       </Link>
+
+      <h2>Prywatność i dane</h2>
+      <PrivacyCard me={me} onChange={onLogout} onDeleted={onLogout} />
+      <p className="muted" style={{ fontSize: 13 }}>Zasady przetwarzania danych opisuje polityka prywatności Iskry.</p>
 
       <h2>Moje konto</h2>
       <div className="card">

@@ -69,3 +69,21 @@ export async function telemetryStatus(userId: number, vin: string) {
     errors: (errors?.response?.fleet_telemetry_errors ?? []).map((e) => [e.name, e.error].filter(Boolean).join(': ')).slice(0, 5),
   };
 }
+
+/**
+ * Wyłącza wysyłanie telemetrii przez auta (przy usuwaniu konta lub odłączaniu Tesli): auto przestaje wysyłać dane
+ * na nasz serwer, a my przestajemy płacić za nie Tesli. Błędy (np. wygasły token) nie przerywają usuwania.
+ */
+export async function removeTelemetry(userId: number, vins: string[]): Promise<{ removed: number; failed: number }> {
+  let removed = 0, failed = 0;
+  for (const vin of vins) {
+    try {
+      await fleet(`/api/1/vehicles/${encodeURIComponent(vin)}/fleet_telemetry_config`, { method: 'DELETE', userId });
+      removed++;
+    } catch (e) {
+      failed++;
+      console.error('wyłączanie telemetrii', vin, (e as Error).message);
+    }
+  }
+  return { removed, failed };
+}

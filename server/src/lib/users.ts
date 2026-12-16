@@ -7,9 +7,11 @@ const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) =>
 export interface User {
   id: number; email: string; name: string | null; is_admin: boolean; disabled: boolean;
   must_change_password: boolean; totp_enabled: boolean; session_epoch: number; created_at: Date; last_login_at: Date | null;
+  /** Zgoda na zapis lokalizacji aut: null = jeszcze nie zapytano */
+  location_consent: boolean | null;
 }
 
-const COLS = 'id, email, name, is_admin, disabled, must_change_password, totp_enabled, session_epoch, created_at, last_login_at';
+const COLS = 'id, email, name, is_admin, disabled, must_change_password, totp_enabled, session_epoch, created_at, last_login_at, location_consent';
 
 /** Hasło: scrypt z losową solą, zapis „scrypt$sól$skrót”. */
 export async function hashPassword(pw: string): Promise<string> {
@@ -70,28 +72,49 @@ export async function setPassword(id: number, password: string, mustChange: bool
     [id, await hashPassword(password), mustChange])).rows[0];
 }
 
-/**
- * Usuwa użytkownika razem z jego autami i całą historią (jazdy, ładowania, pozycje, bateria…).
- * Telemetria auta, które nadal wysyła dane, utworzy auto bez właściciela, niewidoczne dla nikogo.
- */
-export async function deleteUser(id: number) {
+/** Usuwa auta użytkownika razem z całą ich historią (jazdy, ładowania, pozycje, bateria…) w ramach transakcji. */
+async function deleteVehiclesTx(client: import('pg').PoolClient, userId: number) {
+  const vins = (await client.query<{ vin: string }>('SELECT vin FROM vehicles WHERE user_id=$1', [userId])).rows.map((r) => r.vin);
+  for (const t of ['positions', 'battery_samples', 'connectivity_events', 'software_versions', 'notifications_log']) {
+    await client.query(`DELETE FROM ${t} WHERE vin = ANY($1::text[])`, [vins]);
+  }
+  // drives, charges (z próbkami krzywej ładowania) i vehicle_state znikają kaskadowo z autem
+  await client.query('DELETE FROM vehicles WHERE vin = ANY($1::text[])', [vins]);
+  return vins;
+}
+
+async function inTx<T>(fn: (client: import('pg').PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const vins = (await client.query<{ vin: string }>('SELECT vin FROM vehicles WHERE user_id=$1', [id])).rows.map((r) => r.vin);
-    for (const t of ['positions', 'battery_samples', 'connectivity_events', 'software_versions', 'notifications_log']) {
-      await client.query(`DELETE FROM ${t} WHERE vin = ANY($1::text[])`, [vins]);
-    }
-    // drives, charges i vehicle_state znikają kaskadowo z autem
-    await client.query('DELETE FROM vehicles WHERE vin = ANY($1::text[])', [vins]);
-    await client.query('DELETE FROM users WHERE id=$1', [id]);
+    const r = await fn(client);
     await client.query('COMMIT');
+    return r;
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;
   } finally {
     client.release();
   }
+}
+
+/** Usuwa auta użytkownika i ich historię (np. przy odłączeniu konta Tesli z usunięciem danych). Konto zostaje. */
+export async function deleteVehicles(userId: number): Promise<string[]> {
+  return inTx((c) => deleteVehiclesTx(c, userId));
+}
+
+/**
+ * Usuwa użytkownika razem z jego autami i całą historią (jazdy, ładowania, pozycje, bateria…).
+ * Miejsca, ustawienia, powiadomienia i tokeny Tesli znikają kaskadowo z kontem.
+ * Telemetria auta, które nadal wysyła dane, utworzy auto bez właściciela, niewidoczne dla nikogo
+ * (dlatego przed usunięciem warto wyłączyć telemetrię w aucie: removeTelemetry).
+ */
+export async function deleteUser(id: number): Promise<string[]> {
+  return inTx(async (c) => {
+    const vins = await deleteVehiclesTx(c, id);
+    await c.query('DELETE FROM users WHERE id=$1', [id]);
+    return vins;
+  });
 }
 
 /**

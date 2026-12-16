@@ -6,6 +6,7 @@ import Icon from './components/Icon';
 import Logo, { Aurora } from './components/Logo';
 import VehicleSwitcher from './components/VehicleSwitcher';
 import Login, { ChangePassword } from './pages/Login';
+import { LocationConsentScreen } from './components/Privacy';
 import Admin from './pages/Admin';
 import Dashboard from './pages/Dashboard';
 import Drives from './pages/Drives';
@@ -47,6 +48,7 @@ export default function App() {
   if (!me) return null;
   if (!me.loggedIn) return <Login onLogin={refresh} />;
   if (me.user?.mustChangePassword) return <ChangePassword forced onDone={refresh} />;
+  if (me.user && me.user.locationConsent == null) return <LocationConsentScreen onDone={refresh} />;
   const isAdmin = !!me.user?.isAdmin;
 
   return (

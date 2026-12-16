@@ -16,6 +16,8 @@ export const config = {
   adminEmail: opt('ADMIN_EMAIL', 'admin'),
   appPassword: opt('APP_PASSWORD', ''),
   sessionSecret: req('SESSION_SECRET'),
+  /** Klucz szyfrowania tokenów Tesli i sekretów 2FA w bazie (32 bajty, base64). Puste = klucz z SESSION_SECRET. */
+  dataKey: opt('DATA_KEY', ''),
   tesla: {
     clientId: opt('TESLA_CLIENT_ID', ''),
     clientSecret: opt('TESLA_CLIENT_SECRET', ''),

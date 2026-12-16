@@ -7,6 +7,7 @@ import { pool } from './db.js';
 import { migrate } from './migrate.js';
 import { startIngest } from './ingest.js';
 import { bootstrapAdmin } from './lib/users.js';
+import { sealStoredSecrets } from './lib/secrets.js';
 import { buildApp } from './app.js';
 import { startLookRefresh } from './lib/carImage.js';
 
@@ -24,6 +25,8 @@ if (existsSync(webDist)) {
 
 await migrate();
 await bootstrapAdmin(config.adminEmail, config.appPassword);
+const sealed = await sealStoredSecrets();
+if (sealed.teslaAccounts || sealed.users) console.log(`zaszyfrowano zapisane sekrety: konta Tesli ${sealed.teslaAccounts}, 2FA ${sealed.users}`);
 const stopIngest = startIngest();
 const stopLooks = startLookRefresh();
 
