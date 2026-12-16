@@ -91,15 +91,22 @@ export async function checkCode(userId: number, code: string): Promise<{ kind: '
   return r.rowCount ? { kind: 'backup', backupLeft: r.rows[0].n } : null;
 }
 
-// Blokada po 5 błędnych kodach dla konta (5 minut) – osobno od blokady haseł po adresie IP
-const failures = new Map<number, { n: number; until: number }>();
+// Blokada po 5 błędnych kodach dla konta – osobno od blokady haseł po adresie IP.
+// Każda kolejna blokada trwa dwa razy dłużej (5 min, 10 min, 20 min… do 24 h), więc zgadywanie kodów
+// przez całe dni przestaje mieć sens. Poprawny kod zeruje licznik.
+const LOCK_BASE_MS = 5 * 60_000;
+const LOCK_MAX_MS = 24 * 3600_000;
+const failures = new Map<number, { n: number; locks: number; until: number }>();
 export function codeLocked(userId: number) {
   const f = failures.get(userId);
   return !!f && f.until > Date.now();
 }
 export function codeFailed(userId: number) {
-  const n = (failures.get(userId)?.n ?? 0) + 1;
-  failures.set(userId, { n: n >= 5 ? 0 : n, until: n >= 5 ? Date.now() + 5 * 60_000 : 0 });
+  const f = failures.get(userId) ?? { n: 0, locks: 0, until: 0 };
+  const n = f.n + 1;
+  if (n < 5) { failures.set(userId, { ...f, n }); return; }
+  const locks = f.locks + 1;
+  failures.set(userId, { n: 0, locks, until: Date.now() + Math.min(LOCK_BASE_MS * 2 ** (locks - 1), LOCK_MAX_MS) });
 }
 export function codeOk(userId: number) { failures.delete(userId); }
 

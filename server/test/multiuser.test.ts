@@ -396,4 +396,38 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     // Reszta danych nietknięta
     expect((await call(adminCookie, 'GET', '/api/vehicles')).json()).toHaveLength(1);
   });
+  it('zabezpieczenia: nagłówki, walidacja danych, błędy bazy bez szczegółów, push tylko do usług przeglądarek', async () => {
+    const r = await call(adminCookie, 'GET', '/api/places');
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(r.headers['x-content-type-options']).toBe('nosniff');
+    expect(r.headers['cache-control']).toBe('no-store');
+    // Zły identyfikator: 400 bez komunikatu z bazy
+    const bad = await call(adminCookie, 'GET', '/api/drives/abc');
+    expect(bad.statusCode).toBe(400);
+    expect(bad.body).not.toMatch(/bigint|syntax/);
+    // Miejsca: nazwa i współrzędne w rozsądnych granicach
+    expect((await call(adminCookie, 'POST', '/api/places', { name: 'x'.repeat(81), lat: 52, lon: 21 })).statusCode).toBe(400);
+    expect((await call(adminCookie, 'POST', '/api/places', { name: 'Biuro', lat: 999, lon: 21 })).statusCode).toBe(400);
+    expect((await call(adminCookie, 'POST', '/api/places', { name: 'Biuro', lat: 52, lon: 21, radius_m: -5 })).statusCode).toBe(400);
+    expect((await call(adminCookie, 'POST', '/api/places', { name: ' Biuro ', lat: 52, lon: 21 })).json().name).toBe('Biuro');
+    // Subskrypcja push tylko z adresem usługi powiadomień przeglądarki
+    const keys = { p256dh: 'a', auth: 'b' };
+    expect((await call(adminCookie, 'POST', '/api/push/subscribe', { endpoint: 'https://tesla-proxy:4443/x', keys })).statusCode).toBe(400);
+    expect((await call(adminCookie, 'POST', '/api/push/subscribe', { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys })).statusCode).toBe(200);
+  });
+
+  it('po wylogowaniu skopiowane ciasteczko sesji przestaje działać, inne sesje działają dalej', async () => {
+    const email = 'wyloguj@example.com';
+    const created = (await call(adminCookie, 'POST', '/api/admin/users', { email, password: 'haslo-startowe-1' })).json();
+    let cookie = await login(email, created.password);
+    await call(cookie, 'POST', '/api/account/password', { current: created.password, password: 'nowe-haslo-123' });
+    const a = await login(email, 'nowe-haslo-123');
+    const b = await login(email, 'nowe-haslo-123');
+    expect((await call(a, 'GET', '/api/places')).statusCode).toBe(200);
+    expect((await call(a, 'POST', '/api/logout')).statusCode).toBe(200);
+    expect((await call(a, 'GET', '/api/places')).statusCode).toBe(401);
+    expect((await call(a, 'GET', '/api/me')).json().loggedIn).toBe(false);
+    expect((await call(b, 'GET', '/api/places')).statusCode).toBe(200);
+  });
 });

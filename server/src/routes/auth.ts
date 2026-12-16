@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { randomBytes } from 'node:crypto';
-import { clearSession, currentUser, setSession } from '../lib/session.js';
+import { clearSession, currentUser, revokeSession, setSession } from '../lib/session.js';
 import { Readable } from 'node:stream';
 import { authenticate, deleteUser, deleteVehicles, markLogin, MIN_PASSWORD, normEmail, setPassword, validEmail, verifyPassword } from '../lib/users.js';
 import { deleteLocationHistory, setLocationConsent } from '../lib/privacy.js';
@@ -13,7 +13,12 @@ import { query } from '../db.js';
 import { config } from '../config.js';
 
 // Blokada po 5 nieudanych próbach z jednego adresu IP (5 minut)
-const failed = new Map<string, { n: number; until: number }>();
+const failed = new Map<string, { n: number; until: number; at: number }>();
+// Stare wpisy (ostatnia próba ponad godzinę temu) usuwamy, żeby mapa nie rosła bez końca
+setInterval(() => {
+  const old = Date.now() - 3600_000;
+  for (const [ip, f] of failed) if (f.at < old && f.until < Date.now()) failed.delete(ip);
+}, 600_000).unref();
 
 /** Logowanie, sesja i połączenie konta Tesli (dostępne bez sesji albo sprawdzające ją samodzielnie). */
 export async function authRoutes(app: FastifyInstance) {
@@ -23,7 +28,7 @@ export async function authRoutes(app: FastifyInstance) {
     const user = await authenticate(String(req.body?.email ?? ''), String(req.body?.password ?? ''));
     if (!user) {
       const n = (f?.n ?? 0) + 1;
-      failed.set(req.ip, { n, until: n >= 5 ? Date.now() + 5 * 60_000 : 0 });
+      failed.set(req.ip, { n, until: n >= 5 ? Date.now() + 5 * 60_000 : 0, at: Date.now() });
       return reply.code(401).send({ error: 'Zły e-mail lub hasło' });
     }
     failed.delete(req.ip);
@@ -55,7 +60,7 @@ export async function authRoutes(app: FastifyInstance) {
     return { ok: true, usedBackupCode: r.kind === 'backup', backupCodesLeft: r.backupLeft };
   });
 
-  app.post('/api/logout', async (_req, reply) => { clearSession(reply); return { ok: true }; });
+  app.post('/api/logout', async (req, reply) => { await revokeSession(req, reply); return { ok: true }; });
 
   app.get('/api/me', async (req) => {
     const u = await currentUser(req);

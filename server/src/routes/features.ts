@@ -7,6 +7,7 @@ import { stretchesBetweenCharges, type RecCharge, type RecDrive } from '../lib/r
 import { chargeEfficiency, fuelCost, kmFromEnergy } from '../lib/costs.js';
 import { avgWhPerKm } from '../lib/stats.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
+import { validPushEndpoint } from '../lib/security.js';
 
 
 export async function featureRoutes(app: FastifyInstance) {
@@ -38,12 +39,13 @@ export async function featureRoutes(app: FastifyInstance) {
   app.get('/api/push/key', async () => ({ publicKey: (await vapidKeys()).publicKey }));
   app.post<{ Body: { endpoint?: string; keys?: { p256dh?: string; auth?: string } } }>('/api/push/subscribe', async (req, reply) => {
     const b = req.body ?? {};
-    if (!b.endpoint?.startsWith('https://') || !b.keys?.p256dh || !b.keys?.auth) return reply.code(400).send({ error: 'Nieprawidłowa subskrypcja' });
+    const key = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 200;
+    if (!validPushEndpoint(b.endpoint) || !key(b.keys?.p256dh) || !key(b.keys?.auth)) return reply.code(400).send({ error: 'Nieprawidłowa subskrypcja' });
     await query(
       // Urządzenie należy do tego, kto ostatnio na nim włączył powiadomienia
       `INSERT INTO push_subscriptions (endpoint, keys, user_agent, user_id) VALUES ($1,$2,$3,$4)
        ON CONFLICT (endpoint) DO UPDATE SET keys=EXCLUDED.keys, user_agent=EXCLUDED.user_agent, user_id=EXCLUDED.user_id`,
-      [b.endpoint, { p256dh: b.keys.p256dh, auth: b.keys.auth }, String(req.headers['user-agent'] ?? '').slice(0, 300), req.user.id]);
+      [b.endpoint, { p256dh: b.keys!.p256dh, auth: b.keys!.auth }, String(req.headers['user-agent'] ?? '').slice(0, 300), req.user.id]);
     return { ok: true };
   });
   app.delete<{ Body: { endpoint?: string } }>('/api/push/subscribe', async (req) => {

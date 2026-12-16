@@ -367,9 +367,13 @@ export async function apiRoutes(app: FastifyInstance) {
   app.get('/api/places', async (req) => (await query('SELECT * FROM places WHERE user_id=$1 ORDER BY name', [req.user.id])).rows);
   app.post<{ Body: { name: string; lat: number; lon: number; radius_m?: number; price_per_kwh?: number | null } }>('/api/places', async (req, reply) => {
     const b = req.body;
-    if (!b?.name || typeof b.lat !== 'number' || typeof b.lon !== 'number') return reply.code(400).send({ error: 'Podaj nazwę i współrzędne' });
+    const name = typeof b?.name === 'string' ? b.name.trim() : '';
+    const num = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+    if (!name || name.length > 80 || !num(b.lat, -90, 90) || !num(b.lon, -180, 180)) return reply.code(400).send({ error: 'Podaj nazwę (do 80 znaków) i poprawne współrzędne' });
+    if (b.radius_m != null && !num(b.radius_m, 10, 10_000)) return reply.code(400).send({ error: 'Promień miejsca: od 10 do 10 000 m' });
+    if (b.price_per_kwh != null && !num(b.price_per_kwh, 0, 100)) return reply.code(400).send({ error: 'Cena prądu: od 0 do 100 zł/kWh' });
     const r = await query('INSERT INTO places (name, lat, lon, radius_m, price_per_kwh, user_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
-      [b.name, b.lat, b.lon, b.radius_m ?? 150, b.price_per_kwh ?? null, req.user.id]);
+      [name, b.lat, b.lon, b.radius_m ?? 150, b.price_per_kwh ?? null, req.user.id]);
     return r.rows[0];
   });
   app.delete<{ Params: { id: string } }>('/api/places/:id', async (req) => {

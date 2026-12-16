@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual, randomBytes } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { config } from '../config.js';
+import { query } from '../db.js';
 import { findActiveUser, type User } from './users.js';
 
 /**
@@ -43,19 +44,34 @@ export function clearSession(reply: FastifyReply) {
   reply.clearCookie(COOKIE, { path: '/' });
 }
 
-/** Odczyt ciasteczka sesji (bez bazy): id użytkownika i epoka, albo null. */
-export function parseSession(raw: string | undefined): { userId: number; epoch: number } | null {
+/** Odczyt ciasteczka sesji (bez bazy): id użytkownika, epoka, data ważności i losowy identyfikator sesji, albo null. */
+export function parseSession(raw: string | undefined): { userId: number; epoch: number; exp: number; nonce: string } | null {
   const parts = readToken(raw);
-  if (!parts) return null;
-  const [id, epoch, exp] = parts.map(Number);
+  if (!parts || parts.length !== 4) return null;
+  const [id, epoch, exp] = parts.slice(0, 3).map(Number);
   if (!Number.isInteger(id) || !Number.isInteger(epoch) || !(exp > Date.now())) return null;
-  return { userId: id, epoch };
+  return { userId: id, epoch, exp, nonce: parts[3] };
 }
 
-/** Zalogowany użytkownik (aktywny, z aktualną epoką sesji) albo null. */
+/**
+ * Wylogowanie: ciasteczko tej sesji trafia na listę unieważnionych do końca swojej ważności,
+ * więc jego kopia (np. przechwycona z innego komputera) też przestaje działać. Inne urządzenia zostają zalogowane.
+ */
+export async function revokeSession(req: FastifyRequest, reply: FastifyReply) {
+  const s = parseSession(req.cookies[COOKIE]);
+  if (s) {
+    await query('INSERT INTO revoked_sessions (nonce, expires_at) VALUES ($1, to_timestamp($2 / 1000.0)) ON CONFLICT DO NOTHING', [s.nonce, s.exp]);
+    await query('DELETE FROM revoked_sessions WHERE expires_at < now()');
+  }
+  clearSession(reply);
+}
+
+/** Zalogowany użytkownik (aktywny, z aktualną epoką sesji, niewylogowany) albo null. */
 export async function currentUser(req: FastifyRequest): Promise<User | null> {
   const s = parseSession(req.cookies[COOKIE]);
   if (!s) return null;
   const u = await findActiveUser(s.userId);
-  return u && u.session_epoch === s.epoch ? u : null;
+  if (!u || u.session_epoch !== s.epoch) return null;
+  const revoked = await query('SELECT 1 FROM revoked_sessions WHERE nonce=$1', [s.nonce]);
+  return revoked.rowCount ? null : u;
 }

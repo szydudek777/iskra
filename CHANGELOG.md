@@ -2,6 +2,22 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.15.1] - 2026-12-16
+
+### Bezpieczeństwo
+- Wylogowanie naprawdę kończy sesję: skopiowane wcześniej ciasteczko tej sesji przestaje działać. Inne Twoje urządzenia zostają zalogowane.
+- Przeglądarka dostaje nagłówki bezpieczeństwa: Iskry nie da się osadzić w ramce na cudzej stronie, nie uruchomi się skrypt z obcej domeny, a połączenie zawsze idzie przez HTTPS.
+- Zgadywanie kodów weryfikacji dwuetapowej jest coraz wolniejsze: każda kolejna blokada konta po 5 błędnych kodach trwa dwa razy dłużej (do 24 godzin).
+- Powiadomienia push można zapisać tylko z adresem usługi powiadomień przeglądarki (Google, Mozilla, Apple, Microsoft).
+- Dokładniejsze sprawdzanie danych przy dodawaniu miejsc (nazwa do 80 znaków, poprawne współrzędne, promień i cena).
+- Błędy bazy danych nie pokazują już szczegółów technicznych, a dane z API nie są zapisywane w pamięci podręcznej przeglądarki.
+
+### Uwagi
+- Migracja 014 dodaje tabelę revoked_sessions (wylogowane sesje do końca ich ważności).
+- Kod autoryzacji Tesli nie trafia już do logów serwera (logi zapisują adresy bez parametrów).
+- scripts/backup.sh zapisuje nowe kopie bazy z uprawnieniami tylko dla właściciela. Starsze kopie: chmod 600 backups/*.sql.gz.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build.
+
 ## [0.15.0] - 2026-12-16
 
 ### Nowe
