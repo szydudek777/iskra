@@ -8,6 +8,7 @@ import { TripDetector, type DetectorEvent } from './lib/detector.js';
 import { computeDriveStats, type PositionPoint } from './lib/analysis.js';
 import { chargeGridEnergy } from './lib/costs.js';
 import { findPlace, routeKey, type Place } from './lib/geo.js';
+import { LOCATION_FIELDS, locationAllowed } from './lib/privacy.js';
 
 /** Zdarzenia na żywo dla przeglądarki (SSE): 'state' z pełnym stanem auta. */
 export const live = new EventEmitter();
@@ -69,8 +70,24 @@ const POSITION_INTERVAL_PARKED_MS = 15 * 60_000;
 
 const WINDOW_FIELDS = new Set(['FdWindow', 'FpWindow', 'RdWindow', 'RpWindow']);
 
+/** Po wycofaniu zgody: usuwa lokalizację także z bieżącego stanu aut w pamięci (i z widoku na żywo). */
+export function dropLocation(vinList: string[]) {
+  for (const vin of vinList) {
+    const c = vins.get(vin);
+    if (!c) continue;
+    for (const f of LOCATION_FIELDS) delete c.state[f];
+    c.dirty = true;
+  }
+}
+
 async function onField(vin: string, field: string, value: unknown, ts: Date) {
   const c = await ctxFor(vin);
+  // Bez zgody właściciela lokalizacja nie trafia ani do stanu auta, ani do historii
+  if (LOCATION_FIELDS.has(field) && !(await locationAllowed(vin))) {
+    if (field in c.state) { delete c.state[field]; c.dirty = true; }
+    await setOnline(vin, c, true, ts);
+    return;
+  }
   const prevLocked = snapshot(c.state).locked;
   const prevWindows = windowsOpen(c.state);
   c.state[field] = value;
@@ -202,6 +219,16 @@ export async function finalizeDrive(id: number, endedAt: Date, s: Snapshot) {
   )).rows;
   // Krótkie "jazdy" (np. przestawienie auta na podjeździe) bez punktów usuwamy
   if (pts.length < 2) {
+    // Bez zgody na lokalizację punktów nie ma: jazdę liczymy z licznika i energii na początku i końcu
+    if (!(await locationAllowed(d.vin))) {
+      const st = statsWithoutRoute(d, endedAt, s);
+      if (!st) { await query('DELETE FROM drives WHERE id=$1', [id]); return; }
+      await query(
+        `UPDATE drives SET ended_at=$2, end_odometer=$3, end_soc=$4, end_energy_kwh=$5,
+           distance_km=$6, energy_kwh=$7, wh_per_km=$8, avg_speed_kmh=$9, avg_outside_temp=$10 WHERE id=$1`,
+        [id, endedAt, s.odometerKm, s.soc, s.energyKwh, st.distance_km, st.energy_kwh, st.wh_per_km, st.avg_speed_kmh, s.outsideTemp]);
+      return;
+    }
     await query('DELETE FROM drives WHERE id=$1', [id]);
     return;
   }
@@ -221,6 +248,24 @@ export async function finalizeDrive(id: number, endedAt: Date, s: Snapshot) {
       endLat !== null && endLon !== null ? routeKey(places, { lat: d.start_lat ?? startPt.lat, lon: d.start_lon ?? startPt.lon }, { lat: endLat, lon: endLon }) : null,
       startPt.lat, startPt.lon],
   );
+}
+
+/** Statystyki jazdy bez punktów trasy (z licznika i energii). null = to nie była jazda (mniej niż 0,2 km). */
+export function statsWithoutRoute(
+  d: { started_at: Date; start_odometer: number | null; start_energy_kwh: number | null },
+  endedAt: Date, s: Pick<Snapshot, 'odometerKm' | 'energyKwh'>,
+) {
+  if (d.start_odometer == null || s.odometerKm === null) return null;
+  const distance = s.odometerKm - Number(d.start_odometer);
+  if (!(distance >= 0.2)) return null;
+  const energy = d.start_energy_kwh != null && s.energyKwh !== null ? Number(d.start_energy_kwh) - s.energyKwh : null;
+  const hours = (endedAt.getTime() - new Date(d.started_at).getTime()) / 3_600_000;
+  return {
+    distance_km: distance,
+    energy_kwh: energy !== null && energy >= 0 ? energy : null,
+    wh_per_km: energy !== null && energy >= 0 ? (energy * 1000) / distance : null,
+    avg_speed_kmh: hours > 0 ? distance / hours : null,
+  };
 }
 
 export async function finalizeCharge(id: number, endedAt: Date, s: Snapshot, maxPower: number) {

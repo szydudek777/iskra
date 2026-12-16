@@ -1,7 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import { clearSession, currentUser, setSession } from '../lib/session.js';
-import { authenticate, markLogin, MIN_PASSWORD, normEmail, setPassword, validEmail, verifyPassword } from '../lib/users.js';
+import { Readable } from 'node:stream';
+import { authenticate, deleteUser, deleteVehicles, markLogin, MIN_PASSWORD, normEmail, setPassword, validEmail, verifyPassword } from '../lib/users.js';
+import { deleteLocationHistory, setLocationConsent } from '../lib/privacy.js';
+import { exportUserData } from '../lib/export.js';
+import { removeTelemetry } from '../lib/telemetryConfig.js';
+import { dropLocation } from '../ingest.js';
 import * as twoFactor from '../lib/twofactor.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, hasTeslaAccount, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
 import { query } from '../db.js';
@@ -57,7 +62,8 @@ export async function authRoutes(app: FastifyInstance) {
     if (!u) return { loggedIn: false, teslaConfigured: !!config.tesla.clientId };
     return {
       loggedIn: true,
-      user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password, twoFactor: u.totp_enabled },
+      user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password, twoFactor: u.totp_enabled,
+        locationConsent: u.location_consent },
       teslaConnected: await hasTeslaAccount(u.id),
       teslaConfigured: !!config.tesla.clientId,
       keyUrl: virtualKeyUrl(),
@@ -158,6 +164,60 @@ export async function accountRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  // Odłączenie konta Tesli: usuwa tokeny, historia aut zostaje
-  app.delete('/api/tesla', async (req) => { await disconnectTesla(req.user.id); return { ok: true }; });
+  // Odłączenie konta Tesli: auta przestają wysyłać telemetrię, tokeny są usuwane.
+  // Historia aut zostaje, chyba że użytkownik poprosi o jej usunięcie (?deleteHistory=1).
+  app.delete<{ Querystring: { deleteHistory?: string } }>('/api/tesla', async (req) => {
+    const telemetry = (await hasTeslaAccount(req.user.id)) ? await removeTelemetry(req.user.id, req.vins) : { removed: 0, failed: 0 };
+    await disconnectTesla(req.user.id);
+    const deleteHistory = req.query.deleteHistory === '1';
+    if (deleteHistory) await deleteVehicles(req.user.id);
+    return { ok: true, telemetry, deletedHistory: deleteHistory };
+  });
+
+  // --- Prywatność ---
+
+  // Zgoda na zapis lokalizacji aut (wyrażana na ekranie po zalogowaniu, zmieniana w Ustawieniach)
+  app.put<{ Body: { consent?: boolean; deleteHistory?: boolean } }>('/api/account/location-consent', async (req, reply) => {
+    if (typeof req.body?.consent !== 'boolean') return reply.code(400).send({ error: 'Brak decyzji o zgodzie' });
+    const vins = await setLocationConsent(req.user.id, req.body.consent);
+    if (!req.body.consent) {
+      dropLocation(vins);
+      if (req.body.deleteHistory) await deleteLocationHistory(req.user.id);
+    }
+    return { ok: true, consent: req.body.consent };
+  });
+
+  // Eksport wszystkich danych konta (plik JSON). Najwyżej raz na 30 s na konto.
+  const lastExport = new Map<number, number>();
+  app.get('/api/account/export', async (req, reply) => {
+    const last = lastExport.get(req.user.id) ?? 0;
+    if (Date.now() - last < 30_000) return reply.code(429).send({ error: 'Eksport trwa lub przed chwilą się zakończył. Spróbuj za pół minuty.' });
+    lastExport.set(req.user.id, Date.now());
+    const day = new Date().toISOString().slice(0, 10);
+    reply
+      .header('content-type', 'application/json; charset=utf-8')
+      .header('content-disposition', `attachment; filename="iskra-moje-dane-${day}.json"`)
+      .header('cache-control', 'no-store');
+    return reply.send(Readable.from(exportUserData(req.user.id, req.vins)));
+  });
+
+  // Usunięcie własnego konta: hasło (i kod 2FA, jeśli włączona). Auta przestają wysyłać dane, cała historia znika.
+  app.post<{ Body: { current?: string; code?: string } }>('/api/account/delete', async (req, reply) => {
+    if (!(await passwordOk(req.user.id, req.body?.current))) return reply.code(400).send({ error: 'Hasło jest nieprawidłowe' });
+    if (req.user.totp_enabled) {
+      if (twoFactor.codeLocked(req.user.id)) return reply.code(429).send({ error: 'Za dużo błędnych kodów, spróbuj za kilka minut' });
+      if (!(await twoFactor.checkCode(req.user.id, String(req.body?.code ?? '')))) {
+        twoFactor.codeFailed(req.user.id);
+        return reply.code(400).send({ error: 'Nieprawidłowy kod weryfikacji dwuetapowej' });
+      }
+    }
+    if (req.user.is_admin) {
+      const others = await query('SELECT 1 FROM users WHERE is_admin AND NOT disabled AND id<>$1', [req.user.id]);
+      if (!others.rowCount) return reply.code(400).send({ error: 'Jesteś jedynym administratorem. Najpierw nadaj uprawnienia administratora innemu kontu.' });
+    }
+    if (await hasTeslaAccount(req.user.id)) await removeTelemetry(req.user.id, req.vins);
+    await deleteUser(req.user.id);
+    clearSession(reply);
+    return { ok: true };
+  });
 }

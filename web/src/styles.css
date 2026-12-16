@@ -400,3 +400,8 @@ select option { background: #121838; }
 .twofa-steps { margin: 0 0 12px; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 1.55; }
 .backup-codes { display: grid; grid-template-columns: repeat(2, max-content); gap: 8px 18px; margin: 12px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; }
 @media (max-width: 640px) { .twofa-setup { grid-template-columns: 1fr; justify-items: center; } .twofa-setup > div { width: 100%; } }
+
+/* 0.15.0: prywatność – zgoda na lokalizację, usuwanie konta */
+.consent-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+button.danger { background: var(--bad); color: #fff; border: none; }
+button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px solid var(--bad); }

@@ -2,6 +2,26 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.15.0] - 2026-12-16
+
+### Nowe
+- Zgoda na zapis lokalizacji. Po zalogowaniu Iskra zapyta, czy może zapisywać położenie Twoich aut. Bez zgody nadal widzisz baterię, ładowania, przebieg i zużycie energii (jazdy liczone z licznika), ale bez map, miejsc i powiadomienia o deszczu.
+- Ustawienia → Prywatność i dane: wycofanie zgody na lokalizację (z opcją usunięcia całej historii położenia), pobranie wszystkich swoich danych w jednym pliku i usunięcie konta.
+- Usunięcie konta wymaga hasła, a przy włączonej weryfikacji dwuetapowej także kodu. Auta przestają wtedy wysyłać dane do Iskry, a cała historia znika.
+- Odłączając konto Tesli, możesz od razu usunąć historię aut. Auta przestają też wysyłać dane do Iskry.
+
+### Bezpieczeństwo
+- Klucze dostępu do kont Tesla i sekrety weryfikacji dwuetapowej są w bazie zaszyfrowane (AES-256-GCM). Sama kopia bazy nie wystarcza już do dostępu do aut.
+
+### Administrator
+- Usunięcie konta w panelu administratora wyłącza też telemetrię w autach tego konta, żeby nie płacić Tesli za dane, których nikt nie zobaczy.
+- Każdy użytkownik musi raz wyrazić lub odmówić zgody na lokalizację. Do czasu decyzji Iskra nie zapisuje położenia jego aut, więc warto poprosić innych użytkowników o zalogowanie się po aktualizacji.
+
+### Uwagi
+- Migracja 013 dodaje kolumny users.location_consent i users.location_consent_at. Przy starcie serwer szyfruje zapisane tokeny i sekrety 2FA (jednorazowo, w logu pojawi się „zaszyfrowano zapisane sekrety”) i czyści starą tabelę tesla_tokens.
+- Nowa opcjonalna zmienna DATA_KEY w .env (openssl rand -base64 32). Jeśli chcesz osobny klucz szyfrowania, dopisz ją przed wdrożeniem tej wersji. Bez niej klucz powstaje z SESSION_SECRET, więc SESSION_SECRET nie wolno już zmieniać (trzeba by ponownie połączyć konta Tesli).
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Konfiguracji telemetrii nie trzeba wysyłać ponownie.
+
 ## [0.14.0] - 2026-12-16
 
 ### Nowe

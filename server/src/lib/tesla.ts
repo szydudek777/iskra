@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { Agent, fetch } from 'undici';
 import { config } from '../config.js';
 import { query } from '../db.js';
+import { seal, unseal } from './secrets.js';
 
 /** Adres logowania Tesli (OAuth Authorization Code). Hasło wpisuje się wyłącznie na stronie Tesli. */
 export function authorizeUrl(state: string): string {
@@ -34,7 +35,7 @@ async function saveTokens(userId: number, t: TokenResponse) {
      VALUES ($1, $2, $3, now() + make_interval(secs => $4), now())
      ON CONFLICT (user_id) DO UPDATE SET access_token=EXCLUDED.access_token, refresh_token=EXCLUDED.refresh_token,
        expires_at=EXCLUDED.expires_at, updated_at=now()`,
-    [userId, t.access_token, t.refresh_token, t.expires_in],
+    [userId, seal(t.access_token), seal(t.refresh_token), t.expires_in],
   );
 }
 
@@ -79,11 +80,11 @@ export async function accessToken(userId: number): Promise<string> {
   const r = await query<{ access_token: string; refresh_token: string; expires_at: Date }>('SELECT * FROM tesla_accounts WHERE user_id=$1', [userId]);
   const row = r.rows[0];
   if (!row) throw new Error('Konto Tesli nie jest połączone');
-  if (row.expires_at.getTime() - Date.now() > 5 * 60_000) return row.access_token;
+  if (row.expires_at.getTime() - Date.now() > 5 * 60_000) return unseal(row.access_token);
   let p = refreshing.get(userId);
   if (!p) {
     p = (async () => {
-      const t = await tokenRequest({ grant_type: 'refresh_token', client_id: config.tesla.clientId, refresh_token: row.refresh_token });
+      const t = await tokenRequest({ grant_type: 'refresh_token', client_id: config.tesla.clientId, refresh_token: unseal(row.refresh_token) });
       await saveTokens(userId, t);
       return t.access_token;
     })().finally(() => refreshing.delete(userId));

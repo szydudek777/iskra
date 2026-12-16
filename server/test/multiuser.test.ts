@@ -286,4 +286,114 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     expect(sum.dc.best.peak_kw).toBe(180);
     expect(sum.ac).toBeNull();
   });
+  it('tokeny Tesli i sekrety 2FA są w bazie zaszyfrowane', async () => {
+    const { sealStoredSecrets, seal, unseal } = await import('../src/lib/secrets.js');
+    const adminId = (await call(adminCookie, 'GET', '/api/me')).json().user.id;
+    // Tokeny przeniesione z tesla_tokens są jeszcze jawne; sekret 2FA zapisany przed 0.15.0 też
+    expect((await q('SELECT access_token FROM tesla_accounts WHERE user_id=$1', [adminId])).rows[0].access_token).toBe('a');
+    await q(`UPDATE users SET totp_secret='JBSWY3DPEHPK3PXP' WHERE email='carol@example.com'`);
+    expect(await sealStoredSecrets()).toEqual({ teslaAccounts: 1, users: 1 });
+    const row = (await q('SELECT access_token, refresh_token FROM tesla_accounts WHERE user_id=$1', [adminId])).rows[0];
+    expect(row.access_token).toMatch(/^enc1:/);
+    expect(unseal(row.access_token)).toBe('a');
+    expect(unseal(row.refresh_token)).toBe('r');
+    const totp = (await q(`SELECT totp_secret FROM users WHERE email='carol@example.com'`)).rows[0].totp_secret;
+    expect(totp).toMatch(/^enc1:/);
+    expect(unseal(totp)).toBe('JBSWY3DPEHPK3PXP');
+    expect((await q('SELECT count(*)::int AS n FROM tesla_tokens')).rows[0].n).toBe(0);
+    // Drugie uruchomienie nic nie zmienia, a aplikacja nadal dostaje prawdziwy token
+    expect(await sealStoredSecrets()).toEqual({ teslaAccounts: 0, users: 0 });
+    const { accessToken } = await import('../src/lib/tesla.js');
+    expect(await accessToken(adminId)).toBe('a');
+    // Zmieniony szyfrogram jest odrzucany
+    const sealed = seal('tajne');
+    expect(() => unseal(sealed.slice(0, -2) + (sealed.endsWith('A') ? 'BB' : 'AA'))).toThrow();
+    await q(`UPDATE users SET totp_secret=NULL WHERE email='carol@example.com'`);
+  });
+
+  it('lokalizacja jest zapisywana tylko za zgodą, a po wycofaniu można ją usunąć', async () => {
+    const { locationAllowed } = await import('../src/lib/privacy.js');
+    const vin = 'VINALICE00000001';
+    expect((await call(adminCookie, 'GET', '/api/me')).json().user.locationConsent).toBeNull();
+    expect(await locationAllowed(vin)).toBe(false);
+    expect((await call(adminCookie, 'PUT', '/api/account/location-consent', {})).statusCode).toBe(400);
+    expect((await call(adminCookie, 'PUT', '/api/account/location-consent', { consent: true })).statusCode).toBe(200);
+    expect((await call(adminCookie, 'GET', '/api/me')).json().user.locationConsent).toBe(true);
+    expect(await locationAllowed(vin)).toBe(true);
+
+    await q(`INSERT INTO positions (vin, ts, lat, lon) VALUES ($1, now(), 52.1, 21.1)`, [vin]);
+    await q(`UPDATE drives SET start_lat=52.1, start_lon=21.1, end_lat=52.2, end_lon=21.2, route_key='a>b' WHERE vin=$1`, [vin]);
+    await q(`UPDATE charges SET lat=52.1, lon=21.1 WHERE vin=$1`, [vin]);
+    await q(`UPDATE vehicle_state SET state='{"Location": {"latitude": 52.1, "longitude": 21.1}, "Soc": 55}' WHERE vin=$1`, [vin]);
+    expect((await q('SELECT count(*)::int AS n FROM places')).rows[0].n).toBeGreaterThan(0);
+
+    // Wycofanie zgody bez usuwania: historia zostaje, nowe pozycje nie są przyjmowane
+    expect((await call(adminCookie, 'PUT', '/api/account/location-consent', { consent: false })).statusCode).toBe(200);
+    expect(await locationAllowed(vin)).toBe(false);
+    expect((await q('SELECT count(*)::int AS n FROM positions')).rows[0].n).toBe(1);
+    // …a z usunięciem historii znika wszystko, co zdradza położenie; statystyki jazd zostają
+    expect((await call(adminCookie, 'PUT', '/api/account/location-consent', { consent: false, deleteHistory: true })).statusCode).toBe(200);
+    expect((await q('SELECT count(*)::int AS n FROM positions')).rows[0].n).toBe(0);
+    expect((await q('SELECT count(*)::int AS n FROM places')).rows[0].n).toBe(0);
+    const d = (await q('SELECT start_lat, end_lon, route_key, distance_km FROM drives WHERE vin=$1', [vin])).rows[0];
+    expect(d).toMatchObject({ start_lat: null, end_lon: null, route_key: null });
+    expect(Number(d.distance_km)).toBe(42);
+    expect((await q('SELECT lat FROM charges WHERE vin=$1', [vin])).rows[0].lat).toBeNull();
+    expect((await q('SELECT state FROM vehicle_state WHERE vin=$1', [vin])).rows[0].state).toEqual({ Soc: 55 });
+  });
+
+  it('jazda bez zgody na lokalizację jest liczona z licznika i energii', async () => {
+    const { statsWithoutRoute } = await import('../src/ingest.js');
+    const start = new Date('2026-12-01T10:00:00Z');
+    const end = new Date('2026-12-01T10:30:00Z');
+    expect(statsWithoutRoute({ started_at: start, start_odometer: 1000, start_energy_kwh: 50 }, end, { odometerKm: 1025, energyKwh: 46 }))
+      .toEqual({ distance_km: 25, energy_kwh: 4, wh_per_km: 160, avg_speed_kmh: 50 });
+    // Przestawienie auta (poniżej 0,2 km) albo brak licznika: to nie jazda
+    expect(statsWithoutRoute({ started_at: start, start_odometer: 1000, start_energy_kwh: 50 }, end, { odometerKm: 1000.1, energyKwh: 50 })).toBeNull();
+    expect(statsWithoutRoute({ started_at: start, start_odometer: null, start_energy_kwh: 50 }, end, { odometerKm: 1025, energyKwh: 46 })).toBeNull();
+  });
+
+  it('eksport danych zawiera historię, ale nie hasła ani tokeny', async () => {
+    const r = await call(adminCookie, 'GET', '/api/account/export');
+    expect(r.statusCode).toBe(200);
+    expect(String(r.headers['content-disposition'])).toMatch(/attachment; filename="iskra-moje-dane-/);
+    const data = JSON.parse(r.body);
+    expect(data.format).toBe('iskra-export-1');
+    expect(data.vehicles.map((v: { vin: string }) => v.vin)).toEqual(['VINALICE00000001']);
+    const n = async (t: string) => (await q(`SELECT count(*)::int AS n FROM ${t} WHERE vin='VINALICE00000001'`)).rows[0].n;
+    expect(data.drives).toHaveLength(await n('drives'));
+    expect(data.charges).toHaveLength(await n('charges'));
+    expect(data.drives.length).toBeGreaterThan(0);
+    expect(data.user.password_hash).toBeUndefined();
+    expect(r.body).not.toContain('scrypt$');
+    expect(r.body).not.toContain('enc1:');
+    expect(r.body).not.toContain('VINBOB');
+    // Kolejny eksport dopiero po chwili
+    expect((await call(adminCookie, 'GET', '/api/account/export')).statusCode).toBe(429);
+  });
+
+  it('użytkownik usuwa własne konto hasłem (i kodem 2FA), jedyny administrator nie może', async () => {
+    expect((await call(adminCookie, 'POST', '/api/account/delete', { current: 'stare-haslo-123' })).statusCode).toBe(400);
+
+    const dave = (await call(adminCookie, 'POST', '/api/admin/users', { email: 'dave@example.com', password: 'dave-start-12' })).json();
+    let cookie = await login('dave@example.com', 'dave-start-12');
+    expect((await call(cookie, 'POST', '/api/account/password', { current: 'dave-start-12', password: 'dave-haslo-123' })).statusCode).toBe(200);
+    cookie = await login('dave@example.com', 'dave-haslo-123');
+    await q(`INSERT INTO vehicles (vin, name, user_id) VALUES ('VINDAVE000000001', 'Y', $1)`, [dave.user.id]);
+    await q(`INSERT INTO drives (vin, started_at, ended_at, distance_km) VALUES ('VINDAVE000000001', now() - interval '1 hour', now(), 5)`);
+
+    // 2FA włączona: potrzebny także kod
+    const setup = (await call(cookie, 'POST', '/api/account/2fa/setup', { current: 'dave-haslo-123' })).json();
+    const step = currentStep();
+    expect((await call(cookie, 'POST', '/api/account/2fa/enable', { code: hotp(setup.secret, step) })).statusCode).toBe(200);
+    expect((await call(cookie, 'POST', '/api/account/delete', { current: 'zle-haslo' })).statusCode).toBe(400);
+    expect((await call(cookie, 'POST', '/api/account/delete', { current: 'dave-haslo-123' })).statusCode).toBe(400);
+    const del = await call(cookie, 'POST', '/api/account/delete', { current: 'dave-haslo-123', code: hotp(setup.secret, step + 1) });
+    expect(del.statusCode).toBe(200);
+    expect((await q(`SELECT count(*)::int AS n FROM users WHERE email='dave@example.com'`)).rows[0].n).toBe(0);
+    expect((await q(`SELECT count(*)::int AS n FROM drives WHERE vin='VINDAVE000000001'`)).rows[0].n).toBe(0);
+    expect((await call(cookie, 'GET', '/api/me')).json().loggedIn).toBe(false);
+    // Reszta danych nietknięta
+    expect((await call(adminCookie, 'GET', '/api/vehicles')).json()).toHaveLength(1);
+  });
 });

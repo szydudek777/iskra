@@ -1,6 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { disable as disableTwoFactor } from '../lib/twofactor.js';
+import { removeTelemetry } from '../lib/telemetryConfig.js';
+import { hasTeslaAccount } from '../lib/tesla.js';
+import { userVins } from '../lib/access.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
 
 /** Panel administratora: zakładanie kont i zarządzanie nimi. Tylko dla administratorów. */
@@ -69,6 +72,8 @@ export async function adminRoutes(app: FastifyInstance) {
     if (id === req.user.id) return reply.code(400).send({ error: 'Nie możesz usunąć własnego konta' });
     const exists = await query('SELECT 1 FROM users WHERE id=$1', [id]);
     if (!exists.rowCount) return reply.code(404).send({ error: 'Nie ma takiego konta' });
+    // Auta usuwanego konta przestają wysyłać telemetrię (koszt u Tesli i dane bez właściciela)
+    if (await hasTeslaAccount(id)) await removeTelemetry(id, await userVins(id));
     await deleteUser(id);
     return { ok: true };
   });

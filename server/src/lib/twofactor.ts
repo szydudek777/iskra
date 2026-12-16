@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { config } from '../config.js';
 import { query } from '../db.js';
 import { readToken, signToken } from './session.js';
+import { seal, unsealOpt } from './secrets.js';
 import { findActiveUser, type User } from './users.js';
 import { hashBackupCode, newBackupCodes, newSecret, normBackupCode, otpauthUrl, verifyTotp } from './totp.js';
 
@@ -21,7 +22,9 @@ const secure = () => config.publicUrl.startsWith('https');
 interface Secrets { totp_secret: string | null; totp_pending_secret: string | null; totp_last_step: string | null; totp_backup_codes: string[] }
 
 async function secrets(userId: number): Promise<Secrets | null> {
-  return (await query<Secrets>('SELECT totp_secret, totp_pending_secret, totp_last_step, totp_backup_codes FROM users WHERE id=$1', [userId])).rows[0] ?? null;
+  const r = (await query<Secrets>('SELECT totp_secret, totp_pending_secret, totp_last_step, totp_backup_codes FROM users WHERE id=$1', [userId])).rows[0];
+  // Sekrety są w bazie zaszyfrowane (0.15.0)
+  return r ? { ...r, totp_secret: unsealOpt(r.totp_secret), totp_pending_secret: unsealOpt(r.totp_pending_secret) } : null;
 }
 
 // --- Logowanie ---
@@ -110,7 +113,7 @@ export async function status(userId: number) {
 /** Pierwszy krok włączania: nowy sekret (jeszcze nieaktywny) i kod QR do zeskanowania. */
 export async function startSetup(user: Pick<User, 'id' | 'email'>) {
   const secret = newSecret();
-  await query('UPDATE users SET totp_pending_secret=$2 WHERE id=$1', [user.id, secret]);
+  await query('UPDATE users SET totp_pending_secret=$2 WHERE id=$1', [user.id, seal(secret)]);
   const url = otpauthUrl(secret, user.email);
   const qrSvg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
   return { secret, otpauthUrl: url, qrSvg };
