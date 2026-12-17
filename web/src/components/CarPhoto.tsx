@@ -2,7 +2,7 @@
  * Obrazek auta: najpierw wizualizacja z konfiguratora Tesli (Twój kolor, felgi i wersja),
  * a gdy jej nie ma albo się nie wczyta, zdjęcie z Wikimedia Commons (licencje w public/cars/CREDITS.md).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 
 export type CarLook = 'm3' | 'my' | 'myj';
@@ -51,15 +51,26 @@ export function teslaRenders(v: { tesla_image?: boolean; tesla_images?: string[]
 
 export default function CarPhoto({ look, renders = [], credit = true }: { look: CarLook; renders?: string[]; credit?: boolean }) {
   const key = renders.join('|');
-  const [i, setI] = useState(0);
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => { setI(0); setLoaded(false); }, [key]);
+  // Stan zależy od listy adresów. Zerujemy go w trakcie renderu, a nie w useEffect: obrazek z pamięci przeglądarki
+  // (np. po przejściu z Panelu do szczegółów) potrafi się wczytać, zanim ruszy efekt, a efekt kasował wtedy
+  // „wczytano” i auto zostawało niewidoczne.
+  const [st, setSt] = useState({ key, i: 0, loaded: false });
+  const cur = st.key === key ? st : { key, i: 0, loaded: false };
+  if (cur !== st) setSt(cur);
+  const { i, loaded } = cur;
+  const img = useRef<HTMLImageElement | null>(null);
+  // Obrazek, który był już gotowy przed podpięciem zdarzenia onLoad
+  useEffect(() => {
+    const el = img.current;
+    if (el && el.complete && el.naturalWidth > 0 && !loaded) setSt((s) => (s.key === key && s.i === i ? { ...s, loaded: true } : s));
+  }, [key, i, loaded]);
   const p = PHOTOS[look];
   if (i < renders.length) {
     return (
       <figure className={`car-photo render${loaded ? ' loaded' : ''}`}>
-        <img key={renders[i]} src={renders[i]} alt={t('Twoja Tesla')} decoding="async" referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)} onError={() => { setLoaded(false); setI((n) => n + 1); }} />
+        <img ref={img} key={renders[i]} src={renders[i]} alt={t('Twoja Tesla')} decoding="async" referrerPolicy="no-referrer"
+          onLoad={() => setSt((s) => (s.key === key && s.i === i ? { ...s, loaded: true } : s))}
+          onError={() => setSt((s) => (s.key === key && s.i === i ? { ...s, i: s.i + 1, loaded: false } : s))} />
         {credit && <figcaption>{t('Wizualizacja: konfigurator Tesli')}</figcaption>}
       </figure>
     );
