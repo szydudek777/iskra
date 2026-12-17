@@ -27,7 +27,7 @@ export default function VehicleSetup({ vin, keyUrl }: { vin: string; keyUrl: str
     try {
       const r = await api<{ ok: boolean; skipped: string[] }>(`/api/vehicles/${vin}/telemetry`, { method: 'POST' });
       setMsg(r.ok ? t('Wysłano konfigurację. Auto pobierze ją, gdy się obudzi (zwykle w ciągu kilku minut).')
-        : r.skipped.includes('missing_key') ? t('Auto nie ma jeszcze klucza EVoke. Dodaj go najpierw (krok 1).')
+        : r.skipped.includes('missing_key') ? t('Auto nie ma jeszcze klucza Milevy. Dodaj go najpierw (krok 1).')
         : t('Tesla pominęła to auto{why}.', { why: r.skipped.length ? ` (${r.skipped.join(', ')})` : '' }));
       await check();
     } catch (e) { setMsg((e as Error).message); }

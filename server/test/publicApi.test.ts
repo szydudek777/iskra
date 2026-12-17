@@ -90,7 +90,7 @@ describe.skipIf(!url)('publiczne API v1', () => {
     expect(r.statusCode).toBe(401);
     expect(r.json().error.code).toBe('unauthorized');
     expect(r.headers['access-control-allow-origin']).toBe('*');
-    const bad = await get('evk_zly-klucz-zly-klucz-zly', '/api/v1/vehicles');
+    const bad = await get('mlv_zly-klucz-zly-klucz-zly', '/api/v1/vehicles');
     expect(bad.statusCode).toBe(401);
     expect(bad.json().error.code).toBe('invalid_key');
     // Ciasteczko sesji nie wystarcza do API v1
@@ -106,13 +106,20 @@ describe.skipIf(!url)('publiczne API v1', () => {
     const full = await newKey(cookie, { name: 'Wszystko', scopes: ['vehicles:read', 'history:read', 'location:read'], expires_days: 90, current: 'haslo-ali-123' });
     expect(full.statusCode).toBe(200);
     fullKey = full.json().key;
-    expect(fullKey).toMatch(/^evk_[A-Za-z0-9_-]{40}$/);
+    expect(fullKey).toMatch(/^mlv_[A-Za-z0-9_-]{40}$/);
     basicKey = (await newKey(cookie, { name: 'Bez lokalizacji', scopes: ['vehicles:read', 'history:read'], current: 'haslo-ali-123' })).json().key;
     const list = (await app.inject({ url: '/api/account/api-keys', headers: { cookie } })).json();
     expect(list.keys).toHaveLength(2);
     expect(JSON.stringify(list)).not.toContain(fullKey);
     // W bazie nie ma pełnego klucza
     expect((await q('SELECT count(*)::int AS n FROM api_keys WHERE key_hash=$1 OR prefix=$1', [fullKey])).rows[0].n).toBe(0);
+    // Klucz sprzed zmiany nazwy (prefiks evk_) działa dalej
+    const legacy = 'evk_' + 'x'.repeat(40);
+    const { createHash } = await import('node:crypto');
+    await q(`INSERT INTO api_keys (user_id, name, prefix, key_hash, scopes) SELECT id, 'Stary', 'evk_xxxxxxxx', $1, ARRAY['vehicles:read'] FROM users WHERE email='ala@example.com'`,
+      [createHash('sha256').update(legacy).digest('hex')]);
+    expect((await get(legacy, '/api/v1/vehicles')).statusCode).toBe(200);
+    await q(`DELETE FROM api_keys WHERE prefix='evk_xxxxxxxx'`);
     const ola = await login('ola@example.com', 'haslo-oli-123');
     otherKey = (await newKey(ola, { name: 'Ola', scopes: ['vehicles:read', 'history:read', 'location:read'], current: 'haslo-oli-123' })).json().key;
   });

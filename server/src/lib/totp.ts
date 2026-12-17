@@ -62,7 +62,7 @@ export function verifyTotp(secret: string, code: string, lastStep: number | null
 }
 
 /** Link do aplikacji uwierzytelniającej (zawartość kodu QR). */
-export function otpauthUrl(secret: string, account: string, issuer = 'EVoke') {
+export function otpauthUrl(secret: string, account: string, issuer = 'Mileva') {
   const label = encodeURIComponent(`${issuer}:${account}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=${DIGITS}&period=${STEP_S}`;
 }

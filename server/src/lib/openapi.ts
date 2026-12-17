@@ -76,9 +76,9 @@ export function buildOpenApi(routes: DocRoute[], serverUrl: string) {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'EVoke API',
-      version: `v1 (EVoke ${APP_VERSION})`,
-      description: 'Publiczne API EVoke: dane Twoich aut do własnych aplikacji i integracji. Pełna instrukcja: /api/docs',
+      title: 'Mileva API',
+      version: `v1 (Mileva ${APP_VERSION})`,
+      description: 'Publiczne API Milevy: dane Twoich aut do własnych aplikacji i integracji. Pełna instrukcja: /api/docs',
     },
     servers: [{ url: serverUrl }],
     tags: TAG_ORDER.map((name) => ({ name, description: TAGS[name] })),
@@ -86,7 +86,7 @@ export function buildOpenApi(routes: DocRoute[], serverUrl: string) {
     components: {
       securitySchemes: {
         apiKey: {
-          type: 'http', scheme: 'bearer', bearerFormat: 'evk_…',
+          type: 'http', scheme: 'bearer', bearerFormat: 'mlv_…',
           description: `Klucz API z Ustawienia → Klucze API. Zakresy: ${Object.entries(SCOPES).map(([k, v]) => `${k} (${v})`).join('; ')}.`,
         },
       },

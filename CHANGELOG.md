@@ -1,6 +1,18 @@
 # Historia zmian
 
-Wszystkie istotne zmiany w aplikacji EVoke (wcześniej Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
+Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
+
+## [0.24.0] - 2026-12-17
+
+### Nowe
+- Nowa nazwa i logo: aplikacja nazywa się teraz Mileva (mile + EV). Napis MILEVA ma litery narysowane od zera, w kursywie: EV w gradiencie Zorzy, a ostatnie A to droga z linią środkową. Nowa ikona aplikacji to monogram „mEV” na ciemnym kafelku.
+- Nazwa Mileva jest w menu, na ekranie logowania, w tytule karty, w ikonie na ekranie początkowym, w powiadomieniach i we wszystkich tekstach po polsku i po angielsku.
+- Publiczne API: dokumentacja i opis OpenAPI nazywają się „Mileva API v1”. Nowe klucze API zaczynają się od „mlv_”. Klucze utworzone wcześniej („evk_”) działają dalej bez zmian.
+
+### Uwagi
+- Przy nowym włączeniu 2FA aplikacja uwierzytelniająca pokaże nazwę Mileva; wcześniej dodane wpisy zostają pod starą nazwą i działają dalej.
+- Nazwa aplikacji w koncie Tesla Developer (ekran logowania Tesli, klucz w aucie) i film „Pierwsze kroki” mówią jeszcze „Iskra”.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji.
 
 ## [0.24.0] - 2026-12-17
 

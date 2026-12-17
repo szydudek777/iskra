@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import { ICON_BOLT, ICON_EV, ICON_EV_X } from './Wordmark';
+import { MONO, SKEW } from './brand';
 
-/** Wariant logo: A kafelek z iskrą (Iskra), B iskra-gwiazda, C licznik z iskrą, D kafelek EVoke (EV rozcięte błyskawicą). */
+/** Wariant logo: A kafelek z iskrą (Iskra), B iskra-gwiazda, C licznik z iskrą, D monogram mEV (Mileva, od 0.24.0). */
 export type LogoVariant = 'A' | 'B' | 'C' | 'D';
 export const LOGO_VARIANT: LogoVariant = 'D';
 
@@ -29,11 +29,17 @@ export default function Logo({ variant = LOGO_VARIANT, className = 'logo' }: { v
         <path className="logo-spark" d={star(48, 15, 6.5)} fill="#fff" />
       </>}
       {variant === 'D' && <>
-        <defs>{grad}<linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".3" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /></linearGradient>
-          <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff" /><path d={ICON_BOLT} stroke="#000" strokeWidth="3.4" fill="none" /></mask></defs>
-        <rect x="2" y="2" width="60" height="60" rx="16" fill={`url(#${id})`} />
-        <rect x="2" y="2" width="60" height="60" rx="16" fill={`url(#${id}s)`} />
-        <g mask={`url(#${id}m)`}><path transform={`translate(${ICON_EV_X} 0)`} d={ICON_EV} fill="#fff" /></g>
+        <defs>{grad}<linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".28" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /></linearGradient>
+          <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="-50" y="-50" width="500" height="220"><rect x="-50" y="-50" width="500" height="220" fill="#fff" /><path d={MONO.bolt} stroke="#000" strokeWidth="12" fill="none" /></mask></defs>
+        <rect width="64" height="64" rx="14.5" fill="#10163a" />
+        <rect width="64" height="64" rx="14.5" fill={`url(#${id}s)`} />
+        <g transform={`translate(${MONO.tx} ${MONO.ty}) scale(${MONO.s}) translate(0 100) skewX(${SKEW}) translate(0 -100)`}>
+          <path d={MONO.m} fill="#fff" />
+          <g mask={`url(#${id}m)`}>
+            <path transform={`translate(${MONO.ex} 0)`} d={MONO.e} fill={`url(#${id})`} />
+            <path transform={`translate(${MONO.vx} 0)`} d={MONO.v} fill={`url(#${id})`} />
+          </g>
+        </g>
       </>}
       {variant === 'B' && <>
         <defs>{grad}</defs>

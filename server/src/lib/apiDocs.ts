@@ -63,13 +63,13 @@ export function renderDocs(doc: Doc, base: string, limits: Limits): string {
       ]))}` : ''}
       ${json ? `<h4>Odpowiedź 200</h4>${table(['Pole', 'Typ', 'Opis'], fields(json).map((f) => [`<code>${esc(f.name)}</code>`, esc(f.type), md(f.description)]))}` : ''}
       <h4>Przykład</h4>
-      ${pre(`curl ${o.path.endsWith('/stream') ? '-N ' : ''}-H "Authorization: Bearer $EVOKE_KEY" "${base}${examplePath}"`, 'bash')}
+      ${pre(`curl ${o.path.endsWith('/stream') ? '-N ' : ''}-H "Authorization: Bearer $MILEVA_KEY" "${base}${examplePath}"`, 'bash')}
     </section>`;
   };
 
   return `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EVoke API v1 – dokumentacja</title>
+<title>Mileva API v1 – dokumentacja</title>
 <style>
   :root { color-scheme: dark; --bg:#0b0d1a; --card:#141833; --line:#262b52; --text:#e7e9ff; --muted:#9aa0c8; --acc:#8b7bff; --acc2:#4cc9f0; }
   * { box-sizing: border-box; }
@@ -100,7 +100,7 @@ export function renderDocs(doc: Doc, base: string, limits: Limits): string {
 </style></head>
 <body><div class="wrap">
 <nav>
-  <a href="#start" class="grp">EVoke API v1</a>
+  <a href="#start" class="grp">Mileva API v1</a>
   <a href="#start">Szybki start</a><a href="#auth">Klucze i zakresy</a><a href="#limits">Limity</a><a href="#errors">Błędy</a>
   <a href="#paging">Stronicowanie</a><a href="#formats">Formaty i jednostki</a><a href="#privacy">Prywatność</a><a href="#stability">Wersje i stabilność</a>
   <a href="#examples">Przykłady</a>
@@ -108,21 +108,21 @@ export function renderDocs(doc: Doc, base: string, limits: Limits): string {
   <div class="grp">Pliki</div><a href="/api/v1/openapi.json">openapi.json</a>
 </nav>
 <main>
-  <h1>EVoke API v1</h1>
-  <p class="lead">Dane Twoich aut z EVoke we własnych aplikacjach, skryptach i integracjach (np. Home Assistant, Skróty na iPhonie, arkusze). Wersja aplikacji: ${esc(APP_VERSION)}.</p>
+  <h1>Mileva API v1</h1>
+  <p class="lead">Dane Twoich aut z Milevy we własnych aplikacjach, skryptach i integracjach (np. Home Assistant, Skróty na iPhonie, arkusze). Wersja aplikacji: ${esc(APP_VERSION)}.</p>
 
   <h2 id="start">Szybki start</h2>
   <ol>
-    <li>W EVoke otwórz <a href="/settings#api-keys">Ustawienia → Klucze API</a> i utwórz klucz. Wybierz zakresy, czyli to, co klucz może czytać.</li>
-    <li>Skopiuj klucz (zaczyna się od <code>evk_</code>). EVoke pokazuje go tylko raz.</li>
+    <li>W Milevie otwórz <a href="/settings#api-keys">Ustawienia → Klucze API</a> i utwórz klucz. Wybierz zakresy, czyli to, co klucz może czytać.</li>
+    <li>Skopiuj klucz (zaczyna się od <code>mlv_</code>). Mileva pokazuje go tylko raz.</li>
     <li>Wysyłaj go w nagłówku <code>Authorization</code>:</li>
   </ol>
-  ${pre(`export EVOKE_KEY="evk_…"
-curl -H "Authorization: Bearer $EVOKE_KEY" ${v1}/vehicles`, 'bash')}
+  ${pre(`export MILEVA_KEY="mlv_…"
+curl -H "Authorization: Bearer $MILEVA_KEY" ${v1}/vehicles`, 'bash')}
   <p>Adres bazowy: <code>${esc(v1)}</code>. Wszystkie odpowiedzi to JSON w UTF-8. Opis maszynowy (OpenAPI 3.1) do zaimportowania w Postmanie, Insomni albo generatorze klientów: <a href="/api/v1/openapi.json"><code>/api/v1/openapi.json</code></a>.</p>
 
   <h2 id="auth">Klucze i zakresy</h2>
-  <p>Każdy użytkownik tworzy własne klucze i widzi przez nie wyłącznie swoje auta. Klucz działa do unieważnienia albo do wybranej daty ważności (30, 90 lub 365 dni). Do utworzenia klucza trzeba podać hasło do konta. EVoke przechowuje tylko skrót klucza, więc zgubionego klucza nie da się odzyskać: unieważnij go i utwórz nowy. Klucz przestaje działać także po zablokowaniu albo usunięciu konta.</p>
+  <p>Każdy użytkownik tworzy własne klucze i widzi przez nie wyłącznie swoje auta. Klucz działa do unieważnienia albo do wybranej daty ważności (30, 90 lub 365 dni). Do utworzenia klucza trzeba podać hasło do konta. Mileva przechowuje tylko skrót klucza, więc zgubionego klucza nie da się odzyskać: unieważnij go i utwórz nowy. Klucz przestaje działać także po zablokowaniu albo usunięciu konta.</p>
   <p>Klucz daje dostęp tylko do odczytu danych. Nie pozwala zmienić hasła, ustawień konta, 2FA ani wejść do panelu administratora.</p>
   ${table(['Zakres', 'Co daje'], Object.entries(SCOPES).map(([k, v]) => [`<code>${k}</code>`, esc(v)]))}
   <p>Zapytanie do trasy, do której klucz nie ma zakresu, kończy się kodem 403 <code>insufficient_scope</code>.</p>
@@ -134,7 +134,7 @@ curl -H "Authorization: Bearer $EVOKE_KEY" ${v1}/vehicles`, 'bash')}
     <li>Najwyżej <strong>${limits.streams}</strong> równoczesne strumienie na żywo (<code>/stream</code>) na klucz.</li>
     <li>${limits.failedPerMinute} nieudanych prób z błędnym kluczem na minutę z jednego adresu IP; potem adres czeka minutę.</li>
   </ul>
-  <p class="note">Dane z auta przychodzą z telemetrii na bieżąco, więc nie ma potrzeby odpytywać częściej niż co 30–60 sekund. Do śledzenia zmian na żywo użyj <a href="#get_stream">strumienia</a>. Zapytania do EVoke nie wybudzają auta i nie generują kosztów po stronie Tesli.</p>
+  <p class="note">Dane z auta przychodzą z telemetrii na bieżąco, więc nie ma potrzeby odpytywać częściej niż co 30–60 sekund. Do śledzenia zmian na żywo użyj <a href="#get_stream">strumienia</a>. Zapytania do Milevy nie wybudzają auta i nie generują kosztów po stronie Tesli.</p>
 
   <h2 id="errors">Błędy</h2>
   <p>Błąd ma zawsze ten sam kształt, a <code>code</code> się nie zmienia (komunikat może):</p>
@@ -146,7 +146,7 @@ curl -H "Authorization: Bearer $EVOKE_KEY" ${v1}/vehicles`, 'bash')}
     ['403', '<code>insufficient_scope</code>', 'Klucz nie ma zakresu wymaganego przez trasę'],
     ['404', '<code>not_found</code>', 'Nie ma takiego auta, jazdy, ładowania albo adresu (cudze dane też dają 404)'],
     ['429', '<code>rate_limited</code>', 'Przekroczony limit; poczekaj tyle sekund, ile podaje Retry-After'],
-    ['500', '<code>server_error</code>', 'Błąd po stronie EVoke; spróbuj ponownie później'],
+    ['500', '<code>server_error</code>', 'Błąd po stronie Milevy; spróbuj ponownie później'],
   ])}
 
   <h2 id="paging">Stronicowanie</h2>
@@ -161,19 +161,19 @@ curl -H "Authorization: Bearer $EVOKE_KEY" ${v1}/vehicles`, 'bash')}
   </ul>
 
   <h2 id="privacy">Prywatność</h2>
-  <p>Współrzędne (pozycja auta, start i cel jazd, miejsca ładowań, punkty tras, zapisane miejsca) wymagają osobnego zakresu <code>location:read</code>. Bez niego pola położenia mają wartość <code>null</code>, a pozostałe dane przychodzą normalnie. Jeśli właściciel nie zgodził się w EVoke na zapis lokalizacji, położenia nie ma w ogóle, niezależnie od zakresu klucza.</p>
+  <p>Współrzędne (pozycja auta, start i cel jazd, miejsca ładowań, punkty tras, zapisane miejsca) wymagają osobnego zakresu <code>location:read</code>. Bez niego pola położenia mają wartość <code>null</code>, a pozostałe dane przychodzą normalnie. Jeśli właściciel nie zgodził się w Mileva na zapis lokalizacji, położenia nie ma w ogóle, niezależnie od zakresu klucza.</p>
 
   <h2 id="stability">Wersje i stabilność</h2>
   <ul>
     <li>W ramach <code>/api/v1</code> nie usuwamy pól ani tras, nie zmieniamy ich nazw, typów ani jednostek.</li>
     <li>Możemy <strong>dodawać</strong> nowe pola i trasy, więc klient powinien ignorować pola, których nie zna.</li>
     <li>Zmiany niezgodne wstecz trafią do nowej wersji (<code>/api/v2</code>), a <code>v1</code> będzie działać równolegle przez okres przejściowy ogłoszony w „Co nowego”.</li>
-    <li>Każda nowa funkcja EVoke dostępna przez API pojawia się od razu w tej dokumentacji.</li>
+    <li>Każda nowa funkcja Milevy dostępna przez API pojawia się od razu w tej dokumentacji.</li>
   </ul>
 
   <h2 id="examples">Przykłady</h2>
   <h4>JavaScript (Node 18+ albo przeglądarka): wszystkie jazdy z ostatniego miesiąca</h4>
-  ${pre(`const KEY = process.env.EVOKE_KEY;
+  ${pre(`const KEY = process.env.MILEVA_KEY;
 const from = new Date(Date.now() - 30 * 86400e3).toISOString();
 let cursor = null, drives = [];
 do {
@@ -191,7 +191,7 @@ console.log(drives.length, 'jazd,', drives.reduce((s, d) => s + (d.distance_km ?
   <h4>Python</h4>
   ${pre(`import os, requests
 s = requests.Session()
-s.headers["Authorization"] = f"Bearer {os.environ['EVOKE_KEY']}"
+s.headers["Authorization"] = f"Bearer {os.environ['MILEVA_KEY']}"
 for car in s.get("${v1}/vehicles").json()["data"]:
     st = car["state"]
     print(car["name"], st["soc"], "%", round(st["range_km"] or 0), "km", st["charging"]["status"])`, 'python')}
@@ -199,7 +199,7 @@ for car in s.get("${v1}/vehicles").json()["data"]:
   ${pre(`rest:
   - resource: ${v1}/vehicles/TWOJ_VIN
     headers:
-      Authorization: !secret iskra_auth   # w secrets.yaml: iskra_auth: "Bearer evk_…"
+      Authorization: !secret iskra_auth   # w secrets.yaml: iskra_auth: "Bearer mlv_…"
     scan_interval: 60
     sensor:
       - name: "Tesla bateria"
@@ -212,12 +212,12 @@ for car in s.get("${v1}/vehicles").json()["data"]:
       - name: "Tesla ładowanie"
         value_template: "{{ value_json.state.charging.status }}"`, 'yaml')}
   <h4>Strumień na żywo</h4>
-  ${pre(`curl -N -H "Authorization: Bearer $EVOKE_KEY" ${v1}/stream
+  ${pre(`curl -N -H "Authorization: Bearer $MILEVA_KEY" ${v1}/stream
 # event: state
 # data: {"vin":"LRW…","soc":81,"range_km":402.5,"charging":{"status":"charging",…},…}`, 'bash')}
   <p class="muted">Przeglądarkowy <code>EventSource</code> nie wysyła nagłówka Authorization, więc w przeglądarce czytaj strumień przez <code>fetch</code> i <code>response.body.getReader()</code>.</p>
 
   ${byTag.map((t) => `<h2 id="tag-${esc(t.tag)}">${esc(t.tag)}</h2>${t.ops.map(endpoint).join('')}`).join('')}
-  <p class="muted" style="margin-top:48px">EVoke ${esc(APP_VERSION)} · <a href="/api/v1/openapi.json">openapi.json</a></p>
+  <p class="muted" style="margin-top:48px">Mileva ${esc(APP_VERSION)} · <a href="/api/v1/openapi.json">openapi.json</a></p>
 </main></div></body></html>`;
 }

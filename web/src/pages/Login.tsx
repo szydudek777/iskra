@@ -50,7 +50,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-card-head">
           <Logo className="logo" />
-          <div><h2>{t('Zaloguj się')}</h2><p className="muted">{t('Wpisz e-mail i hasło do EVoke')}</p></div>
+          <div><h2>{t('Zaloguj się')}</h2><p className="muted">{t('Wpisz e-mail i hasło do Milevy')}</p></div>
         </div>
         <label className="field"><span>{t('E-mail (login)')}</span>
           <input type="text" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder={t('ty@example.com lub admin')} value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
@@ -193,7 +193,7 @@ export function ChangePassword({ forced, onDone }: { forced?: boolean; onDone: (
         <form className="auth-card" onSubmit={submit}>
           <div className="auth-card-head">
             <Logo className="logo" />
-            <div><h2>{t('Witaj w EVoke!')}</h2><p className="muted">{t('Ustaw własne hasło, którym będziesz się logować.')}</p></div>
+            <div><h2>{t('Witaj w Milevie!')}</h2><p className="muted">{t('Ustaw własne hasło, którym będziesz się logować.')}</p></div>
           </div>
           {form}
           <button type="button" className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onDone(); }}>{t('Wyloguj')}</button>

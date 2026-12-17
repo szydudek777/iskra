@@ -22,7 +22,7 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 }
 
 export async function subscribePush(): Promise<void> {
-  if (!pushSupported()) throw new Error(t('Ta przeglądarka nie obsługuje powiadomień. Na iPhonie dodaj aplikację EVoke do ekranu początkowego i otwórz ją stamtąd.'));
+  if (!pushSupported()) throw new Error(t('Ta przeglądarka nie obsługuje powiadomień. Na iPhonie dodaj aplikację Mileva do ekranu początkowego i otwórz ją stamtąd.'));
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error(t('Powiadomienia są zablokowane w ustawieniach przeglądarki.'));
   const reg = (await registerSW()) ?? (await navigator.serviceWorker.ready);

@@ -43,7 +43,7 @@ export default function IdleStats() {
           {[7, 30, 90].map((d) => <button key={d} className={d === days ? 'on' : ''} onClick={() => setDays(d)}>{d}{' '}{t('dni')}</button>)}
         </div>
       </div>
-      <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>{t('Wybudzone oznacza, że zaparkowane auto było połączone z serwerem (np. Strażnik, klimatyzacja, sprawdzanie auta w aplikacji Tesla albo w innej aplikacji). EVoke tylko odbiera dane wysyłane przez auto i nigdy go nie budzi.')}</p>
+      <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>{t('Wybudzone oznacza, że zaparkowane auto było połączone z serwerem (np. Strażnik, klimatyzacja, sprawdzanie auta w aplikacji Tesla albo w innej aplikacji). Mileva tylko odbiera dane wysyłane przez auto i nigdy go nie budzi.')}</p>
 
       {!data.days.length ? <p className="muted">{t('Wykres pojawi się po pierwszych postojach zarejestrowanych od tej wersji.')}</p> : (
         <>

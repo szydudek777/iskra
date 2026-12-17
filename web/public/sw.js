@@ -3,7 +3,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'EVoke', body: '', url: '/' };
+  let data = { title: 'Mileva', body: '', url: '/' };
   try { data = { ...data, ...event.data.json() }; } catch { if (event.data) data.body = event.data.text(); }
   event.waitUntil(self.registration.showNotification(data.title, {
     body: data.body, icon: '/icon.svg', badge: '/icon.svg', data: { url: data.url }, lang: 'pl',
