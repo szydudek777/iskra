@@ -11,6 +11,7 @@ services:
       - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./keys/public-key.pem:/srv/tesla/public-key.pem:ro
       - ./data/caddy:/data
+      - ./data/maps:/srv/maps:ro
     depends_on: [app]
 
   app:

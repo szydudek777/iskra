@@ -25,6 +25,12 @@ describe('zabezpieczenia', () => {
     expect(CSP).toContain("frame-ancestors 'none'");
     expect(CSP).not.toMatch(/script-src[^;]*unsafe/);
   });
+
+  it('CSP nie wpuszcza zewnętrznych serwerów map (mapa z naszej domeny)', () => {
+    expect(CSP).toContain("connect-src 'self'");
+    expect(CSP).not.toMatch(/img-src[^;]*https:(\s|;|$)/);
+    expect(CSP).not.toContain('openstreetmap');
+  });
 });
 
 describe('blokada kodów 2FA', () => {

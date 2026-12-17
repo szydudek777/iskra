@@ -6,3 +6,5 @@ keys/
 *.log
 backups/
 *.tsbuildinfo
+bin/
+web/public/maps/

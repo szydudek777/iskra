@@ -6,12 +6,22 @@
 }
 
 {$DOMAIN} {
-	encode gzip
+	# Bez kompresji dla mapy: plik czytany jest fragmentami (Range), a kafelki są już skompresowane
+	@compress not path /maps/*
+	encode @compress gzip
 
 	# Klucz publiczny aplikacji – Tesla pobiera go przy rejestracji i parowaniu klucza z autem
 	handle /.well-known/appspecific/com.tesla.3p.public-key.pem {
 		root * /srv/tesla
 		rewrite * /public-key.pem
+		file_server
+	}
+
+	# Podkład mapy (Protomaps PMTiles, scripts/maps.sh). Przeglądarka pobiera fragmenty pliku (Range),
+	# więc położenie auta nie trafia do zewnętrznego serwera map.
+	handle /maps/* {
+		root * /srv
+		header Cache-Control "public, max-age=86400"
 		file_server
 	}
 
