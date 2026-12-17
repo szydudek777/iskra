@@ -38,7 +38,7 @@ export const GROUPS: DataGroup[] = [
   { key: 'setup', label: 'Klucz i konfiguracja telemetrii' },
   { key: 'vehicles', label: 'Lista aut z konta Tesli' },
   { key: 'commands', label: 'Komendy i wybudzenia' },
-  { key: 'other', label: 'Pozostałe' },
+  { key: 'other', label: 'Pozostałe, bez podziału' },
 ];
 
 const FIELD_GROUP: Record<string, string> = {};
