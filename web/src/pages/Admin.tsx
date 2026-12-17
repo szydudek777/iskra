@@ -79,7 +79,7 @@ function Accounts({ myId }: { myId: number }) {
   };
 
   const link = `${location.origin}/`;
-  const shareText = secret ? `EVoke: ${link}\nLogin: ${secret.email}\n${t('Hasło startowe')}: ${secret.password}\n${t('Po zalogowaniu ustawisz własne hasło, a w Ustawieniach połączysz konto Tesli.')}` : '';
+  const shareText = secret ? `Mileva: ${link}\nLogin: ${secret.email}\n${t('Hasło startowe')}: ${secret.password}\n${t('Po zalogowaniu ustawisz własne hasło, a w Ustawieniach połączysz konto Tesli.')}` : '';
 
   return (
     <>

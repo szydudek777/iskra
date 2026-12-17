@@ -27,7 +27,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
     try {
       const r = await api<{ vehicles: { taken: boolean }[] }>('/api/vehicles/sync', { method: 'POST' });
       const taken = r.vehicles.filter((v) => v.taken).length;
-      setMsg(t('Znaleziono aut: {n}.', { n: r.vehicles.length }) + (taken ? ' ' + t('{n} z nich jest już przypisanych do innego konta w EVoke i nie zostały dodane.', { n: taken }) : ''));
+      setMsg(t('Znaleziono aut: {n}.', { n: r.vehicles.length }) + (taken ? ' ' + t('{n} z nich jest już przypisanych do innego konta w Milevie i nie zostały dodane.', { n: taken }) : ''));
       reloadVehicles();
     }
     catch (e) { setMsg((e as Error).message); }
@@ -60,7 +60,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
     try {
       const r = await api<{ codes: number; config: boolean }>(`/api/vehicles/${vin}/look`, { method: 'POST' });
       setMsg(r.codes || r.config ? t('Pobrano kolor, felgi i wersję auta z Tesli.')
-        : t('Tesla nie podała jeszcze wyglądu auta. Spróbuj, gdy auto będzie online (EVoke ponawia próbę automatycznie).'));
+        : t('Tesla nie podała jeszcze wyglądu auta. Spróbuj, gdy auto będzie online (Mileva ponawia próbę automatycznie).'));
       reloadVehicles();
     } catch (e) { setMsg((e as Error).message); }
   };
@@ -72,7 +72,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
     <>
       <h1>{t('Ustawienia')}</h1>
       {params.get('tesla') === 'ok' && <p className="pill on">{t('Konto Tesli połączone')}</p>}
-      {params.get('taken') && <p className="muted">{t('Auta przypisane już do innego konta w EVoke: {vins}. Nie zostały dodane.', { vins: params.get('taken') ?? '' })}</p>}
+      {params.get('taken') && <p className="muted">{t('Auta przypisane już do innego konta w Milevie: {vins}. Nie zostały dodane.', { vins: params.get('taken') ?? '' })}</p>}
       {params.get('tesla_error') && <p className="error">{t('Błąd logowania do Tesli:')}{' '}{params.get('tesla_error')}</p>}
       {msg && <p className="muted">{msg}</p>}
 
@@ -92,7 +92,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
             <a href="/auth/tesla"><button>{me.teslaConnected ? t('Połącz ponownie') : t('Połącz z Teslą')}</button></a>
             {me.teslaConnected && <button className="ghost" onClick={sync}>{t('Odśwież listę aut')}</button>}
             {me.teslaConnected && <button className="ghost" onClick={async () => {
-              if (!confirm(t('Odłączyć konto Tesli? Auta przestaną wysyłać dane do EVoke do czasu ponownego połączenia i włączenia telemetrii.'))) return;
+              if (!confirm(t('Odłączyć konto Tesli? Auta przestaną wysyłać dane do Milevy do czasu ponownego połączenia i włączenia telemetrii.'))) return;
               const wipe = confirm(t('Usunąć też całą historię aut (jazdy, ładowania, baterię)?\n\nOK = usuń historię, Anuluj = zostaw historię.'));
               await api(`/api/tesla${wipe ? '?deleteHistory=1' : ''}`, { method: 'DELETE' }); onLogout();
             }}>{t('Odłącz')}</button>}
@@ -131,9 +131,9 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
             <VehicleSetup vin={v.vin} keyUrl={me.keyUrl ?? ''} />
           </div>
         ))}
-        <p className="muted" style={{ fontSize: 13 }}>{t('Nowe auto: najpierw na telefonie z aplikacją Tesla otwórz „Dodaj klucz” i zatwierdź klucz EVoke w aucie, potem kliknij „Włącz telemetrię”.')}</p>
+        <p className="muted" style={{ fontSize: 13 }}>{t('Nowe auto: najpierw na telefonie z aplikacją Tesla otwórz „Dodaj klucz” i zatwierdź klucz Milevy w aucie, potem kliknij „Włącz telemetrię”.')}</p>
         <details className="guide-details">
-          <summary>{t('Obejrzyj film: pierwsze kroki z EVoke (2 min)')}</summary>
+          <summary>{t('Obejrzyj film: pierwsze kroki z Milevą (2 min)')}</summary>
           <GuideVideo compact />
         </details>
         <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność nowej baterii służy do liczenia degradacji i szacowania zużycia, gdy auto nie raportuje energii w kWh.')}</p>
@@ -197,7 +197,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
 
       <h2>{t('Prywatność i dane')}</h2>
       <PrivacyCard me={me} onChange={onLogout} onDeleted={onLogout} />
-      <p className="muted" style={{ fontSize: 13 }}>{t('Zasady przetwarzania danych opisuje polityka prywatności EVoke.')}</p>
+      <p className="muted" style={{ fontSize: 13 }}>{t('Zasady przetwarzania danych opisuje polityka prywatności Milevy.')}</p>
 
       <h2>{t('Moje konto')}</h2>
       <div className="card">

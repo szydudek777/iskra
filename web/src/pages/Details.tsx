@@ -146,7 +146,7 @@ export default function Details() {
             ['Pojemność według Tesli', b.tesla_capacity_kwh !== null ? fmt(b.tesla_capacity_kwh, 1, 'kWh') : null],
             ['Ocena Tesli z dnia', b.tesla_soh_at ? day(b.tesla_soh_at) : null],
             ['Pojemność teraz (telemetria)', b.nominal_full_kwh !== null ? fmt(b.nominal_full_kwh, 1, 'kWh') : null],
-            ['Kondycja według EVoke', ourHealth !== null ? fmt(ourHealth, 1, '%') : null],
+            ['Kondycja według Milevy', ourHealth !== null ? fmt(ourHealth, 1, '%') : null],
             ['Chemia ogniw', b.chemistry === 'lfp' ? 'LFP' : b.chemistry === 'nmc' ? 'NMC/NCA' : null],
           ]} />
           {b.recommended_daily_limit_pct !== null && (
@@ -245,7 +245,7 @@ export default function Details() {
         <Stat label={t('Zużyto łącznie')} value={fmt(life.lifetime_used_kwh, 0, 'kWh')} sub={life.lifetime_wh_per_km !== null ? t('średnio {v}', { v: fmt(life.lifetime_wh_per_km, 0, 'Wh/km') }) : undefined} />
         <Stat label={t('Odzyskano z rekuperacji')} value={fmt(life.lifetime_regen_kwh, 0, 'kWh')} />
       </div>
-      <h2>{t('Od dodania do EVoke')}{life.tracked_since ? ` (${day(life.tracked_since)})` : ''}</h2>
+      <h2>{t('Od dodania do Milevy')}{life.tracked_since ? ` (${day(life.tracked_since)})` : ''}</h2>
       <div className="grid">
         <Stat label={t('Jazdy')} value={String(life.drives)} sub={`${fmt(life.distance_km, 0, 'km')} · ${t('{h} za kierownicą', { h: fmt(life.driving_hours, 0, 'h') })}`} />
         <Stat label={t('Ładowania')} value={String(life.charges)} sub={`${fmt(life.energy_added_kwh, 0, 'kWh')} · ${t('{n} na szybkich', { n: life.fast_charges })}`} />

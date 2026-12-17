@@ -61,7 +61,7 @@ export default function App() {
       <div className="layout">
         {/* Komputer i tablet: boczne menu z wyborem auta */}
         <aside className="sidebar">
-          <Link to="/" className="brand" aria-label={`EVoke – ${t('Panel')}`} title={t('Panel')}><Logo /><span className="brand-word"><Wordmark /></span></Link>
+          <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /><span className="brand-word"><Wordmark /></span></Link>
           <div className="sidebar-switcher"><VehicleSwitcher /></div>
           <nav>
             {[...NAV, ...SIDE_EXTRA, ...(isAdmin ? [{ to: '/admin', label: 'Użytkownicy', icon: 'users' }] : []), { to: '/settings', label: 'Ustawienia', icon: 'gear' }].map((n) => (
@@ -77,7 +77,7 @@ export default function App() {
         <div className="content">
           {/* Telefon i tablet: górny pasek z wyborem auta */}
           <header className="topbar">
-            <Link to="/" className="brand" aria-label={`EVoke – ${t('Panel')}`} title={t('Panel')}><Logo /></Link>
+            <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /></Link>
             <VehicleSwitcher />
             <Link to="/settings" className="icon-btn" aria-label={t('Ustawienia')}><Icon name="gear" /></Link>
           </header>

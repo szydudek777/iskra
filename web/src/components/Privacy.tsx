@@ -21,15 +21,15 @@ export function LocationConsentScreen({ onDone }: { onDone: () => void }) {
       <div className="auth-card">
         <div className="auth-card-head">
           <Logo className="logo" />
-          <div><h2>{t('Lokalizacja auta')}</h2><p className="muted">{t('Zdecyduj, czy EVoke może zapisywać, gdzie jest Twoje auto.')}</p></div>
+          <div><h2>{t('Lokalizacja auta')}</h2><p className="muted">{t('Zdecyduj, czy Mileva może zapisywać, gdzie jest Twoje auto.')}</p></div>
         </div>
-        <p style={{ margin: 0 }}>{t('Za Twoją zgodą EVoke zapisuje położenie aut, żeby pokazać:')}</p>
+        <p style={{ margin: 0 }}>{t('Za Twoją zgodą Mileva zapisuje położenie aut, żeby pokazać:')}</p>
         <ul className="consent-list">
           <li>{t('trasy jazd na mapie i powtarzające się przejazdy,')}</li>
           <li>{t('miejsca ładowania i ich koszt (np. Dom, Praca),')}</li>
           <li>{t('pozycję auta na panelu i powiadomienie o deszczu przy otwartych szybach.')}</li>
         </ul>
-        <p className="muted" style={{ fontSize: 13, margin: 0 }}>{t('Bez zgody EVoke nadal pokazuje baterię, ładowania, przebieg i zużycie energii, ale bez map i miejsc. Jeśli z auta korzystają inne osoby, ich trasy też będą zapisywane: powiedz im o tym. Zgodę możesz wycofać w każdej chwili w Ustawieniach → Prywatność i dane.')}</p>
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>{t('Bez zgody Mileva nadal pokazuje baterię, ładowania, przebieg i zużycie energii, ale bez map i miejsc. Jeśli z auta korzystają inne osoby, ich trasy też będą zapisywane: powiedz im o tym. Zgodę możesz wycofać w każdej chwili w Ustawieniach → Prywatność i dane.')}</p>
         {err && <div className="error">{err}</div>}
         <button disabled={busy} onClick={() => decide(true)}>{t('Zgadzam się na zapis lokalizacji')}</button>
         <button className="ghost" disabled={busy} onClick={() => decide(false)}>{t('Nie zgadzam się')}</button>
@@ -52,7 +52,7 @@ export function PrivacyCard({ me, onChange, onDeleted }: { me: Me; onChange: () 
     try {
       await api('/api/account/location-consent', { method: 'PUT', body: { consent: value, deleteHistory } });
       setWithdraw(false); setWipe(false);
-      setMsg({ ok: true, text: value ? t('EVoke zapisuje lokalizację aut.') : deleteHistory ? t('Zgoda wycofana, historia położenia usunięta.') : t('Zgoda wycofana. Nowe położenia nie są zapisywane.') });
+      setMsg({ ok: true, text: value ? t('Mileva zapisuje lokalizację aut.') : deleteHistory ? t('Zgoda wycofana, historia położenia usunięta.') : t('Zgoda wycofana. Nowe położenia nie są zapisywane.') });
       onChange();
     } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
   };
@@ -78,7 +78,7 @@ export function PrivacyCard({ me, onChange, onDeleted }: { me: Me; onChange: () 
           <button className="ghost" onClick={() => setWithdraw(true)}>{t('Wycofaj zgodę')}</button>
         ) : (
           <div className="stack-form">
-            <p className="muted" style={{ fontSize: 14, margin: 0 }}>{t('EVoke przestanie zapisywać położenie aut. Trasy na mapach, miejsca i powiadomienia o deszczu przestaną działać.')}</p>
+            <p className="muted" style={{ fontSize: 14, margin: 0 }}>{t('Mileva przestanie zapisywać położenie aut. Trasy na mapach, miejsca i powiadomienia o deszczu przestaną działać.')}</p>
             <label className="switch-row"><input type="checkbox" checked={wipe} onChange={(e) => setWipe(e.target.checked)} />{t('Usuń też zapisaną historię położenia (trasy, współrzędne jazd i ładowań, miejsca). Statystyki jazd zostaną.')}</label>
             <div className="row">
               <button onClick={() => setConsent(false, wipe)}>{t('Wycofaj zgodę')}</button>
@@ -88,7 +88,7 @@ export function PrivacyCard({ me, onChange, onDeleted }: { me: Me; onChange: () 
         )
       ) : (
         <>
-          <p className="muted" style={{ fontSize: 14 }}>{t('Za zgodą EVoke zapisuje położenie aut: trasy na mapie, miejsca ładowania, pozycję na panelu.')}</p>
+          <p className="muted" style={{ fontSize: 14 }}>{t('Za zgodą Mileva zapisuje położenie aut: trasy na mapie, miejsca ładowania, pozycję na panelu.')}</p>
           <button onClick={() => setConsent(true)}>{t('Zgadzam się na zapis lokalizacji')}</button>
         </>
       )}
@@ -100,7 +100,7 @@ export function PrivacyCard({ me, onChange, onDeleted }: { me: Me; onChange: () 
       <h3 style={{ marginTop: 24 }}>{t('Usunięcie konta')}</h3>
       {!del ? (
         <>
-          <p className="muted" style={{ fontSize: 14 }}>{t('Usuwa konto, auta i całą ich historię. Auta przestają wysyłać dane do EVoke. Tego nie da się cofnąć.')}</p>
+          <p className="muted" style={{ fontSize: 14 }}>{t('Usuwa konto, auta i całą ich historię. Auta przestają wysyłać dane do Milevy. Tego nie da się cofnąć.')}</p>
           <button className="ghost danger" onClick={() => setDel(true)}>{t('Usuń konto')}</button>
         </>
       ) : (

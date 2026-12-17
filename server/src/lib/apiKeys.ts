@@ -3,7 +3,7 @@ import { query } from '../db.js';
 import { findActiveUser, type User } from './users.js';
 
 /**
- * Klucze publicznego API (/api/v1). Klucz to „evk_” + 40 losowych znaków (240 bitów).
+ * Klucze publicznego API (/api/v1). Klucz to „mlv_” + 40 losowych znaków (240 bitów).
  * W bazie leży tylko jego skrót SHA-256: przy tak długim losowym kluczu wolny skrót (scrypt) nie jest potrzebny,
  * a SHA-256 pozwala znaleźć klucz jednym zapytaniem.
  */
@@ -16,7 +16,9 @@ export type Scope = keyof typeof SCOPES;
 export const ALL_SCOPES = Object.keys(SCOPES) as Scope[];
 export const isScope = (s: unknown): s is Scope => typeof s === 'string' && s in SCOPES;
 
-export const KEY_PREFIX = 'evk_';
+export const KEY_PREFIX = 'mlv_';
+/** Klucze utworzone przed zmianą nazwy (0.19.0–0.24.x, „evk_”) działają dalej. */
+export const LEGACY_PREFIXES = ['evk_'];
 export const MAX_KEYS = 20;
 export const EXPIRY_DAYS = [30, 90, 365] as const;
 
@@ -62,7 +64,7 @@ export type KeyAuth = { user: User; key: { id: number; name: string; scopes: Sco
  * (nieznany, unieważniony, przeterminowany klucz, zablokowane konto albo konto z hasłem startowym).
  */
 export async function authenticateKey(raw: string): Promise<KeyAuth | null> {
-  if (!raw.startsWith(KEY_PREFIX) || raw.length < 20 || raw.length > 100) return null;
+  if (![KEY_PREFIX, ...LEGACY_PREFIXES].some((p) => raw.startsWith(p)) || raw.length < 20 || raw.length > 100) return null;
   const k = (await query<{ id: number; user_id: number; name: string; scopes: Scope[]; expires_at: Date | null; last_used_at: Date | null }>(
     `SELECT id, user_id, name, scopes, expires_at, last_used_at FROM api_keys
      WHERE key_hash=$1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())`, [hashKey(raw)])).rows[0];
@@ -76,7 +78,7 @@ export async function authenticateKey(raw: string): Promise<KeyAuth | null> {
   return { user, key: { id: k.id, name: k.name, scopes: k.scopes.filter(isScope), expires_at: k.expires_at } };
 }
 
-/** Klucz z nagłówka „Authorization: Bearer evk_…”; undefined, gdy nagłówka brak. */
+/** Klucz z nagłówka „Authorization: Bearer mlv_…”; undefined, gdy nagłówka brak. */
 export function bearer(header: string | undefined): string | undefined {
   if (!header) return undefined;
   const m = /^Bearer\s+(\S+)\s*$/i.exec(header);

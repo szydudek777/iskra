@@ -106,7 +106,7 @@ export default function ApiUsage() {
             <>
               <h3 style={{ margin: '22px 0 10px' }}>{t('Według rodzaju danych')}</h3>
               <div className="card">
-                <table className="cards"><thead><tr><th>{t('Dane w EVoke')}</th><th>{t('Telemetria')}</th><th>{t('Zapytania')}</th><th>{t('Koszt')}</th><th>{t('Udział')}</th></tr></thead><tbody>
+                <table className="cards"><thead><tr><th>{t('Dane w Milevie')}</th><th>{t('Telemetria')}</th><th>{t('Zapytania')}</th><th>{t('Koszt')}</th><th>{t('Udział')}</th></tr></thead><tbody>
                   {data.groups.map((g) => (
                     <tr key={g.key}>
                       <td className="title">
@@ -171,7 +171,7 @@ export default function ApiUsage() {
               </div>
             </>
           )}
-          <p className="muted" style={{ fontSize: 13 }}>{t('Liczymy każde zapytanie EVoke do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto. Koszt to szacunek według cennika Tesli: sygnały telemetrii $1 za 150 000, zapytania o dane $1 za 500, komendy $1 za 1000, wybudzenia $1 za 50. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje $10 rabatu miesięcznie od całego konta deweloperskiego.')}{' '}{t('Kwoty w złotych po kursie {kind}{date}: 1 USD = {rate} zł.', { kind: data.fx.source === 'nbp' ? t('średnim NBP') : data.fx.source === 'stały' ? t('ustawionym na serwerze') : t('zapasowym NBP'), date: data.fx.date ? ` ${t('z')} ${data.fx.date}` : '', rate: fmt(data.fx.rate, 4) })}{' '}{t('Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli. Zapytania usuniętych kont zostają w sumach jako „Usunięte konta”. Historia jest przechowywana przez 400 dni.')}</p>
+          <p className="muted" style={{ fontSize: 13 }}>{t('Liczymy każde zapytanie Milevy do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto. Koszt to szacunek według cennika Tesli: sygnały telemetrii $1 za 150 000, zapytania o dane $1 za 500, komendy $1 za 1000, wybudzenia $1 za 50. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje $10 rabatu miesięcznie od całego konta deweloperskiego.')}{' '}{t('Kwoty w złotych po kursie {kind}{date}: 1 USD = {rate} zł.', { kind: data.fx.source === 'nbp' ? t('średnim NBP') : data.fx.source === 'stały' ? t('ustawionym na serwerze') : t('zapasowym NBP'), date: data.fx.date ? ` ${t('z')} ${data.fx.date}` : '', rate: fmt(data.fx.rate, 4) })}{' '}{t('Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli. Zapytania usuniętych kont zostają w sumach jako „Usunięte konta”. Historia jest przechowywana przez 400 dni.')}</p>
         </>
       )}
     </>

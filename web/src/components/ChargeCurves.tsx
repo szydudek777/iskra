@@ -19,7 +19,7 @@ export default function ChargeCurves() {
   const { dc, ac } = data;
   if (!dc && !ac) {
     return (
-      <p className="muted" style={{ fontSize: 13 }}>{t('Krzywa ładowania: EVoke zapisuje teraz moc co 20 sekund w trakcie każdego ładowania. Kliknij ładowanie na liście, żeby zobaczyć jego krzywą.')}</p>
+      <p className="muted" style={{ fontSize: 13 }}>{t('Krzywa ładowania: Mileva zapisuje teraz moc co 20 sekund w trakcie każdego ładowania. Kliknij ładowanie na liście, żeby zobaczyć jego krzywą.')}</p>
     );
   }
   const series = (dc?.bins ?? []).map((b) => ({ soc: b.soc + 2.5, kw: b.power_kw }));

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { ICON_BOLT, ICON_EV, ICON_EV_X } from './Wordmark';
 
-/** Wariant logo: A kafelek z iskrą (Iskra), B iskra-gwiazda, C licznik z iskrą, D kafelek EVoke (EV rozcięte błyskawicą). */
+/** Wariant logo: A kafelek z iskrą (Iskra), B iskra-gwiazda, C licznik z iskrą, D kafelek Mileva (EV rozcięte błyskawicą). */
 export type LogoVariant = 'A' | 'B' | 'C' | 'D';
 export const LOGO_VARIANT: LogoVariant = 'D';
 

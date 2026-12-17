@@ -37,6 +37,6 @@ describe('TOTP', () => {
     expect(new Set(codes).size).toBe(10);
     for (const c of codes) expect(c).toMatch(/^[a-z0-9]{4}-[a-z0-9]{4}$/);
     expect(hashBackupCode('ABCD-efgh')).toBe(hashBackupCode('abcdefgh'));
-    expect(otpauthUrl('ABC', 'ja@example.com')).toBe('otpauth://totp/EVoke%3Aja%40example.com?secret=ABC&issuer=EVoke&algorithm=SHA1&digits=6&period=30');
+    expect(otpauthUrl('ABC', 'ja@example.com')).toBe('otpauth://totp/Mileva%3Aja%40example.com?secret=ABC&issuer=Mileva&algorithm=SHA1&digits=6&period=30');
   });
 });

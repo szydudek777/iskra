@@ -217,7 +217,7 @@ tr.click:hover td { background: rgba(255,255,255,.04); }
 select { background: rgba(255,255,255,.06); color: var(--text); border: 1px solid var(--glass-line); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 15px; min-height: 44px; }
 select option { background: #121838; }
 
-/* 0.19.0: logotyp EVoke */
+/* 0.19.0: logotyp Mileva */
 .wordmark { display: block; height: 1em; width: auto; color: #fff; }
 .brand-word { display: flex; font-size: 23px; }
 a.brand { border-radius: 12px; transition: opacity .15s, transform .12s; }
