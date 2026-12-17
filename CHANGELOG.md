@@ -2,6 +2,11 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.26.1] - 2026-12-17
+
+### Poprawki
+- Wizualizacja auta z konfiguratora Tesli czasem się nie pokazywała (puste pole z poświatą), najczęściej po przejściu z Panelu do Ustawień albo do szczegółów auta. Obrazek był już w pamięci przeglądarki i wczytywał się szybciej, niż aplikacja zaczynała na niego czekać, więc zostawał niewidoczny. Teraz auto pokazuje się zawsze.
+
 ## [0.26.0] - 2026-12-17
 
 ### Nowe
