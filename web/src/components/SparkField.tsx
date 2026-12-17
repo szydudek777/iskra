@@ -9,6 +9,9 @@ import { useEffect, useRef } from 'react';
 interface Node { x: number; y: number; vx: number; vy: number; z: number; flash: number; links: number[] }
 interface Spark { path: number[]; seg: number; t: number; speed: number; hue: number }
 
+/** Tempo tła (0.19.0): wolniej, „hipnotyzująco”. 1 = dawne tempo. */
+const TEMPO = 0.4;
+
 const COLORS = [[110, 231, 255], [91, 140, 255], [178, 107, 255]] as const;
 const mix = (t: number) => {
   // Gradient marki: cyjan → niebieski → fiolet
@@ -40,7 +43,7 @@ export default function SparkField() {
       linkDist = Math.max(110, Math.min(170, Math.sqrt((w * h) / count) * 1.35));
       nodes = Array.from({ length: count }, () => {
         const z = Math.random(); // 0 = daleko, 1 = blisko
-        const sp = 0.06 + z * 0.18;
+        const sp = (0.06 + z * 0.18) * TEMPO;
         const a = Math.random() * Math.PI * 2;
         return { x: Math.random() * w, y: Math.random() * h, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, z, flash: 0, links: [] };
       });
@@ -67,7 +70,7 @@ export default function SparkField() {
         if (!options.length) break;
         path.push(options[Math.floor(Math.random() * options.length)]);
       }
-      if (path.length > 1) sparks.push({ path, seg: 0, t: 0, speed: 0.9 + Math.random() * 1.1, hue: Math.random() });
+      if (path.length > 1) sparks.push({ path, seg: 0, t: 0, speed: (0.9 + Math.random() * 1.1) * TEMPO, hue: Math.random() });
     };
 
     const step = (dt: number) => {
@@ -79,7 +82,7 @@ export default function SparkField() {
           const dx = mouse.x - n.x, dy = mouse.y - n.y, d = Math.hypot(dx, dy);
           if (d < 180 && d > 1) { const f = (1 - d / 180) * 0.018 * (0.4 + n.z); n.x += dx * f; n.y += dy * f; }
         }
-        n.flash = Math.max(0, n.flash - dt * 0.02);
+        n.flash = Math.max(0, n.flash - dt * 0.02 * TEMPO);
       }
       for (const s of sparks) {
         const a = nodes[s.path[s.seg]], b = nodes[s.path[s.seg + 1]];
@@ -89,7 +92,7 @@ export default function SparkField() {
       }
       sparks = sparks.filter((s) => s.seg < s.path.length - 1);
       spawnAcc += dt;
-      const every = w < 700 ? 22 : 12;
+      const every = (w < 700 ? 22 : 12) / TEMPO;
       while (spawnAcc > every) { spawnAcc -= every; if (sparks.length < 40) spawn(); }
     };
 
@@ -161,7 +164,7 @@ export default function SparkField() {
       last = now;
       step(dt);
       relinkAcc += dt;
-      if (relinkAcc > 10) { relinkAcc = 0; relink(); }
+      if (relinkAcc > 10 / TEMPO) { relinkAcc = 0; relink(); }
       draw();
       raf = requestAnimationFrame(frame);
     };

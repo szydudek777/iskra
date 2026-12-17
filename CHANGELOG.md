@@ -7,6 +7,7 @@ Wszystkie istotne zmiany w aplikacji EVoke (wcześniej Iskra). Wersje według za
 ### Nowe
 - Nowa nazwa i logo: aplikacja nazywa się teraz EVoke. Logotyp ma litery EV w gradiencie Zorzy, rozcięte błyskawicą, a ikona to kafelek z tym samym EV.
 - Nowe logo jest w menu bocznym, na ekranie logowania, w ikonie karty przeglądarki i ikonie aplikacji na ekranie początkowym.
+- Animacje tła płyną wolniej i spokojniej: sieć iskier na ekranie logowania (ok. 2,5 raza wolniej) i zorza w tle aplikacji.
 - Wszystkie teksty w aplikacji, powiadomienia, kody zapasowe i nazwa w aplikacji uwierzytelniającej (przy nowym włączeniu 2FA) mówią „EVoke” zamiast „Iskra”.
 
 ### Uwagi
