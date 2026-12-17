@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, type ApiError } from '../api';
 import Logo from '../components/Logo';
+import Wordmark from '../components/Wordmark';
 import SparkField from '../components/SparkField';
 import { IDLE_MINUTES, resetIdle, takeIdleFlag } from '../idle';
 
@@ -12,7 +13,7 @@ export function AuthScreen({ children }: { children: React.ReactNode }) {
       <div className="auth-glow" aria-hidden="true" />
       <section className="auth-hero">
         <div className="auth-mark"><Logo className="auth-logo" /></div>
-        <h1 className="auth-title">Iskra</h1>
+        <h1 className="auth-wordmark"><Wordmark /></h1>
         <p className="auth-tagline">Twoja Tesla w liczbach. Na żywo.</p>
         <ul className="auth-points">
           <li><span />Jazdy, trasy i zużycie na mapie</li>
@@ -47,7 +48,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-card-head">
           <Logo className="logo" />
-          <div><h2>Zaloguj się</h2><p className="muted">Wpisz e-mail i hasło do Iskry</p></div>
+          <div><h2>Zaloguj się</h2><p className="muted">Wpisz e-mail i hasło do EVoke</p></div>
         </div>
         <label className="field"><span>E-mail (login)</span>
           <input type="text" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder="ty@example.com lub admin" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
@@ -190,7 +191,7 @@ export function ChangePassword({ forced, onDone }: { forced?: boolean; onDone: (
         <form className="auth-card" onSubmit={submit}>
           <div className="auth-card-head">
             <Logo className="logo" />
-            <div><h2>Witaj w Iskrze!</h2><p className="muted">Ustaw własne hasło, którym będziesz się logować.</p></div>
+            <div><h2>Witaj w EVoke!</h2><p className="muted">Ustaw własne hasło, którym będziesz się logować.</p></div>
           </div>
           {form}
           <button type="button" className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onDone(); }}>Wyloguj</button>

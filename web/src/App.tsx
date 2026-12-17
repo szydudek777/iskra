@@ -4,6 +4,7 @@ import { api, type Me } from './api';
 import { VehicleProvider } from './vehicle';
 import Icon from './components/Icon';
 import Logo, { Aurora } from './components/Logo';
+import Wordmark from './components/Wordmark';
 import VehicleSwitcher from './components/VehicleSwitcher';
 import Login, { ChangePassword } from './pages/Login';
 import { LocationConsentScreen } from './components/Privacy';
@@ -57,7 +58,7 @@ export default function App() {
       <div className="layout">
         {/* Komputer i tablet: boczne menu z wyborem auta */}
         <aside className="sidebar">
-          <div className="brand"><Logo /><span>Iskra</span></div>
+          <div className="brand"><Logo /><span className="brand-word"><Wordmark /></span></div>
           <div className="sidebar-switcher"><VehicleSwitcher /></div>
           <nav>
             {[...NAV, ...SIDE_EXTRA, ...(isAdmin ? [{ to: '/admin', label: 'Użytkownicy', icon: 'users' }] : []), { to: '/settings', label: 'Ustawienia', icon: 'gear' }].map((n) => (

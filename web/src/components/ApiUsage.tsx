@@ -105,7 +105,7 @@ export default function ApiUsage() {
             <>
               <h3 style={{ margin: '22px 0 10px' }}>Według rodzaju danych</h3>
               <div className="card">
-                <table className="cards"><thead><tr><th>Dane w Iskrze</th><th>Telemetria</th><th>Zapytania</th><th>Koszt</th><th>Udział</th></tr></thead><tbody>
+                <table className="cards"><thead><tr><th>Dane w EVoke</th><th>Telemetria</th><th>Zapytania</th><th>Koszt</th><th>Udział</th></tr></thead><tbody>
                   {data.groups.map((g) => (
                     <tr key={g.key}>
                       <td className="title">
@@ -172,7 +172,7 @@ export default function ApiUsage() {
             </>
           )}
           <p className="muted" style={{ fontSize: 13 }}>
-            Liczymy każde zapytanie Iskry do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto.
+            Liczymy każde zapytanie EVoke do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto.
             Koszt to szacunek według cennika Tesli: sygnały telemetrii $1 za 150 000, zapytania o dane $1 za 500, komendy $1 za 1000,
             wybudzenia $1 za 50. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje
             $10 rabatu miesięcznie od całego konta deweloperskiego. Kwoty w złotych po kursie {data.fx.source === 'nbp' ? 'średnim NBP' : data.fx.source === 'stały' ? 'ustawionym na serwerze' : 'zapasowym NBP'}

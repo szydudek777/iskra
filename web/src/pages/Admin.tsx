@@ -53,7 +53,7 @@ export default function Admin({ myId }: { myId: number }) {
   };
 
   const link = `${location.origin}/`;
-  const shareText = secret ? `Iskra: ${link}\nLogin: ${secret.email}\nHasło startowe: ${secret.password}\nPo zalogowaniu ustawisz własne hasło, a w Ustawieniach połączysz konto Tesli.` : '';
+  const shareText = secret ? `EVoke: ${link}\nLogin: ${secret.email}\nHasło startowe: ${secret.password}\nPo zalogowaniu ustawisz własne hasło, a w Ustawieniach połączysz konto Tesli.` : '';
 
   return (
     <>

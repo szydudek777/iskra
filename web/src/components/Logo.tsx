@@ -1,8 +1,9 @@
 import { useId } from 'react';
+import { ICON_BOLT, ICON_EV, ICON_EV_X } from './Wordmark';
 
-/** Wariant logo: A kafelek z iskrą, B iskra-gwiazda, C licznik z iskrą. */
-export type LogoVariant = 'A' | 'B' | 'C';
-export const LOGO_VARIANT: LogoVariant = 'A';
+/** Wariant logo: A kafelek z iskrą (Iskra), B iskra-gwiazda, C licznik z iskrą, D kafelek EVoke (EV rozcięte błyskawicą). */
+export type LogoVariant = 'A' | 'B' | 'C' | 'D';
+export const LOGO_VARIANT: LogoVariant = 'D';
 
 const star = (cx: number, cy: number, r: number) => {
   const k = r * 0.12;
@@ -26,6 +27,13 @@ export default function Logo({ variant = LOGO_VARIANT, className = 'logo' }: { v
         <rect x="3" y="3" width="58" height="58" rx="17" fill={`url(#${id}s)`} />
         <path d="M35.5 11 17.5 35.5h12.5l-3 17.5 19.5-26H33.5z" fill="#fff" />
         <path className="logo-spark" d={star(48, 15, 6.5)} fill="#fff" />
+      </>}
+      {variant === 'D' && <>
+        <defs>{grad}<linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".3" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /></linearGradient>
+          <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff" /><path d={ICON_BOLT} stroke="#000" strokeWidth="3.4" fill="none" /></mask></defs>
+        <rect x="2" y="2" width="60" height="60" rx="16" fill={`url(#${id})`} />
+        <rect x="2" y="2" width="60" height="60" rx="16" fill={`url(#${id}s)`} />
+        <g mask={`url(#${id}m)`}><path transform={`translate(${ICON_EV_X} 0)`} d={ICON_EV} fill="#fff" /></g>
       </>}
       {variant === 'B' && <>
         <defs>{grad}</defs>

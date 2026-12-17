@@ -61,12 +61,12 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
   if (!vehicle) {
     return (
       <div className="card">
-        <h1>Witaj w Iskrze</h1>
+        <h1>Witaj w EVoke</h1>
         <p className="muted">
           {teslaConnected ? 'Konto Tesli jest połączone, ale nie widzę jeszcze żadnego auta. Odśwież listę w Ustawieniach.' : 'Połącz konto Tesli w Ustawieniach, żeby zobaczyć swoje auto.'}
         </p>
         <Link to="/settings"><button>Przejdź do ustawień</button></Link>
-        <h3 style={{ marginTop: 24 }}>Pierwsze kroki z Iskrą</h3>
+        <h3 style={{ marginTop: 24 }}>Pierwsze kroki z EVoke</h3>
         <GuideVideo />
       </div>
     );
