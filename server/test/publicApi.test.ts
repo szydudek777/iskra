@@ -1,0 +1,211 @@
+/**
+ * Publiczne API v1: klucze, zakresy, limity, prywatność lokalizacji i dokumentacja.
+ * Część z bazą uruchamia się tylko z TEST_DATABASE_URL (czyści tę bazę!). Test dokumentacji działa zawsze.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+describe('dokumentacja API v1', () => {
+  it('każda trasa /api/v1 ma opis, zakres i schemat odpowiedzi, a OpenAPI ją zawiera', async () => {
+    // Bez bazy: budowa aplikacji i dokumentacja nie łączą się z bazą
+    process.env.DATABASE_URL ??= process.env.TEST_DATABASE_URL ?? 'postgres://nikt@127.0.0.1:1/brak';
+    process.env.SESSION_SECRET ??= 'test';
+    const { buildApp } = await import('../src/app.js');
+    const app = await buildApp({ logger: false });
+    await app.ready();
+    const registeredRoutes = app.v1Routes;
+    const doc = (await app.inject({ url: '/api/v1/openapi.json' })).json();
+    const undocumented: string[] = [];
+    for (const r of registeredRoutes) {
+      if (r.url === '/api/v1/openapi.json' || r.url === '/api/docs' || r.url === '/api/v1/*') continue;
+      const s = r.schema;
+      const problems = [
+        !s?.summary && 'summary', !s?.description && 'description', !s?.tags?.length && 'tags', !r.scope && r.url !== '/api/v1/me' && 'config.scope',
+        !s?.response?.[200] && !s?.produces && 'response[200]',
+        !doc.paths[r.url.replace(/:(\w+)/g, '{$1}')]?.[r.method.toLowerCase()] && 'openapi',
+      ].filter(Boolean);
+      if (problems.length) undocumented.push(`${r.method} ${r.url}: brak ${problems.join(', ')}`);
+    }
+    expect(undocumented).toEqual([]);
+    expect(registeredRoutes.length).toBeGreaterThan(8);
+    const html = await app.inject({ url: '/api/docs' });
+    expect(html.statusCode).toBe(200);
+    expect(html.headers['content-type']).toContain('text/html');
+    for (const r of registeredRoutes.filter((x) => x.schema?.summary)) expect(html.body).toContain(r.schema!.summary);
+    await app.close();
+  });
+});
+
+const url = process.env.TEST_DATABASE_URL;
+
+describe.skipIf(!url)('publiczne API v1', () => {
+  let app: Awaited<ReturnType<typeof import('../src/app.js')['buildApp']>>;
+  let q: typeof import('../src/db.js')['query'];
+  let pool: typeof import('../src/db.js')['pool'];
+  let cookie = '';
+  let fullKey = '';
+  let basicKey = '';
+  let otherKey = '';
+  let charge = 0;
+  const drives: number[] = [];
+  const VIN = 'VINAPI0000000001';
+
+  const login = async (email: string, password: string) => {
+    const r = await app.inject({ method: 'POST', url: '/api/login', payload: { email, password } });
+    expect(r.statusCode).toBe(200);
+    const h = r.headers['set-cookie'];
+    return String(Array.isArray(h) ? h.find((c) => c.startsWith('iskra_session=')) : h).split(';')[0];
+  };
+  const get = (key: string, path: string, headers: Record<string, string> = {}) =>
+    app.inject({ method: 'GET', url: path, headers: { authorization: `Bearer ${key}`, ...headers } });
+  const newKey = async (c: string, payload: Record<string, unknown>) =>
+    app.inject({ method: 'POST', url: '/api/account/api-keys', headers: { cookie: c }, payload });
+
+  beforeAll(async () => {
+    Object.assign(process.env, { DATABASE_URL: url, SESSION_SECRET: 'test', APP_PASSWORD: '' });
+    const db = await import('../src/db.js');
+    q = db.query; pool = db.pool;
+    await q('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
+    await (await import('../src/migrate.js')).migrate();
+    const users = await import('../src/lib/users.js');
+    const alice = await users.createUser({ email: 'ala@example.com', name: 'Ala', password: 'haslo-ali-123' });
+    await users.createUser({ email: 'ola@example.com', name: 'Ola', password: 'haslo-oli-123' });
+    await q(`INSERT INTO vehicles (vin, name, user_id) VALUES ($1, 'Model 3', $2)`, [VIN, alice.id]);
+    await q(`INSERT INTO vehicle_state (vin, state, online) VALUES ($1, $2, true)`,
+      [VIN, { BatteryLevel: 80, EstBatteryRange: 200, Location: { latitude: 52.2, longitude: 21.0 }, Locked: true }]);
+    for (let i = 0; i < 5; i++) {
+      drives.push((await q(`INSERT INTO drives (vin, started_at, ended_at, distance_km, energy_kwh, start_lat, start_lon, end_lat, end_lon)
+        VALUES ($1, now() - make_interval(hours => $2 + 1), now() - make_interval(hours => $2), 10, 1.5, 52.2, 21.0, 52.3, 21.1) RETURNING id`, [VIN, i])).rows[0].id);
+    }
+    charge = (await q(`INSERT INTO charges (vin, started_at, ended_at, energy_added_kwh, cost_pln, lat, lon) VALUES ($1, now() - interval '9 hours', now() - interval '8 hours', 20, 22, 52.2, 21.0) RETURNING id`, [VIN])).rows[0].id;
+    await q(`INSERT INTO charge_samples (charge_id, vin, ts, soc, power_kw) VALUES ($1, $2, now() - interval '9 hours', 40, 11), ($1, $2, now() - interval '8 hours 30 minutes', 60, 11)`, [charge, VIN]);
+    await q(`INSERT INTO places (name, lat, lon, user_id) VALUES ('Dom', 52.2, 21.0, $1)`, [alice.id]);
+    app = await (await import('../src/app.js')).buildApp({ logger: false });
+    cookie = await login('ala@example.com', 'haslo-ali-123');
+  });
+
+  afterAll(async () => { await app?.close(); await pool?.end(); });
+
+  it('bez klucza i ze złym kluczem: 401 w stałym formacie', async () => {
+    const r = await app.inject({ url: '/api/v1/vehicles' });
+    expect(r.statusCode).toBe(401);
+    expect(r.json().error.code).toBe('unauthorized');
+    expect(r.headers['access-control-allow-origin']).toBe('*');
+    const bad = await get('evk_zly-klucz-zly-klucz-zly', '/api/v1/vehicles');
+    expect(bad.statusCode).toBe(401);
+    expect(bad.json().error.code).toBe('invalid_key');
+    // Ciasteczko sesji nie wystarcza do API v1
+    expect((await app.inject({ url: '/api/v1/vehicles', headers: { cookie } })).statusCode).toBe(401);
+  });
+
+  it('utworzenie klucza wymaga hasła, nazwy i zakresu', async () => {
+    expect((await newKey(cookie, { name: 'HA', scopes: ['vehicles:read'], current: 'zle' })).statusCode).toBe(400);
+    expect((await newKey(cookie, { name: 'HA', scopes: [], current: 'haslo-ali-123' })).statusCode).toBe(400);
+    expect((await newKey(cookie, { name: 'HA', scopes: ['admin'], current: 'haslo-ali-123' })).statusCode).toBe(400);
+    expect((await newKey(cookie, { name: '', scopes: ['vehicles:read'], current: 'haslo-ali-123' })).statusCode).toBe(400);
+    expect((await newKey(cookie, { name: 'HA', scopes: ['vehicles:read'], expires_days: 7, current: 'haslo-ali-123' })).statusCode).toBe(400);
+    const full = await newKey(cookie, { name: 'Wszystko', scopes: ['vehicles:read', 'history:read', 'location:read'], expires_days: 90, current: 'haslo-ali-123' });
+    expect(full.statusCode).toBe(200);
+    fullKey = full.json().key;
+    expect(fullKey).toMatch(/^evk_[A-Za-z0-9_-]{40}$/);
+    basicKey = (await newKey(cookie, { name: 'Bez lokalizacji', scopes: ['vehicles:read', 'history:read'], current: 'haslo-ali-123' })).json().key;
+    const list = (await app.inject({ url: '/api/account/api-keys', headers: { cookie } })).json();
+    expect(list.keys).toHaveLength(2);
+    expect(JSON.stringify(list)).not.toContain(fullKey);
+    // W bazie nie ma pełnego klucza
+    expect((await q('SELECT count(*)::int AS n FROM api_keys WHERE key_hash=$1 OR prefix=$1', [fullKey])).rows[0].n).toBe(0);
+    const ola = await login('ola@example.com', 'haslo-oli-123');
+    otherKey = (await newKey(ola, { name: 'Ola', scopes: ['vehicles:read', 'history:read', 'location:read'], current: 'haslo-oli-123' })).json().key;
+  });
+
+  it('klucz czyta auta, a lokalizacja wymaga location:read', async () => {
+    const me = (await get(fullKey, '/api/v1/me')).json();
+    expect(me.user.name).toBe('Ala');
+    expect(me.vehicles).toBe(1);
+    const v = await get(fullKey, '/api/v1/vehicles');
+    expect(v.statusCode).toBe(200);
+    expect(v.headers['ratelimit-limit']).toBe('60');
+    const car = v.json().data[0];
+    expect(car.vin).toBe(VIN);
+    expect(car.state.soc).toBe(80);
+    expect(car.state.range_km).toBeCloseTo(321.87, 1);
+    expect(car.state.location).toEqual({ lat: 52.2, lon: 21.0 });
+    expect(car).not.toHaveProperty('option_codes');
+    const basic = (await get(basicKey, `/api/v1/vehicles/${VIN}`)).json();
+    expect(basic.state.location).toBeNull();
+    expect(basic.state.soc).toBe(80);
+    expect((await get(basicKey, '/api/v1/places')).json().error.code).toBe('insufficient_scope');
+    expect((await get(fullKey, '/api/v1/places')).json().data[0].name).toBe('Dom');
+  });
+
+  it('jazdy: stronicowanie kursorem, położenie zależne od zakresu', async () => {
+    const p1 = (await get(fullKey, '/api/v1/drives?limit=2')).json();
+    expect(p1.data.map((d: { id: number }) => d.id)).toEqual([drives[0], drives[1]]);
+    expect(p1.data[0].start).toEqual({ lat: 52.2, lon: 21.0, place: 'Dom' });
+    const p2 = (await get(fullKey, `/api/v1/drives?limit=2&cursor=${p1.next_cursor}`)).json();
+    expect(p2.data.map((d: { id: number }) => d.id)).toEqual([drives[2], drives[3]]);
+    const p3 = (await get(fullKey, `/api/v1/drives?limit=2&cursor=${p2.next_cursor}`)).json();
+    expect(p3.data).toHaveLength(1);
+    expect(p3.next_cursor).toBeNull();
+    expect((await get(basicKey, '/api/v1/drives?limit=1')).json().data[0].start).toBeNull();
+    expect((await get(fullKey, '/api/v1/drives?limit=500')).json().error.code).toBe('bad_request');
+    expect((await get(fullKey, '/api/v1/drives?cursor=xyz')).json().error.code).toBe('bad_request');
+    const one = (await get(fullKey, `/api/v1/drives/${drives[0]}`)).json();
+    expect(one.drive.distance_km).toBe(10);
+    expect(one.drive.cost_pln).toBeGreaterThan(0);
+  });
+
+  it('ładowania, statystyki i bateria', async () => {
+    const list = (await get(fullKey, '/api/v1/charges')).json();
+    expect(list.data[0]).toMatchObject({ id: Number(charge), energy_added_kwh: 20, cost_pln: 22 });
+    expect(list.data[0].location.place).toBe('Dom');
+    const one = (await get(fullKey, `/api/v1/charges/${charge}`)).json();
+    expect(one.charge.id).toBe(Number(charge));
+    expect(one.samples.map((x: { soc: number }) => x.soc)).toEqual([40, 60]);
+    const sum = (await get(fullKey, '/api/v1/stats/summary?days=7')).json();
+    expect(sum).toMatchObject({ days: 7, drives: 5, distance_km: 50, charges: 1, cost_pln: 22 });
+    const monthly = (await get(fullKey, '/api/v1/stats/monthly')).json();
+    expect(monthly.data.length).toBeGreaterThan(0);
+    const bat = await get(fullKey, `/api/v1/vehicles/${VIN}/battery`);
+    expect(bat.statusCode).toBe(200);
+    expect(bat.json().soc).toBe(80);
+  });
+
+  it('cudze dane: 404, jak dla nieistniejących', async () => {
+    expect((await get(otherKey, `/api/v1/vehicles/${VIN}`)).statusCode).toBe(404);
+    expect((await get(otherKey, `/api/v1/drives/${drives[0]}`)).statusCode).toBe(404);
+    expect((await get(otherKey, `/api/v1/charges/${charge}`)).statusCode).toBe(404);
+    expect((await get(otherKey, '/api/v1/drives')).json().data).toEqual([]);
+    expect((await get(otherKey, '/api/v1/nie-ma')).json().error.code).toBe('not_found');
+  });
+
+  it('klucz nie daje dostępu do konta ani panelu admina', async () => {
+    expect((await get(fullKey, '/api/me')).json().loggedIn).toBe(false);
+    for (const path of ['/api/vehicles', '/api/admin/users', '/api/account/api-keys']) {
+      expect((await get(fullKey, path)).statusCode).toBe(401);
+    }
+  });
+
+  it('CORS: odpowiedź na zapytanie wstępne', async () => {
+    const r = await app.inject({ method: 'OPTIONS', url: '/api/v1/vehicles', headers: { origin: 'https://example.com', 'access-control-request-method': 'GET' } });
+    expect(r.statusCode).toBe(204);
+    expect(r.headers['access-control-allow-headers']).toContain('Authorization');
+  });
+
+  it('limit zapytań na klucz', async () => {
+    let last;
+    for (let i = 0; i < 61; i++) last = await get(otherKey, '/api/v1/me');
+    expect(last!.statusCode).toBe(429);
+    expect(last!.json().error.code).toBe('rate_limited');
+    expect(Number(last!.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
+  it('unieważniony klucz przestaje działać, a zablokowane konto wyłącza klucze', async () => {
+    const keys = (await app.inject({ url: '/api/account/api-keys', headers: { cookie } })).json().keys;
+    const basic = keys.find((k: { name: string }) => k.name === 'Bez lokalizacji');
+    expect((await app.inject({ method: 'DELETE', url: `/api/account/api-keys/${basic.id}`, headers: { cookie } })).statusCode).toBe(200);
+    expect((await get(basicKey, '/api/v1/me')).statusCode).toBe(401);
+    expect((await get(fullKey, '/api/v1/me')).statusCode).toBe(200);
+    await q(`UPDATE users SET disabled=true WHERE email='ala@example.com'`);
+    expect((await get(fullKey, '/api/v1/me')).statusCode).toBe(401);
+  });
+});

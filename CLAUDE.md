@@ -1,0 +1,25 @@
+# Zasady pracy nad aplikacją (EVoke, dawniej Iskra)
+
+## Publiczne API: każda nowa funkcja od razu z dokumentacją
+
+Zasada właściciela projektu: **każda nowa funkcja, która pokazuje lub zbiera dane, trafia w tej samej zmianie (PR) także do publicznego API `/api/v1` razem z dokumentacją.** Nie odkładamy tego na później.
+
+Jak to zrobić:
+1. Logikę trzymaj w funkcji w `server/src/lib/` (np. `getVehicleDetails(userId, vin)`), żeby wewnętrzna trasa `/api/...` i trasa `/api/v1/...` korzystały z tego samego kodu.
+2. Schemat odpowiedzi dopisz w `server/src/lib/apiSchemas.ts`: pola `snake_case`, jednostka w nazwie (`_km`, `_kwh`, `_kw`, `_pct`, `_c`, `_pln`, `_bar`, `_min`), każde pole z polskim opisem, `null` dla braku danych. Serializer wycina pola spoza schematu.
+3. Trasę dopisz w `server/src/routes/publicApi.ts` z `config: { scope }` (`vehicles:read`, `history:read` albo `location:read`) i `schema` z `summary`, `description`, `tags`, parametrami i `response`. Współrzędne tylko przy `hasLoc(req)`.
+4. Strona `/api/docs` i `/api/v1/openapi.json` generują się same ze schematów. Ogólne zasady (limity, błędy, przykłady) są w `server/src/lib/apiDocs.ts`.
+5. Test `server/test/publicApi.test.ts` („dokumentacja API v1”) nie przepuści trasy v1 bez opisu, zakresu, schematu odpowiedzi i wpisu w OpenAPI.
+
+Stabilność v1: wolno dodawać pola i trasy. Nie wolno usuwać ani zmieniać nazw, typów i jednostek istniejących pól. Zmiana niezgodna wstecz = nowe `/api/v2`.
+
+## Wersje i historia zmian
+
+- Każda zmiana to nowa wersja: druga cyfra dla funkcji (0.20.0), trzecia dla poprawek (0.20.1).
+- Podbij `version` w `server/package.json` i `web/package.json` (oraz w lockfile'ach) i dopisz wpis po polsku na górze `CHANGELOG.md` (sekcje `### Nowe`, `### Poprawki`, `### Uwagi`; „Uwagi” i „Administrator” widzi tylko administrator).
+- Zmiana publicznego API: wpis w CHANGELOG wymienia nowe trasy i pola v1.
+
+## Testy
+
+- `cd server && npm test`. Testy z bazą wymagają `TEST_DATABASE_URL` (czyszczą tę bazę) oraz `DATABASE_URL` i `SESSION_SECRET`.
+- `cd server && npm run typecheck`, `cd web && npx tsc --noEmit`.
