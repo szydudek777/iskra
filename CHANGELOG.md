@@ -14,6 +14,11 @@ Wszystkie istotne zmiany w aplikacji EVoke (wcześniej Iskra). Wersje według za
 - Wybór języka jest trzymany tylko w przeglądarce (localStorage), więc nie dochodzą nowe dane ani trasy publicznego API.
 - Nowy tekst w interfejsie owijamy w t('...') i dopisujemy tłumaczenie w web/src/i18n.en.ts. Brakujące tłumaczenia pokazuje `cd web && npm run i18n:check`.
 
+## [0.22.1] - 2026-12-17
+
+### Poprawki
+- Kliknięcie logo EVoke w lewym górnym rogu (menu boczne na komputerze, górny pasek na telefonie) otwiera Panel.
+
 ## [0.22.0] - 2026-12-17
 
 ### Administrator

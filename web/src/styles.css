@@ -220,6 +220,10 @@ select option { background: #121838; }
 /* 0.19.0: logotyp EVoke */
 .wordmark { display: block; height: 1em; width: auto; color: #fff; }
 .brand-word { display: flex; font-size: 23px; }
+a.brand { border-radius: 12px; transition: opacity .15s, transform .12s; }
+a.brand:hover { opacity: .85; }
+a.brand:active { transform: scale(.97); }
+a.brand:focus-visible { outline: 2px solid var(--c1); outline-offset: 4px; }
 .auth-wordmark { margin: 0; font-size: clamp(52px, 7vw, 96px); line-height: 1; }
 .auth-wordmark .wordmark { filter: drop-shadow(0 0 24px rgba(110,140,255,.45)); }
 @media (max-width: 860px) { .auth-wordmark .wordmark { margin: 0 auto; } }
