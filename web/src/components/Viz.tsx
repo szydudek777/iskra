@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { CHARGE } from '../format';
+import { chargeStateLabel } from '../format';
+import { t } from '../i18n';
 
 /** Pierścień baterii z gradientem; łuk „wjeżdża” przy wczytaniu. */
 export function BatteryRing({ soc, sub, charging }: { soc: number | null; sub?: string; charging?: boolean }) {
@@ -8,7 +9,7 @@ export function BatteryRing({ soc, sub, charging }: { soc: number | null; sub?: 
   const p = Math.max(0, Math.min(100, soc ?? 0));
   return (
     <div className="ring">
-      <svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label={`Bateria ${soc ?? 'brak danych'} procent`}>
+      <svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label={t('Bateria {n} procent', { n: soc ?? t('brak danych') })}>
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor={charging ? '#4BE3A0' : '#6EE7FF'} /><stop offset=".5" stopColor="#5B8CFF" /><stop offset="1" stopColor="#B26BFF" />
@@ -88,4 +89,4 @@ export function WeekBars({ days }: { days: { label: string; kwh: number }[] }) {
   );
 }
 
-export const chargeLabel = (c: string | null) => (c ? CHARGE[c] ?? c : null);
+export const chargeLabel = (c: string | null) => (c ? chargeStateLabel(c) : null);

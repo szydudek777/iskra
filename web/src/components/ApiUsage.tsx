@@ -3,6 +3,7 @@ import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, T
 import { useApi } from '../hooks';
 import { fmt, fmtDate, zl } from '../format';
 import Stat from './Stat';
+import { locale, t, tServer } from '../i18n';
 
 interface UsageReport {
   from: string; to: string;
@@ -40,7 +41,7 @@ const PRESETS: { key: string; label: string; range: () => { from: string; to: st
 ];
 
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
-const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
+const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 
 /**
  * Statystyki zapytań do Tesli w panelu administratora: ile zapytań Fleet API w wybranym okresie,
@@ -54,35 +55,35 @@ export default function ApiUsage() {
 
   const pick = (p: typeof PRESETS[number]) => { const r = p.range(); setPreset(p.key); setRange(r); setDraft(r); };
   const chart = useMemo(() => (data?.days ?? []).map((d) => ({ label: dayLabel(d.day), calls: d.calls, errors: d.errors, signals: d.signals })), [data]);
-  const t = data?.totals;
+  const tot = data?.totals;
   const nDays = data?.days.length || 1;
   // Koszty przychodzą w dolarach (cennik Tesli); pokazujemy je w złotych po kursie NBP
   const usd = (v: number) => zl(v * (data?.fx.rate ?? 0));
 
   return (
     <>
-      <h2>Zapytania do API Tesli</h2>
+      <h2>{t('Zapytania do API Tesli')}</h2>
       <div className="filters card">
-        <div className="chips">{PRESETS.map((p) => <button key={p.key} type="button" className={`chip ${preset === p.key ? 'active' : ''}`} onClick={() => pick(p)}>{p.label}</button>)}</div>
-        <label>Od<input type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></label>
-        <label>Do<input type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></label>
-        <button type="button" onClick={() => { setPreset(null); setRange(draft); }}>Pokaż</button>
+        <div className="chips">{PRESETS.map((p) => <button key={p.key} type="button" className={`chip ${preset === p.key ? 'active' : ''}`} onClick={() => pick(p)}>{t(p.label)}</button>)}</div>
+        <label>{t('Od')}<input type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></label>
+        <label>{t('Do')}<input type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></label>
+        <button type="button" onClick={() => { setPreset(null); setRange(draft); }}>{t('Pokaż')}</button>
       </div>
       {error && <p className="error">{error}</p>}
-      {data && t && (
+      {data && tot && (
         <>
           <div className="grid" style={{ marginBottom: 14 }}>
-            <Stat label="Zapytania Fleet API" value={fmt(t.calls)}
-              sub={`średnio ${fmt(t.calls / nDays, t.calls / nDays < 10 ? 1 : 0)} dziennie · dane ${fmt(t.data)} · komendy ${fmt(t.command)} · wybudzenia ${fmt(t.wake)}`} />
-            <Stat label="Błędy" value={fmt(t.errors)} sub={t.calls ? `${fmt((t.errors / t.calls) * 100, 1)}% zapytań` : 'brak zapytań'} />
-            <Stat label="Sygnały telemetrii" value={fmt(t.signals)} sub={`średnio ${fmt(t.signals / nDays)} dziennie`} />
-            <Stat label="Szacowany koszt" value={usd(t.cost.total)}
-              sub={`telemetria ${usd(t.cost.signals)} · dane ${usd(t.cost.data)} · komendy ${usd(t.cost.command)} · wybudzenia ${usd(t.cost.wake)}`} />
-            <Stat label={`Do zapłaty za ${data.month.month}`} value={usd(data.month.net)}
-              sub={`koszt ${usd(data.month.cost)} minus rabat Tesli ${usd(data.month.discount)} miesięcznie`} />
+            <Stat label={t('Zapytania Fleet API')} value={fmt(tot.calls)}
+              sub={t('średnio {avg} dziennie · dane {data} · komendy {cmd} · wybudzenia {wake}', { avg: fmt(tot.calls / nDays, tot.calls / nDays < 10 ? 1 : 0), data: fmt(tot.data), cmd: fmt(tot.command), wake: fmt(tot.wake) })} />
+            <Stat label={t('Błędy')} value={fmt(tot.errors)} sub={tot.calls ? t('{p}% zapytań', { p: fmt((tot.errors / tot.calls) * 100, 1) }) : t('brak zapytań')} />
+            <Stat label={t('Sygnały telemetrii')} value={fmt(tot.signals)} sub={t('średnio {avg} dziennie', { avg: fmt(tot.signals / nDays) })} />
+            <Stat label={t('Szacowany koszt')} value={usd(tot.cost.total)}
+              sub={t('telemetria {tel} · dane {data} · komendy {cmd} · wybudzenia {wake}', { tel: usd(tot.cost.signals), data: usd(tot.cost.data), cmd: usd(tot.cost.command), wake: usd(tot.cost.wake) })} />
+            <Stat label={t('Do zapłaty za {m}', { m: data.month.month })} value={usd(data.month.net)}
+              sub={t('koszt {cost} minus rabat Tesli {disc} miesięcznie', { cost: usd(data.month.cost), disc: usd(data.month.discount) })} />
           </div>
 
-          {t.calls + t.signals > 0 && (
+          {tot.calls + tot.signals > 0 && (
             <div className="card chart">
               <ResponsiveContainer>
                 <ComposedChart data={chart}>
@@ -93,9 +94,9 @@ export default function ApiUsage() {
                   <YAxis yAxisId="signals" orientation="right" {...axis} allowDecimals={false} />
                   <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} />
                   <Legend />
-                  <Bar yAxisId="calls" dataKey="calls" name="Zapytania" fill="url(#g-api)" radius={[6, 6, 0, 0]} />
-                  <Bar yAxisId="calls" dataKey="errors" name="Błędy" fill="#FF6B8B" radius={[6, 6, 0, 0]} />
-                  <Line yAxisId="signals" dataKey="signals" name="Sygnały telemetrii" stroke="#5FE3C0" strokeWidth={2} dot={false} />
+                  <Bar yAxisId="calls" dataKey="calls" name={t('Zapytania')} fill="url(#g-api)" radius={[6, 6, 0, 0]} />
+                  <Bar yAxisId="calls" dataKey="errors" name={t('Błędy')} fill="#FF6B8B" radius={[6, 6, 0, 0]} />
+                  <Line yAxisId="signals" dataKey="signals" name={t('Sygnały telemetrii')} stroke="#5FE3C0" strokeWidth={2} dot={false} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -103,21 +104,21 @@ export default function ApiUsage() {
 
           {data.groups.length > 0 && (
             <>
-              <h3 style={{ margin: '22px 0 10px' }}>Według rodzaju danych</h3>
+              <h3 style={{ margin: '22px 0 10px' }}>{t('Według rodzaju danych')}</h3>
               <div className="card">
-                <table className="cards"><thead><tr><th>Dane w EVoke</th><th>Telemetria</th><th>Zapytania</th><th>Koszt</th><th>Udział</th></tr></thead><tbody>
+                <table className="cards"><thead><tr><th>{t('Dane w EVoke')}</th><th>{t('Telemetria')}</th><th>{t('Zapytania')}</th><th>{t('Koszt')}</th><th>{t('Udział')}</th></tr></thead><tbody>
                   {data.groups.map((g) => (
                     <tr key={g.key}>
                       <td className="title">
-                        <div>{g.label}</div>
-                        {g.fields.length > 0 && <div className="muted" style={{ fontSize: 12 }} title="Najczęściej wysyłane pola telemetrii">
+                        <div>{tServer(g.label)}</div>
+                        {g.fields.length > 0 && <div className="muted" style={{ fontSize: 12 }} title={t('Najczęściej wysyłane pola telemetrii')}>
                           {g.fields.slice(0, 4).map((f) => `${f.field} ${fmt(f.signals)}`).join(' · ')}{g.fields.length > 4 ? ' …' : ''}
                         </div>}
                       </td>
-                      <td data-label="Telemetria">{g.signals ? <>{fmt(g.signals)} <span className="muted" style={{ fontSize: 13 }}>sygnałów</span></> : <span className="muted">—</span>}</td>
-                      <td data-label="Zapytania">{g.requests ? fmt(g.requests) : <span className="muted">—</span>}</td>
-                      <td data-label="Koszt"><b>{usd(g.cost)}</b></td>
-                      <td data-label="Udział" className="muted">{pct(g.cost, t.cost.total)}</td>
+                      <td data-label={t('Telemetria')}>{g.signals ? <>{fmt(g.signals)} <span className="muted" style={{ fontSize: 13 }}>{t('sygnałów')}</span></> : <span className="muted">—</span>}</td>
+                      <td data-label={t('Zapytania')}>{g.requests ? fmt(g.requests) : <span className="muted">—</span>}</td>
+                      <td data-label={t('Koszt')}><b>{usd(g.cost)}</b></td>
+                      <td data-label={t('Udział')} className="muted">{pct(g.cost, tot.cost.total)}</td>
                     </tr>
                   ))}
                 </tbody></table>
@@ -125,27 +126,26 @@ export default function ApiUsage() {
             </>
           )}
 
-          <h3 style={{ margin: '22px 0 10px' }}>Według użytkowników</h3>
+          <h3 style={{ margin: '22px 0 10px' }}>{t('Według użytkowników')}</h3>
           <div className="card">
-            {!data.users.length ? <p className="muted">Brak zapytań w tym okresie.</p> : (
-              <table className="cards"><thead><tr><th>Użytkownik</th><th>Zapytania</th><th>Rodzaje</th><th>Błędy</th><th>Telemetria</th><th>Koszt</th><th>Ostatnie</th></tr></thead><tbody>
+            {!data.users.length ? <p className="muted">{t('Brak zapytań w tym okresie.')}</p> : (
+              <table className="cards"><thead><tr><th>{t('Użytkownik')}</th><th>{t('Zapytania')}</th><th>{t('Rodzaje')}</th><th>{t('Błędy')}</th><th>{t('Telemetria')}</th><th>{t('Koszt')}</th><th>{t('Ostatnie')}</th></tr></thead><tbody>
                 {data.users.map((u) => (
                   <tr key={u.user_id ?? 'deleted'}>
                     <td className="title">
-                      <div>{u.user_id === null ? 'Usunięte konta' : u.name ?? u.email}</div>
+                      <div>{u.user_id === null ? t('Usunięte konta') : u.name ?? u.email}</div>
                       {u.name && u.email && <div className="muted" style={{ fontSize: 13 }}>{u.email}</div>}
                     </td>
-                    <td data-label="Zapytania">
+                    <td data-label={t('Zapytania')}>
                       <b>{fmt(u.calls)}</b>
-                      {t.calls > 0 && <span className="muted" style={{ fontSize: 13 }}> · {fmt((u.calls / t.calls) * 100, 0)}%</span>}
+                      {tot.calls > 0 && <span className="muted" style={{ fontSize: 13 }}> · {fmt((u.calls / tot.calls) * 100, 0)}%</span>}
                     </td>
-                    <td data-label="Rodzaje" className="muted" style={{ fontSize: 13 }}>
-                      dane {fmt(u.data)} · komendy {fmt(u.command)} · wybudzenia {fmt(u.wake)} · tokeny {fmt(u.auth)}
+                    <td data-label={t('Rodzaje')} className="muted" style={{ fontSize: 13 }}>{t('dane {a} · komendy {b} · wybudzenia {c} · tokeny {d}', { a: fmt(u.data), b: fmt(u.command), c: fmt(u.wake), d: fmt(u.auth) })}
                     </td>
-                    <td data-label="Błędy" className={u.errors ? 'error' : 'muted'}>{fmt(u.errors)}</td>
-                    <td data-label="Telemetria">{fmt(u.signals)} <span className="muted" style={{ fontSize: 13 }}>sygnałów</span></td>
-                    <td data-label="Koszt"><b>{usd(u.cost)}</b> <span className="muted" style={{ fontSize: 13 }}>· {pct(u.cost, t.cost.total)}</span></td>
-                    <td data-label="Ostatnie" className="muted">{fmtDate(u.last_call)}</td>
+                    <td data-label={t('Błędy')} className={u.errors ? 'error' : 'muted'}>{fmt(u.errors)}</td>
+                    <td data-label={t('Telemetria')}>{fmt(u.signals)} <span className="muted" style={{ fontSize: 13 }}>{t('sygnałów')}</span></td>
+                    <td data-label={t('Koszt')}><b>{usd(u.cost)}</b> <span className="muted" style={{ fontSize: 13 }}>· {pct(u.cost, tot.cost.total)}</span></td>
+                    <td data-label={t('Ostatnie')} className="muted">{fmtDate(u.last_call)}</td>
                   </tr>
                 ))}
               </tbody></table>
@@ -154,31 +154,24 @@ export default function ApiUsage() {
 
           {data.endpoints.length > 0 && (
             <>
-              <h3 style={{ margin: '22px 0 10px' }}>Najczęstsze adresy</h3>
+              <h3 style={{ margin: '22px 0 10px' }}>{t('Najczęstsze adresy')}</h3>
               <div className="card">
-                <table className="cards"><thead><tr><th>Adres</th><th>Rodzaj</th><th>Zapytania</th><th>Błędy</th><th>Koszt</th><th>Średni czas</th></tr></thead><tbody>
+                <table className="cards"><thead><tr><th>{t('Adres')}</th><th>{t('Rodzaj')}</th><th>{t('Zapytania')}</th><th>{t('Błędy')}</th><th>{t('Koszt')}</th><th>{t('Średni czas')}</th></tr></thead><tbody>
                   {data.endpoints.map((e) => (
                     <tr key={`${e.method} ${e.endpoint}`}>
                       <td className="title"><code style={{ fontSize: 13, wordBreak: 'break-all' }}>{e.method} {e.endpoint}</code></td>
-                      <td data-label="Rodzaj" className="muted">{KIND[e.kind] ?? e.kind}</td>
-                      <td data-label="Zapytania">{fmt(e.calls)}</td>
-                      <td data-label="Błędy" className={e.errors ? 'error' : 'muted'}>{fmt(e.errors)}</td>
-                      <td data-label="Koszt">{usd(e.cost)}</td>
-                      <td data-label="Średni czas" className="muted">{fmt(e.avg_ms, 0, 'ms')}</td>
+                      <td data-label={t('Rodzaj')} className="muted">{KIND[e.kind] ? t(KIND[e.kind]) : e.kind}</td>
+                      <td data-label={t('Zapytania')}>{fmt(e.calls)}</td>
+                      <td data-label={t('Błędy')} className={e.errors ? 'error' : 'muted'}>{fmt(e.errors)}</td>
+                      <td data-label={t('Koszt')}>{usd(e.cost)}</td>
+                      <td data-label={t('Średni czas')} className="muted">{fmt(e.avg_ms, 0, 'ms')}</td>
                     </tr>
                   ))}
                 </tbody></table>
               </div>
             </>
           )}
-          <p className="muted" style={{ fontSize: 13 }}>
-            Liczymy każde zapytanie EVoke do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto.
-            Koszt to szacunek według cennika Tesli: sygnały telemetrii $1 za 150 000, zapytania o dane $1 za 500, komendy $1 za 1000,
-            wybudzenia $1 za 50. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje
-            $10 rabatu miesięcznie od całego konta deweloperskiego. Kwoty w złotych po kursie {data.fx.source === 'nbp' ? 'średnim NBP' : data.fx.source === 'stały' ? 'ustawionym na serwerze' : 'zapasowym NBP'}
-            {data.fx.date ? ` z ${data.fx.date}` : ''}: 1 USD = {fmt(data.fx.rate, 4)} zł. Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli.
-            Zapytania usuniętych kont zostają w sumach jako „Usunięte konta”. Historia jest przechowywana przez 400 dni.
-          </p>
+          <p className="muted" style={{ fontSize: 13 }}>{t('Liczymy każde zapytanie EVoke do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto. Koszt to szacunek według cennika Tesli: sygnały telemetrii $1 za 150 000, zapytania o dane $1 za 500, komendy $1 za 1000, wybudzenia $1 za 50. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje $10 rabatu miesięcznie od całego konta deweloperskiego.')}{' '}{t('Kwoty w złotych po kursie {kind}{date}: 1 USD = {rate} zł.', { kind: data.fx.source === 'nbp' ? t('średnim NBP') : data.fx.source === 'stały' ? t('ustawionym na serwerze') : t('zapasowym NBP'), date: data.fx.date ? ` ${t('z')} ${data.fx.date}` : '', rate: fmt(data.fx.rate, 4) })}{' '}{t('Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli. Zapytania usuniętych kont zostają w sumach jako „Usunięte konta”. Historia jest przechowywana przez 400 dni.')}</p>
         </>
       )}
     </>

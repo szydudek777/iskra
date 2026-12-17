@@ -2,6 +2,19 @@
 
 Wszystkie istotne zmiany w aplikacji EVoke (wcześniej Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.23.0] - 2026-12-17
+
+### Nowe
+- Aplikacja po angielsku. Język wybiera się sam według języka przeglądarki: polski dla przeglądarki po polsku, angielski dla każdej innej.
+- Przełącznik PL / EN: w bocznym menu obok numeru wersji, w Ustawieniach (nowa sekcja „Język aplikacji”) i na ekranie logowania. Wybór zostaje zapamiętany na tym urządzeniu.
+- Po angielsku są wszystkie ekrany, komunikaty błędów z serwera, wskazówki pod krzywą ładowania, szczegóły auta oraz daty i liczby w angielskim formacie.
+
+### Uwagi
+- Historia zmian („Co nowego”) i treść powiadomień push zostają po polsku; w wersji angielskiej „Co nowego” pokazuje o tym informację.
+- Wybór języka jest trzymany tylko w przeglądarce (localStorage), więc nie dochodzą nowe dane ani trasy publicznego API.
+- Nowy tekst w interfejsie owijamy w t('...') i dopisujemy tłumaczenie w web/src/i18n.en.ts. Brakujące tłumaczenia pokazuje `cd web && npm run i18n:check`.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build.
+
 ## [0.21.0] - 2026-12-17
 
 ### Nowe

@@ -1,4 +1,5 @@
 import { api } from './api';
+import { t } from './i18n';
 
 /** Web Push w przeglądarce: rejestracja service workera i subskrypcja powiadomień. */
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -21,9 +22,9 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 }
 
 export async function subscribePush(): Promise<void> {
-  if (!pushSupported()) throw new Error('Ta przeglądarka nie obsługuje powiadomień. Na iPhonie dodaj aplikację EVoke do ekranu początkowego i otwórz ją stamtąd.');
+  if (!pushSupported()) throw new Error(t('Ta przeglądarka nie obsługuje powiadomień. Na iPhonie dodaj aplikację EVoke do ekranu początkowego i otwórz ją stamtąd.'));
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error('Powiadomienia są zablokowane w ustawieniach przeglądarki.');
+  if (perm !== 'granted') throw new Error(t('Powiadomienia są zablokowane w ustawieniach przeglądarki.'));
   const reg = (await registerSW()) ?? (await navigator.serviceWorker.ready);
   const { publicKey } = await api<{ publicKey: string }>('/api/push/key');
   const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) });

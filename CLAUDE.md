@@ -13,6 +13,13 @@ Jak to zrobić:
 
 Stabilność v1: wolno dodawać pola i trasy. Nie wolno usuwać ani zmieniać nazw, typów i jednostek istniejących pól. Zmiana niezgodna wstecz = nowe `/api/v2`.
 
+## Dwa języki: polski i angielski
+
+- Każdy tekst widoczny w interfejsie piszemy po polsku i owijamy w `t('...')` z `web/src/i18n.tsx` (zmienne: `t('Auta: {n}', { n })`, odmiana liczby: `plural()`). Tłumaczenie dopisujemy w `web/src/i18n.en.ts`; kluczem jest polski tekst.
+- Komunikaty z serwera (błędy, wskazówki, etykiety) zostają po polsku; frontend tłumaczy je przez `tServer()`. Nowy komunikat serwera = wpis w `SERVER` albo wzorzec w `EN_PATTERNS` w `i18n.en.ts`.
+- Daty i liczby formatujemy z `locale()`, nie na sztywno `'pl-PL'`.
+- `cd web && npm run i18n:check` pokazuje teksty bez tłumaczenia.
+
 ## Wersje i historia zmian
 
 - Każda zmiana to nowa wersja: druga cyfra dla funkcji (0.20.0), trzecia dla poprawek (0.20.1).
@@ -22,4 +29,4 @@ Stabilność v1: wolno dodawać pola i trasy. Nie wolno usuwać ani zmieniać na
 ## Testy
 
 - `cd server && npm test`. Testy z bazą wymagają `TEST_DATABASE_URL` (czyszczą tę bazę) oraz `DATABASE_URL` i `SESSION_SECRET`.
-- `cd server && npm run typecheck`, `cd web && npx tsc --noEmit`.
+- `cd server && npm run typecheck`, `cd web && npx tsc --noEmit`, `cd web && npm run i18n:check`.

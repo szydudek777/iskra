@@ -9,6 +9,8 @@ import '@fontsource/space-grotesk/700.css';
 import './styles.css';
 import App from './App';
 import { registerSW } from './push';
+import { LangProvider } from './i18n';
+import { t } from './i18n';
 
 // Service worker do powiadomień push
 registerSW();
@@ -16,7 +18,9 @@ registerSW();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <LangProvider>
+        <App />
+      </LangProvider>
     </BrowserRouter>
   </StrictMode>,
 );

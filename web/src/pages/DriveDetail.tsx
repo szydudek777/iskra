@@ -6,6 +6,7 @@ import { useApi } from '../hooks';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
 import Stat from '../components/Stat';
 import RouteMap, { type Seg } from '../components/RouteMap';
+import { t } from '../i18n';
 
 interface Detail {
   drive: Drive;
@@ -30,31 +31,30 @@ export default function DriveDetail() {
 
   return (
     <>
-      <p><Link to="/drives" className="muted">← Jazdy</Link></p>
+      <p><Link to="/drives" className="muted">{t('← Jazdy')}</Link></p>
       <h1>{place(d.start_place, d.start_lat, d.start_lon)} → {place(d.end_place, d.end_lat, d.end_lon)}</h1>
       <p className="muted">{fmtDate(d.started_at)} – {fmtDate(d.ended_at)}</p>
       <div className="grid">
-        <Stat label="Dystans" value={fmt(d.distance_km, 1, 'km')} sub={fmtDuration(d.duration_min)} />
-        <Stat label="Zużycie" value={fmt(d.wh_per_km, 0, 'Wh/km')} sub={fmt(d.energy_kwh, 2, 'kWh')} />
-        <Stat label="Prędkość" value={fmt(d.avg_speed_kmh, 0, 'km/h')} sub={`maks. ${fmt(d.max_speed_kmh, 0, 'km/h')}`} />
-        <Stat label="Bateria" value={`${fmt(d.start_soc, 0, '%')} → ${fmt(d.end_soc, 0, '%')}`} sub={`na zewnątrz ${fmt(d.avg_outside_temp, 0, '°C')}`} />
-        {costs && <Stat label="Koszt prądu" value={fmt(costs.electricity_pln, 2, 'zł')} sub={`średnio ${fmt(costs.price_per_kwh, 2, 'zł/kWh')}`} />}
-        {costs && <Stat label="Autem spalinowym" value={fmt(costs.fuel_pln, 2, 'zł')}
-          sub={costs.saved_pln !== null ? `${costs.saved_pln >= 0 ? 'oszczędność' : 'drożej o'} ${fmt(Math.abs(costs.saved_pln), 2, 'zł')} · ${fmt(costs.fuel.lPer100km, 1)} l/100 km` : undefined} />}
+        <Stat label={t('Dystans')} value={fmt(d.distance_km, 1, 'km')} sub={fmtDuration(d.duration_min)} />
+        <Stat label={t('Zużycie')} value={fmt(d.wh_per_km, 0, 'Wh/km')} sub={fmt(d.energy_kwh, 2, 'kWh')} />
+        <Stat label={t('Prędkość')} value={fmt(d.avg_speed_kmh, 0, 'km/h')} sub={t('maks. {v}', { v: fmt(d.max_speed_kmh, 0, 'km/h') })} />
+        <Stat label={t('Bateria')} value={`${fmt(d.start_soc, 0, '%')} → ${fmt(d.end_soc, 0, '%')}`} sub={t('na zewnątrz {v}', { v: fmt(d.avg_outside_temp, 0, '°C') })} />
+        {costs && <Stat label={t('Koszt prądu')} value={fmt(costs.electricity_pln, 2, 'zł')} sub={t('średnio {v}', { v: fmt(costs.price_per_kwh, 2, 'zł/kWh') })} />}
+        {costs && <Stat label={t('Autem spalinowym')} value={fmt(costs.fuel_pln, 2, 'zł')}
+          sub={costs.saved_pln !== null ? `${costs.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(costs.saved_pln), 2, 'zł')} · ${fmt(costs.fuel.lPer100km, 1)} l/100 km` : undefined} />}
       </div>
 
       {sameRoute && sameRoute.n > 0 && (
-        <div className="card" style={{ marginTop: 14 }}>
-          Wcześniejsze przejazdy tą trasą: {sameRoute.n}. Średnio {fmt(sameRoute.avg_wh_per_km, 0, 'Wh/km')} i {fmtDuration(sameRoute.avg_duration_min)}
-          {diff !== null && <> · ten przejazd: <b style={{ color: diff > 0 ? '#FF6B8A' : '#4BE3A0' }}>{diff > 0 ? '+' : ''}{fmt(diff, 0, '%')}</b> zużycia względem średniej</>}
-          {' '}· <Link to={`/drives?route=${encodeURIComponent(d.route_key ?? '')}`} className="link">wszystkie przejazdy</Link>
+        <div className="card" style={{ marginTop: 14 }}>{t('Wcześniejsze przejazdy tą trasą: {n}. Średnio {wh} i {time}', { n: sameRoute.n, wh: fmt(sameRoute.avg_wh_per_km, 0, 'Wh/km'), time: fmtDuration(sameRoute.avg_duration_min) })}
+          {diff !== null && <>{' '}{t('· ten przejazd:')}{' '}<b style={{ color: diff > 0 ? '#FF6B8A' : '#4BE3A0' }}>{diff > 0 ? '+' : ''}{fmt(diff, 0, '%')}</b>{' '}{t('zużycia względem średniej')}</>}
+          {' '}· <Link to={`/drives?route=${encodeURIComponent(d.route_key ?? '')}`} className="link">{t('wszystkie przejazdy')}</Link>
         </div>
       )}
 
-      <h2>Trasa (kolor = zużycie energii)</h2>
+      <h2>{t('Trasa (kolor = zużycie energii)')}</h2>
       <RouteMap points={points} segments={segments} />
 
-      <h2>Zużycie na kolejnych kilometrach</h2>
+      <h2>{t('Zużycie na kolejnych kilometrach')}</h2>
       <div className="card chart">
         <ResponsiveContainer>
           <AreaChart data={segSeries}>
@@ -67,7 +67,7 @@ export default function DriveDetail() {
         </ResponsiveContainer>
       </div>
 
-      <h2>Prędkość i bateria</h2>
+      <h2>{t('Prędkość i bateria')}</h2>
       <div className="card chart">
         <ResponsiveContainer>
           <LineChart data={series}>
@@ -76,8 +76,8 @@ export default function DriveDetail() {
             <YAxis yAxisId="s" {...axis} unit=" km/h" />
             <YAxis yAxisId="b" orientation="right" {...axis} unit="%" domain={[0, 100]} />
             <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} labelFormatter={(v) => `${Number(v).toFixed(1)} min`} />
-            <Line isAnimationActive={MOTION} yAxisId="s" dataKey="speed" name="km/h" stroke="#6EE7FF" dot={false} />
-            <Line isAnimationActive={MOTION} yAxisId="b" dataKey="soc" name="Bateria %" stroke="#4BE3A0" dot={false} />
+            <Line isAnimationActive={MOTION} yAxisId="s" dataKey="speed" name={t('km/h')} stroke="#6EE7FF" dot={false} />
+            <Line isAnimationActive={MOTION} yAxisId="b" dataKey="soc" name={t('Bateria %')} stroke="#4BE3A0" dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

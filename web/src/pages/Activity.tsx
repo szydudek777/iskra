@@ -6,6 +6,7 @@ import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate, fmtDuration } from '../format';
 import Stat from '../components/Stat';
+import { locale, plural, t } from '../i18n';
 
 interface Span { start: string; end: string; online: boolean }
 interface ActDrive { id: number; started_at: string; ended_at: string; distance_km: number | null; wh_per_km: number | null; start_soc: number | null; end_soc: number | null }
@@ -41,7 +42,7 @@ export default function Activity() {
     return { left: `${s * 100}%`, width: `${Math.max(0, e - s) * 100}%` };
   };
   const long = span > 3 * 86_400_000;
-  const tick = (v: number) => new Date(v).toLocaleString('pl-PL', long ? { day: 'numeric', month: 'short' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const tick = (v: number) => new Date(v).toLocaleString(locale(), long ? { day: 'numeric', month: 'short' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
   const series = useMemo(() => {
     if (!data) return [];
@@ -58,41 +59,41 @@ export default function Activity() {
 
   return (
     <>
-      <h1>Aktywność</h1>
+      <h1>{t('Aktywność')}</h1>
       <div className="filters card">
-        <div className="chips">{PRESETS.map((p) => <button key={p.h} type="button" className={`chip ${range.preset === p.h ? 'active' : ''}`} onClick={() => preset(p.h)}>{p.l}</button>)}</div>
-        <label>Od<input type="datetime-local" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></label>
-        <label>Do<input type="datetime-local" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></label>
-        <button type="button" onClick={() => setRange({ ...draft, preset: null })}>Pokaż</button>
+        <div className="chips">{PRESETS.map((p) => <button key={p.h} type="button" className={`chip ${range.preset === p.h ? 'active' : ''}`} onClick={() => preset(p.h)}>{t(p.l)}</button>)}</div>
+        <label>{t('Od')}<input type="datetime-local" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></label>
+        <label>{t('Do')}<input type="datetime-local" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></label>
+        <button type="button" onClick={() => setRange({ ...draft, preset: null })}>{t('Pokaż')}</button>
       </div>
       {error && <p className="error">{error}</p>}
       {data && (
         <>
           <div className="grid">
-            <Stat label="Jazdy" value={fmt(data.summary.distance_km, 0, 'km')} sub={`${data.summary.drives} jazd · ${fmtDuration(data.summary.driving_hours * 60)}`} />
-            <Stat label="Ładowania" value={fmt(data.summary.charged_kwh, 1, 'kWh')} sub={`${data.summary.charges} sesji`} />
-            <Stat label="Online" value={fmtDuration(data.summary.online_hours * 60)} sub={`uśpione ${fmtDuration(data.summary.asleep_hours * 60)}`} />
+            <Stat label={t('Jazdy')} value={fmt(data.summary.distance_km, 0, 'km')} sub={`${data.summary.drives} ${plural(data.summary.drives, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])} · ${fmtDuration(data.summary.driving_hours * 60)}`} />
+            <Stat label={t('Ładowania')} value={fmt(data.summary.charged_kwh, 1, 'kWh')} sub={`${data.summary.charges} ${plural(data.summary.charges, ['sesja', 'sesje', 'sesji'], ['session', 'sessions'])}`} />
+            <Stat label={t('Online')} value={fmtDuration(data.summary.online_hours * 60)} sub={t('uśpione {d}', { d: fmtDuration(data.summary.asleep_hours * 60) })} />
           </div>
 
-          <h2>Oś czasu</h2>
+          <h2>{t('Oś czasu')}</h2>
           <div className="card">
-            <div className="timeline" aria-label="Online i sen">
-              {data.online.map((o, i) => <span key={i} className={o.online ? 'online' : 'asleep'} style={pos(o.start, o.end)} title={`${o.online ? 'online' : 'uśpione'}: ${fmtDate(o.start)} – ${fmtDate(o.end)}`} />)}
+            <div className="timeline" aria-label={t('Online i sen')}>
+              {data.online.map((o, i) => <span key={i} className={o.online ? 'online' : 'asleep'} style={pos(o.start, o.end)} title={`${o.online ? 'online' : t('uśpione')}: ${fmtDate(o.start)} – ${fmtDate(o.end)}`} />)}
             </div>
-            <div className="timeline" style={{ marginTop: 8 }} aria-label="Jazdy i ładowania">
-              {data.drives.map((d) => <Link key={`d${d.id}`} to={`/drives/${d.id}`} className="drive" style={pos(d.started_at, d.ended_at)} title={`Jazda ${fmt(d.distance_km, 1, 'km')}`} />)}
-              {data.charges.map((c) => <span key={`c${c.id}`} className="charge" style={pos(c.started_at, c.ended_at)} title={`Ładowanie +${fmt(c.energy_added_kwh, 1, 'kWh')}`} />)}
+            <div className="timeline" style={{ marginTop: 8 }} aria-label={t('Jazdy i ładowania')}>
+              {data.drives.map((d) => <Link key={`d${d.id}`} to={`/drives/${d.id}`} className="drive" style={pos(d.started_at, d.ended_at)} title={t('Jazda {v}', { v: fmt(d.distance_km, 1, 'km') })} />)}
+              {data.charges.map((c) => <span key={`c${c.id}`} className="charge" style={pos(c.started_at, c.ended_at)} title={t('Ładowanie +{v}', { v: fmt(c.energy_added_kwh, 1, 'kWh') })} />)}
             </div>
             <div className="between muted" style={{ fontSize: 12, marginTop: 6 }}><span>{fmtDate(data.from)}</span><span>{fmtDate(data.to)}</span></div>
             <div className="legend">
-              <span><i style={{ background: 'rgba(110,231,255,.6)' }} />online</span><span><i style={{ background: 'rgba(83,90,134,.9)' }} />uśpione</span>
-              <span><i style={{ background: '#8E7BFF' }} />jazda</span><span><i style={{ background: '#4BE3A0' }} />ładowanie</span>
+              <span><i style={{ background: 'rgba(110,231,255,.6)' }} />{t('online')}</span><span><i style={{ background: 'rgba(83,90,134,.9)' }} />{t('uśpione')}</span>
+              <span><i style={{ background: '#8E7BFF' }} />{t('jazda')}</span><span><i style={{ background: '#4BE3A0' }} />{t('ładowanie')}</span>
             </div>
           </div>
 
           {series.length > 0 && (
             <>
-              <h2>Bateria</h2>
+              <h2>{t('Bateria')}</h2>
               <div className="card chart">
                 <ResponsiveContainer>
                   <LineChart data={series}>
@@ -100,15 +101,15 @@ export default function Activity() {
                     <XAxis dataKey="t" type="number" domain={[t0, t0 + span]} scale="time" tickFormatter={tick} {...axis} />
                     <YAxis yAxisId="p" {...axis} unit="%" domain={[0, 100]} />
                     <YAxis yAxisId="c" orientation="right" {...axis} unit="°C" />
-                    <Tooltip {...tip} labelFormatter={(v) => new Date(Number(v)).toLocaleString('pl-PL')} />
-                    <Line isAnimationActive={MOTION} yAxisId="p" dataKey="soc" name="Naładowanie %" stroke="#4BE3A0" dot={false} connectNulls />
-                    <Line isAnimationActive={MOTION} yAxisId="c" dataKey="temp" name="Temp. baterii" stroke="#B26BFF" dot={false} connectNulls />
-                    <Line isAnimationActive={MOTION} yAxisId="c" dataKey="outside" name="Na zewnątrz" stroke="#6EE7FF" dot={false} connectNulls strokeDasharray="4 3" />
+                    <Tooltip {...tip} labelFormatter={(v) => new Date(Number(v)).toLocaleString(locale())} />
+                    <Line isAnimationActive={MOTION} yAxisId="p" dataKey="soc" name={t('Naładowanie %')} stroke="#4BE3A0" dot={false} connectNulls />
+                    <Line isAnimationActive={MOTION} yAxisId="c" dataKey="temp" name={t('Temp. baterii')} stroke="#B26BFF" dot={false} connectNulls />
+                    <Line isAnimationActive={MOTION} yAxisId="c" dataKey="outside" name={t('Na zewnątrz')} stroke="#6EE7FF" dot={false} connectNulls strokeDasharray="4 3" />
                     <Legend />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-              <h2>Prąd i napięcie pakietu</h2>
+              <h2>{t('Prąd i napięcie pakietu')}</h2>
               <div className="card chart">
                 <ResponsiveContainer>
                   <LineChart data={series}>
@@ -116,9 +117,9 @@ export default function Activity() {
                     <XAxis dataKey="t" type="number" domain={[t0, t0 + span]} scale="time" tickFormatter={tick} {...axis} />
                     <YAxis yAxisId="a" {...axis} unit=" A" />
                     <YAxis yAxisId="v" orientation="right" {...axis} unit=" V" domain={['dataMin - 5', 'dataMax + 5']} />
-                    <Tooltip {...tip} labelFormatter={(v) => new Date(Number(v)).toLocaleString('pl-PL')} />
-                    <Line isAnimationActive={MOTION} yAxisId="a" dataKey="current" name="Prąd" stroke="#FFC857" dot={false} connectNulls />
-                    <Line isAnimationActive={MOTION} yAxisId="v" dataKey="voltage" name="Napięcie" stroke="#8E7BFF" dot={false} connectNulls />
+                    <Tooltip {...tip} labelFormatter={(v) => new Date(Number(v)).toLocaleString(locale())} />
+                    <Line isAnimationActive={MOTION} yAxisId="a" dataKey="current" name={t('Prąd')} stroke="#FFC857" dot={false} connectNulls />
+                    <Line isAnimationActive={MOTION} yAxisId="v" dataKey="voltage" name={t('Napięcie')} stroke="#8E7BFF" dot={false} connectNulls />
                     <Legend />
                   </LineChart>
                 </ResponsiveContainer>
@@ -126,26 +127,26 @@ export default function Activity() {
             </>
           )}
 
-          <h2>Zdarzenia</h2>
-          {!events.length && <p className="muted">W tym okresie auto nie jeździło ani się nie ładowało.</p>}
+          <h2>{t('Zdarzenia')}</h2>
+          {!events.length && <p className="muted">{t('W tym okresie auto nie jeździło ani się nie ładowało.')}</p>}
           {events.length > 0 && (
             <div className="card flush">
               <table className="cards">
-                <thead><tr><th>Kiedy</th><th>Co</th><th>Szczegóły</th><th>Bateria</th></tr></thead>
+                <thead><tr><th>{t('Kiedy')}</th><th>{t('Co')}</th><th>{t('Szczegóły')}</th><th>{t('Bateria')}</th></tr></thead>
                 <tbody>
                   {events.map((e) => e.kind === 'drive' ? (
                     <tr key={`d${e.d.id}`}>
                       <td className="title">{fmtDate(e.d.started_at)}</td>
-                      <td data-label="Co"><Link to={`/drives/${e.d.id}`} className="link">Jazda</Link></td>
-                      <td data-label="Szczegóły">{fmt(e.d.distance_km, 1, 'km')} · {fmt(e.d.wh_per_km, 0, 'Wh/km')}</td>
-                      <td data-label="Bateria">{fmt(e.d.start_soc, 0, '%')} → {fmt(e.d.end_soc, 0, '%')}</td>
+                      <td data-label={t('Co')}><Link to={`/drives/${e.d.id}`} className="link">{t('Jazda')}</Link></td>
+                      <td data-label={t('Szczegóły')}>{fmt(e.d.distance_km, 1, 'km')} · {fmt(e.d.wh_per_km, 0, 'Wh/km')}</td>
+                      <td data-label={t('Bateria')}>{fmt(e.d.start_soc, 0, '%')} → {fmt(e.d.end_soc, 0, '%')}</td>
                     </tr>
                   ) : (
                     <tr key={`c${e.c.id}`}>
                       <td className="title">{fmtDate(e.c.started_at)}</td>
-                      <td data-label="Co">Ładowanie{e.c.fast_charger ? ' DC' : ''}</td>
-                      <td data-label="Szczegóły">+{fmt(e.c.energy_added_kwh, 1, 'kWh')}</td>
-                      <td data-label="Bateria">{fmt(e.c.start_soc, 0, '%')} → {fmt(e.c.end_soc, 0, '%')}</td>
+                      <td data-label={t('Co')}>{t('Ładowanie')}{e.c.fast_charger ? ' DC' : ''}</td>
+                      <td data-label={t('Szczegóły')}>+{fmt(e.c.energy_added_kwh, 1, 'kWh')}</td>
+                      <td data-label={t('Bateria')}>{fmt(e.c.start_soc, 0, '%')} → {fmt(e.c.end_soc, 0, '%')}</td>
                     </tr>
                   ))}
                 </tbody>

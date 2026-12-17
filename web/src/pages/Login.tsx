@@ -4,21 +4,23 @@ import Logo from '../components/Logo';
 import Wordmark from '../components/Wordmark';
 import SparkField from '../components/SparkField';
 import { IDLE_MINUTES, resetIdle, takeIdleFlag } from '../idle';
+import { LangSwitch, t } from '../i18n';
 
 /** Ekran logowania i pierwszego hasła: animowana sieć iskier w tle, po lewej logo z hasłem, po prawej formularz. */
 export function AuthScreen({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth">
       <SparkField />
+      <LangSwitch className="auth-lang" />
       <div className="auth-glow" aria-hidden="true" />
       <section className="auth-hero">
         <div className="auth-mark"><Logo className="auth-logo" /></div>
         <h1 className="auth-wordmark"><Wordmark /></h1>
-        <p className="auth-tagline">Twoja Tesla w liczbach. Na żywo.</p>
+        <p className="auth-tagline">{t('Twoja Tesla w liczbach. Na żywo.')}</p>
         <ul className="auth-points">
-          <li><span />Jazdy, trasy i zużycie na mapie</li>
-          <li><span />Ładowania i koszty w złotówkach</li>
-          <li><span />Stan baterii i powiadomienia</li>
+          <li><span />{t('Jazdy, trasy i zużycie na mapie')}</li>
+          <li><span />{t('Ładowania i koszty w złotówkach')}</li>
+          <li><span />{t('Stan baterii i powiadomienia')}</li>
         </ul>
       </section>
       <div className="auth-card-wrap">{children}</div>
@@ -48,18 +50,18 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-card-head">
           <Logo className="logo" />
-          <div><h2>Zaloguj się</h2><p className="muted">Wpisz e-mail i hasło do EVoke</p></div>
+          <div><h2>{t('Zaloguj się')}</h2><p className="muted">{t('Wpisz e-mail i hasło do EVoke')}</p></div>
         </div>
-        <label className="field"><span>E-mail (login)</span>
-          <input type="text" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder="ty@example.com lub admin" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+        <label className="field"><span>{t('E-mail (login)')}</span>
+          <input type="text" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder={t('ty@example.com lub admin')} value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
         </label>
-        <label className="field"><span>Hasło</span>
+        <label className="field"><span>{t('Hasło')}</span>
           <input type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
-        {idle && !error && <div className="auth-info">Wylogowano po {IDLE_MINUTES} minutach bez aktywności. Zaloguj się ponownie.</div>}
+        {idle && !error && <div className="auth-info">{t('Wylogowano po {n} minutach bez aktywności. Zaloguj się ponownie.', { n: IDLE_MINUTES })}</div>}
         {error && <div className="error">{error}</div>}
-        <button type="submit" className="auth-submit" disabled={busy}>{busy ? 'Logowanie…' : 'Zaloguj'}</button>
-        <p className="muted auth-note">Konto zakłada administrator aplikacji.</p>
+        <button type="submit" className="auth-submit" disabled={busy}>{busy ? t('Logowanie…') : t('Zaloguj')}</button>
+        <p className="muted auth-note">{t('Konto zakłada administrator aplikacji.')}</p>
       </form>
     </AuthScreen>
   );
@@ -80,8 +82,8 @@ function TwoFactorStep({ onLogin, onBack }: { onLogin: () => void; onBack: () =>
       resetIdle();
       if (r.usedBackupCode && r.backupCodesLeft <= 3) {
         setNotice(r.backupCodesLeft
-          ? `Użyto kodu zapasowego. Zostały Ci ${r.backupCodesLeft}. Wygeneruj nowe w Ustawieniach → Moje konto.`
-          : 'Użyto ostatniego kodu zapasowego. Wygeneruj nowe w Ustawieniach → Moje konto.');
+          ? t('Użyto kodu zapasowego. Zostały Ci {n}. Wygeneruj nowe w Ustawieniach → Moje konto.', { n: r.backupCodesLeft })
+          : t('Użyto ostatniego kodu zapasowego. Wygeneruj nowe w Ustawieniach → Moje konto.'));
         setBusy(false);
         return;
       }
@@ -91,7 +93,7 @@ function TwoFactorStep({ onLogin, onBack }: { onLogin: () => void; onBack: () =>
       setError(e.message);
       setCode('');
       setBusy(false);
-      if (e.status === 401 && /wygasła/.test(e.message)) setTimeout(onBack, 1500);
+      if (e.status === 401 && (e.data?.expired || /wygasła/.test(e.raw))) setTimeout(onBack, 1500);
     }
   };
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (code.trim()) send(code); };
@@ -99,9 +101,9 @@ function TwoFactorStep({ onLogin, onBack }: { onLogin: () => void; onBack: () =>
     return (
       <AuthScreen>
         <div className="auth-card">
-          <div className="auth-card-head"><Logo className="logo" /><div><h2>Zalogowano</h2></div></div>
+          <div className="auth-card-head"><Logo className="logo" /><div><h2>{t('Zalogowano')}</h2></div></div>
           <div className="auth-info">{notice}</div>
-          <button className="auth-submit" onClick={onLogin}>Dalej</button>
+          <button className="auth-submit" onClick={onLogin}>{t('Dalej')}</button>
         </div>
       </AuthScreen>
     );
@@ -111,14 +113,14 @@ function TwoFactorStep({ onLogin, onBack }: { onLogin: () => void; onBack: () =>
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-card-head">
           <Logo className="logo" />
-          <div><h2>Weryfikacja dwuetapowa</h2><p className="muted">{backup ? 'Wpisz jeden z kodów zapasowych' : 'Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej'}</p></div>
+          <div><h2>{t('Weryfikacja dwuetapowa')}</h2><p className="muted">{backup ? t('Wpisz jeden z kodów zapasowych') : t('Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej')}</p></div>
         </div>
         {backup ? (
-          <label className="field"><span>Kod zapasowy</span>
-            <input key="backup" type="text" autoComplete="one-time-code" autoCapitalize="none" placeholder="xxxx-xxxx" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
+          <label className="field"><span>{t('Kod zapasowy')}</span>
+            <input key="backup" type="text" autoComplete="one-time-code" autoCapitalize="none" placeholder={t('xxxx-xxxx')} value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
           </label>
         ) : (
-          <label className="field"><span>Kod z aplikacji</span>
+          <label className="field"><span>{t('Kod z aplikacji')}</span>
             <input key="totp" className="otp-input" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={7} placeholder="123456" value={code} autoFocus
               onChange={(e) => {
                 const v = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -127,12 +129,12 @@ function TwoFactorStep({ onLogin, onBack }: { onLogin: () => void; onBack: () =>
               }} />
           </label>
         )}
-        <label className="switch-row" style={{ fontSize: 14 }}><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Zapamiętaj to urządzenie na 30 dni</label>
+        <label className="switch-row" style={{ fontSize: 14 }}><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />{t('Zapamiętaj to urządzenie na 30 dni')}</label>
         {error && <div className="error">{error}</div>}
-        <button type="submit" className="auth-submit" disabled={busy || !code.trim()}>{busy ? 'Sprawdzanie…' : 'Potwierdź'}</button>
+        <button type="submit" className="auth-submit" disabled={busy || !code.trim()}>{busy ? t('Sprawdzanie…') : t('Potwierdź')}</button>
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <button type="button" className="link-btn" onClick={() => { setBackup(!backup); setCode(''); setError(null); }}>{backup ? 'Użyj kodu z aplikacji' : 'Nie mam telefonu: użyj kodu zapasowego'}</button>
-          <button type="button" className="link-btn" onClick={onBack}>Wróć</button>
+          <button type="button" className="link-btn" onClick={() => { setBackup(!backup); setCode(''); setError(null); }}>{backup ? t('Użyj kodu z aplikacji') : t('Nie mam telefonu: użyj kodu zapasowego')}</button>
+          <button type="button" className="link-btn" onClick={onBack}>{t('Wróć')}</button>
         </div>
       </form>
     </AuthScreen>
@@ -148,16 +150,16 @@ export function ChangeEmail({ current, onDone }: { current: string; onDone: () =
     try {
       await api('/api/account/email', { method: 'POST', body: { email: f.email, current: f.password } });
       setF({ ...f, password: '' });
-      setMsg({ ok: true, text: 'Zapisano. Od teraz logujesz się tym adresem.' });
+      setMsg({ ok: true, text: t('Zapisano. Od teraz logujesz się tym adresem.') });
       onDone();
     } catch (err) { setMsg({ ok: false, text: (err as Error).message }); }
   };
   return (
     <form className="stack-form" onSubmit={submit}>
-      <input type="email" autoComplete="email" placeholder="Nowy e-mail" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-      <input type="password" autoComplete="current-password" placeholder="Obecne hasło" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+      <input type="email" autoComplete="email" placeholder={t('Nowy e-mail')} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+      <input type="password" autoComplete="current-password" placeholder={t('Obecne hasło')} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
       {msg && <div className={msg.ok ? 'muted' : 'error'}>{msg.text}</div>}
-      <button type="submit">Zmień e-mail</button>
+      <button type="submit">{t('Zmień e-mail')}</button>
     </form>
   );
 }
@@ -168,21 +170,21 @@ export function ChangePassword({ forced, onDone }: { forced?: boolean; onDone: (
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (f.password !== f.repeat) return setMsg({ ok: false, text: 'Nowe hasła się różnią' });
+    if (f.password !== f.repeat) return setMsg({ ok: false, text: t('Nowe hasła się różnią') });
     try {
       await api('/api/account/password', { method: 'POST', body: { current: f.current, password: f.password } });
       setF({ current: '', password: '', repeat: '' });
-      setMsg({ ok: true, text: 'Hasło zmienione. Inne urządzenia zostały wylogowane.' });
+      setMsg({ ok: true, text: t('Hasło zmienione. Inne urządzenia zostały wylogowane.') });
       onDone();
     } catch (err) { setMsg({ ok: false, text: (err as Error).message }); }
   };
   const form = (
     <>
-      <input type="password" autoComplete="current-password" placeholder={forced ? 'Hasło startowe' : 'Obecne hasło'} value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} />
-      <input type="password" autoComplete="new-password" placeholder="Nowe hasło (min. 8 znaków)" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-      <input type="password" autoComplete="new-password" placeholder="Powtórz nowe hasło" value={f.repeat} onChange={(e) => setF({ ...f, repeat: e.target.value })} />
+      <input type="password" autoComplete="current-password" placeholder={forced ? t('Hasło startowe') : t('Obecne hasło')} value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} />
+      <input type="password" autoComplete="new-password" placeholder={t('Nowe hasło (min. 8 znaków)')} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+      <input type="password" autoComplete="new-password" placeholder={t('Powtórz nowe hasło')} value={f.repeat} onChange={(e) => setF({ ...f, repeat: e.target.value })} />
       {msg && <div className={msg.ok ? 'muted' : 'error'}>{msg.text}</div>}
-      <button type="submit">Ustaw hasło</button>
+      <button type="submit">{t('Ustaw hasło')}</button>
     </>
   );
   if (forced) {
@@ -191,10 +193,10 @@ export function ChangePassword({ forced, onDone }: { forced?: boolean; onDone: (
         <form className="auth-card" onSubmit={submit}>
           <div className="auth-card-head">
             <Logo className="logo" />
-            <div><h2>Witaj w EVoke!</h2><p className="muted">Ustaw własne hasło, którym będziesz się logować.</p></div>
+            <div><h2>{t('Witaj w EVoke!')}</h2><p className="muted">{t('Ustaw własne hasło, którym będziesz się logować.')}</p></div>
           </div>
           {form}
-          <button type="button" className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onDone(); }}>Wyloguj</button>
+          <button type="button" className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onDone(); }}>{t('Wyloguj')}</button>
         </form>
       </AuthScreen>
     );
