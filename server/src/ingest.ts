@@ -342,7 +342,7 @@ export function startIngest() {
     const t = parseTopic(topic, base);
     if (!t) return;
     // Statystyki: każdy sygnał telemetrii z auta (Tesla rozlicza je osobno)
-    if (t.kind === 'v') countSignal(t.vin);
+    if (t.kind === 'v') countSignal(t.vin, t.field);
     const ts = new Date();
     chain = chain.then(async () => {
       let value: unknown;

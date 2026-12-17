@@ -2,6 +2,19 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.17.0] - 2026-12-17
+
+### Nowe
+- Panel administratora → Zapytania do API Tesli: szacowany koszt według cennika Tesli (sygnały telemetrii $1 za 150 000, dane $1 za 500, komendy $1 za 1000, wybudzenia $1 za 50).
+- Koszt za wybrany okres z podziałem na telemetrię, dane, komendy i wybudzenia oraz koszt bieżącego miesiąca po odjęciu rabatu Tesli ($10 miesięcznie).
+- Nowa tabela „Według rodzaju danych”: ile kosztują jazdy i lokalizacja, bateria, ładowanie, zamki i szyby, temperatury, opony, oprogramowanie, wygląd auta, konfiguracja klucza i telemetrii oraz lista aut. Przy każdym rodzaju widać najczęściej wysyłane pola telemetrii.
+- Koszt przy każdym użytkowniku (z udziałem w całości) i przy każdym adresie Fleet API.
+
+### Uwagi
+- Migracja 016 dodaje tabelę telemetry_fields_daily (sygnały telemetrii na dzień, auto i pole). Podział na rodzaje danych liczy się od tej wersji; wcześniejsze sygnały są w wierszu „Pozostałe”.
+- Koszt jest szacunkiem: płatne są zapytania z kodem odpowiedzi poniżej 500, odświeżenia tokenów nie są w cenniku Fleet API.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build.
+
 ## [0.16.0] - 2026-12-17
 
 ### Nowe

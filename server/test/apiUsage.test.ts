@@ -107,8 +107,8 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
     await recordApiCall({ userId: null, kind: 'partner', method: 'POST', endpoint: '/api/1/partner_accounts', status: 200, durationMs: 50 });
     // Stary wpis poza okresem
     await q(`INSERT INTO api_calls (ts, user_id, kind, method, endpoint, status) VALUES (now() - interval '90 days', $1, 'data', 'GET', '/api/1/vehicles', 200)`, [bobId]);
-    countSignal('VINBOB00000000001', 40);
-    countSignal('VINBOB00000000001', 2);
+    countSignal('VINBOB00000000001', 'Location', 40);
+    countSignal('VINBOB00000000001', 'Soc', 2);
     await flushSignals();
 
     const r = await app.inject({ method: 'GET', url: '/api/admin/api-usage', headers: { cookie: adminCookie } });
@@ -123,6 +123,28 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
     // Wywołania partnera nie są przypisywane do nikogo
     expect(rep.users.some((u: { user_id: number | null }) => u.user_id === null)).toBe(false);
     expect(rep.endpoints[0]).toMatchObject({ calls: expect.any(Number) });
+
+    // Koszt według cennika Tesli: dane $1/500 (także odpowiedź 408), wybudzenie $1/50, sygnały $1/150 000, token bez opłaty
+    const signalsCost = 42 / 150_000;
+    expect(rep.totals.cost.data).toBeCloseTo(0.004, 6);
+    expect(rep.totals.cost.wake).toBeCloseTo(0.02, 6);
+    expect(rep.totals.cost.signals).toBeCloseTo(signalsCost, 6);
+    expect(rep.totals.cost.total).toBeCloseTo(0.024 + signalsCost, 6);
+    expect(bob.cost).toBeCloseTo(0.024 + signalsCost, 6);
+    expect(rep.users.find((u: { user_id: number }) => u.user_id === adminId).cost).toBe(0);
+    expect(rep.days.at(-1).cost).toBeCloseTo(0.024 + signalsCost, 6);
+    expect(rep.month).toMatchObject({ discount: 10, net: 0 });
+    expect(rep.month.cost).toBeCloseTo(0.024 + signalsCost, 6);
+
+    // Rodzaje danych Iskry: pola telemetrii i zapytania przypisane do funkcji
+    const group = (k: string) => rep.groups.find((g: { key: string }) => g.key === k);
+    expect(group('drives')).toMatchObject({ signals: 40, requests: 0 });
+    expect(group('drives').fields[0]).toMatchObject({ field: 'Location', signals: 40 });
+    expect(group('battery')).toMatchObject({ signals: 2 });
+    expect(group('vehicles')).toMatchObject({ requests: 1 });
+    expect(group('look')).toMatchObject({ requests: 1 });
+    expect(group('commands').cost).toBeCloseTo(0.02, 6);
+    expect(rep.groups[0].key).toBe('commands');
 
     // Lista kont: suma zapytań od początku (z wpisem sprzed 90 dni) i z ostatnich 30 dni
     const users = (await app.inject({ method: 'GET', url: '/api/admin/users', headers: { cookie: adminCookie } })).json();
