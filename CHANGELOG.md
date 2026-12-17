@@ -5,7 +5,7 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 ## [0.25.0] - 2026-12-17
 
 ### Nowe
-- Nowa nazwa: aplikacja nazywa się teraz Mileva (mile + EV). Logotyp „milEVa” ma ten sam styl co dotąd: kursywę i litery EV w gradiencie Zorzy rozcięte cienką błyskawicą. Ikona aplikacji (kafelek EV) się nie zmienia.
+- Nowa nazwa i logo: aplikacja nazywa się teraz Mileva (mile + EV). Napis MILEVA ma litery narysowane od zera, w kursywie: EV w gradiencie Zorzy, a ostatnie A to droga z linią środkową. Nowa ikona aplikacji to monogram „mEV” na ciemnym kafelku.
 - Nazwa Mileva jest w menu, na ekranie logowania, w tytule karty, w ikonie na ekranie początkowym, w powiadomieniach i we wszystkich tekstach po polsku i po angielsku.
 - Publiczne API: dokumentacja i opis OpenAPI nazywają się „Mileva API v1”. Nowe klucze API zaczynają się od „mlv_”. Klucze utworzone wcześniej („evk_”) działają dalej bez zmian.
 

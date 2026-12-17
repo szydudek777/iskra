@@ -1,4 +1,4 @@
-# Zasady pracy nad aplikacją (Mileva, wcześniej Mileva i Iskra)
+# Zasady pracy nad aplikacją (Mileva, wcześniej EVoke i Iskra)
 
 ## Publiczne API: każda nowa funkcja od razu z dokumentacją
 
