@@ -2,6 +2,16 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.18.0] - 2026-12-17
+
+### Nowe
+- Koszty Fleet API w panelu administratora są w złotych, przeliczone po średnim kursie dolara z NBP (kurs i jego data są podane pod statystykami).
+- Na liście kont nowa kolumna „Koszt w tym miesiącu”: szacowany koszt zapytań i telemetrii każdego użytkownika od początku bieżącego miesiąca.
+
+### Uwagi
+- Serwer pobiera kurs z api.nbp.pl raz na 6 godzin. Gdy NBP nie odpowiada, używa ostatniego znanego kursu (a bez niego kursu z 16.12.2026: 4,167 zł). Zmienna USD_PLN_RATE w .env ustawia stały kurs.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build.
+
 ## [0.17.0] - 2026-12-17
 
 ### Nowe

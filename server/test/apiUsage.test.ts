@@ -67,7 +67,7 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
       res.end('{"response":[]}');
     });
     await new Promise<void>((r) => fake.listen(0, '127.0.0.1', () => r()));
-    Object.assign(process.env, { DATABASE_URL: url, SESSION_SECRET: 'test', APP_PASSWORD: '' });
+    Object.assign(process.env, { DATABASE_URL: url, SESSION_SECRET: 'test', APP_PASSWORD: '', USD_PLN_RATE: '4' });
     (await import('../src/config.js')).config.tesla.apiBase = `http://127.0.0.1:${(fake.address() as AddressInfo).port}`;
     const db = await import('../src/db.js');
     q = db.query; pool = db.pool;
@@ -149,6 +149,9 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
     // Lista kont: suma zapytań od początku (z wpisem sprzed 90 dni) i z ostatnich 30 dni
     const users = (await app.inject({ method: 'GET', url: '/api/admin/users', headers: { cookie: adminCookie } })).json();
     expect(users.find((u: { id: number }) => u.id === bobId)).toMatchObject({ api_calls: 4, api_calls_30d: 3 });
+    // Koszt bieżącego miesiąca w złotych (kurs ustawiony na 4 zł): wpis sprzed 90 dni się nie liczy
+    expect(users.find((u: { id: number }) => u.id === bobId).api_cost_month_pln).toBeCloseTo(Math.round((0.024 + signalsCost) * 4 * 100) / 100, 2);
+    expect(rep.fx).toMatchObject({ rate: 4, source: 'stały' });
   });
 
   it('okres z parametrów i limit długości', async () => {

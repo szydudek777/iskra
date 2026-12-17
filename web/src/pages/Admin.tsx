@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { useApi } from '../hooks';
-import { fmt, fmtDate } from '../format';
+import { fmt, fmtDate, zl } from '../format';
 import ApiUsage from '../components/ApiUsage';
 
 interface AdminUser {
@@ -9,6 +9,8 @@ interface AdminUser {
   created_at: string; last_login_at: string | null; tesla_connected: boolean;
   /** Zapytania do Fleet API: od początku liczenia i z ostatnich 30 dni */
   api_calls: number; api_calls_30d: number;
+  /** Szacowany koszt Fleet API w bieżącym miesiącu, w złotych */
+  api_cost_month_pln: number;
   vehicles: { vin: string; name: string | null; online: boolean | null; updated_at: string | null }[];
 }
 
@@ -87,7 +89,7 @@ export default function Admin({ myId }: { myId: number }) {
 
       <h2>Konta</h2>
       <div className="card">
-        <table className="cards"><thead><tr><th>Użytkownik</th><th>Tesla</th><th>Auta</th><th>Zapytania API</th><th>Ostatnie logowanie</th><th /></tr></thead><tbody>
+        <table className="cards"><thead><tr><th>Użytkownik</th><th>Tesla</th><th>Auta</th><th>Zapytania API</th><th>Koszt w tym miesiącu</th><th>Ostatnie logowanie</th><th /></tr></thead><tbody>
           {users?.map((u) => (
             <tr key={u.id}>
               <td className="title">
@@ -103,6 +105,9 @@ export default function Admin({ myId }: { myId: number }) {
               <td data-label="Zapytania API" title="Zapytania do Fleet API Tesli wygenerowane przez tego użytkownika">
                 <b>{fmt(u.api_calls)}</b>
                 <div className="muted" style={{ fontSize: 13 }}>30 dni: {fmt(u.api_calls_30d)}</div>
+              </td>
+              <td data-label="Koszt w tym miesiącu" title="Szacowany koszt Fleet API (zapytania i telemetria) od początku bieżącego miesiąca">
+                <b>{zl(u.api_cost_month_pln)}</b>
               </td>
               <td data-label="Logowanie" className="muted">{u.last_login_at ? fmtDate(u.last_login_at) : 'nigdy'}</td>
               <td>{u.id !== myId && (

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../hooks';
-import { fmt, fmtDate } from '../format';
+import { fmt, fmtDate, zl } from '../format';
 import Stat from './Stat';
 
 interface UsageReport {
@@ -13,14 +13,10 @@ interface UsageReport {
   endpoints: { method: string; endpoint: string; kind: string; calls: number; errors: number; avg_ms: number | null; cost: number }[];
   groups: { key: string; label: string; signals: number; requests: number; cost: number; fields: { field: string; signals: number; cost: number }[] }[];
   month: { month: string; cost: number; discount: number; net: number };
+  /** Kurs USD→PLN (średni NBP); koszty z serwera są w dolarach */
+  fx: { rate: number; date: string; source: string };
 }
 
-/** Kwota w dolarach; drobne kwoty z większą dokładnością, żeby nie znikały jako $0,00. */
-const usd = (v: number) => {
-  if (!v) return '$0';
-  const d = v >= 1 ? 2 : v >= 0.01 ? 3 : 4;
-  return `$${v.toLocaleString('pl-PL', { minimumFractionDigits: Math.min(d, 2), maximumFractionDigits: d })}`;
-};
 const pct = (part: number, all: number) => (all > 0 ? `${fmt((part / all) * 100, 0)}%` : '–');
 
 const KIND: Record<string, string> = { data: 'dane', command: 'komenda', wake: 'wybudzenie', auth: 'token', partner: 'aplikacja' };
@@ -60,6 +56,8 @@ export default function ApiUsage() {
   const chart = useMemo(() => (data?.days ?? []).map((d) => ({ label: dayLabel(d.day), calls: d.calls, errors: d.errors, signals: d.signals })), [data]);
   const t = data?.totals;
   const nDays = data?.days.length || 1;
+  // Koszty przychodzą w dolarach (cennik Tesli); pokazujemy je w złotych po kursie NBP
+  const usd = (v: number) => zl(v * (data?.fx.rate ?? 0));
 
   return (
     <>
@@ -80,7 +78,7 @@ export default function ApiUsage() {
             <Stat label="Sygnały telemetrii" value={fmt(t.signals)} sub={`średnio ${fmt(t.signals / nDays)} dziennie`} />
             <Stat label="Szacowany koszt" value={usd(t.cost.total)}
               sub={`telemetria ${usd(t.cost.signals)} · dane ${usd(t.cost.data)} · komendy ${usd(t.cost.command)} · wybudzenia ${usd(t.cost.wake)}`} />
-            <Stat label={`Ten miesiąc (${data.month.month})`} value={usd(data.month.net)}
+            <Stat label={`Do zapłaty za ${data.month.month}`} value={usd(data.month.net)}
               sub={`koszt ${usd(data.month.cost)} minus rabat Tesli ${usd(data.month.discount)} miesięcznie`} />
           </div>
 
@@ -177,7 +175,8 @@ export default function ApiUsage() {
             Liczymy każde zapytanie Iskry do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto.
             Koszt to szacunek według cennika Tesli: sygnały telemetrii $1 za 150 000, zapytania o dane $1 za 500, komendy $1 za 1000,
             wybudzenia $1 za 50. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje
-            $10 rabatu miesięcznie od całego konta deweloperskiego. Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli.
+            $10 rabatu miesięcznie od całego konta deweloperskiego. Kwoty w złotych po kursie {data.fx.source === 'nbp' ? 'średnim NBP' : data.fx.source === 'stały' ? 'ustawionym na serwerze' : 'zapasowym NBP'}
+            {data.fx.date ? ` z ${data.fx.date}` : ''}: 1 USD = {fmt(data.fx.rate, 4)} zł. Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli.
             Zapytania usuniętych kont zostają w sumach jako „Usunięte konta”. Historia jest przechowywana przez 400 dni.
           </p>
         </>
