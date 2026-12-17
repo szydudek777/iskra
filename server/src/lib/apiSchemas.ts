@@ -226,3 +226,103 @@ export const pageQuery = {
   limit: { type: 'integer', minimum: 1, maximum: 200, default: 50, description: 'Ile pozycji na stronę (1–200)' },
   cursor: { type: 'string', maxLength: 200, description: 'Kursor z next_cursor poprzedniej strony' },
 };
+
+const arr = (items: S, description: string): S => ({ type: 'array', items, description });
+const kvItem = obj({ label: { type: 'string', description: 'Nazwa' }, value: { type: 'string', description: 'Wartość' } });
+
+/** Szczegóły auta (GET /vehicles/{vin}/details), ten sam obiekt co w widoku „Pokaż szczegóły”. */
+export const VehicleDetails = obj({
+  vin: { type: 'string', description: 'Numer VIN' },
+  name: str('Nazwa auta'),
+  identity: obj({
+    vin: { type: 'string', description: 'Numer VIN' },
+    model_code: str('Znak modelu z VIN: 3, Y, S, X, C'),
+    model: str('Model'),
+    manufacturer_code: { type: 'string', description: 'Kod producenta (pierwsze 3 znaki VIN, np. XP7)' },
+    manufacturer: str('Producent i fabryka według kodu producenta'),
+    body: str('Nadwozie'),
+    steering: str('Strona kierownicy: left albo right'),
+    battery_type: str('Rodzaj baterii: nmc albo lfp'),
+    battery_label: str('Rodzaj baterii opisowo'),
+    motors: int('Liczba silników'),
+    performance: bool('Czy wersja Performance'),
+    drive_unit: str('Napęd opisowo'),
+    year: int('Rok z 10. znaku VIN'),
+    year_kind: str('model (rok modelowy, fabryki w USA) albo production (rok produkcji, Szanghaj i Berlin)'),
+    plant: str('Fabryka'),
+    plant_country: str('Kraj fabryki'),
+    serial: str('Numer seryjny (ostatnie 6 znaków VIN)'),
+  }, 'Dane rozkodowane z numeru VIN (bez zapytań do Tesli)'),
+  configuration: obj({
+    trim: str('Wersja'), paint: str('Lakier'), wheels: str('Felgi'), interior: str('Wnętrze'), autopilot: str('Pakiety Autopilota'),
+    options: arr(obj({ code: { type: 'string', description: 'Kod opcji Tesli (bez $)' }, name: str('Nazwa opcji według Tesli'), category: { type: 'string', description: 'Kategoria (np. Lakier, Felgi)' } }), 'Wszystkie kody opcji auta'),
+  }, 'Konfiguracja fabryczna z kodów opcji'),
+  battery: obj({
+    tesla_capacity_kwh: num('Pojemność baterii według Tesli, kWh'),
+    tesla_soh_pct: num('Stan baterii (SoH) według Tesli, %'),
+    tesla_soh_at: time('Kiedy Tesla wyliczyła stan baterii'),
+    nominal_full_kwh: num('Pojemność pełnej baterii z telemetrii, kWh'),
+    reference_kwh: num('Pojemność nowej baterii (z Ustawień albo najwyższa zaobserwowana), kWh'),
+    chemistry: str('Chemia ogniw: nmc albo lfp'),
+    recommended_daily_limit_pct: num('Zalecany codzienny limit ładowania dla tej chemii, %'),
+  }, 'Bateria według Tesli i telemetrii'),
+  specs: arr(kvItem, 'Pozostałe pola specyfikacji z dnia sprzedaży (Tesla, endpoint specs)'),
+  warranty: arr(obj({
+    name: { type: 'string', description: 'Nazwa gwarancji' },
+    status: { type: 'string', description: 'active, upcoming albo expired' },
+    expires_on: time('Koniec gwarancji (data)'),
+    expires_km: num('Koniec gwarancji (przebieg), km'),
+    remaining_days: int('Ile dni zostało (ujemne = po terminie)'),
+    remaining_km: num('Ile kilometrów zostało, km'),
+  }), 'Gwarancje auta'),
+  service: obj({
+    status: obj({
+      in_service: bool('Czy auto jest teraz w serwisie'), status: str('Status według Tesli'),
+      estimated_completion: time('Planowany koniec wizyty'), visit_number: str('Numer wizyty'),
+    }, 'Bieżący status serwisu', true),
+    visits: arr(obj({
+      id: str('Identyfikator wizyty'), date: time('Data wizyty'), title: str('Opis wizyty'), status: str('Status wizyty'),
+      odometer_km: num('Przebieg przy wizycie, km'), cost: num('Koszt wizyty w walucie z pola currency'), currency: str('Waluta kosztu'),
+      items: arr({ type: 'string' }, 'Wykonane prace'),
+    }), 'Historia wizyt w serwisie (najnowsze najpierw)'),
+    alerts: arr(obj({ name: { type: 'string', description: 'Kod alertu' }, text: str('Opis alertu'), time: time('Kiedy wystąpił') }), 'Ostatnie alerty auta'),
+  }, 'Serwis'),
+  software: obj({
+    version: str('Zainstalowana wersja oprogramowania'),
+    release_notes: arr(obj({ title: { type: 'string', description: 'Tytuł' }, subtitle: str('Podtytuł'), description: str('Opis') }), 'Notatki z wydania według Tesli'),
+    notes_version: str('Wersja, której dotyczą notatki'),
+  }, 'Oprogramowanie'),
+  equipment: obj({
+    items: arr(obj({ group: { type: 'string', description: 'Grupa (Auto, Wnętrze, Ładowanie…)' }, label: { type: 'string', description: 'Nazwa' }, value: { type: 'string', description: 'Wartość' } }), 'Wyposażenie i ustawienia'),
+    recommended_tire_bar: obj({ front: num('Zalecane ciśnienie przód, bar'), rear: num('Zalecane ciśnienie tył, bar') }, 'Zalecane ciśnienie w oponach'),
+    max_ac_amps: num('Maksymalny prąd ładowania AC, A'),
+    charger_phases: int('Liczba faz przy ostatnim ładowaniu AC'),
+    driver_assist: str('Komputer Autopilota (np. HW4)'),
+    data_at: time('Kiedy Tesla zapisała ten stan auta'),
+  }, 'Wyposażenie z ostatniego stanu zapisanego u Tesli (null, gdy brak)', true),
+  lifetime: obj({
+    odometer_km: num('Przebieg, km'),
+    drives: { type: 'integer', description: 'Jazdy od dodania auta' },
+    distance_km: num('Dystans od dodania auta, km'),
+    driving_hours: num('Czas jazdy od dodania auta, h'),
+    charges: { type: 'integer', description: 'Ładowania od dodania auta' },
+    energy_added_kwh: num('Energia z ładowań od dodania auta, kWh'),
+    fast_charges: { type: 'integer', description: 'Ładowania na szybkich ładowarkach od dodania auta' },
+    charging_cost_pln: num('Koszt ładowań od dodania auta, zł'),
+    lifetime_charged_kwh: num('Energia naładowana od nowości (licznik auta), kWh'),
+    lifetime_dc_kwh: num('Energia z ładowarek DC od nowości, kWh'),
+    dc_share_pct: num('Udział ładowarek DC w całej energii, %'),
+    lifetime_used_kwh: num('Energia zużyta od nowości, kWh'),
+    lifetime_regen_kwh: num('Energia odzyskana z rekuperacji od nowości, kWh'),
+    lifetime_wh_per_km: num('Średnie zużycie od nowości, Wh/km'),
+    tracked_since: time('Kiedy auto dodano do aplikacji'),
+  }, 'Statystyki z całego życia auta'),
+  sources: arr(obj({
+    source: { type: 'string', description: 'Źródło: warranty, specs, service, service_history, alerts, release_notes, cached_data' },
+    label: { type: 'string', description: 'Opis źródła' },
+    fetched_at: time('Kiedy ostatnio pobrano z Tesli'),
+    ok: { type: 'boolean', description: 'Czy są dane z tego źródła' },
+    error: str('Błąd ostatniego pobrania'),
+    cost_usd: { type: 'number', description: 'Koszt jednego pobrania według cennika Tesli, USD' },
+  }), 'Skąd są dane i kiedy je pobrano'),
+});

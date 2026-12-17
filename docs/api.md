@@ -6,6 +6,6 @@ W skrócie:
 - Klucz tworzy każdy użytkownik w **Ustawienia → Klucze API** i wysyła go w nagłówku `Authorization: Bearer evk_…`.
 - Zakresy: `vehicles:read` (auta i stan na żywo), `history:read` (jazdy, ładowania, statystyki), `location:read` (współrzędne i miejsca).
 - Limit: 60 zapytań na minutę na klucz, 3 równoczesne strumienie na żywo.
-- Trasy: `/me`, `/vehicles`, `/vehicles/{vin}`, `/vehicles/{vin}/battery`, `/stream`, `/drives`, `/drives/{id}`, `/charges`, `/charges/{id}`, `/stats/summary`, `/stats/monthly`, `/places`.
+- Trasy: `/me`, `/vehicles`, `/vehicles/{vin}`, `/vehicles/{vin}/battery`, `/vehicles/{vin}/details`, `/stream`, `/drives`, `/drives/{id}`, `/charges`, `/charges/{id}`, `/stats/summary`, `/stats/monthly`, `/places`.
 
 Zasady dodawania nowych tras opisuje `CLAUDE.md` w katalogu głównym repozytorium.

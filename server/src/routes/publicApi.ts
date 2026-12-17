@@ -5,6 +5,7 @@ import { HttpError, userVins } from '../lib/access.js';
 import { authenticateKey, bearer, type Scope } from '../lib/apiKeys.js';
 import * as S from '../lib/apiSchemas.js';
 import { batteryReport } from '../lib/batteryReport.js';
+import { getVehicleDetails } from '../lib/details.js';
 import { paintName } from '../lib/carImage.js';
 import { chargeEfficiency, fuelCost } from '../lib/costs.js';
 import { downsample, findPlace, type Place } from '../lib/geo.js';
@@ -218,6 +219,17 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       lifetime_regen_kwh: c.lifetimeRegenKwh, lifetime_used_kwh: c.lifetimeUsedKwh, regen_share_pct: d.regenSharePct, tracking_since: d.trackingSince ?? null,
     };
   });
+
+  app.get<{ Params: { vin: string } }>(`/vehicles/:vin/details`, {
+    config: { scope: 'vehicles:read' },
+    schema: {
+      summary: 'Szczegóły auta', tags: ['Auta'],
+      description: 'Wszystko, co wiemy o aucie: dane z numeru VIN, konfiguracja z kodów opcji, stan baterii według Tesli, gwarancje, serwis (status, historia wizyt, alerty), '
+        + 'notatki z wydania, wyposażenie oraz statystyki z całego życia auta. Dane z Tesli są w pamięci podręcznej i pobierane ponownie dopiero, gdy się zestarzeją '
+        + '(pole sources). Pierwsze zapytanie o auto może trwać kilka sekund.',
+      params: S.vinParam, response: res(S.VehicleDetails),
+    },
+  }, async (req) => getVehicleDetails(req.user.id, ownVin(req, req.params.vin)[0]));
 
   // Strumień stanu na żywo (Server-Sent Events)
   app.get<{ Querystring: { vin?: string } }>(`/stream`, {

@@ -117,6 +117,7 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
         <section className="card hero span2">
           <div className="hero-left">
             <CarPhoto look={carLook({ ...vehicle, state })} renders={teslaRenders(vehicle)} />
+            <Link to="/details" className="details-link">Pokaż szczegóły</Link>
             <div className="hero-stats">
               <div><div className="label">Zasięg</div><div className="v">{fmt(s.rangeKm, 0)} <span className="unit">km</span></div></div>
               <div><div className="label">Wewnątrz</div><div className="v">{fmt(s.insideTemp, 0)}°</div></div>

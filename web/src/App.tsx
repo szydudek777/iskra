@@ -20,6 +20,7 @@ import Settings from './pages/Settings';
 import Changelog from './pages/Changelog';
 import Activity from './pages/Activity';
 import Software from './pages/Software';
+import Details from './pages/Details';
 import { APP_VERSION } from './changelog';
 import { useIdleLogout } from './idle';
 
@@ -89,6 +90,7 @@ export default function App() {
               {isAdmin && <Route path="/admin" element={<Admin myId={me.user!.id} />} />}
               <Route path="/activity" element={<Activity />} />
               <Route path="/software" element={<Software />} />
+              <Route path="/details" element={<Details />} />
             </Routes>
           </main>
         </div>
