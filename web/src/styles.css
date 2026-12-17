@@ -162,7 +162,6 @@ tr.click:hover td { background: rgba(255,255,255,.04); }
 .map { height: 420px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--glass-line); }
 .map.small { height: 300px; }
 .leaflet-container { background: #0d1230; font: inherit; }
-.tiles-dark { filter: invert(1) hue-rotate(200deg) brightness(.8) contrast(.95) saturate(.7); }
 .leaflet-bar a { background: rgba(16,21,52,.9) !important; color: var(--text) !important; border-color: var(--glass-line) !important; }
 .leaflet-control-attribution { background: rgba(9,13,34,.7) !important; color: var(--muted) !important; }
 .leaflet-control-attribution a { color: #C9CFFF !important; }

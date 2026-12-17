@@ -3,7 +3,8 @@ import type { FastifyInstance } from 'fastify';
 /**
  * Nagłówki bezpieczeństwa dla każdej odpowiedzi (strona i API):
  * - CSP: skrypty wyłącznie z naszej domeny (wstrzyknięty skrypt z innej strony się nie uruchomi),
- *   obrazki także z https (kafelki mapy, wizualizacje Tesli, zdjęcia z Wikimedia),
+ *   obrazki tylko z naszej domeny i serwera wizualizacji Tesli (mapa i zdjęcia aut są u nas, więc położenie
+ *   auta nie trafia do zewnętrznych serwerów map), dane (także plik mapy PMTiles) wyłącznie z naszej domeny,
  * - zakaz osadzania Iskry w ramce na cudzej stronie (clickjacking),
  * - HSTS: przeglądarka łączy się wyłącznie przez HTTPS,
  * - bez zgadywania typu plików i bez wysyłania pełnego adresu do innych stron.
@@ -12,7 +13,7 @@ export const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  "img-src 'self' data: blob: https://static-assets.tesla.com",
   "font-src 'self' data:",
   "connect-src 'self'",
   "media-src 'self'",

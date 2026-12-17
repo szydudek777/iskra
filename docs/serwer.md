@@ -140,6 +140,23 @@ Dopisz (zmień `szymon`, jeśli masz inną nazwę użytkownika):
 
 Kopie trafiają do `~/iskra/backups` (14 ostatnich). Raz na jakiś czas warto je skopiować poza serwer, np. **[komputer]** `scp szymon@IP:iskra/backups/*.gz .`.
 
+## 6a. Mapa (Protomaps)
+
+Podkład mapy to jeden plik `data/maps/evoke.pmtiles` na serwerze (dane OpenStreetMap w stylu Protomaps). Caddy serwuje go pod `/maps/`, więc przeglądarka nie łączy się z żadnym zewnętrznym serwerem map. Bez tego pliku trasy i pozycja auta nadal się rysują, ale na pustym tle.
+
+```bash
+./scripts/maps.sh --dry-run    # pokaże rozmiar pliku i wolne miejsce, niczego nie pobiera
+./scripts/maps.sh              # pobiera mapę (Polska z marginesem, ok. kilka GB)
+```
+
+Inny obszar: `MAP_BBOX=sasiedzi ./scripts/maps.sh` (Polska i kraje sąsiednie) albo `MAP_BBOX=europa`, lub własny prostokąt `MAP_BBOX="lon1,lat1,lon2,lat2"`. `MAP_MAXZOOM=14` zmniejsza plik mniej więcej o połowę kosztem szczegółów ulic. Nowy plik zastępuje stary dopiero po pełnym pobraniu, więc nie trzeba restartować kontenerów.
+
+Odświeżanie danych raz w miesiącu (crontab):
+
+```
+0 4 1 * * /home/szymon/iskra/scripts/maps.sh >> /home/szymon/iskra/data/maps/maps.log 2>&1
+```
+
 ## 7. Tesla
 
 Dalej przejdź do README, od kroku 4: konto i aplikacja na developer.tesla.com, rejestracja w regionie EU, połączenie konta, wirtualny klucz i włączenie telemetrii.

@@ -1,6 +1,10 @@
-import { MapContainer, TileLayer, Polyline, CircleMarker, Circle, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, Polyline, CircleMarker, Circle, Tooltip, useMap } from 'react-leaflet';
 import { useEffect } from 'react';
+import type * as L from 'leaflet';
 import type { LatLngBoundsExpression, LatLngExpression } from 'leaflet';
+import { leafletLayer } from 'protomaps-leaflet';
+import { zorzaRules } from '../mapStyle';
+import { getLang } from '../i18n';
 import { effColor, fmt } from '../format';
 import { MOTION } from '../motion';
 
@@ -26,9 +30,24 @@ function Fit({ bounds }: { bounds: LatLngBoundsExpression | null }) {
   return null;
 }
 
-// Kafelki OpenStreetMap (bez klucza API), przyciemnione filtrem CSS .tiles-dark
-const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+/**
+ * Podkład mapy: wektorowe kafelki Protomaps (dane OpenStreetMap) z pliku PMTiles na naszym serwerze.
+ * Przeglądarka pobiera fragmenty pliku z tej samej domeny (Caddy, /maps/), więc położenie auta
+ * nie trafia do żadnego zewnętrznego serwera kafelków. Plik przygotowuje scripts/maps.sh.
+ */
+export const MAP_URL = '/maps/evoke.pmtiles';
+const ATTR = '<a href="https://protomaps.com" target="_blank" rel="noreferrer">Protomaps</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+
+function BaseLayer() {
+  const map = useMap();
+  useEffect(() => {
+    // Styl Zorza (granatowy); nazwy miejsc w języku interfejsu, a gdy ich brak – nazwa lokalna
+    const layer = leafletLayer({ url: MAP_URL, ...zorzaRules(getLang()), attribution: ATTR, maxDataZoom: 15 }) as unknown as L.Layer;
+    layer.addTo(map);
+    return () => { layer.remove(); };
+  }, [map]);
+  return null;
+}
 
 /** Mapa trasy. Gdy podano segmenty, trasa jest kolorowana zużyciem energii. */
 export interface RangeCircle { radiusKm: number; color: string; label: string }
@@ -60,8 +79,8 @@ export default function RouteMap({ points, segments, marker, small, circles }: {
 
   return (
     <div className={`map ${small ? 'small' : ''}`}>
-      <MapContainer center={center} zoom={14} style={{ height: '100%' }} scrollWheelZoom>
-        <TileLayer url={TILES} attribution={ATTR} className="tiles-dark" maxZoom={19} />
+      <MapContainer center={center} zoom={14} maxZoom={19} style={{ height: '100%' }} scrollWheelZoom>
+        <BaseLayer />
         <Fit bounds={bounds} />
         {segLines.length
           ? segLines.map((l, i) => (

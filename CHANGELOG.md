@@ -2,6 +2,18 @@
 
 Wszystkie istotne zmiany w aplikacji EVoke (wcześniej Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.24.0] - 2026-12-17
+
+### Nowe
+- Nowe mapy: podkład Protomaps (dane OpenStreetMap) w granatowym stylu dopasowanym do wyglądu aplikacji. Mapy są ostrzejsze, a nazwy miejsc pokazują się w języku aplikacji.
+- Większa prywatność: mapa ładuje się z serwera EVoke, więc ani położenie auta, ani oglądany fragment mapy nie trafiają do zewnętrznego dostawcy map.
+
+### Uwagi
+- Kafelki tile.openstreetmap.org (nieprzeznaczone do użytku komercyjnego) zastąpił plik PMTiles na serwerze: data/maps/evoke.pmtiles, serwowany przez Caddy pod /maps/. Plik przygotowuje scripts/maps.sh (domyślnie Polska z marginesem; inne obszary przez MAP_BBOX). Opis w docs/serwer.md, sekcja 6a.
+- Wdrożenie: git pull, potem ./scripts/maps.sh --dry-run (rozmiar i wolne miejsce), ./scripts/maps.sh i docker compose up -d --build (Caddy dostaje nowy katalog i konfigurację). Bez pliku mapy trasy rysują się na pustym tle.
+- CSP: obrazki tylko z naszej domeny i serwera wizualizacji Tesli (zamiast dowolnego https).
+- Bez zmian w bazie i w publicznym API.
+
 ## [0.23.0] - 2026-12-17
 
 ### Nowe
