@@ -9,6 +9,7 @@ import { computeDriveStats, type PositionPoint } from './lib/analysis.js';
 import { chargeGridEnergy } from './lib/costs.js';
 import { findPlace, routeKey, type Place } from './lib/geo.js';
 import { LOCATION_FIELDS, locationAllowed } from './lib/privacy.js';
+import { countSignal, flushSignals } from './lib/apiUsage.js';
 
 /** Zdarzenia na żywo dla przeglądarki (SSE): 'state' z pełnym stanem auta. */
 export const live = new EventEmitter();
@@ -340,6 +341,8 @@ export function startIngest() {
   client.on('message', (topic, payload) => {
     const t = parseTopic(topic, base);
     if (!t) return;
+    // Statystyki: każdy sygnał telemetrii z auta (Tesla rozlicza je osobno)
+    if (t.kind === 'v') countSignal(t.vin);
     const ts = new Date();
     chain = chain.then(async () => {
       let value: unknown;
@@ -354,8 +357,11 @@ export function startIngest() {
   });
 
   const flushTimer = setInterval(() => { chain = chain.then(flush).catch((e) => console.error('flush', e)); }, 2000);
-  const tickTimer = setInterval(() => { chain = chain.then(tick).catch((e) => console.error('tick', e)); }, 60_000);
-  return async () => { clearInterval(flushTimer); clearInterval(tickTimer); await chain; client.end(); };
+  const tickTimer = setInterval(() => {
+    chain = chain.then(tick).catch((e) => console.error('tick', e));
+    flushSignals().catch((e) => console.error('statystyki telemetrii', e));
+  }, 60_000);
+  return async () => { clearInterval(flushTimer); clearInterval(tickTimer); await chain; await flushSignals().catch(() => {}); client.end(); };
 }
 
 export { pool };
