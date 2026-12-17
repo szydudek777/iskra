@@ -1,0 +1,70 @@
+/**
+ * Cennik Fleet API Tesli (developer.tesla.com, stan na 2026-12-17) i przypisanie zapytań oraz pól telemetrii
+ * do rodzajów danych, które pokazuje Iskra. Służy do szacowania kosztów w panelu administratora.
+ */
+
+/** Cena jednostkowa w dolarach: sygnały 150 000/$1, dane 500/$1, komendy 1000/$1, wybudzenia 50/$1. */
+export const PRICE_USD = {
+  signal: 1 / 150_000,
+  data: 1 / 500,
+  command: 1 / 1_000,
+  wake: 1 / 50,
+} as const;
+
+/** Rabat miesięczny na konto deweloperskie. */
+export const MONTHLY_DISCOUNT_USD = 10;
+
+/** Tesla nalicza opłatę za każde zapytanie z kodem poniżej 500. */
+export const billable = (status: number | null) => status !== null && status < 500;
+
+/** Koszt jednego zapytania danego rodzaju (token i wywołania aplikacji nie są w cenniku Fleet API). */
+export function requestPrice(kind: string): number {
+  return kind === 'data' ? PRICE_USD.data : kind === 'command' ? PRICE_USD.command : kind === 'wake' ? PRICE_USD.wake : 0;
+}
+
+export interface DataGroup { key: string; label: string }
+
+/** Rodzaje danych w Iskrze, w kolejności wyświetlania. */
+export const GROUPS: DataGroup[] = [
+  { key: 'drives', label: 'Jazdy i lokalizacja' },
+  { key: 'battery', label: 'Bateria i zasięg' },
+  { key: 'charging', label: 'Ładowanie' },
+  { key: 'security', label: 'Zamki, Sentry i szyby' },
+  { key: 'climate', label: 'Temperatury i klimatyzacja' },
+  { key: 'tires', label: 'Opony' },
+  { key: 'software', label: 'Oprogramowanie' },
+  { key: 'car', label: 'Nazwa i model auta' },
+  { key: 'look', label: 'Wygląd auta (kolor, felgi)' },
+  { key: 'setup', label: 'Klucz i konfiguracja telemetrii' },
+  { key: 'vehicles', label: 'Lista aut z konta Tesli' },
+  { key: 'commands', label: 'Komendy i wybudzenia' },
+  { key: 'other', label: 'Pozostałe' },
+];
+
+const FIELD_GROUP: Record<string, string> = {};
+const put = (group: string, fields: string[]) => { for (const f of fields) FIELD_GROUP[f] = group; };
+put('drives', ['Location', 'VehicleSpeed', 'GpsHeading', 'Gear', 'Odometer']);
+put('battery', ['BatteryLevel', 'Soc', 'EnergyRemaining', 'EstBatteryRange', 'RatedRange', 'IdealBatteryRange',
+  'NominalFullPackEnergyKwh', 'LifetimeEnergyChargedKwh', 'LifetimeDcChargeEnergyKwh', 'LifetimeEnergyGainedRegen', 'LifetimeEnergyUsed',
+  'BrickSocMinPercent', 'ModuleTempMin', 'ModuleTempMax', 'BrickVoltageMin', 'BrickVoltageMax', 'BatteryHeaterOn', 'BMSState',
+  'PackVoltage', 'PackCurrent']);
+put('charging', ['DetailedChargeState', 'ACChargingPower', 'DCChargingPower', 'ACChargingEnergyIn', 'DCChargingEnergyIn',
+  'ChargeLimitSoc', 'FastChargerPresent', 'TimeToFullCharge', 'ChargerVoltage', 'ChargeAmps']);
+put('security', ['Locked', 'SentryMode', 'FdWindow', 'FpWindow', 'RdWindow', 'RpWindow']);
+put('climate', ['OutsideTemp', 'InsideTemp', 'HvacACEnabled']);
+put('tires', ['TpmsPressureFl', 'TpmsPressureFr', 'TpmsPressureRl', 'TpmsPressureRr', 'TpmsSoftWarnings', 'TpmsHardWarnings']);
+put('software', ['Version', 'SoftwareUpdateVersion', 'SoftwareUpdateDownloadPercentComplete',
+  'SoftwareUpdateInstallationPercentComplete', 'SoftwareUpdateExpectedDurationMinutes']);
+put('car', ['VehicleName', 'CarType']);
+
+/** Rodzaj danych dla pola telemetrii. */
+export const fieldGroup = (field: string) => FIELD_GROUP[field] ?? 'other';
+
+/** Rodzaj danych dla zapytania Fleet API (adres już bez VIN-u). */
+export function endpointGroup(kind: string, endpoint: string): string {
+  if (kind === 'command' || kind === 'wake') return 'commands';
+  if (/\/dx\/vehicles\/options$|\/vehicle_data$/.test(endpoint)) return 'look';
+  if (/fleet_status$|fleet_telemetry_(config|errors)$/.test(endpoint)) return 'setup';
+  if (/\/api\/1\/vehicles$/.test(endpoint)) return 'vehicles';
+  return 'other';
+}

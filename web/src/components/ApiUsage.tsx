@@ -6,11 +6,22 @@ import Stat from './Stat';
 
 interface UsageReport {
   from: string; to: string;
-  totals: { calls: number; errors: number; data: number; command: number; wake: number; auth: number; partner: number; signals: number };
-  days: { day: string; calls: number; errors: number; signals: number }[];
-  users: { user_id: number | null; email: string | null; name: string | null; calls: number; errors: number; data: number; command: number; wake: number; auth: number; signals: number; last_call: string | null }[];
-  endpoints: { method: string; endpoint: string; kind: string; calls: number; errors: number; avg_ms: number | null }[];
+  totals: { calls: number; errors: number; data: number; command: number; wake: number; auth: number; partner: number; signals: number;
+    cost: { data: number; command: number; wake: number; signals: number; total: number } };
+  days: { day: string; calls: number; errors: number; signals: number; cost: number }[];
+  users: { user_id: number | null; email: string | null; name: string | null; calls: number; errors: number; data: number; command: number; wake: number; auth: number; signals: number; last_call: string | null; cost: number }[];
+  endpoints: { method: string; endpoint: string; kind: string; calls: number; errors: number; avg_ms: number | null; cost: number }[];
+  groups: { key: string; label: string; signals: number; requests: number; cost: number; fields: { field: string; signals: number; cost: number }[] }[];
+  month: { month: string; cost: number; discount: number; net: number };
 }
+
+/** Kwota w dolarach; drobne kwoty z większą dokładnością, żeby nie znikały jako $0,00. */
+const usd = (v: number) => {
+  if (!v) return '$0';
+  const d = v >= 1 ? 2 : v >= 0.01 ? 3 : 4;
+  return `$${v.toLocaleString('pl-PL', { minimumFractionDigits: Math.min(d, 2), maximumFractionDigits: d })}`;
+};
+const pct = (part: number, all: number) => (all > 0 ? `${fmt((part / all) * 100, 0)}%` : '–');
 
 const KIND: Record<string, string> = { data: 'dane', command: 'komenda', wake: 'wybudzenie', auth: 'token', partner: 'aplikacja' };
 
@@ -64,11 +75,13 @@ export default function ApiUsage() {
         <>
           <div className="grid" style={{ marginBottom: 14 }}>
             <Stat label="Zapytania Fleet API" value={fmt(t.calls)}
-              sub={`dane ${fmt(t.data)} · komendy ${fmt(t.command)} · wybudzenia ${fmt(t.wake)}`} />
-            <Stat label="Średnio dziennie" value={fmt(t.calls / nDays, t.calls / nDays < 10 ? 1 : 0)}
-              sub={`odświeżenia tokenów ${fmt(t.auth)}${t.partner ? ` · aplikacja ${fmt(t.partner)}` : ''}`} />
+              sub={`średnio ${fmt(t.calls / nDays, t.calls / nDays < 10 ? 1 : 0)} dziennie · dane ${fmt(t.data)} · komendy ${fmt(t.command)} · wybudzenia ${fmt(t.wake)}`} />
             <Stat label="Błędy" value={fmt(t.errors)} sub={t.calls ? `${fmt((t.errors / t.calls) * 100, 1)}% zapytań` : 'brak zapytań'} />
             <Stat label="Sygnały telemetrii" value={fmt(t.signals)} sub={`średnio ${fmt(t.signals / nDays)} dziennie`} />
+            <Stat label="Szacowany koszt" value={usd(t.cost.total)}
+              sub={`telemetria ${usd(t.cost.signals)} · dane ${usd(t.cost.data)} · komendy ${usd(t.cost.command)} · wybudzenia ${usd(t.cost.wake)}`} />
+            <Stat label={`Ten miesiąc (${data.month.month})`} value={usd(data.month.net)}
+              sub={`koszt ${usd(data.month.cost)} minus rabat Tesli ${usd(data.month.discount)} miesięcznie`} />
           </div>
 
           {t.calls + t.signals > 0 && (
@@ -90,10 +103,34 @@ export default function ApiUsage() {
             </div>
           )}
 
+          {data.groups.length > 0 && (
+            <>
+              <h3 style={{ margin: '22px 0 10px' }}>Według rodzaju danych</h3>
+              <div className="card">
+                <table className="cards"><thead><tr><th>Dane w Iskrze</th><th>Telemetria</th><th>Zapytania</th><th>Koszt</th><th>Udział</th></tr></thead><tbody>
+                  {data.groups.map((g) => (
+                    <tr key={g.key}>
+                      <td className="title">
+                        <div>{g.label}</div>
+                        {g.fields.length > 0 && <div className="muted" style={{ fontSize: 12 }} title="Najczęściej wysyłane pola telemetrii">
+                          {g.fields.slice(0, 4).map((f) => `${f.field} ${fmt(f.signals)}`).join(' · ')}{g.fields.length > 4 ? ' …' : ''}
+                        </div>}
+                      </td>
+                      <td data-label="Telemetria">{g.signals ? <>{fmt(g.signals)} <span className="muted" style={{ fontSize: 13 }}>sygnałów</span></> : <span className="muted">—</span>}</td>
+                      <td data-label="Zapytania">{g.requests ? fmt(g.requests) : <span className="muted">—</span>}</td>
+                      <td data-label="Koszt"><b>{usd(g.cost)}</b></td>
+                      <td data-label="Udział" className="muted">{pct(g.cost, t.cost.total)}</td>
+                    </tr>
+                  ))}
+                </tbody></table>
+              </div>
+            </>
+          )}
+
           <h3 style={{ margin: '22px 0 10px' }}>Według użytkowników</h3>
           <div className="card">
             {!data.users.length ? <p className="muted">Brak zapytań w tym okresie.</p> : (
-              <table className="cards"><thead><tr><th>Użytkownik</th><th>Zapytania</th><th>Rodzaje</th><th>Błędy</th><th>Telemetria</th><th>Ostatnie</th></tr></thead><tbody>
+              <table className="cards"><thead><tr><th>Użytkownik</th><th>Zapytania</th><th>Rodzaje</th><th>Błędy</th><th>Telemetria</th><th>Koszt</th><th>Ostatnie</th></tr></thead><tbody>
                 {data.users.map((u) => (
                   <tr key={u.user_id ?? 'deleted'}>
                     <td className="title">
@@ -109,6 +146,7 @@ export default function ApiUsage() {
                     </td>
                     <td data-label="Błędy" className={u.errors ? 'error' : 'muted'}>{fmt(u.errors)}</td>
                     <td data-label="Telemetria">{fmt(u.signals)} <span className="muted" style={{ fontSize: 13 }}>sygnałów</span></td>
+                    <td data-label="Koszt"><b>{usd(u.cost)}</b> <span className="muted" style={{ fontSize: 13 }}>· {pct(u.cost, t.cost.total)}</span></td>
                     <td data-label="Ostatnie" className="muted">{fmtDate(u.last_call)}</td>
                   </tr>
                 ))}
@@ -120,13 +158,14 @@ export default function ApiUsage() {
             <>
               <h3 style={{ margin: '22px 0 10px' }}>Najczęstsze adresy</h3>
               <div className="card">
-                <table className="cards"><thead><tr><th>Adres</th><th>Rodzaj</th><th>Zapytania</th><th>Błędy</th><th>Średni czas</th></tr></thead><tbody>
+                <table className="cards"><thead><tr><th>Adres</th><th>Rodzaj</th><th>Zapytania</th><th>Błędy</th><th>Koszt</th><th>Średni czas</th></tr></thead><tbody>
                   {data.endpoints.map((e) => (
                     <tr key={`${e.method} ${e.endpoint}`}>
                       <td className="title"><code style={{ fontSize: 13, wordBreak: 'break-all' }}>{e.method} {e.endpoint}</code></td>
                       <td data-label="Rodzaj" className="muted">{KIND[e.kind] ?? e.kind}</td>
                       <td data-label="Zapytania">{fmt(e.calls)}</td>
                       <td data-label="Błędy" className={e.errors ? 'error' : 'muted'}>{fmt(e.errors)}</td>
+                      <td data-label="Koszt">{usd(e.cost)}</td>
                       <td data-label="Średni czas" className="muted">{fmt(e.avg_ms, 0, 'ms')}</td>
                     </tr>
                   ))}
@@ -136,7 +175,9 @@ export default function ApiUsage() {
           )}
           <p className="muted" style={{ fontSize: 13 }}>
             Liczymy każde zapytanie Iskry do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto.
-            Tesla rozlicza osobno zapytania o dane, komendy, wybudzenia i sygnały telemetrii.
+            Koszt to szacunek według cennika Tesli: sygnały telemetrii $1 za 150 000, zapytania o dane $1 za 500, komendy $1 za 1000,
+            wybudzenia $1 za 50. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje
+            $10 rabatu miesięcznie od całego konta deweloperskiego. Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli.
             Zapytania usuniętych kont zostają w sumach jako „Usunięte konta”. Historia jest przechowywana przez 400 dni.
           </p>
         </>

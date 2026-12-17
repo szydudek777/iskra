@@ -1,4 +1,5 @@
 import { query } from '../db.js';
+import { endpointGroup, fieldGroup, GROUPS, MONTHLY_DISCOUNT_USD, PRICE_USD } from './pricing.js';
 
 /**
  * Statystyki zapytań do Tesli dla panelu administratora:
@@ -44,28 +45,39 @@ export async function recordApiCall(r: ApiCallRecord): Promise<void> {
 
 // --- Telemetria: liczniki w pamięci, zapisywane do bazy co minutę ---
 
-const pending = new Map<string, number>();
+/** Liczniki: VIN -> pole -> liczba sygnałów */
+const pending = new Map<string, Map<string, number>>();
 
 /** Jeden sygnał telemetrii z auta (jedno pole w jednym komunikacie). */
-export function countSignal(vin: string, n = 1) {
-  pending.set(vin, (pending.get(vin) ?? 0) + n);
+export function countSignal(vin: string, field = '?', n = 1) {
+  let m = pending.get(vin);
+  if (!m) pending.set(vin, (m = new Map()));
+  m.set(field, (m.get(field) ?? 0) + n);
 }
 
 export async function flushSignals(now = new Date()): Promise<void> {
   if (!pending.size) return;
   const batch = [...pending.entries()];
   pending.clear();
-  for (const [vin, n] of batch) {
+  for (const [vin, fields] of batch) {
+    const names = [...fields.keys()];
+    const counts = names.map((f) => fields.get(f)!);
+    const total = counts.reduce((a, b) => a + b, 0);
     try {
       await query(
-        `INSERT INTO telemetry_daily (day, vin, user_id, signals)
-         VALUES (($1::timestamptz AT TIME ZONE 'Europe/Warsaw')::date, $2, (SELECT user_id FROM vehicles WHERE vin=$2), $3)
-         ON CONFLICT (day, vin) DO UPDATE SET signals = telemetry_daily.signals + EXCLUDED.signals,
-           user_id = COALESCE(EXCLUDED.user_id, telemetry_daily.user_id)`,
-        [now, vin, n]);
+        `WITH d AS (SELECT ($1::timestamptz AT TIME ZONE 'Europe/Warsaw')::date AS day, (SELECT user_id FROM vehicles WHERE vin=$2) AS user_id),
+         t AS (
+           INSERT INTO telemetry_daily (day, vin, user_id, signals) SELECT d.day, $2, d.user_id, $3 FROM d
+           ON CONFLICT (day, vin) DO UPDATE SET signals = telemetry_daily.signals + EXCLUDED.signals,
+             user_id = COALESCE(EXCLUDED.user_id, telemetry_daily.user_id))
+         INSERT INTO telemetry_fields_daily (day, vin, field, user_id, signals)
+         SELECT d.day, $2, f.field, d.user_id, f.n FROM d, unnest($4::text[], $5::bigint[]) AS f(field, n)
+         ON CONFLICT (day, vin, field) DO UPDATE SET signals = telemetry_fields_daily.signals + EXCLUDED.signals,
+           user_id = COALESCE(EXCLUDED.user_id, telemetry_fields_daily.user_id)`,
+        [now, vin, total, names, counts]);
     } catch (e) {
-      // Nie gubimy licznika: wróci przy następnym zapisie
-      countSignal(vin, n);
+      // Nie gubimy liczników: wrócą przy następnym zapisie
+      for (const [f, n] of fields) countSignal(vin, f, n);
       console.error('statystyki telemetrii', (e as Error).message);
     }
   }
@@ -75,16 +87,24 @@ export async function flushSignals(now = new Date()): Promise<void> {
 export async function pruneApiCalls(days = 400) {
   await query('DELETE FROM api_calls WHERE ts < now() - make_interval(days => $1)', [days]);
   await query(`DELETE FROM telemetry_daily WHERE day < (now() AT TIME ZONE 'Europe/Warsaw')::date - $1::int`, [days]);
+  await query(`DELETE FROM telemetry_fields_daily WHERE day < (now() AT TIME ZONE 'Europe/Warsaw')::date - $1::int`, [days]);
 }
 
 // --- Raport dla panelu administratora ---
 
 export interface UsageReport {
   from: string; to: string;
-  totals: { calls: number; errors: number; data: number; command: number; wake: number; auth: number; partner: number; signals: number };
-  days: { day: string; calls: number; errors: number; signals: number }[];
-  users: { user_id: number | null; email: string | null; name: string | null; calls: number; errors: number; data: number; command: number; wake: number; auth: number; signals: number; last_call: string | null }[];
-  endpoints: { method: string; endpoint: string; kind: ApiKind; calls: number; errors: number; avg_ms: number | null }[];
+  totals: { calls: number; errors: number; data: number; command: number; wake: number; auth: number; partner: number; signals: number;
+    /** Szacowany koszt w dolarach według cennika Tesli */
+    cost: { data: number; command: number; wake: number; signals: number; total: number } };
+  days: { day: string; calls: number; errors: number; signals: number; cost: number }[];
+  users: { user_id: number | null; email: string | null; name: string | null; calls: number; errors: number; data: number; command: number; wake: number; auth: number; signals: number; last_call: string | null; cost: number }[];
+  endpoints: { method: string; endpoint: string; kind: ApiKind; calls: number; errors: number; avg_ms: number | null; cost: number }[];
+  /** Koszt według rodzaju danych w Iskrze (telemetria + zapytania) */
+  groups: { key: string; label: string; signals: number; requests: number; cost: number; fields: { field: string; signals: number; cost: number }[] }[];
+  /** Bieżący miesiąc kalendarzowy: koszt do dziś i po miesięcznym rabacie Tesli */
+  month: { month: string; cost: number; discount: number; net: number };
+  prices: typeof PRICE_USD;
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -105,45 +125,99 @@ const KIND_SUMS = `count(*)::int AS calls,
   count(*) FILTER (WHERE kind='wake')::int AS wake,
   count(*) FILTER (WHERE kind='auth')::int AS auth`;
 
-export async function usageReport(from: string, to: string): Promise<UsageReport> {
+/** Koszt zapytań w SQL: płatne są zapytania z kodem poniżej 500 (bez błędu sieci). */
+const COST_SQL = `coalesce(sum(CASE WHEN status < 500 THEN CASE kind WHEN 'data' THEN ${PRICE_USD.data} WHEN 'command' THEN ${PRICE_USD.command} WHEN 'wake' THEN ${PRICE_USD.wake} ELSE 0 END ELSE 0 END), 0)::float8`;
+const billedSql = (kind: string) => `count(*) FILTER (WHERE kind='${kind}' AND status < 500)::int`;
+
+const round = (v: number, d = 6) => Math.round(v * 10 ** d) / 10 ** d;
+
+export async function usageReport(from: string, to: string, today = new Date()): Promise<UsageReport> {
   // Granice okresu w czasie polskim
   const range = `ts >= ($1::date::timestamp AT TIME ZONE 'Europe/Warsaw') AND ts < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Warsaw')`;
   const p = [from, to];
+  const sig = PRICE_USD.signal;
 
-  const [tot, sig, days, users, endpoints] = await Promise.all([
-    query(`SELECT ${KIND_SUMS}, count(*) FILTER (WHERE kind='partner')::int AS partner FROM api_calls WHERE ${range}`, p),
+  const todayIso = today.toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
+  const monthFrom = `${todayIso.slice(0, 7)}-01`;
+
+  const [tot, sigTot, days, users, endpoints, epGroups, fields, monthCalls, monthSig] = await Promise.all([
+    query(`SELECT ${KIND_SUMS}, count(*) FILTER (WHERE kind='partner')::int AS partner,
+             ${billedSql('data')} AS b_data, ${billedSql('command')} AS b_command, ${billedSql('wake')} AS b_wake
+           FROM api_calls WHERE ${range}`, p),
     query<{ signals: string | null }>('SELECT sum(signals) AS signals FROM telemetry_daily WHERE day BETWEEN $1 AND $2', p),
     query(
       `WITH d AS (SELECT generate_series($1::date, $2::date, interval '1 day')::date AS day),
        c AS (SELECT (ts AT TIME ZONE 'Europe/Warsaw')::date AS day, count(*)::int AS calls,
-                    count(*) FILTER (WHERE status IS NULL OR status >= 400)::int AS errors
+                    count(*) FILTER (WHERE status IS NULL OR status >= 400)::int AS errors, ${COST_SQL} AS cost
              FROM api_calls WHERE ${range} GROUP BY 1),
        s AS (SELECT day, sum(signals)::bigint AS signals FROM telemetry_daily WHERE day BETWEEN $1 AND $2 GROUP BY 1)
-       SELECT to_char(d.day, 'YYYY-MM-DD') AS day, coalesce(c.calls, 0) AS calls, coalesce(c.errors, 0) AS errors, coalesce(s.signals, 0)::float8 AS signals
+       SELECT to_char(d.day, 'YYYY-MM-DD') AS day, coalesce(c.calls, 0) AS calls, coalesce(c.errors, 0) AS errors,
+              coalesce(s.signals, 0)::float8 AS signals, coalesce(c.cost, 0) + coalesce(s.signals, 0) * ${sig} AS cost
        FROM d LEFT JOIN c USING (day) LEFT JOIN s USING (day) ORDER BY d.day`, p),
     query(
-      `WITH c AS (SELECT user_id, ${KIND_SUMS}, max(ts) AS last_call FROM api_calls WHERE ${range} AND kind <> 'partner' GROUP BY user_id),
+      `WITH c AS (SELECT user_id, ${KIND_SUMS}, ${COST_SQL} AS cost, max(ts) AS last_call FROM api_calls WHERE ${range} AND kind <> 'partner' GROUP BY user_id),
        s AS (SELECT user_id, sum(signals)::float8 AS signals FROM telemetry_daily WHERE day BETWEEN $1 AND $2 GROUP BY user_id),
        k AS (SELECT user_id FROM c UNION SELECT user_id FROM s)
        SELECT k.user_id, u.email, u.name,
               coalesce(c.calls,0) AS calls, coalesce(c.errors,0) AS errors, coalesce(c.data,0) AS data, coalesce(c.command,0) AS command,
-              coalesce(c.wake,0) AS wake, coalesce(c.auth,0) AS auth, coalesce(s.signals,0) AS signals, c.last_call
+              coalesce(c.wake,0) AS wake, coalesce(c.auth,0) AS auth, coalesce(s.signals,0) AS signals, c.last_call,
+              coalesce(c.cost,0) + coalesce(s.signals,0) * ${sig} AS cost
        FROM k LEFT JOIN users u ON u.id = k.user_id
        LEFT JOIN c ON c.user_id IS NOT DISTINCT FROM k.user_id
        LEFT JOIN s ON s.user_id IS NOT DISTINCT FROM k.user_id
-       ORDER BY calls DESC, signals DESC`, p),
+       ORDER BY cost DESC, calls DESC`, p),
     query(
       `SELECT method, endpoint, kind, count(*)::int AS calls,
               count(*) FILTER (WHERE status IS NULL OR status >= 400)::int AS errors,
-              round(avg(duration_ms))::int AS avg_ms
+              round(avg(duration_ms))::int AS avg_ms, ${COST_SQL} AS cost
        FROM api_calls WHERE ${range} GROUP BY 1,2,3 ORDER BY calls DESC LIMIT 30`, p),
+    query<{ endpoint: string; kind: string; calls: number; cost: number }>(
+      `SELECT endpoint, kind, count(*)::int AS calls, ${COST_SQL} AS cost
+       FROM api_calls WHERE ${range} AND kind IN ('data','command','wake') GROUP BY 1,2`, p),
+    query<{ field: string; signals: number }>(
+      'SELECT field, sum(signals)::float8 AS signals FROM telemetry_fields_daily WHERE day BETWEEN $1 AND $2 GROUP BY 1', p),
+    query<{ cost: number }>(`SELECT ${COST_SQL} AS cost FROM api_calls WHERE ${range}`, [monthFrom, todayIso]),
+    query<{ signals: number | null }>('SELECT sum(signals)::float8 AS signals FROM telemetry_daily WHERE day BETWEEN $1 AND $2', [monthFrom, todayIso]),
   ]);
+
+  const t = tot.rows[0];
+  const signals = Number(sigTot.rows[0]?.signals ?? 0);
+  const cost = {
+    data: round(t.b_data * PRICE_USD.data), command: round(t.b_command * PRICE_USD.command), wake: round(t.b_wake * PRICE_USD.wake),
+    signals: round(signals * sig), total: 0,
+  };
+  cost.total = round(cost.data + cost.command + cost.wake + cost.signals);
+
+  // Rodzaje danych: pola telemetrii i zapytania Fleet API przypisane do funkcji Iskry
+  const groups = new Map(GROUPS.map((g) => [g.key, { ...g, signals: 0, requests: 0, cost: 0, fields: [] as { field: string; signals: number; cost: number }[] }]));
+  let fieldSignals = 0;
+  for (const f of fields.rows) {
+    const g = groups.get(fieldGroup(f.field))!;
+    g.signals += f.signals; g.cost += f.signals * sig; fieldSignals += f.signals;
+    g.fields.push({ field: f.field, signals: f.signals, cost: round(f.signals * sig) });
+  }
+  // Sygnały policzone przed podziałem na pola (pierwsze minuty po wdrożeniu 0.16.0)
+  const unassigned = signals - fieldSignals;
+  if (unassigned > 0) { const g = groups.get('other')!; g.signals += unassigned; g.cost += unassigned * sig; }
+  for (const e of epGroups.rows) {
+    const g = groups.get(endpointGroup(e.kind, e.endpoint))!;
+    g.requests += e.calls; g.cost += e.cost;
+  }
+  const groupList = [...groups.values()]
+    .filter((g) => g.signals || g.requests)
+    .map((g) => ({ ...g, cost: round(g.cost), fields: g.fields.sort((a, b) => b.signals - a.signals) }))
+    .sort((a, b) => b.cost - a.cost);
+
+  const monthCost = round(monthCalls.rows[0].cost + Number(monthSig.rows[0]?.signals ?? 0) * sig);
 
   return {
     from, to,
-    totals: { ...(tot.rows[0] as UsageReport['totals']), signals: Number(sig.rows[0]?.signals ?? 0) },
-    days: days.rows as UsageReport['days'],
-    users: users.rows as UsageReport['users'],
-    endpoints: endpoints.rows as UsageReport['endpoints'],
+    totals: { calls: t.calls, errors: t.errors, data: t.data, command: t.command, wake: t.wake, auth: t.auth, partner: t.partner, signals, cost },
+    days: days.rows.map((d) => ({ ...d, cost: round(d.cost) })) as UsageReport['days'],
+    users: users.rows.map((u) => ({ ...u, cost: round(u.cost) })) as UsageReport['users'],
+    endpoints: endpoints.rows.map((e) => ({ ...e, cost: round(e.cost) })) as UsageReport['endpoints'],
+    groups: groupList,
+    month: { month: monthFrom.slice(0, 7), cost: monthCost, discount: MONTHLY_DISCOUNT_USD, net: round(Math.max(0, monthCost - MONTHLY_DISCOUNT_USD)) },
+    prices: PRICE_USD,
   };
 }
