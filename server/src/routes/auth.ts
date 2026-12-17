@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { activeKeyCount, createKey, EXPIRY_DAYS, isScope, listKeys, MAX_KEYS, revokeKey, SCOPES } from '../lib/apiKeys.js';
 import { randomBytes } from 'node:crypto';
 import { clearSession, currentUser, revokeSession, setSession } from '../lib/session.js';
 import { Readable } from 'node:stream';
@@ -127,6 +128,27 @@ export async function accountRoutes(app: FastifyInstance) {
     if (taken.rowCount) return reply.code(409).send({ error: 'Ten adres ma już inne konto' });
     await query('UPDATE users SET email=$2 WHERE id=$1', [req.user.id, email]);
     return { ok: true, email };
+  });
+
+  // --- Klucze publicznego API (/api/v1) ---
+  app.get('/api/account/api-keys', async (req) => ({ keys: await listKeys(req.user.id), scopes: SCOPES, maxKeys: MAX_KEYS, expiryDays: EXPIRY_DAYS }));
+  app.post<{ Body: { name?: string; scopes?: unknown; expires_days?: number | null; current?: string } }>('/api/account/api-keys', async (req, reply) => {
+    const b = req.body ?? {};
+    const name = typeof b.name === 'string' ? b.name.trim() : '';
+    if (!name || name.length > 60) return reply.code(400).send({ error: 'Podaj nazwę klucza (do 60 znaków)' });
+    const scopes = Array.isArray(b.scopes) ? [...new Set(b.scopes)] : [];
+    if (!scopes.length || !scopes.every(isScope)) return reply.code(400).send({ error: 'Wybierz co najmniej jeden zakres' });
+    const expiresDays = b.expires_days ?? null;
+    if (expiresDays !== null && !(EXPIRY_DAYS as readonly number[]).includes(expiresDays)) return reply.code(400).send({ error: 'Nieprawidłowa data ważności' });
+    // Hasło chroni przed tym, by przejęta sesja (np. niewylogowany komputer) dała trwały dostęp do danych
+    const row = (await query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id=$1', [req.user.id])).rows[0];
+    if (!row || !(await verifyPassword(String(b.current ?? ''), row.password_hash))) return reply.code(400).send({ error: 'Hasło jest nieprawidłowe' });
+    if ((await activeKeyCount(req.user.id)) >= MAX_KEYS) return reply.code(400).send({ error: `Możesz mieć najwyżej ${MAX_KEYS} aktywnych kluczy` });
+    return createKey(req.user.id, { name, scopes, expiresDays });
+  });
+  app.delete<{ Params: { id: string } }>('/api/account/api-keys/:id', async (req, reply) => {
+    const ok = await revokeKey(req.user.id, Number(req.params.id) || 0);
+    return ok ? { ok: true } : reply.code(404).send({ error: 'Nie ma takiego klucza' });
   });
 
   // --- Weryfikacja dwuetapowa ---

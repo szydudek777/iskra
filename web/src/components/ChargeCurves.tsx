@@ -17,7 +17,7 @@ export default function ChargeCurves() {
   if (!data) return null;
   const { dc, ac } = data;
   if (!dc && !ac) {
-    return <p className="muted" style={{ fontSize: 13 }}>Krzywa ładowania: Iskra zapisuje teraz moc co 20 sekund w trakcie każdego ładowania. Kliknij ładowanie na liście, żeby zobaczyć jego krzywą.</p>;
+    return <p className="muted" style={{ fontSize: 13 }}>Krzywa ładowania: EVoke zapisuje teraz moc co 20 sekund w trakcie każdego ładowania. Kliknij ładowanie na liście, żeby zobaczyć jego krzywą.</p>;
   }
   const series = (dc?.bins ?? []).map((b) => ({ soc: b.soc + 2.5, kw: b.power_kw }));
   return (

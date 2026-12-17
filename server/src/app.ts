@@ -10,6 +10,14 @@ import { apiRoutes } from './routes/api.js';
 import { batteryRoutes } from './routes/battery.js';
 import { chargeCurveRoutes } from './routes/chargeCurve.js';
 import { featureRoutes } from './routes/features.js';
+import { apiDocsRoute, PREFIX, publicApiRoutes, type V1Route } from './routes/publicApi.js';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Trasy publicznego API v1 (dokumentacja i test dokumentacji) */
+    v1Routes: V1Route[];
+  }
+}
 
 /** Serwer HTTP z API (bez plików frontendu i bez odbioru telemetrii) – używany też w testach. */
 export async function buildApp(opts: { logger?: boolean } = {}) {
@@ -40,6 +48,11 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
 
   app.get('/healthz', async () => ({ ok: true }));
   await app.register(authRoutes);
+  // Publiczne API dla integracji: klucze API zamiast ciasteczka sesji, własne limity i dokumentacja
+  const v1Routes: V1Route[] = [];
+  app.decorate('v1Routes', v1Routes);
+  await app.register(publicApiRoutes, { prefix: PREFIX, routes: v1Routes });
+  await app.register(apiDocsRoute, { routes: v1Routes });
 
   // Wszystko pod /api (poza logowaniem) wymaga zalogowania; każdy widzi wyłącznie swoje auta
   await app.register(async (secured) => {

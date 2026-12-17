@@ -6,6 +6,7 @@ import { api, type Me, type Place } from '../api';
 import VehicleSetup from '../components/VehicleSetup';
 import GuideVideo from '../components/GuideVideo';
 import TwoFactorCard from '../components/TwoFactorCard';
+import ApiKeysCard from '../components/ApiKeysCard';
 import { PrivacyCard } from '../components/Privacy';
 import { ChangeEmail, ChangePassword } from './Login';
 import { useVehicle } from '../vehicle';
@@ -25,7 +26,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
     try {
       const r = await api<{ vehicles: { taken: boolean }[] }>('/api/vehicles/sync', { method: 'POST' });
       const taken = r.vehicles.filter((v) => v.taken).length;
-      setMsg(`Znaleziono aut: ${r.vehicles.length}.${taken ? ` ${taken} z nich jest już przypisanych do innego konta w Iskrze i nie zostały dodane.` : ''}`);
+      setMsg(`Znaleziono aut: ${r.vehicles.length}.${taken ? ` ${taken} z nich jest już przypisanych do innego konta w EVoke i nie zostały dodane.` : ''}`);
       reloadVehicles();
     }
     catch (e) { setMsg((e as Error).message); }
@@ -58,7 +59,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
     try {
       const r = await api<{ codes: number; config: boolean }>(`/api/vehicles/${vin}/look`, { method: 'POST' });
       setMsg(r.codes || r.config ? 'Pobrano kolor, felgi i wersję auta z Tesli.'
-        : 'Tesla nie podała jeszcze wyglądu auta. Spróbuj, gdy auto będzie online (Iskra też sama ponawia próbę).');
+        : 'Tesla nie podała jeszcze wyglądu auta. Spróbuj, gdy auto będzie online (EVoke ponawia próbę automatycznie).');
       reloadVehicles();
     } catch (e) { setMsg((e as Error).message); }
   };
@@ -70,7 +71,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
     <>
       <h1>Ustawienia</h1>
       {params.get('tesla') === 'ok' && <p className="pill on">Konto Tesli połączone</p>}
-      {params.get('taken') && <p className="muted">Auta przypisane już do innego konta w Iskrze: {params.get('taken')}. Nie zostały dodane.</p>}
+      {params.get('taken') && <p className="muted">Auta przypisane już do innego konta w EVoke: {params.get('taken')}. Nie zostały dodane.</p>}
       {params.get('tesla_error') && <p className="error">Błąd logowania do Tesli: {params.get('tesla_error')}</p>}
       {msg && <p className="muted">{msg}</p>}
 
@@ -84,7 +85,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
             <a href="/auth/tesla"><button>{me.teslaConnected ? 'Połącz ponownie' : 'Połącz z Teslą'}</button></a>
             {me.teslaConnected && <button className="ghost" onClick={sync}>Odśwież listę aut</button>}
             {me.teslaConnected && <button className="ghost" onClick={async () => {
-              if (!confirm('Odłączyć konto Tesli? Auta przestaną wysyłać dane do Iskry do czasu ponownego połączenia i włączenia telemetrii.')) return;
+              if (!confirm('Odłączyć konto Tesli? Auta przestaną wysyłać dane do EVoke do czasu ponownego połączenia i włączenia telemetrii.')) return;
               const wipe = confirm('Usunąć też całą historię aut (jazdy, ładowania, baterię)?\n\nOK = usuń historię, Anuluj = zostaw historię.');
               await api(`/api/tesla${wipe ? '?deleteHistory=1' : ''}`, { method: 'DELETE' }); onLogout();
             }}>Odłącz</button>}
@@ -124,10 +125,10 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
           </div>
         ))}
         <p className="muted" style={{ fontSize: 13 }}>
-          Nowe auto: najpierw na telefonie z aplikacją Tesla otwórz „Dodaj klucz” i zatwierdź klucz Iskry w aucie, potem kliknij „Włącz telemetrię”.
+          Nowe auto: najpierw na telefonie z aplikacją Tesla otwórz „Dodaj klucz” i zatwierdź klucz EVoke w aucie, potem kliknij „Włącz telemetrię”.
         </p>
         <details className="guide-details">
-          <summary>Obejrzyj film: pierwsze kroki z Iskrą (2 min)</summary>
+          <summary>Obejrzyj film: pierwsze kroki z EVoke (2 min)</summary>
           <GuideVideo compact />
         </details>
         <p className="muted" style={{ fontSize: 13 }}>Pojemność nowej baterii służy do liczenia degradacji i szacowania zużycia, gdy auto nie raportuje energii w kWh.</p>
@@ -172,6 +173,9 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
         </>
       )}
 
+      <h2>Klucze API</h2>
+      <ApiKeysCard />
+
       <h2>Wersja aplikacji</h2>
       <Link to="/changelog" className="card between" style={{ display: 'flex' }}>
         <div>
@@ -183,7 +187,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
 
       <h2>Prywatność i dane</h2>
       <PrivacyCard me={me} onChange={onLogout} onDeleted={onLogout} />
-      <p className="muted" style={{ fontSize: 13 }}>Zasady przetwarzania danych opisuje polityka prywatności Iskry.</p>
+      <p className="muted" style={{ fontSize: 13 }}>Zasady przetwarzania danych opisuje polityka prywatności EVoke.</p>
 
       <h2>Moje konto</h2>
       <div className="card">

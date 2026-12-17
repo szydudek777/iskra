@@ -153,6 +153,26 @@ describe.skipIf(!url)('szczegóły auta z bazą', () => {
     expect(calls.length).toBe(before);
   });
 
+  it('publiczne API v1 zwraca te same szczegóły (zakres vehicles:read)', async () => {
+    const { createKey } = await import('../src/lib/apiKeys.js');
+    const app = await (await import('../src/app.js')).buildApp({ logger: false });
+    try {
+      const read = await createKey(userId, { name: 'test', scopes: ['vehicles:read'], expiresDays: null });
+      const r = await app.inject({ method: 'GET', url: `/api/v1/vehicles/${VIN}/details`, headers: { authorization: `Bearer ${read.key}` } });
+      expect(r.statusCode).toBe(200);
+      const d = r.json();
+      expect(d.identity.plant).toBe('Berlin-Brandenburgia');
+      expect(d.battery.tesla_soh_pct).toBe(94);
+      expect(d.warranty[0].expires_km).toBe(80000);
+      expect(d.service.visits[0].items).toHaveLength(2);
+      expect(d.sources).toHaveLength(7);
+      const other = await app.inject({ method: 'GET', url: '/api/v1/vehicles/LRW3E7FA0RC000001/details', headers: { authorization: `Bearer ${read.key}` } });
+      expect(other.statusCode).toBe(404);
+      const hist = await createKey(userId, { name: 'bez aut', scopes: ['history:read'], expiresDays: null });
+      expect((await app.inject({ method: 'GET', url: `/api/v1/vehicles/${VIN}/details`, headers: { authorization: `Bearer ${hist.key}` } })).statusCode).toBe(403);
+    } finally { await app.close(); }
+  });
+
   it('błąd Tesli nie psuje reszty, a stare dane zostają', async () => {
     const { getVehicleDetails } = await import('../src/lib/details.js');
     await q(`UPDATE vehicle_details_cache SET fetched_at = now() - interval '2 days' WHERE source='alerts'`);

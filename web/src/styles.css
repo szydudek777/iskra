@@ -33,9 +33,9 @@ input:focus { outline: 2px solid rgba(110,231,255,.5); border-color: transparent
 @keyframes drift2 { 0%,100% { transform: translate(0,0) scale(1.1) } 50% { transform: translate(-90px,60px) scale(.9) } }
 .aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .aurora i { position: absolute; border-radius: 50%; will-change: transform; }
-.aurora i:nth-child(1) { width: 620px; height: 620px; left: -120px; top: -220px; background: #3B5BFF; filter: blur(110px); opacity: .55; animation: drift 18s ease-in-out infinite; }
-.aurora i:nth-child(2) { width: 560px; height: 560px; right: -140px; top: 120px; background: #8B4DFF; filter: blur(120px); opacity: .5; animation: drift2 22s ease-in-out infinite; }
-.aurora i:nth-child(3) { width: 420px; height: 420px; left: 40%; bottom: -260px; background: #2CC2FF; filter: blur(120px); opacity: .28; animation: drift 26s ease-in-out infinite; }
+.aurora i:nth-child(1) { width: 620px; height: 620px; left: -120px; top: -220px; background: #3B5BFF; filter: blur(110px); opacity: .55; animation: drift 45s ease-in-out infinite; }
+.aurora i:nth-child(2) { width: 560px; height: 560px; right: -140px; top: 120px; background: #8B4DFF; filter: blur(120px); opacity: .5; animation: drift2 55s ease-in-out infinite; }
+.aurora i:nth-child(3) { width: 420px; height: 420px; left: 40%; bottom: -260px; background: #2CC2FF; filter: blur(120px); opacity: .28; animation: drift 65s ease-in-out infinite; }
 
 /* ---------- Układ ---------- */
 .layout { position: relative; z-index: 1; display: flex; min-height: 100vh; }
@@ -211,6 +211,13 @@ tr.click:hover td { background: rgba(255,255,255,.04); }
 select { background: rgba(255,255,255,.06); color: var(--text); border: 1px solid var(--glass-line); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 15px; min-height: 44px; }
 select option { background: #121838; }
 
+/* 0.19.0: logotyp EVoke */
+.wordmark { display: block; height: 1em; width: auto; color: #fff; }
+.brand-word { display: flex; font-size: 23px; }
+.auth-wordmark { margin: 0; font-size: clamp(52px, 7vw, 96px); line-height: 1; }
+.auth-wordmark .wordmark { filter: drop-shadow(0 0 24px rgba(110,140,255,.45)); }
+@media (max-width: 860px) { .auth-wordmark .wordmark { margin: 0 auto; } }
+
 /* ---------- Tablet ---------- */
 @media (max-width: 1100px) {
   .sidebar { width: 88px; padding: 20px 10px; align-items: center; }
@@ -325,10 +332,10 @@ select option { background: #121838; }
   background: radial-gradient(1200px 700px at 15% 20%, rgba(59,91,255,.22), transparent 60%), radial-gradient(900px 600px at 90% 90%, rgba(139,77,255,.22), transparent 60%), var(--bg); }
 .spark-field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
 .auth-glow { position: absolute; left: 22%; top: 50%; width: 520px; height: 520px; transform: translate(-50%, -50%); border-radius: 50%;
-  background: radial-gradient(circle, rgba(91,140,255,.28), transparent 65%); filter: blur(20px); animation: glow-breathe 6s ease-in-out infinite; pointer-events: none; }
+  background: radial-gradient(circle, rgba(91,140,255,.28), transparent 65%); filter: blur(20px); animation: glow-breathe 12s ease-in-out infinite; pointer-events: none; }
 @keyframes glow-breathe { 50% { opacity: .55; transform: translate(-50%, -50%) scale(1.12); } }
 .auth-hero { position: relative; z-index: 1; pointer-events: none; }
-.auth-mark { width: 116px; height: 116px; margin-bottom: 26px; animation: float 7s ease-in-out infinite; }
+.auth-mark { width: 116px; height: 116px; margin-bottom: 26px; animation: float 12s ease-in-out infinite; }
 .auth-logo { width: 100%; height: 100%; filter: drop-shadow(0 0 28px rgba(110,140,255,.6)) drop-shadow(0 18px 40px rgba(91,110,255,.35)); }
 .auth-logo .logo-spark, .logo .logo-spark { transform-box: fill-box; transform-origin: center; animation: twinkle 2.8s ease-in-out infinite; }
 @keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 45% { transform: scale(.55) rotate(45deg); opacity: .7; } 55% { transform: scale(1.25) rotate(45deg); opacity: 1; } }

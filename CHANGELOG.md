@@ -1,6 +1,6 @@
 # Historia zmian
 
-Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
+Wszystkie istotne zmiany w aplikacji EVoke (wcześniej Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
 ## [0.21.0] - 2026-12-17
 
@@ -20,8 +20,35 @@ Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmia
 - Panel administratora → Według rodzaju danych: nowy wiersz „Szczegóły auta (gwarancja, serwis, specyfikacja)”. Specyfikacja ze stanem baterii kosztuje 0,10 USD za udany wynik i jest tak liczona w kosztach.
 
 ### Uwagi
-- Migracja 017_vehicle_details dodaje tabelę vehicle_details_cache. Odpowiedzi Tesli są w niej trzymane i pobierane ponownie dopiero, gdy się zestarzeją: gwarancja i historia serwisu co tydzień, status serwisu, alerty i wyposażenie co dobę, notatki po każdej aktualizacji, specyfikacja raz w miesiącu. Dane pobieramy tylko przy otwarciu widoku, bez budzenia auta. Szacunkowo kilka centów miesięcznie na auto.
+- Migracja 018_vehicle_details dodaje tabelę vehicle_details_cache. Odpowiedzi Tesli są w niej trzymane i pobierane ponownie dopiero, gdy się zestarzeją: gwarancja i historia serwisu co tydzień, status serwisu, alerty i wyposażenie co dobę, notatki po każdej aktualizacji, specyfikacja raz w miesiącu. Dane pobieramy tylko przy otwarciu widoku, bez budzenia auta. Szacunkowo kilka centów miesięcznie na auto.
 - Specyfikacja (endpoint specs) wymaga tokenu partnera. Jeśli Tesla nie udostępnia jej w regionie EU, widok pokaże „Tesla nie ma tych danych”, a reszta działa normalnie.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build.
+
+## [0.20.0] - 2026-12-17
+
+### Nowe
+- Publiczne API (v1) do integracji: dane Twoich aut z EVoke we własnych aplikacjach, skryptach, Home Assistant czy arkuszach. Dostęp tylko do odczytu i tylko do własnych aut.
+- Ustawienia → Klucze API: tworzenie kluczy z nazwą, wyborem zakresów (auta, historia, położenie osobno) i datą ważności, lista z ostatnim użyciem i unieważnianie. Klucz widać tylko raz, a do jego utworzenia trzeba podać hasło.
+- Trasy: konto i klucz, lista aut i jedno auto ze stanem na żywo, stan baterii, strumień zmian na żywo, jazdy i ładowania (ze stronicowaniem, punktami trasy i krzywą ładowania), podsumowanie okresu, zestawienie miesięczne i zapisane miejsca.
+- Pełna dokumentacja pod /api/docs (szybki start, zakresy, limity, błędy, przykłady w curl, JavaScript, Pythonie i dla Home Assistant) oraz opis OpenAPI 3.1 pod /api/v1/openapi.json do Postmana i generatorów klientów.
+- Limit 60 zapytań na minutę na klucz (z nagłówkami RateLimit) i ochrona przed zgadywaniem kluczy.
+
+### Uwagi
+- Migracja 017 dodaje tabelę api_keys (w bazie tylko skrót SHA-256 klucza). Wdrożenie: zwykłe git pull i docker compose up -d --build.
+- Każda nowa funkcja od tej wersji dostaje od razu trasę i dokumentację w API v1 (zasady w CLAUDE.md, pilnuje tego test).
+
+## [0.19.0] - 2026-12-17
+
+### Nowe
+- Nowa nazwa i logo: aplikacja nazywa się teraz EVoke. Logotyp ma litery EV w gradiencie Zorzy, rozcięte błyskawicą, a ikona to kafelek z tym samym EV.
+- Nowe logo jest w menu bocznym, na ekranie logowania, w ikonie karty przeglądarki i ikonie aplikacji na ekranie początkowym.
+- Animacje tła płyną wolniej i spokojniej: sieć iskier na ekranie logowania (ok. 2,5 raza wolniej) i zorza w tle aplikacji.
+- Sieć iskier na ekranie logowania jest teraz trójwymiarowa: punkty leżą w przestrzeni, która powoli się obraca (pełny obrót ok. 4 minut), bliższe są większe i jaśniejsze, a ruch kursora lekko przechyla całą scenę.
+- Wszystkie teksty w aplikacji, powiadomienia, kody zapasowe i nazwa w aplikacji uwierzytelniającej (przy nowym włączeniu 2FA) mówią „EVoke” zamiast „Iskra”.
+
+### Uwagi
+- Film „Pierwsze kroki” i nazwa aplikacji w koncie Tesla Developer (widoczna przy logowaniu do Tesli i przy kluczu w aucie) nadal mówią „Iskra”. Nazwę u Tesli zmienia się na developer.tesla.com.
+- Na iPhonie ikona na ekranie początkowym zmieni się po usunięciu i ponownym dodaniu aplikacji.
 - Wdrożenie: zwykłe git pull i docker compose up -d --build.
 
 ## [0.18.1] - 2026-12-17

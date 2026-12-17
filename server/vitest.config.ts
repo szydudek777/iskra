@@ -1,4 +1,4 @@
 import { defineConfig } from 'vitest/config';
 
-// Testy z prawdziwą bazą (TEST_DATABASE_URL) czyszczą tę samą bazę, więc pliki idą wtedy po kolei
-export default defineConfig({ test: { fileParallelism: !process.env.TEST_DATABASE_URL } });
+// Testy z bazą (multiuser, publicApi) czyszczą tę samą bazę testową, więc pliki uruchamiamy po kolei
+export default defineConfig({ test: { fileParallelism: false } });
