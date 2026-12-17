@@ -87,7 +87,7 @@ export default function App() {
               <Route path="/analysis" element={<Analysis />} />
               <Route path="/settings" element={<Settings me={me} onLogout={refresh} />} />
               <Route path="/changelog" element={<Changelog isAdmin={isAdmin} />} />
-              {isAdmin && <Route path="/admin" element={<Admin myId={me.user!.id} />} />}
+              {isAdmin && <Route path="/admin/*" element={<Admin myId={me.user!.id} />} />}
               <Route path="/activity" element={<Activity />} />
               <Route path="/software" element={<Software />} />
               <Route path="/details" element={<Details />} />

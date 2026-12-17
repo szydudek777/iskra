@@ -2,6 +2,16 @@
 
 Wszystkie istotne zmiany w aplikacji EVoke (wcześniej Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.22.0] - 2026-12-17
+
+### Administrator
+- Panel Użytkownicy ma dwie zakładki: „Konta” (zakładanie kont i lista użytkowników z liczbą zapytań i kosztem w tym miesiącu) oraz „Zapytania do Tesli” (statystyki, wykres i koszty Fleet API). Zakładka zapytań ma własny adres /admin/api.
+- W Ustawieniach → Administracja jest osobny skrót do zapytań do Tesli.
+
+### Uwagi
+- Tylko zmiana widoku panelu administratora: bez migracji i bez zmian w publicznym API.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build.
+
 ## [0.21.0] - 2026-12-17
 
 ### Nowe
