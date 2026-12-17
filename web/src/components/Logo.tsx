@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { MONO, SKEW } from './brand';
 
-/** Wariant logo: A kafelek z iskrą (Iskra), B iskra-gwiazda, C licznik z iskrą, D monogram mEV (Mileva, od 0.24.0). */
+/** Wariant logo: A kafelek z iskrą (Iskra), B iskra-gwiazda, C licznik z iskrą, D monogram mEV (Mileva, od 0.25.0). */
 export type LogoVariant = 'A' | 'B' | 'C' | 'D';
 export const LOGO_VARIANT: LogoVariant = 'D';
 

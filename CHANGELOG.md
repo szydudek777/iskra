@@ -2,7 +2,7 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
-## [0.24.0] - 2026-12-17
+## [0.25.0] - 2026-12-17
 
 ### Nowe
 - Nowa nazwa i logo: aplikacja nazywa się teraz Mileva (mile + EV). Napis MILEVA ma litery narysowane od zera, w kursywie: EV w gradiencie Zorzy, a ostatnie A to droga z linią środkową. Nowa ikona aplikacji to monogram „mEV” na ciemnym kafelku.
@@ -12,6 +12,8 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 ### Uwagi
 - Przy nowym włączeniu 2FA aplikacja uwierzytelniająca pokaże nazwę Mileva; wcześniej dodane wpisy zostają pod starą nazwą i działają dalej.
 - Nazwa aplikacji w koncie Tesla Developer (ekran logowania Tesli, klucz w aucie) i film „Pierwsze kroki” mówią jeszcze „Iskra”.
+- Plik mapy zmienił nazwę na data/maps/mileva.pmtiles. Przy wdrożeniu przed przebudową uruchom `MAP_RENAME_ONLY=1 scripts/maps.sh` (tylko przenosi istniejący evoke.pmtiles, nic nie pobiera); bez tego mapy będą puste.
+- Mileva i mapy (#28) trafiły do main w tym samym czasie z numerem 0.24.0; zmiana nazwy ma teraz numer 0.25.0.
 - Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji.
 
 ## [0.24.0] - 2026-12-17

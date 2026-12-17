@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pobiera podkład mapy (Protomaps, dane OpenStreetMap) do data/maps/evoke.pmtiles.
+# Pobiera podkład mapy (Protomaps, dane OpenStreetMap) do data/maps/mileva.pmtiles.
 # Caddy serwuje ten plik pod /maps/, więc przeglądarka nie łączy się z żadnym zewnętrznym serwerem map.
 #
 # Użycie:
@@ -23,6 +23,13 @@ MAXZOOM="${MAP_MAXZOOM:-15}"
 DRY=""; [ "${1:-}" = "--dry-run" ] && DRY="--dry-run"
 
 mkdir -p data/maps bin
+# 0.25.0: plik nazywał się wcześniej evoke.pmtiles; przenosimy go, zamiast pobierać od nowa
+if [ -f data/maps/evoke.pmtiles ] && [ ! -f data/maps/mileva.pmtiles ]; then
+  mv data/maps/evoke.pmtiles data/maps/mileva.pmtiles
+  echo "Przeniesiono data/maps/evoke.pmtiles -> data/maps/mileva.pmtiles"
+  [ "${MAP_RENAME_ONLY:-}" = "1" ] && exit 0
+fi
+[ "${MAP_RENAME_ONLY:-}" = "1" ] && exit 0
 # Narzędzie pmtiles (go-pmtiles) – pobierane raz z wydań na GitHubie
 if [ ! -x bin/pmtiles ]; then
   TAG=$(curl -fsSI https://github.com/protomaps/go-pmtiles/releases/latest | tr -d '\r' | awk -F/ 'tolower($1) ~ /^location:/ {print $NF}')
@@ -44,7 +51,7 @@ if [ -n "$DRY" ]; then
   df -h data/maps | tail -1
   exit 0
 fi
-bin/pmtiles extract "$SRC" data/maps/evoke.pmtiles.new --bbox="$BBOX" --maxzoom="$MAXZOOM" --download-threads=4
-chmod 644 data/maps/evoke.pmtiles.new
-mv -f data/maps/evoke.pmtiles.new data/maps/evoke.pmtiles
-echo "$(date '+%F %T') gotowe: data/maps/evoke.pmtiles ($(du -h data/maps/evoke.pmtiles | cut -f1))"
+bin/pmtiles extract "$SRC" data/maps/mileva.pmtiles.new --bbox="$BBOX" --maxzoom="$MAXZOOM" --download-threads=4
+chmod 644 data/maps/mileva.pmtiles.new
+mv -f data/maps/mileva.pmtiles.new data/maps/mileva.pmtiles
+echo "$(date '+%F %T') gotowe: data/maps/mileva.pmtiles ($(du -h data/maps/mileva.pmtiles | cut -f1))"
