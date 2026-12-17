@@ -8,7 +8,7 @@ interface AdminUser {
   id: number; email: string; name: string | null; is_admin: boolean; disabled: boolean; must_change_password: boolean; totp_enabled: boolean;
   created_at: string; last_login_at: string | null; tesla_connected: boolean;
   /** Zapytania do Fleet API: od początku liczenia i z ostatnich 30 dni */
-  api_calls: number; api_calls_30d: number;
+  api_calls: number; api_calls_month: number;
   /** Szacowany koszt Fleet API w bieżącym miesiącu, w złotych */
   api_cost_month_pln: number;
   vehicles: { vin: string; name: string | null; online: boolean | null; updated_at: string | null }[];
@@ -104,7 +104,7 @@ export default function Admin({ myId }: { myId: number }) {
               )) : <span className="muted">—</span>}</td>
               <td data-label="Zapytania API" title="Zapytania do Fleet API Tesli wygenerowane przez tego użytkownika">
                 <b>{fmt(u.api_calls)}</b>
-                <div className="muted" style={{ fontSize: 13 }}>30 dni: {fmt(u.api_calls_30d)}</div>
+                <div className="muted" style={{ fontSize: 13 }}>w tym miesiącu: {fmt(u.api_calls_month)}</div>
               </td>
               <td data-label="Koszt w tym miesiącu" title="Szacowany koszt Fleet API (zapytania i telemetria) od początku bieżącego miesiąca">
                 <b>{zl(u.api_cost_month_pln)}</b>

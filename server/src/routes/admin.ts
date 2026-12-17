@@ -21,7 +21,7 @@ export async function adminRoutes(app: FastifyInstance) {
     `SELECT u.id, u.email, u.name, u.is_admin, u.disabled, u.must_change_password, u.totp_enabled, u.created_at, u.last_login_at,
             EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_connected,
             (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id) AS api_calls,
-            (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id AND a.ts > now() - interval '30 days') AS api_calls_30d,
+            (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id AND a.ts >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw') AS api_calls_month,
             -- Szacowany koszt Fleet API w bieżącym miesiącu (czas polski): zapytania + sygnały telemetrii
             (SELECT ${COST_SQL} FROM api_calls a WHERE a.user_id = u.id
                AND a.ts >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw')
