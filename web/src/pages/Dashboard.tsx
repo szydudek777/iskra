@@ -4,22 +4,24 @@ import type { Charge, Drive, Summary } from '../api';
 import { useApi } from '../hooks';
 import { useVehicle, useVinPath, vehicleName } from '../vehicle';
 import GuideVideo from '../components/GuideVideo';
-import { GEAR, fmt, fmtDate, fmtDuration } from '../format';
+import { gearLabel, fmt, fmtDate, fmtDuration } from '../format';
 import Stat from '../components/Stat';
 import RouteMap from '../components/RouteMap';
 import { BatteryRing, MiniRoute, Sparkline, WeekBars, chargeLabel } from '../components/Viz';
 import CarPhoto, { carLook, teslaRenders } from '../components/CarPhoto';
 import Tires from '../components/Tires';
+import { getLang, locale, plural, t } from '../i18n';
 
 interface LiveEvent { vin: string; online: boolean; driving: boolean; charging: boolean; summary: Summary; state: Record<string, unknown> }
 interface Month { month: string; wh_per_km: number | null }
 interface BatteryInfo { derived: { degradationPct: number | null; fullKwh: number | null; referenceKwh: number | null } }
 
-const DAY = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
 // „niż w …” – miesiące w miejscowniku
+const DAY_PL = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
+const MONTH_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTH_LOC = ['w styczniu', 'w lutym', 'w marcu', 'w kwietniu', 'w maju', 'w czerwcu', 'w lipcu', 'w sierpniu', 'we wrześniu', 'w październiku', 'w listopadzie', 'w grudniu'];
 const today = () => {
-  const s = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+  const s = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
@@ -45,11 +47,11 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
   const week = useMemo(() => {
     const days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i));
-      return { date: d, label: DAY[d.getDay()], kwh: 0, cost: 0 };
+      return { date: d, label: getLang() === 'pl' ? DAY_PL[d.getDay()] : d.toLocaleDateString(locale(), { weekday: 'short' }), kwh: 0, cost: 0 };
     });
     for (const c of charges ?? []) {
-      const t = new Date(c.started_at); t.setHours(0, 0, 0, 0);
-      const day = days.find((d) => d.date.getTime() === t.getTime());
+      const d0 = new Date(c.started_at); d0.setHours(0, 0, 0, 0);
+      const day = days.find((d) => d.date.getTime() === d0.getTime());
       if (day) { day.kwh += c.energy_added_kwh ?? 0; day.cost += c.cost_pln ?? 0; }
     }
     return days;
@@ -61,12 +63,12 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
   if (!vehicle) {
     return (
       <div className="card">
-        <h1>Witaj w EVoke</h1>
+        <h1>{t('Witaj w EVoke')}</h1>
         <p className="muted">
-          {teslaConnected ? 'Konto Tesli jest połączone, ale nie widzę jeszcze żadnego auta. Odśwież listę w Ustawieniach.' : 'Połącz konto Tesli w Ustawieniach, żeby zobaczyć swoje auto.'}
+          {teslaConnected ? t('Konto Tesli jest połączone, ale nie widzę jeszcze żadnego auta. Odśwież listę w Ustawieniach.') : t('Połącz konto Tesli w Ustawieniach, żeby zobaczyć swoje auto.')}
         </p>
-        <Link to="/settings"><button>Przejdź do ustawień</button></Link>
-        <h3 style={{ marginTop: 24 }}>Pierwsze kroki z EVoke</h3>
+        <Link to="/settings"><button>{t('Przejdź do ustawień')}</button></Link>
+        <h3 style={{ marginTop: 24 }}>{t('Pierwsze kroki z EVoke')}</h3>
         <GuideVideo />
       </div>
     );
@@ -80,12 +82,12 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
   const charging = s.charge === 'charging' || s.charge === 'starting';
   const driving = l?.driving || s.gear === 'D' || s.gear === 'R';
   const name = vehicleName(vehicle);
-  const headline = driving ? `${name} jest w trasie` : charging ? `${name} się ładuje` : `${name} odpoczywa`;
+  const headline = driving ? t('{name} jest w trasie', { name }) : charging ? t('{name} się ładuje', { name }) : t('{name} odpoczywa', { name });
   const limit = typeof state.ChargeLimitSoc === 'number' ? state.ChargeLimitSoc : Number(state.ChargeLimitSoc) || null;
 
   const [thisM, prevM] = months ?? [];
   const effDiff = thisM?.wh_per_km && prevM?.wh_per_km ? ((thisM.wh_per_km - prevM.wh_per_km) / prevM.wh_per_km) * 100 : null;
-  const prevName = prevM ? MONTH_LOC[Number(prevM.month.slice(5, 7)) - 1] : '';
+  const prevName = prevM ? (getLang() === 'en' ? `in ${MONTH_EN[Number(prevM.month.slice(5, 7)) - 1]}` : MONTH_LOC[Number(prevM.month.slice(5, 7)) - 1]) : '';
   const health = battery?.derived.degradationPct != null ? 100 - battery.derived.degradationPct : null;
   const ld = lastDrive?.drive;
 
@@ -94,8 +96,8 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
   const ROAD = 1.25;
   const realRange = s.energyKwh && stats?.wh_per_km ? (s.energyKwh * 1000) / stats.wh_per_km : s.rangeKm;
   const circles = showRange && realRange ? [
-    { radiusKm: realRange / ROAD, color: '#8E7BFF', label: `W jedną stronę: ok. ${fmt(realRange, 0)} km drogą` },
-    { radiusKm: realRange / 2 / ROAD, color: '#4BE3A0', label: `Tam i z powrotem: ok. ${fmt(realRange / 2, 0)} km w jedną stronę` },
+    { radiusKm: realRange / ROAD, color: '#8E7BFF', label: t('W jedną stronę: ok. {km} km drogą', { km: fmt(realRange, 0) }) },
+    { radiusKm: realRange / 2 / ROAD, color: '#4BE3A0', label: t('Tam i z powrotem: ok. {km} km w jedną stronę', { km: fmt(realRange / 2, 0) }) },
   ] : undefined;
   const sw = s.software;
 
@@ -107,8 +109,8 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
           <h1>{headline}</h1>
         </div>
         <div className="row">
-          <span className={`pill ${online ? 'on' : 'off'}`}><span className={`dot ${online ? 'on' : ''}`} />{online ? 'Telemetria na żywo' : 'Auto offline'}</span>
-          {s.locked !== null && <span className="pill">{s.locked ? 'Zamknięte' : 'Otwarte'}</span>}
+          <span className={`pill ${online ? 'on' : 'off'}`}><span className={`dot ${online ? 'on' : ''}`} />{online ? t('Telemetria na żywo') : t('Auto offline')}</span>
+          {s.locked !== null && <span className="pill">{s.locked ? t('Zamknięte') : t('Otwarte')}</span>}
           <span className="pill">{fmtDate(updated)}</span>
         </div>
       </header>
@@ -117,101 +119,100 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
         <section className="card hero span2">
           <div className="hero-left">
             <CarPhoto look={carLook({ ...vehicle, state })} renders={teslaRenders(vehicle)} />
-            <Link to="/details" className="details-link">Pokaż szczegóły</Link>
+            <Link to="/details" className="details-link">{t('Pokaż szczegóły')}</Link>
             <div className="hero-stats">
-              <div><div className="label">Zasięg</div><div className="v">{fmt(s.rangeKm, 0)} <span className="unit">km</span></div></div>
-              <div><div className="label">Wewnątrz</div><div className="v">{fmt(s.insideTemp, 0)}°</div></div>
-              <div><div className="label">Na zewnątrz</div><div className="v">{fmt(s.outsideTemp, 0)}°</div></div>
-              <div><div className="label">Licznik</div><div className="v">{fmt(s.odometerKm, 0)}</div></div>
-              {driving && <div><div className="label">Prędkość</div><div className="v">{fmt(s.speedKmh, 0)} <span className="unit">km/h</span></div></div>}
+              <div><div className="label">{t('Zasięg')}</div><div className="v">{fmt(s.rangeKm, 0)} <span className="unit">km</span></div></div>
+              <div><div className="label">{t('Wewnątrz')}</div><div className="v">{fmt(s.insideTemp, 0)}°</div></div>
+              <div><div className="label">{t('Na zewnątrz')}</div><div className="v">{fmt(s.outsideTemp, 0)}°</div></div>
+              <div><div className="label">{t('Licznik')}</div><div className="v">{fmt(s.odometerKm, 0)}</div></div>
+              {driving && <div><div className="label">{t('Prędkość')}</div><div className="v">{fmt(s.speedKmh, 0)} <span className="unit">{t('km/h')}</span></div></div>}
             </div>
           </div>
           <BatteryRing soc={s.soc} charging={charging}
-            sub={charging ? `${fmt(s.chargePowerKw, 1, 'kW')}` : limit ? `limit ${limit}%` : s.gear ? GEAR[s.gear] : undefined} />
+            sub={charging ? `${fmt(s.chargePowerKw, 1, 'kW')}` : limit ? t('limit {p}%', { p: limit }) : s.gear ? gearLabel(s.gear) : undefined} />
         </section>
 
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div className="between"><h3>Ładowania · 7 dni</h3><span className="muted" style={{ fontSize: 12 }}>kWh</span></div>
+          <div className="between"><h3>{t('Ładowania · 7 dni')}</h3><span className="muted" style={{ fontSize: 12 }}>kWh</span></div>
           <div className="big">{fmt(weekKwh, 1)} <small>kWh · {fmt(weekCost, 0, 'zł')}</small></div>
           {charging && <div className="muted" style={{ fontSize: 13 }}>{chargeLabel(s.charge)} · +{fmt(s.chargeEnergyKwh, 1, 'kWh')}</div>}
           <WeekBars days={week} />
         </section>
 
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div className="between"><h3>Ostatnia jazda</h3><span className="muted" style={{ fontSize: 12 }}>{ld ? fmtDate(ld.started_at) : ''}</span></div>
+          <div className="between"><h3>{t('Ostatnia jazda')}</h3><span className="muted" style={{ fontSize: 12 }}>{ld ? fmtDate(ld.started_at) : ''}</span></div>
           {ld ? (
             <>
-              <Link to={`/drives/${ld.id}`} aria-label="Szczegóły ostatniej jazdy"><MiniRoute points={lastDrive!.points} /></Link>
+              <Link to={`/drives/${ld.id}`} aria-label={t('Szczegóły ostatniej jazdy')}><MiniRoute points={lastDrive!.points} /></Link>
               <div className="trip-stats">
                 <span><b>{fmt(ld.distance_km, 1)}</b>km</span><span><b>{fmtDuration(ld.duration_min)}</b></span><span><b>{fmt(ld.wh_per_km, 0)}</b>Wh/km</span>
               </div>
             </>
-          ) : <p className="muted">Pierwsza jazda pojawi się tu automatycznie.</p>}
+          ) : <p className="muted">{t('Pierwsza jazda pojawi się tu automatycznie.')}</p>}
         </section>
 
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h3>Efektywność · 30 dni</h3>
+          <h3>{t('Efektywność · 30 dni')}</h3>
           <div className="big">{fmt(stats?.wh_per_km, 0)} <small>Wh/km</small></div>
           <Sparkline values={(stats?.perDay ?? []).map((d: { wh_per_km: number | null }) => d.wh_per_km)} />
           <div className="muted" style={{ fontSize: 12 }}>
-            {effDiff !== null ? `W tym miesiącu o ${fmt(Math.abs(effDiff), 0, '%')} ${effDiff <= 0 ? 'lepiej' : 'gorzej'} niż ${prevName}` : `${fmt(stats?.distance_km, 0, 'km')} w ${stats?.drives ?? 0} jazdach`}
+            {effDiff !== null ? t(effDiff <= 0 ? 'W tym miesiącu o {p} lepiej niż {prev}' : 'W tym miesiącu o {p} gorzej niż {prev}', { p: fmt(Math.abs(effDiff), 0, '%'), prev: prevName }) : t('{km} w {n} jazdach', { km: fmt(stats?.distance_km, 0, 'km'), n: stats?.drives ?? 0 })}
           </div>
         </section>
 
         <section className="card feature" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div className="between"><h3>Kondycja baterii</h3><Link to="/battery" className="link" style={{ fontSize: 13 }}>Szczegóły</Link></div>
+          <div className="between"><h3>{t('Kondycja baterii')}</h3><Link to="/battery" className="link" style={{ fontSize: 13 }}>{t('Szczegóły')}</Link></div>
           <div className="big" style={{ fontSize: 48, fontWeight: 700 }}>{fmt(health, 1, '%')}</div>
           <div className="meter"><div style={{ width: `${health ?? 0}%` }} /></div>
           <div style={{ fontSize: 13, color: '#D6D9FF', lineHeight: 1.5 }}>
             {battery?.derived.fullKwh
-              ? <>Szacowana pojemność {fmt(battery.derived.fullKwh, 1, 'kWh')}{battery.derived.referenceKwh ? <> z {fmt(battery.derived.referenceKwh, 1, 'kWh')} fabrycznie</> : null}.</>
-              : 'Wpisz pojemność nowej baterii w Ustawieniach, żeby policzyć kondycję.'}
+              ? <>{battery.derived.referenceKwh
+                ? t('Szacowana pojemność {now} z {ref} fabrycznie.', { now: fmt(battery.derived.fullKwh, 1, 'kWh'), ref: fmt(battery.derived.referenceKwh, 1, 'kWh') })
+                : t('Szacowana pojemność {now}.', { now: fmt(battery.derived.fullKwh, 1, 'kWh') })}</>
+              : t('Wpisz pojemność nowej baterii w Ustawieniach, żeby policzyć kondycję.')}
           </div>
         </section>
 
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h3>Opony</h3>
-          {s.tires ? <Tires tires={s.tires} /> : <p className="muted">Brak danych z czujników.</p>}
+          <h3>{t('Opony')}</h3>
+          {s.tires ? <Tires tires={s.tires} /> : <p className="muted">{t('Brak danych z czujników.')}</p>}
         </section>
 
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="between"><h3>Oprogramowanie</h3><Link to="/software" className="link" style={{ fontSize: 13 }}>Historia</Link></div>
+          <div className="between"><h3>{t('Oprogramowanie')}</h3><Link to="/software" className="link" style={{ fontSize: 13 }}>{t('Historia')}</Link></div>
           <div className="big" style={{ fontSize: 28 }}>{sw?.version ?? '–'}</div>
           {sw?.updateVersion ? (
             <>
-              <div style={{ fontSize: 14 }}>Dostępna aktualizacja <b>{sw.updateVersion}</b>{sw.expectedMinutes ? <span className="muted"> · instalacja ok. {fmt(sw.expectedMinutes, 0, 'min')}</span> : null}</div>
-              {sw.installPct ? <><div className="progress"><div style={{ width: `${sw.installPct}%` }} /></div><div className="muted" style={{ fontSize: 12 }}>Instalacja {fmt(sw.installPct, 0, '%')}</div></>
-                : sw.downloadPct !== null ? <><div className="progress"><div style={{ width: `${sw.downloadPct}%` }} /></div><div className="muted" style={{ fontSize: 12 }}>Pobrano {fmt(sw.downloadPct, 0, '%')}</div></> : null}
+              <div style={{ fontSize: 14 }}>{t('Dostępna aktualizacja')}{' '}<b>{sw.updateVersion}</b>{sw.expectedMinutes ? <span className="muted">{' '}{t('· instalacja ok.')}{' '}{fmt(sw.expectedMinutes, 0, 'min')}</span> : null}</div>
+              {sw.installPct ? <><div className="progress"><div style={{ width: `${sw.installPct}%` }} /></div><div className="muted" style={{ fontSize: 12 }}>{t('Instalacja')}{' '}{fmt(sw.installPct, 0, '%')}</div></>
+                : sw.downloadPct !== null ? <><div className="progress"><div style={{ width: `${sw.downloadPct}%` }} /></div><div className="muted" style={{ fontSize: 12 }}>{t('Pobrano')}{' '}{fmt(sw.downloadPct, 0, '%')}</div></> : null}
             </>
-          ) : <div className="muted" style={{ fontSize: 13 }}>{sw?.version ? 'Brak oczekujących aktualizacji' : 'Wersja pojawi się po kolejnym połączeniu auta'}</div>}
-          {s.windowsOpen && <div className="pill" style={{ alignSelf: 'flex-start', color: '#FFC857' }}>Szyby otwarte</div>}
+          ) : <div className="muted" style={{ fontSize: 13 }}>{sw?.version ? t('Brak oczekujących aktualizacji') : t('Wersja pojawi się po kolejnym połączeniu auta')}</div>}
+          {s.windowsOpen && <div className="pill" style={{ alignSelf: 'flex-start', color: '#FFC857' }}>{t('Szyby otwarte')}</div>}
         </section>
       </div>
 
       {s.location && (
         <>
-          <div className="between"><h2>Lokalizacja i zasięg</h2>
-            <label className="switch-row" style={{ fontSize: 13 }}><input type="checkbox" checked={showRange} onChange={(e) => setShowRange(e.target.checked)} />Pokaż zasięg</label></div>
+          <div className="between"><h2>{t('Lokalizacja i zasięg')}</h2>
+            <label className="switch-row" style={{ fontSize: 13 }}><input type="checkbox" checked={showRange} onChange={(e) => setShowRange(e.target.checked)} />{t('Pokaż zasięg')}</label></div>
           <RouteMap marker={{ ...s.location }} small={!showRange} circles={circles} />
           {showRange && realRange ? (
-            <p className="muted" style={{ fontSize: 13 }}>
-              Przy {fmt(s.soc, 0, '%')} baterii dojedziesz ok. {fmt(realRange, 0, 'km')}{s.energyKwh && stats?.wh_per_km ? ` (Twoje średnie zużycie ${fmt(stats.wh_per_km, 0, 'Wh/km')})` : ' (wg auta)'}.
-              Fioletowy okrąg to cel w jedną stronę, zielony to wyjazd z powrotem bez ładowania. Okręgi uwzględniają, że droga jest ok. 25% dłuższa niż linia prosta.
-            </p>
+            <p className="muted" style={{ fontSize: 13 }}>{t('Przy {soc} baterii dojedziesz ok. {km}', { soc: fmt(s.soc, 0, '%'), km: fmt(realRange, 0, 'km') })}{s.energyKwh && stats?.wh_per_km ? ` (${t('Twoje średnie zużycie {v}', { v: fmt(stats.wh_per_km, 0, 'Wh/km') })})` : ` (${t('wg auta')})`}{'. '}{t('Fioletowy okrąg to cel w jedną stronę, zielony to wyjazd z powrotem bez ładowania. Okręgi uwzględniają, że droga jest ok. 25% dłuższa niż linia prosta.')}</p>
           ) : null}
         </>
       )}
 
       {stats && (
         <>
-          <h2>Ostatnie 30 dni</h2>
+          <h2>{t('Ostatnie 30 dni')}</h2>
           <div className="grid">
-            <Stat label="Przejechane" value={fmt(stats.distance_km, 0, 'km')} sub={`${stats.drives} jazd`} />
-            <Stat label="Średnie zużycie" value={fmt(stats.wh_per_km, 0, 'Wh/km')} />
-            <Stat label="Naładowano" value={fmt(stats.energy_added_kwh, 0, 'kWh')} sub={`${stats.charges} sesji`} />
-            <Stat label="Koszt prądu" value={fmt(stats.cost_pln, 0, 'zł')} sub={stats.cost_per_100km_pln ? `${fmt(stats.cost_per_100km_pln, 2)} zł / 100 km` : undefined} />
-            <Stat label="Paliwo na tym dystansie" value={fmt(stats.fuel_cost_pln, 0, 'zł')}
-              sub={stats.saved_pln !== null && stats.saved_pln !== undefined ? `${stats.saved_pln >= 0 ? 'oszczędność' : 'drożej o'} ${fmt(Math.abs(stats.saved_pln), 0, 'zł')} · ${fmt(stats.fuel_per_100km_pln, 2)} zł / 100 km` : undefined} />
+            <Stat label={t('Przejechane')} value={fmt(stats.distance_km, 0, 'km')} sub={`${stats.drives} ${plural(stats.drives, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])}`} />
+            <Stat label={t('Średnie zużycie')} value={fmt(stats.wh_per_km, 0, 'Wh/km')} />
+            <Stat label={t('Naładowano')} value={fmt(stats.energy_added_kwh, 0, 'kWh')} sub={`${stats.charges} ${plural(stats.charges, ['sesja', 'sesje', 'sesji'], ['session', 'sessions'])}`} />
+            <Stat label={t('Koszt prądu')} value={fmt(stats.cost_pln, 0, 'zł')} sub={stats.cost_per_100km_pln ? `${fmt(stats.cost_per_100km_pln, 2)} zł / 100 km` : undefined} />
+            <Stat label={t('Paliwo na tym dystansie')} value={fmt(stats.fuel_cost_pln, 0, 'zł')}
+              sub={stats.saved_pln !== null && stats.saved_pln !== undefined ? `${stats.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(stats.saved_pln), 0, 'zł')} · ${fmt(stats.fuel_per_100km_pln, 2)} zł / 100 km` : undefined} />
           </div>
         </>
       )}

@@ -1,4 +1,5 @@
 import raw from '../../CHANGELOG.md?raw';
+import { t } from './i18n';
 
 export const APP_VERSION = __APP_VERSION__;
 

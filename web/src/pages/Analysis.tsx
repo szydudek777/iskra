@@ -6,6 +6,7 @@ import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDate, fmtDuration } from '../format';
 import MonthlyStats from '../components/MonthlyStats';
 import IdleStats from '../components/IdleStats';
+import { plural, t } from '../i18n';
 
 interface Bucket { bucket: number; drives: number; distance_km: number; wh_per_km: number }
 interface RouteRow {
@@ -26,7 +27,7 @@ function EffChart({ data, unit }: { data: Bucket[]; unit: string }) {
           <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
           <XAxis dataKey="label" {...axis} />
           <YAxis {...axis} unit=" Wh" />
-          <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} formatter={(v, _n, p) => [`${v} Wh/km (${p.payload.drives} jazd, ${Math.round(p.payload.distance_km)} km)`, 'Zużycie']} />
+          <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} formatter={(v, _n, p) => [`${v} Wh/km (${p.payload.drives} ${plural(p.payload.drives, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])}, ${Math.round(p.payload.distance_km)} km)`, t('Zużycie')]} />
           <Bar isAnimationActive={MOTION} dataKey="wh">{rows.map((r, i) => <Cell key={i} fill={effColor(r.wh)} />)}</Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -39,28 +40,28 @@ export default function Analysis() {
   const { data: routes } = useApi<RouteRow[]>(useVinPath('/api/routes'));
   return (
     <>
-      <div className="between"><h1>Analiza tras i zużycia</h1><Link to="/activity" className="link">Aktywność w dowolnym okresie ›</Link></div>
+      <div className="between"><h1>{t('Analiza tras i zużycia')}</h1><Link to="/activity" className="link">{t('Aktywność w dowolnym okresie ›')}</Link></div>
 
       <MonthlyStats />
 
       <IdleStats />
 
-      <h2>Najczęstsze trasy</h2>
-      {routes && !routes.length && <p className="muted">Trasy pojawią się, gdy przejedziesz tę samą drogę co najmniej dwa razy. Dodaj miejsca (dom, praca) w Ustawieniach, żeby lepiej je grupować.</p>}
+      <h2>{t('Najczęstsze trasy')}</h2>
+      {routes && !routes.length && <p className="muted">{t('Trasy pojawią się, gdy przejedziesz tę samą drogę co najmniej dwa razy. Dodaj miejsca (dom, praca) w Ustawieniach, żeby lepiej je grupować.')}</p>}
       {routes && routes.length > 0 && (
         <div className="card flush">
           <table className="cards">
-            <thead><tr><th>Trasa</th><th>Przejazdy</th><th>Dystans</th><th>Czas śr. / najlepszy</th><th>Zużycie śr.</th><th>Najlepsze / najgorsze</th><th>Ostatnio</th></tr></thead>
+            <thead><tr><th>{t('Trasa')}</th><th>{t('Przejazdy')}</th><th>{t('Dystans')}</th><th>{t('Czas śr. / najlepszy')}</th><th>{t('Zużycie śr.')}</th><th>{t('Najlepsze / najgorsze')}</th><th>{t('Ostatnio')}</th></tr></thead>
             <tbody>
               {routes.map((r) => (
                 <tr key={r.route_key}>
                   <td className="title"><Link to={`/drives?route=${encodeURIComponent(r.route_key)}`} className="link">{loc(r.start_place, r.start_lat, r.start_lon)} → {loc(r.end_place, r.end_lat, r.end_lon)}</Link></td>
-                  <td data-label="Przejazdy">{r.drives}</td>
-                  <td data-label="Dystans">{fmt(r.avg_distance_km, 1, 'km')}</td>
-                  <td data-label="Czas śr. / najlepszy">{fmtDuration(r.avg_duration_min)} / {fmtDuration(r.best_duration_min)}</td>
-                  <td data-label="Zużycie śr."><span className="eff" style={{ background: effColor(r.avg_wh_per_km) }} />{fmt(r.avg_wh_per_km, 0, 'Wh/km')}</td>
-                  <td data-label="Najlepsze / najgorsze">{fmt(r.best_wh_per_km, 0)} / {fmt(r.worst_wh_per_km, 0, 'Wh/km')}</td>
-                  <td data-label="Ostatnio">{fmtDate(r.last_drive)}</td>
+                  <td data-label={t('Przejazdy')}>{r.drives}</td>
+                  <td data-label={t('Dystans')}>{fmt(r.avg_distance_km, 1, 'km')}</td>
+                  <td data-label={t('Czas śr. / najlepszy')}>{fmtDuration(r.avg_duration_min)} / {fmtDuration(r.best_duration_min)}</td>
+                  <td data-label={t('Zużycie śr.')}><span className="eff" style={{ background: effColor(r.avg_wh_per_km) }} />{fmt(r.avg_wh_per_km, 0, 'Wh/km')}</td>
+                  <td data-label={t('Najlepsze / najgorsze')}>{fmt(r.best_wh_per_km, 0)} / {fmt(r.worst_wh_per_km, 0, 'Wh/km')}</td>
+                  <td data-label={t('Ostatnio')}>{fmtDate(r.last_drive)}</td>
                 </tr>
               ))}
             </tbody>
@@ -68,11 +69,11 @@ export default function Analysis() {
         </div>
       )}
 
-      <h2>Zużycie a średnia prędkość jazdy</h2>
-      {eff && (eff.bySpeed.length ? <EffChart data={eff.bySpeed} unit=" km/h" /> : <p className="muted">Za mało danych.</p>)}
+      <h2>{t('Zużycie a średnia prędkość jazdy')}</h2>
+      {eff && (eff.bySpeed.length ? <EffChart data={eff.bySpeed} unit=" km/h" /> : <p className="muted">{t('Za mało danych.')}</p>)}
 
-      <h2>Zużycie a temperatura na zewnątrz</h2>
-      {eff && (eff.byTemp.length ? <EffChart data={eff.byTemp} unit="°C" /> : <p className="muted">Za mało danych.</p>)}
+      <h2>{t('Zużycie a temperatura na zewnątrz')}</h2>
+      {eff && (eff.byTemp.length ? <EffChart data={eff.byTemp} unit="°C" /> : <p className="muted">{t('Za mało danych.')}</p>)}
     </>
   );
 }

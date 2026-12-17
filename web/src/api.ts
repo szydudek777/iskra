@@ -1,5 +1,8 @@
+import { tServer } from './i18n';
+
+/** Błąd z serwera; komunikat jest już w języku interfejsu, oryginał (po polsku) zostaje w raw. */
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public raw = message, public data: Record<string, unknown> = {}) { super(message); }
 }
 
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -10,7 +13,7 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
     credentials: 'same-origin',
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error ?? res.statusText);
+  if (!res.ok) throw new ApiError(res.status, tServer(data.error ?? res.statusText), data.error ?? res.statusText, data);
   return data as T;
 }
 

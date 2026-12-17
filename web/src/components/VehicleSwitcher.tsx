@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useVehicle, vehicleName } from '../vehicle';
 import { fmt } from '../format';
 import Icon from './Icon';
+import { t } from '../i18n';
 
 /** Wybór auta – wszystkie zakładki pokazują dane wybranego auta. */
 export default function VehicleSwitcher() {
@@ -14,7 +15,7 @@ export default function VehicleSwitcher() {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  if (!vehicles?.length || !vehicle) return <div className="switcher empty">Brak aut</div>;
+  if (!vehicles?.length || !vehicle) return <div className="switcher empty">{t('Brak aut')}</div>;
   const many = vehicles.length > 1;
 
   return (

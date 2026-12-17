@@ -1,16 +1,17 @@
 import type { Summary } from '../api';
 import { fmt } from '../format';
+import { t } from '../i18n';
 
 /** Zalecane ciśnienie dla Modelu 3 i Y (felgi 18–20") to ok. 2,9 bar. */
 const LOW = 2.6;
 const SPREAD = 0.3;
 
-export function tireStatus(t: Summary['tires']): { level: 'ok' | 'warn' | 'bad' | 'none'; text: string } {
-  const v = [t.fl, t.fr, t.rl, t.rr].filter((x): x is number => x !== null);
-  if (!v.length) return { level: 'none', text: 'Brak danych z czujników' };
-  if (t.hardWarning || v.some((x) => x < LOW)) return { level: 'bad', text: 'Za niskie ciśnienie, sprawdź opony' };
-  if (t.softWarning || Math.max(...v) - Math.min(...v) > SPREAD) return { level: 'warn', text: 'Nierówne ciśnienie w oponach' };
-  return { level: 'ok', text: 'Ciśnienie w normie' };
+export function tireStatus(tr: Summary['tires']): { level: 'ok' | 'warn' | 'bad' | 'none'; text: string } {
+  const v = [tr.fl, tr.fr, tr.rl, tr.rr].filter((x): x is number => x !== null);
+  if (!v.length) return { level: 'none', text: t('Brak danych z czujników') };
+  if (tr.hardWarning || v.some((x) => x < LOW)) return { level: 'bad', text: t('Za niskie ciśnienie, sprawdź opony') };
+  if (tr.softWarning || Math.max(...v) - Math.min(...v) > SPREAD) return { level: 'warn', text: t('Nierówne ciśnienie w oponach') };
+  return { level: 'ok', text: t('Ciśnienie w normie') };
 }
 
 const color = (v: number | null, max: number) =>
@@ -27,13 +28,13 @@ export default function Tires({ tires }: { tires: Summary['tires'] }) {
   return (
     <>
       <div className="tires">
-        {cell(tires.fl, 'lewa przednia')}
+        {cell(tires.fl, t('lewa przednia'))}
         <div className="tires-car" aria-hidden />
-        {cell(tires.fr, 'prawa przednia')}
-        {cell(tires.rl, 'lewa tylna')}
-        {cell(tires.rr, 'prawa tylna')}
+        {cell(tires.fr, t('prawa przednia'))}
+        {cell(tires.rl, t('lewa tylna'))}
+        {cell(tires.rr, t('prawa tylna'))}
       </div>
-      <div className={`tires-status ${st.level}`}>{st.text}{vals.length ? <span className="muted"> (w barach, zalecane ok. 2,9)</span> : null}</div>
+      <div className={`tires-status ${st.level}`}>{st.text}{vals.length ? <span className="muted">{' '}{t('(w barach, zalecane ok. 2,9)')}</span> : null}</div>
     </>
   );
 }

@@ -4,6 +4,7 @@ import type { Drive } from '../api';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDate, fmtDuration, place } from '../format';
+import { locale, plural, t } from '../i18n';
 
 interface Stretch { distanceKm: number; drives: number; from: string; to: string; startSoc: number | null; endSoc: number | null; driveIds: number[] }
 interface Records {
@@ -15,7 +16,7 @@ interface Records {
 }
 
 const FILTER_KEYS = ['min_km', 'max_km', 'from', 'to', 'place', 'sort'] as const;
-const day = (s: string) => new Date(s).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (s: string) => new Date(s).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 function RecordsCard() {
   const { data: r } = useApi<Records>(useVinPath('/api/drives/records'));
@@ -23,19 +24,19 @@ function RecordsCard() {
   const ls = r.longestStretch;
   return (
     <>
-      <h2>Rekordy</h2>
+      <h2>{t('Rekordy')}</h2>
       <div className="grid" style={{ marginBottom: 18 }}>
         {ls && (
           <div className="card stat feature">
-            <div className="label">Najdłużej bez ładowania</div>
+            <div className="label">{t('Najdłużej bez ładowania')}</div>
             <div className="value">{fmt(ls.distanceKm, 0, 'km')}</div>
-            <div className="sub">{ls.drives} {ls.drives === 1 ? 'jazda' : 'jazdy'} · {day(ls.from)} · bateria {fmt(ls.startSoc, 0, '%')} → {fmt(ls.endSoc, 0, '%')}</div>
+            <div className="sub">{ls.drives} {plural(ls.drives, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])} · {day(ls.from)} · {t('bateria')} {fmt(ls.startSoc, 0, '%')} → {fmt(ls.endSoc, 0, '%')}</div>
           </div>
         )}
-        <Link to={`/drives/${r.longestDrive.id}`} className="card stat"><div className="label">Najdłuższa jazda</div><div className="value">{fmt(r.longestDrive.distance_km, 0, 'km')}</div><div className="sub">{day(r.longestDrive.started_at)}</div></Link>
-        {r.biggestDay && <div className="card stat"><div className="label">Najwięcej w jeden dzień</div><div className="value">{fmt(r.biggestDay.distance_km, 0, 'km')}</div><div className="sub">{day(r.biggestDay.day)} · {r.biggestDay.drives} jazd</div></div>}
-        {r.mostEfficient && <Link to={`/drives/${r.mostEfficient.id}`} className="card stat"><div className="label">Najoszczędniej (min. 10 km)</div><div className="value">{fmt(r.mostEfficient.wh_per_km, 0, 'Wh/km')}</div><div className="sub">{day(r.mostEfficient.started_at)} · {fmt(r.mostEfficient.distance_km, 0, 'km')}</div></Link>}
-        {r.fastest && <Link to={`/drives/${r.fastest.id}`} className="card stat"><div className="label">Najwyższa prędkość</div><div className="value">{fmt(r.fastest.max_speed_kmh, 0, 'km/h')}</div><div className="sub">{day(r.fastest.started_at)}</div></Link>}
+        <Link to={`/drives/${r.longestDrive.id}`} className="card stat"><div className="label">{t('Najdłuższa jazda')}</div><div className="value">{fmt(r.longestDrive.distance_km, 0, 'km')}</div><div className="sub">{day(r.longestDrive.started_at)}</div></Link>
+        {r.biggestDay && <div className="card stat"><div className="label">{t('Najwięcej w jeden dzień')}</div><div className="value">{fmt(r.biggestDay.distance_km, 0, 'km')}</div><div className="sub">{day(r.biggestDay.day)} · {r.biggestDay.drives}{' '}{t('jazd')}</div></div>}
+        {r.mostEfficient && <Link to={`/drives/${r.mostEfficient.id}`} className="card stat"><div className="label">{t('Najoszczędniej (min. 10 km)')}</div><div className="value">{fmt(r.mostEfficient.wh_per_km, 0, 'Wh/km')}</div><div className="sub">{day(r.mostEfficient.started_at)} · {fmt(r.mostEfficient.distance_km, 0, 'km')}</div></Link>}
+        {r.fastest && <Link to={`/drives/${r.fastest.id}`} className="card stat"><div className="label">{t('Najwyższa prędkość')}</div><div className="value">{fmt(r.fastest.max_speed_kmh, 0, 'km/h')}</div><div className="sub">{day(r.fastest.started_at)}</div></Link>}
       </div>
     </>
   );
@@ -75,47 +76,46 @@ export default function Drives() {
 
   return (
     <>
-      <h1>{routeKey ? 'Przejazdy tą trasą' : 'Jazdy'}</h1>
+      <h1>{routeKey ? t('Przejazdy tą trasą') : t('Jazdy')}</h1>
       {!routeKey && !active && <RecordsCard />}
 
       <form className="filters card" onSubmit={apply}>
-        <label>Min. km<input inputMode="decimal" value={form.min_km} onChange={(e) => setForm({ ...form, min_km: e.target.value })} placeholder="np. 300" /></label>
-        <label>Maks. km<input inputMode="decimal" value={form.max_km} onChange={(e) => setForm({ ...form, max_km: e.target.value })} /></label>
-        <label>Od<input type="date" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></label>
-        <label>Do<input type="date" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} /></label>
-        <label>Miejsce<input value={form.place} onChange={(e) => setForm({ ...form, place: e.target.value })} placeholder="np. Dom" /></label>
-        <label>Sortuj
-          <select value={form.sort} onChange={(e) => apply(undefined, { sort: e.target.value })}>
-            <option value="">Od najnowszych</option><option value="distance">Najdłuższe</option>
-            <option value="wh">Najoszczędniejsze</option><option value="speed">Najszybsze</option>
+        <label>{t('Min. km')}<input inputMode="decimal" value={form.min_km} onChange={(e) => setForm({ ...form, min_km: e.target.value })} placeholder={t('np. 300')} /></label>
+        <label>{t('Maks. km')}<input inputMode="decimal" value={form.max_km} onChange={(e) => setForm({ ...form, max_km: e.target.value })} /></label>
+        <label>{t('Od')}<input type="date" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></label>
+        <label>{t('Do')}<input type="date" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} /></label>
+        <label>{t('Miejsce')}<input value={form.place} onChange={(e) => setForm({ ...form, place: e.target.value })} placeholder={t('np. Dom')} /></label>
+        <label>{t('Sortuj')}<select value={form.sort} onChange={(e) => apply(undefined, { sort: e.target.value })}>
+            <option value="">{t('Od najnowszych')}</option><option value="distance">{t('Najdłuższe')}</option>
+            <option value="wh">{t('Najoszczędniejsze')}</option><option value="speed">{t('Najszybsze')}</option>
           </select>
         </label>
-        <button type="submit">Filtruj</button>
-        {active && <button type="button" className="ghost" onClick={clear}>Wyczyść</button>}
+        <button type="submit">{t('Filtruj')}</button>
+        {active && <button type="button" className="ghost" onClick={clear}>{t('Wyczyść')}</button>}
       </form>
 
       {error && <p className="error">{error}</p>}
-      {data && !data.length && <p className="muted">{active ? 'Żadna jazda nie pasuje do filtrów.' : 'Brak zapisanych jazd. Pojawią się automatycznie po pierwszej przejażdżce.'}</p>}
+      {data && !data.length && <p className="muted">{active ? t('Żadna jazda nie pasuje do filtrów.') : t('Brak zapisanych jazd. Pojawią się automatycznie po pierwszej przejażdżce.')}</p>}
       {data && data.length > 0 && (
         <>
           <p className="muted" style={{ fontSize: 13 }}>
-            {data.length} jazd · {fmt(km, 0, 'km')} · prąd ok. {fmt(cost, 0, 'zł')} · paliwo byłoby ok. {fmt(fuel, 0, 'zł')}
-            {fuel > 0 && <> · <span className="saved">oszczędność {fmt(fuel - cost, 0, 'zł')}</span></>}
+            {data.length} {plural(data.length, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])} · {fmt(km, 0, 'km')} · {t('prąd ok. {v}', { v: fmt(cost, 0, 'zł') })} · {t('paliwo byłoby ok. {v}', { v: fmt(fuel, 0, 'zł') })}
+            {fuel > 0 && <> · <span className="saved">{t('oszczędność')}{' '}{fmt(fuel - cost, 0, 'zł')}</span></>}
           </p>
           <div className="card flush">
             <table className="cards">
-              <thead><tr><th>Start</th><th>Trasa</th><th>Dystans</th><th>Czas</th><th>Zużycie</th><th>Śr. prędkość</th><th>Bateria</th><th>Prąd / paliwo</th></tr></thead>
+              <thead><tr><th>{t('Start')}</th><th>{t('Trasa')}</th><th>{t('Dystans')}</th><th>{t('Czas')}</th><th>{t('Zużycie')}</th><th>{t('Śr. prędkość')}</th><th>{t('Bateria')}</th><th>{t('Prąd / paliwo')}</th></tr></thead>
               <tbody>
                 {data.map((d) => (
                   <tr key={d.id} className="click" onClick={() => nav(`/drives/${d.id}`)}>
-                    <td className="title">{fmtDate(d.started_at)}{!d.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>trwa</span>}</td>
-                    <td data-label="Trasa" className="wrap">{place(d.start_place, d.start_lat, d.start_lon)} → {place(d.end_place, d.end_lat, d.end_lon)}</td>
-                    <td data-label="Dystans">{fmt(d.distance_km, 1, 'km')}</td>
-                    <td data-label="Czas">{fmtDuration(d.duration_min)}</td>
-                    <td data-label="Zużycie"><span className="eff" style={{ background: effColor(d.wh_per_km) }} />{fmt(d.wh_per_km, 0, 'Wh/km')}</td>
-                    <td data-label="Śr. prędkość">{fmt(d.avg_speed_kmh, 0, 'km/h')}</td>
-                    <td data-label="Bateria">{fmt(d.start_soc, 0, '%')} → {fmt(d.end_soc, 0, '%')}</td>
-                    <td data-label="Prąd / paliwo">{fmt(d.cost_pln, 2, 'zł')} <span className="muted">/ {fmt(d.fuel_cost_pln, 2, 'zł')}</span></td>
+                    <td className="title">{fmtDate(d.started_at)}{!d.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>{t('trwa')}</span>}</td>
+                    <td data-label={t('Trasa')} className="wrap">{place(d.start_place, d.start_lat, d.start_lon)} → {place(d.end_place, d.end_lat, d.end_lon)}</td>
+                    <td data-label={t('Dystans')}>{fmt(d.distance_km, 1, 'km')}</td>
+                    <td data-label={t('Czas')}>{fmtDuration(d.duration_min)}</td>
+                    <td data-label={t('Zużycie')}><span className="eff" style={{ background: effColor(d.wh_per_km) }} />{fmt(d.wh_per_km, 0, 'Wh/km')}</td>
+                    <td data-label={t('Śr. prędkość')}>{fmt(d.avg_speed_kmh, 0, 'km/h')}</td>
+                    <td data-label={t('Bateria')}>{fmt(d.start_soc, 0, '%')} → {fmt(d.end_soc, 0, '%')}</td>
+                    <td data-label={t('Prąd / paliwo')}>{fmt(d.cost_pln, 2, 'zł')} <span className="muted">/ {fmt(d.fuel_cost_pln, 2, 'zł')}</span></td>
                   </tr>
                 ))}
               </tbody>

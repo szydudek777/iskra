@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, type Me } from '../api';
 import Logo from './Logo';
 import { AuthScreen } from '../pages/Login';
+import { t } from '../i18n';
 
 /**
  * Ekran zgody na zapis lokalizacji, pokazywany raz po zalogowaniu (RODO, umowa Tesla Fleet API §9.3.5).
@@ -20,22 +21,18 @@ export function LocationConsentScreen({ onDone }: { onDone: () => void }) {
       <div className="auth-card">
         <div className="auth-card-head">
           <Logo className="logo" />
-          <div><h2>Lokalizacja auta</h2><p className="muted">Zdecyduj, czy EVoke może zapisywać, gdzie jest Twoje auto.</p></div>
+          <div><h2>{t('Lokalizacja auta')}</h2><p className="muted">{t('Zdecyduj, czy EVoke może zapisywać, gdzie jest Twoje auto.')}</p></div>
         </div>
-        <p style={{ margin: 0 }}>Za Twoją zgodą EVoke zapisuje położenie aut, żeby pokazać:</p>
+        <p style={{ margin: 0 }}>{t('Za Twoją zgodą EVoke zapisuje położenie aut, żeby pokazać:')}</p>
         <ul className="consent-list">
-          <li>trasy jazd na mapie i powtarzające się przejazdy,</li>
-          <li>miejsca ładowania i ich koszt (np. Dom, Praca),</li>
-          <li>pozycję auta na panelu i powiadomienie o deszczu przy otwartych szybach.</li>
+          <li>{t('trasy jazd na mapie i powtarzające się przejazdy,')}</li>
+          <li>{t('miejsca ładowania i ich koszt (np. Dom, Praca),')}</li>
+          <li>{t('pozycję auta na panelu i powiadomienie o deszczu przy otwartych szybach.')}</li>
         </ul>
-        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-          Bez zgody EVoke nadal pokazuje baterię, ładowania, przebieg i zużycie energii, ale bez map i miejsc.
-          Jeśli z auta korzystają inne osoby, ich trasy też będą zapisywane: powiedz im o tym.
-          Zgodę możesz wycofać w każdej chwili w Ustawieniach → Prywatność i dane.
-        </p>
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>{t('Bez zgody EVoke nadal pokazuje baterię, ładowania, przebieg i zużycie energii, ale bez map i miejsc. Jeśli z auta korzystają inne osoby, ich trasy też będą zapisywane: powiedz im o tym. Zgodę możesz wycofać w każdej chwili w Ustawieniach → Prywatność i dane.')}</p>
         {err && <div className="error">{err}</div>}
-        <button disabled={busy} onClick={() => decide(true)}>Zgadzam się na zapis lokalizacji</button>
-        <button className="ghost" disabled={busy} onClick={() => decide(false)}>Nie zgadzam się</button>
+        <button disabled={busy} onClick={() => decide(true)}>{t('Zgadzam się na zapis lokalizacji')}</button>
+        <button className="ghost" disabled={busy} onClick={() => decide(false)}>{t('Nie zgadzam się')}</button>
       </div>
     </AuthScreen>
   );
@@ -55,14 +52,14 @@ export function PrivacyCard({ me, onChange, onDeleted }: { me: Me; onChange: () 
     try {
       await api('/api/account/location-consent', { method: 'PUT', body: { consent: value, deleteHistory } });
       setWithdraw(false); setWipe(false);
-      setMsg({ ok: true, text: value ? 'EVoke zapisuje lokalizację aut.' : deleteHistory ? 'Zgoda wycofana, historia położenia usunięta.' : 'Zgoda wycofana. Nowe położenia nie są zapisywane.' });
+      setMsg({ ok: true, text: value ? t('EVoke zapisuje lokalizację aut.') : deleteHistory ? t('Zgoda wycofana, historia położenia usunięta.') : t('Zgoda wycofana. Nowe położenia nie są zapisywane.') });
       onChange();
     } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
   };
 
   const deleteAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!confirm('Na pewno usunąć konto? Auta, cała historia i ustawienia znikną bezpowrotnie.')) return;
+    if (!confirm(t('Na pewno usunąć konto? Auta, cała historia i ustawienia znikną bezpowrotnie.'))) return;
     setMsg(null);
     try {
       await api('/api/account/delete', { method: 'POST', body: { current: f.password, code: f.code } });
@@ -72,51 +69,50 @@ export function PrivacyCard({ me, onChange, onDeleted }: { me: Me; onChange: () 
 
   return (
     <div className="card">
-      <h3 style={{ marginTop: 0 }}>Lokalizacja aut</h3>
+      <h3 style={{ marginTop: 0 }}>{t('Lokalizacja aut')}</h3>
       <div className="row between" style={{ marginBottom: 8 }}>
-        <span className={`pill ${consent ? 'on' : 'off'}`} style={{ padding: '4px 10px' }}>{consent ? 'Zapisywana' : 'Nie zapisywana'}</span>
+        <span className={`pill ${consent ? 'on' : 'off'}`} style={{ padding: '4px 10px' }}>{consent ? t('Zapisywana') : t('Nie zapisywana')}</span>
       </div>
       {consent ? (
         !withdraw ? (
-          <button className="ghost" onClick={() => setWithdraw(true)}>Wycofaj zgodę</button>
+          <button className="ghost" onClick={() => setWithdraw(true)}>{t('Wycofaj zgodę')}</button>
         ) : (
           <div className="stack-form">
-            <p className="muted" style={{ fontSize: 14, margin: 0 }}>EVoke przestanie zapisywać położenie aut. Trasy na mapach, miejsca i powiadomienia o deszczu przestaną działać.</p>
-            <label className="switch-row"><input type="checkbox" checked={wipe} onChange={(e) => setWipe(e.target.checked)} />
-              Usuń też zapisaną historię położenia (trasy, współrzędne jazd i ładowań, miejsca). Statystyki jazd zostaną.</label>
+            <p className="muted" style={{ fontSize: 14, margin: 0 }}>{t('EVoke przestanie zapisywać położenie aut. Trasy na mapach, miejsca i powiadomienia o deszczu przestaną działać.')}</p>
+            <label className="switch-row"><input type="checkbox" checked={wipe} onChange={(e) => setWipe(e.target.checked)} />{t('Usuń też zapisaną historię położenia (trasy, współrzędne jazd i ładowań, miejsca). Statystyki jazd zostaną.')}</label>
             <div className="row">
-              <button onClick={() => setConsent(false, wipe)}>Wycofaj zgodę</button>
-              <button className="ghost" onClick={() => { setWithdraw(false); setWipe(false); }}>Anuluj</button>
+              <button onClick={() => setConsent(false, wipe)}>{t('Wycofaj zgodę')}</button>
+              <button className="ghost" onClick={() => { setWithdraw(false); setWipe(false); }}>{t('Anuluj')}</button>
             </div>
           </div>
         )
       ) : (
         <>
-          <p className="muted" style={{ fontSize: 14 }}>Za zgodą EVoke zapisuje położenie aut: trasy na mapie, miejsca ładowania, pozycję na panelu.</p>
-          <button onClick={() => setConsent(true)}>Zgadzam się na zapis lokalizacji</button>
+          <p className="muted" style={{ fontSize: 14 }}>{t('Za zgodą EVoke zapisuje położenie aut: trasy na mapie, miejsca ładowania, pozycję na panelu.')}</p>
+          <button onClick={() => setConsent(true)}>{t('Zgadzam się na zapis lokalizacji')}</button>
         </>
       )}
 
-      <h3 style={{ marginTop: 24 }}>Moje dane</h3>
-      <p className="muted" style={{ fontSize: 14 }}>Pobierz wszystkie dane swojego konta i aut w jednym pliku (JSON). Hasła i klucze dostępu nie są w nim zapisywane.</p>
-      <a href="/api/account/export" download><button className="ghost" type="button">Pobierz moje dane</button></a>
+      <h3 style={{ marginTop: 24 }}>{t('Moje dane')}</h3>
+      <p className="muted" style={{ fontSize: 14 }}>{t('Pobierz wszystkie dane swojego konta i aut w jednym pliku (JSON). Hasła i klucze dostępu nie są w nim zapisywane.')}</p>
+      <a href="/api/account/export" download><button className="ghost" type="button">{t('Pobierz moje dane')}</button></a>
 
-      <h3 style={{ marginTop: 24 }}>Usunięcie konta</h3>
+      <h3 style={{ marginTop: 24 }}>{t('Usunięcie konta')}</h3>
       {!del ? (
         <>
-          <p className="muted" style={{ fontSize: 14 }}>Usuwa konto, auta i całą ich historię. Auta przestają wysyłać dane do EVoke. Tego nie da się cofnąć.</p>
-          <button className="ghost danger" onClick={() => setDel(true)}>Usuń konto</button>
+          <p className="muted" style={{ fontSize: 14 }}>{t('Usuwa konto, auta i całą ich historię. Auta przestają wysyłać dane do EVoke. Tego nie da się cofnąć.')}</p>
+          <button className="ghost danger" onClick={() => setDel(true)}>{t('Usuń konto')}</button>
         </>
       ) : (
         <form className="stack-form" onSubmit={deleteAccount}>
-          <p className="muted" style={{ fontSize: 14, margin: 0 }}>Potwierdź hasłem{me.user?.twoFactor ? ' i kodem z aplikacji' : ''}. Jeśli chcesz zachować dane, najpierw je pobierz.</p>
-          <input type="password" autoComplete="current-password" placeholder="Obecne hasło" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoFocus />
+          <p className="muted" style={{ fontSize: 14, margin: 0 }}>{me.user?.twoFactor ? t('Potwierdź hasłem i kodem z aplikacji. Jeśli chcesz zachować dane, najpierw je pobierz.') : t('Potwierdź hasłem. Jeśli chcesz zachować dane, najpierw je pobierz.')}</p>
+          <input type="password" autoComplete="current-password" placeholder={t('Obecne hasło')} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoFocus />
           {me.user?.twoFactor && (
-            <input inputMode="numeric" autoComplete="one-time-code" placeholder="Kod z aplikacji lub kod zapasowy" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />
+            <input inputMode="numeric" autoComplete="one-time-code" placeholder={t('Kod z aplikacji lub kod zapasowy')} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />
           )}
           <div className="row">
-            <button type="submit" className="danger">Usuń konto na zawsze</button>
-            <button type="button" className="ghost" onClick={() => { setDel(false); setF({ password: '', code: '' }); }}>Anuluj</button>
+            <button type="submit" className="danger">{t('Usuń konto na zawsze')}</button>
+            <button type="button" className="ghost" onClick={() => { setDel(false); setF({ password: '', code: '' }); }}>{t('Anuluj')}</button>
           </div>
         </form>
       )}

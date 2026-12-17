@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useApi } from '../hooks';
+import { locale, t, tServer } from '../i18n';
 
 interface ApiKey { id: number; name: string; prefix: string; scopes: string[]; created_at: string; expires_at: string | null; last_used_at: string | null }
 interface KeysResponse { keys: ApiKey[]; scopes: Record<string, string>; maxKeys: number; expiryDays: number[] }
@@ -11,7 +12,7 @@ const SCOPE_LABEL: Record<string, string> = {
   'location:read': 'Położenie i zapisane miejsca',
 };
 
-const day = (s: string | null) => (s ? new Date(s).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' }) : null);
+const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : null);
 
 /** Ustawienia → Klucze API: klucze do publicznego API (integracje, skrypty, Home Assistant). */
 export default function ApiKeysCard() {
@@ -42,7 +43,7 @@ export default function ApiKeysCard() {
     } catch (err) { setMsg((err as Error).message); setF((x) => ({ ...x, password: '' })); }
   };
   const revoke = async (k: ApiKey) => {
-    if (!confirm(`Unieważnić klucz „${k.name}”? Integracje, które go używają, przestaną działać.`)) return;
+    if (!confirm(t('Unieważnić klucz „{name}”? Integracje, które go używają, przestaną działać.', { name: k.name }))) return;
     await api(`/api/account/api-keys/${k.id}`, { method: 'DELETE' });
     reload();
   };
@@ -50,19 +51,18 @@ export default function ApiKeysCard() {
   if (!data) return null;
   return (
     <div className="card" id="api-keys">
-      <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>
-        Klucz API pozwala pobierać dane Twoich aut do własnych aplikacji i integracji (np. Home Assistant, skrypty, arkusze). Klucz daje dostęp tylko do odczytu i tylko do Twoich aut.{' '}
-        <a href="/api/docs" target="_blank" rel="noreferrer">Dokumentacja API</a>
+      <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>{t('Klucz API pozwala pobierać dane Twoich aut do własnych aplikacji i integracji (np. Home Assistant, skrypty, arkusze). Klucz daje dostęp tylko do odczytu i tylko do Twoich aut.')}{' '}
+        <a href="/api/docs" target="_blank" rel="noreferrer">{t('Dokumentacja API')}</a>
       </p>
 
       {created && (
         <div className="card" style={{ margin: '12px 0', background: 'rgba(124,92,255,.10)' }}>
-          <h3 style={{ marginTop: 0 }}>Nowy klucz „{created.name}”</h3>
-          <p className="muted" style={{ fontSize: 13 }}>Skopiuj go teraz i zapisz w bezpiecznym miejscu. Później nie da się go już wyświetlić.</p>
+          <h3 style={{ marginTop: 0 }}>{t('Nowy klucz „{name}”', { name: created.name })}</h3>
+          <p className="muted" style={{ fontSize: 13 }}>{t('Skopiuj go teraz i zapisz w bezpiecznym miejscu. Później nie da się go już wyświetlić.')}</p>
           <div className="secret" style={{ wordBreak: 'break-all', fontSize: 14 }}>{created.key}</div>
           <div className="row" style={{ marginTop: 10 }}>
-            <button type="button" onClick={() => { navigator.clipboard?.writeText(created.key); setCopied(true); }}>{copied ? 'Skopiowano' : 'Kopiuj klucz'}</button>
-            <button type="button" className="ghost" onClick={() => setCreated(null)}>Zapisałem, ukryj</button>
+            <button type="button" onClick={() => { navigator.clipboard?.writeText(created.key); setCopied(true); }}>{copied ? t('Skopiowano') : t('Kopiuj klucz')}</button>
+            <button type="button" className="ghost" onClick={() => setCreated(null)}>{t('Zapisałem, ukryj')}</button>
           </div>
         </div>
       )}
@@ -76,46 +76,44 @@ export default function ApiKeysCard() {
                 <div style={{ minWidth: 0 }}>
                   <div><b>{k.name}</b> <code className="muted" style={{ fontSize: 12 }}>{k.prefix}…</code></div>
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                    {k.scopes.map((s) => SCOPE_LABEL[s] ?? s).join(' · ')}
+                    {k.scopes.map((s) => (SCOPE_LABEL[s] ? t(SCOPE_LABEL[s]) : s)).join(' · ')}
                   </div>
-                  <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                    Utworzony {day(k.created_at)} · {k.last_used_at ? `ostatnio użyty ${new Date(k.last_used_at).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'jeszcze nieużywany'}
-                    {' · '}{k.expires_at ? (expired ? <span className="error">wygasł {day(k.expires_at)}</span> : `ważny do ${day(k.expires_at)}`) : 'bez daty ważności'}
+                  <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{t('Utworzony')}{' '}{day(k.created_at)} · {k.last_used_at ? t('ostatnio użyty {when}', { when: new Date(k.last_used_at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : t('jeszcze nieużywany')}
+                    {' · '}{k.expires_at ? (expired ? <span className="error">{t('wygasł')}{' '}{day(k.expires_at)}</span> : t('ważny do {d}', { d: day(k.expires_at) ?? '' })) : t('bez daty ważności')}
                   </div>
                 </div>
-                <button className="ghost" style={{ padding: '6px 12px', minHeight: 34, fontSize: 13 }} onClick={() => revoke(k)}>Unieważnij</button>
+                <button className="ghost" style={{ padding: '6px 12px', minHeight: 34, fontSize: 13 }} onClick={() => revoke(k)}>{t('Unieważnij')}</button>
               </div>
             );
           })}
         </div>
-      ) : !open && <p className="muted" style={{ fontSize: 13 }}>Nie masz jeszcze żadnego klucza.</p>}
+      ) : !open && <p className="muted" style={{ fontSize: 13 }}>{t('Nie masz jeszcze żadnego klucza.')}</p>}
 
       {open ? (
         <form className="stack-form" onSubmit={create} style={{ maxWidth: 460 }}>
-          <input placeholder="Nazwa, np. Home Assistant" maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus />
+          <input placeholder={t('Nazwa, np. Home Assistant')} maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus />
           <div>
-            <div className="muted" style={{ fontSize: 13 }}>Co klucz może czytać</div>
+            <div className="muted" style={{ fontSize: 13 }}>{t('Co klucz może czytać')}</div>
             {Object.entries(data.scopes).map(([s, desc]) => (
               <label key={s} className="switch-row" style={{ alignItems: 'flex-start' }}>
                 <input type="checkbox" checked={f.scopes.includes(s)} onChange={() => toggle(s)} />
-                <span>{SCOPE_LABEL[s] ?? s}<br /><span className="muted" style={{ fontSize: 12 }}>{desc}</span></span>
+                <span>{SCOPE_LABEL[s] ? t(SCOPE_LABEL[s]) : s}<br /><span className="muted" style={{ fontSize: 12 }}>{tServer(desc)}</span></span>
               </label>
             ))}
           </div>
-          <label className="muted" style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 4 }}>Ważność
-            <select value={f.expires} onChange={(e) => setF({ ...f, expires: e.target.value })}>
-              <option value="">Bez daty ważności</option>
-              {data.expiryDays.map((d) => <option key={d} value={d}>{d} dni</option>)}
+          <label className="muted" style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 4 }}>{t('Ważność')}<select value={f.expires} onChange={(e) => setF({ ...f, expires: e.target.value })}>
+              <option value="">{t('Bez daty ważności')}</option>
+              {data.expiryDays.map((d) => <option key={d} value={d}>{t('{n} dni', { n: d })}</option>)}
             </select>
           </label>
-          <input type="password" autoComplete="current-password" placeholder="Twoje hasło (potwierdzenie)" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+          <input type="password" autoComplete="current-password" placeholder={t('Twoje hasło (potwierdzenie)')} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
           {msg && <div className="error">{msg}</div>}
           <div className="row">
-            <button type="submit" disabled={!f.name.trim() || !f.scopes.length || !f.password}>Utwórz klucz</button>
-            <button type="button" className="ghost" onClick={() => { setOpen(false); setMsg(null); }}>Anuluj</button>
+            <button type="submit" disabled={!f.name.trim() || !f.scopes.length || !f.password}>{t('Utwórz klucz')}</button>
+            <button type="button" className="ghost" onClick={() => { setOpen(false); setMsg(null); }}>{t('Anuluj')}</button>
           </div>
         </form>
-      ) : data.keys.length < data.maxKeys && <button onClick={() => setOpen(true)}>Nowy klucz API</button>}
+      ) : data.keys.length < data.maxKeys && <button onClick={() => setOpen(true)}>{t('Nowy klucz API')}</button>}
     </div>
   );
 }

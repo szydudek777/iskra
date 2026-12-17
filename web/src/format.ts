@@ -1,15 +1,16 @@
-const nf = (d: number) => new Intl.NumberFormat('pl-PL', { maximumFractionDigits: d, minimumFractionDigits: d });
+import { locale, t } from './i18n';
+const nf = (d: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: d, minimumFractionDigits: d });
 
 export const fmt = (v: number | null | undefined, digits = 0, unit = '') =>
   v === null || v === undefined || Number.isNaN(Number(v)) ? '–' : `${nf(digits).format(Number(v))}${unit ? ' ' + unit : ''}`;
 
 export const fmtDate = (s: string | null | undefined) =>
-  s ? new Date(s).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
+  s ? new Date(s).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
 
 export const fmtDuration = (min: number | null | undefined) => {
   if (min === null || min === undefined) return '–';
   const m = Math.round(Number(min));
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; // jednostki takie same po polsku i angielsku
 };
 
 export const place = (name: string | null | undefined, lat: number | null, lon: number | null) =>
@@ -23,15 +24,18 @@ export function effColor(wh: number | null | undefined): string {
   return `hsl(${hue}, 75%, 50%)`;
 }
 
-export const GEAR: Record<string, string> = { P: 'Parking', D: 'Jazda', R: 'Wsteczny', N: 'Luz' };
-export const CHARGE: Record<string, string> = {
+const GEAR_PL: Record<string, string> = { P: 'Parking', D: 'Jazda', R: 'Wsteczny', N: 'Luz' };
+const CHARGE_PL: Record<string, string> = {
   charging: 'Ładuje się', starting: 'Rozpoczyna ładowanie', complete: 'Naładowano', stopped: 'Ładowanie zatrzymane',
   disconnected: 'Niepodłączona', nopower: 'Brak zasilania',
 };
+/** Bieg i stan ładowania w bieżącym języku. */
+export const gearLabel = (g: string) => (GEAR_PL[g] ? t(GEAR_PL[g]) : g);
+export const chargeStateLabel = (c: string) => (CHARGE_PL[c] ? t(CHARGE_PL[c]) : c);
 
 /** Kwota w złotych; drobne kwoty z większą dokładnością, żeby nie znikały jako 0,00 zł. */
 export const zl = (v: number) => {
   if (!v) return '0 zł';
   const d = v >= 1 ? 2 : v >= 0.01 ? 3 : 4;
-  return `${v.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: d })} zł`;
+  return `${v.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: d })} zł`;
 };

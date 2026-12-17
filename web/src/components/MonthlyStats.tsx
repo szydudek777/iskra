@@ -3,6 +3,7 @@ import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, T
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDuration } from '../format';
+import { locale, plural, t } from '../i18n';
 
 interface Month {
   month: string; drives: number; distance_km: number; odometer_km: number | null; hours: number | null;
@@ -15,7 +16,7 @@ interface Month {
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
 const monthName = (m: string, long = false) => {
   const [y, mm] = m.split('-').map(Number);
-  const s = new Date(y, mm - 1, 1).toLocaleDateString('pl-PL', long ? { month: 'long', year: 'numeric' } : { month: 'short', year: '2-digit' });
+  const s = new Date(y, mm - 1, 1).toLocaleDateString(locale(), long ? { month: 'long', year: 'numeric' } : { month: 'short', year: '2-digit' });
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
@@ -36,17 +37,17 @@ export default function MonthlyStats() {
 
   return (
     <>
-      <h2>Kilometry w kolejnych miesiącach</h2>
-      {!data.length && <p className="muted">Zestawienie pojawi się po pierwszych zarejestrowanych jazdach.</p>}
+      <h2>{t('Kilometry w kolejnych miesiącach')}</h2>
+      {!data.length && <p className="muted">{t('Zestawienie pojawi się po pierwszych zarejestrowanych jazdach.')}</p>}
       {data.length > 0 && (
         <>
           <div className="grid" style={{ marginBottom: 14 }}>
-            <div className="card stat"><div className="label">Od początku {year}</div><div className="value">{fmt(ytdKm, 0, 'km')}</div>
-              <div className="sub">{sum((m) => m.drives)} jazd · {fmt(ytdKm ? (ytdKwh * 1000) / ytdKm : null, 0, 'Wh/km')}</div></div>
-            <div className="card stat"><div className="label">Średnio na miesiąc</div><div className="value">{fmt(ytd.length ? ytdKm / ytd.length : null, 0, 'km')}</div>
-              <div className="sub">{fmt(sum((m) => m.cost_pln), 0, 'zł')} za prąd w {year}</div></div>
-            <div className="card stat"><div className="label">Oszczędność vs paliwo w {year}</div><div className="value saved">{fmt(sum((m) => m.saved_pln), 0, 'zł')}</div>
-              <div className="sub">paliwo kosztowałoby {fmt(sum((m) => m.fuel_cost_pln), 0, 'zł')} (Ustawienia → porównanie)</div></div>
+            <div className="card stat"><div className="label">{t('Od początku')}{' '}{year}</div><div className="value">{fmt(ytdKm, 0, 'km')}</div>
+              <div className="sub">{sum((m) => m.drives)} {plural(sum((m) => m.drives), ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])} · {fmt(ytdKm ? (ytdKwh * 1000) / ytdKm : null, 0, 'Wh/km')}</div></div>
+            <div className="card stat"><div className="label">{t('Średnio na miesiąc')}</div><div className="value">{fmt(ytd.length ? ytdKm / ytd.length : null, 0, 'km')}</div>
+              <div className="sub">{t('{v} za prąd w {y}', { v: fmt(sum((m) => m.cost_pln), 0, 'zł'), y: year })}</div></div>
+            <div className="card stat"><div className="label">{t('Oszczędność vs paliwo w')}{' '}{year}</div><div className="value saved">{fmt(sum((m) => m.saved_pln), 0, 'zł')}</div>
+              <div className="sub">{t('paliwo kosztowałoby {v} (Ustawienia → porównanie)', { v: fmt(sum((m) => m.fuel_cost_pln), 0, 'zł') })}</div></div>
           </div>
 
           <div className="card chart">
@@ -58,7 +59,7 @@ export default function MonthlyStats() {
                 <YAxis yAxisId="km" {...axis} unit=" km" />
                 <YAxis yAxisId="wh" orientation="right" {...axis} unit=" Wh" />
                 <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} />
-                <Bar isAnimationActive={MOTION} yAxisId="km" dataKey="km" name="km (zarejestrowane jazdy)" fill="url(#g-bar)" radius={[6, 6, 0, 0]} />
+                <Bar isAnimationActive={MOTION} yAxisId="km" dataKey="km" name={t('km (zarejestrowane jazdy)')} fill="url(#g-bar)" radius={[6, 6, 0, 0]} />
                 <Line isAnimationActive={MOTION} yAxisId="wh" dataKey="wh" name="Wh/km" stroke="#6EE7FF" dot connectNulls />
                 <Legend />
               </ComposedChart>
@@ -68,36 +69,36 @@ export default function MonthlyStats() {
           <div className="card flush" style={{ marginTop: 14 }}>
             <table className="cards">
               <thead><tr>
-                <th>Miesiąc</th><th>Kilometry</th><th>Wg licznika</th><th>Jazdy</th><th>Dni z jazdą</th><th>Czas jazdy</th>
-                <th>Zużycie</th><th>Energia</th><th>Śr. prędkość</th><th>Najdłuższa</th><th>Temp.</th>
-                <th>Ładowania</th><th>Naładowano</th><th>Koszt</th><th>Zł / 100 km</th><th>Paliwo</th><th>Oszczędność</th>
+                <th>{t('Miesiąc')}</th><th>{t('Kilometry')}</th><th>{t('Wg licznika')}</th><th>{t('Jazdy')}</th><th>{t('Dni z jazdą')}</th><th>{t('Czas jazdy')}</th>
+                <th>{t('Zużycie')}</th><th>{t('Energia')}</th><th>{t('Śr. prędkość')}</th><th>{t('Najdłuższa')}</th><th>{t('Temp.')}</th>
+                <th>{t('Ładowania')}</th><th>{t('Naładowano')}</th><th>{t('Koszt')}</th><th>{t('Zł / 100 km')}</th><th>{t('Paliwo')}</th><th>{t('Oszczędność')}</th>
               </tr></thead>
               <tbody>
                 {data.map((m) => (
                   <tr key={m.month}>
                     <td className="title">{monthName(m.month, true)}</td>
-                    <td data-label="Kilometry"><b>{fmt(m.distance_km, 0, 'km')}</b></td>
-                    <td data-label="Wg licznika">{fmt(m.odometer_km, 0, 'km')}</td>
-                    <td data-label="Jazdy">{m.drives}</td>
-                    <td data-label="Dni z jazdą">{m.driving_days}</td>
-                    <td data-label="Czas jazdy">{fmtDuration(m.hours === null ? null : m.hours * 60)}</td>
-                    <td data-label="Zużycie"><span className="eff" style={{ background: effColor(m.wh_per_km) }} />{fmt(m.wh_per_km, 0, 'Wh/km')}</td>
-                    <td data-label="Energia">{fmt(m.energy_kwh, 0, 'kWh')}</td>
-                    <td data-label="Śr. prędkość">{fmt(m.avg_speed_kmh, 0, 'km/h')}</td>
-                    <td data-label="Najdłuższa">{fmt(m.longest_km, 0, 'km')}</td>
-                    <td data-label="Temp.">{fmt(m.avg_outside_temp, 0, '°C')}</td>
-                    <td data-label="Ładowania">{m.charges}</td>
-                    <td data-label="Naładowano">{fmt(m.energy_added_kwh, 0, 'kWh')}{m.dc_kwh ? <span className="muted"> (DC {fmt(m.dc_kwh, 0)})</span> : null}</td>
-                    <td data-label="Koszt">{fmt(m.cost_pln, 0, 'zł')}</td>
-                    <td data-label="Zł / 100 km">{fmt(m.cost_per_100km_pln, 2, 'zł')}</td>
-                    <td data-label="Paliwo">{fmt(m.fuel_cost_pln, 0, 'zł')}</td>
-                    <td data-label="Oszczędność" className={m.saved_pln && m.saved_pln > 0 ? 'saved' : ''}>{fmt(m.saved_pln, 0, 'zł')}</td>
+                    <td data-label={t('Kilometry')}><b>{fmt(m.distance_km, 0, 'km')}</b></td>
+                    <td data-label={t('Wg licznika')}>{fmt(m.odometer_km, 0, 'km')}</td>
+                    <td data-label={t('Jazdy')}>{m.drives}</td>
+                    <td data-label={t('Dni z jazdą')}>{m.driving_days}</td>
+                    <td data-label={t('Czas jazdy')}>{fmtDuration(m.hours === null ? null : m.hours * 60)}</td>
+                    <td data-label={t('Zużycie')}><span className="eff" style={{ background: effColor(m.wh_per_km) }} />{fmt(m.wh_per_km, 0, 'Wh/km')}</td>
+                    <td data-label={t('Energia')}>{fmt(m.energy_kwh, 0, 'kWh')}</td>
+                    <td data-label={t('Śr. prędkość')}>{fmt(m.avg_speed_kmh, 0, 'km/h')}</td>
+                    <td data-label={t('Najdłuższa')}>{fmt(m.longest_km, 0, 'km')}</td>
+                    <td data-label={t('Temp.')}>{fmt(m.avg_outside_temp, 0, '°C')}</td>
+                    <td data-label={t('Ładowania')}>{m.charges}</td>
+                    <td data-label={t('Naładowano')}>{fmt(m.energy_added_kwh, 0, 'kWh')}{m.dc_kwh ? <span className="muted"> (DC {fmt(m.dc_kwh, 0)})</span> : null}</td>
+                    <td data-label={t('Koszt')}>{fmt(m.cost_pln, 0, 'zł')}</td>
+                    <td data-label={t('Zł / 100 km')}>{fmt(m.cost_per_100km_pln, 2, 'zł')}</td>
+                    <td data-label={t('Paliwo')}>{fmt(m.fuel_cost_pln, 0, 'zł')}</td>
+                    <td data-label={t('Oszczędność')} className={m.saved_pln && m.saved_pln > 0 ? 'saved' : ''}>{fmt(m.saved_pln, 0, 'zł')}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="muted" style={{ fontSize: 13 }}>„Kilometry” to suma zarejestrowanych jazd, a „wg licznika” to przyrost przebiegu w danym miesiącu. Duża różnica oznacza jazdy, których aplikacja nie zarejestrowała, np. gdy telemetria była wyłączona.</p>
+          <p className="muted" style={{ fontSize: 13 }}>{t('„Kilometry” to suma zarejestrowanych jazd, a „wg licznika” to przyrost przebiegu w danym miesiącu. Duża różnica oznacza jazdy, których aplikacja nie zarejestrowała, np. gdy telemetria była wyłączona.')}</p>
         </>
       )}
     </>

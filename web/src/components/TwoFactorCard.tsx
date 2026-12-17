@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { useApi } from '../hooks';
+import { t } from '../i18n';
 
 interface Status { enabled: boolean; backupCodesLeft: number }
 interface Setup { secret: string; otpauthUrl: string; qrSvg: string }
@@ -37,61 +38,61 @@ export default function TwoFactorCard({ onChange }: { onChange: () => void }) {
     done((await api<{ backupCodes: string[] }>('/api/account/2fa/backup-codes', { method: 'POST', body: { code: f.code } })).backupCodes);
   }); };
 
-  const codeInput = (placeholder = 'Kod z aplikacji (6 cyfr)') => (
+  const codeInput = (placeholder = t('Kod z aplikacji (6 cyfr)')) => (
     <input inputMode="numeric" autoComplete="one-time-code" placeholder={placeholder} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />
   );
-  const cancel = <button type="button" className="ghost" onClick={reset}>Anuluj</button>;
+  const cancel = <button type="button" className="ghost" onClick={reset}>{t('Anuluj')}</button>;
   if (!status) return null;
 
   return (
     <>
       <div className="row between" style={{ marginBottom: 8 }}>
-        <span className={`pill ${status.enabled ? 'on' : 'off'}`} style={{ padding: '4px 10px' }}>{status.enabled ? 'Włączona' : 'Wyłączona'}</span>
-        {status.enabled && <span className="muted" style={{ fontSize: 13 }}>Kody zapasowe: {status.backupCodesLeft} z 10</span>}
+        <span className={`pill ${status.enabled ? 'on' : 'off'}`} style={{ padding: '4px 10px' }}>{status.enabled ? t('Włączona') : t('Wyłączona')}</span>
+        {status.enabled && <span className="muted" style={{ fontSize: 13 }}>{t('Kody zapasowe: {n} z 10', { n: status.backupCodesLeft })}</span>}
       </div>
 
       {codes && (
         <div className="card" style={{ margin: '12px 0', background: 'rgba(124,92,255,.10)' }}>
-          <h3>Twoje kody zapasowe</h3>
-          <p className="muted" style={{ fontSize: 13 }}>Zapisz je w bezpiecznym miejscu (np. w menedżerze haseł). Każdy działa jeden raz, gdy nie masz przy sobie telefonu. Widać je tylko teraz.</p>
+          <h3>{t('Twoje kody zapasowe')}</h3>
+          <p className="muted" style={{ fontSize: 13 }}>{t('Zapisz je w bezpiecznym miejscu (np. w menedżerze haseł). Każdy działa jeden raz, gdy nie masz przy sobie telefonu. Widać je tylko teraz.')}</p>
           <div className="backup-codes">{codes.map((c) => <span key={c}>{c}</span>)}</div>
           <div className="row">
-            <button type="button" onClick={() => navigator.clipboard?.writeText(`EVoke – kody zapasowe\n${codes.join('\n')}`)}>Kopiuj kody</button>
-            <button type="button" className="ghost" onClick={() => setCodes(null)}>Zapisałem, ukryj</button>
+            <button type="button" onClick={() => navigator.clipboard?.writeText(`${t('EVoke – kody zapasowe')}\n${codes.join('\n')}`)}>{t('Kopiuj kody')}</button>
+            <button type="button" className="ghost" onClick={() => setCodes(null)}>{t('Zapisałem, ukryj')}</button>
           </div>
         </div>
       )}
 
       {mode === 'idle' && !status.enabled && (
         <>
-          <p className="muted" style={{ fontSize: 14 }}>Przy logowaniu oprócz hasła wpiszesz 6-cyfrowy kod z aplikacji na telefonie (Google Authenticator, Microsoft Authenticator, 1Password i inne). Nikt nie zaloguje się samym hasłem.</p>
-          <button onClick={() => setMode('password')}>Włącz weryfikację dwuetapową</button>
+          <p className="muted" style={{ fontSize: 14 }}>{t('Przy logowaniu oprócz hasła wpiszesz 6-cyfrowy kod z aplikacji na telefonie (Google Authenticator, Microsoft Authenticator, 1Password i inne). Nikt nie zaloguje się samym hasłem.')}</p>
+          <button onClick={() => setMode('password')}>{t('Włącz weryfikację dwuetapową')}</button>
         </>
       )}
 
       {mode === 'password' && (
         <form className="stack-form" onSubmit={start}>
-          <p className="muted" style={{ fontSize: 14, margin: 0 }}>Potwierdź hasłem, że to Ty.</p>
-          <input type="password" autoComplete="current-password" placeholder="Obecne hasło" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoFocus />
+          <p className="muted" style={{ fontSize: 14, margin: 0 }}>{t('Potwierdź hasłem, że to Ty.')}</p>
+          <input type="password" autoComplete="current-password" placeholder={t('Obecne hasło')} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoFocus />
           {msg && <div className="error">{msg}</div>}
-          <div className="row"><button type="submit">Dalej</button>{cancel}</div>
+          <div className="row"><button type="submit">{t('Dalej')}</button>{cancel}</div>
         </form>
       )}
 
       {mode === 'scan' && setup && (
         <form onSubmit={confirm}>
           <div className="twofa-setup">
-            <div className="twofa-qr" dangerouslySetInnerHTML={{ __html: setup.qrSvg }} aria-label="Kod QR do aplikacji uwierzytelniającej" />
+            <div className="twofa-qr" dangerouslySetInnerHTML={{ __html: setup.qrSvg }} aria-label={t('Kod QR do aplikacji uwierzytelniającej')} />
             <div className="stack-form">
               <ol className="twofa-steps">
-                <li>Otwórz aplikację uwierzytelniającą na telefonie i dodaj nowe konto.</li>
-                <li>Zeskanuj kod QR. Na telefonie możesz też <a href={setup.otpauthUrl}>otworzyć ten link</a> albo wpisać klucz ręcznie.</li>
-                <li>Wpisz 6-cyfrowy kod, który pokaże aplikacja.</li>
+                <li>{t('Otwórz aplikację uwierzytelniającą na telefonie i dodaj nowe konto.')}</li>
+                <li>{t('Zeskanuj kod QR. Na telefonie możesz też')}{' '}<a href={setup.otpauthUrl}>{t('otworzyć ten link')}</a>{' '}{t('albo wpisać klucz ręcznie.')}</li>
+                <li>{t('Wpisz 6-cyfrowy kod, który pokaże aplikacja.')}</li>
               </ol>
               <span className="secret" style={{ fontSize: 14, wordBreak: 'break-all' }}>{setup.secret.match(/.{1,4}/g)?.join(' ')}</span>
               {codeInput()}
               {msg && <div className="error">{msg}</div>}
-              <div className="row"><button type="submit">Włącz</button>{cancel}</div>
+              <div className="row"><button type="submit">{t('Włącz')}</button>{cancel}</div>
             </div>
           </div>
         </form>
@@ -99,26 +100,26 @@ export default function TwoFactorCard({ onChange }: { onChange: () => void }) {
 
       {mode === 'idle' && status.enabled && (
         <div className="row">
-          <button className="ghost" onClick={() => setMode('regen')}>Nowe kody zapasowe</button>
-          <button className="ghost" onClick={() => setMode('disable')}>Wyłącz</button>
+          <button className="ghost" onClick={() => setMode('regen')}>{t('Nowe kody zapasowe')}</button>
+          <button className="ghost" onClick={() => setMode('disable')}>{t('Wyłącz')}</button>
         </div>
       )}
 
       {mode === 'regen' && (
         <form className="stack-form" onSubmit={regen}>
-          <p className="muted" style={{ fontSize: 14, margin: 0 }}>Dotychczasowe kody zapasowe przestaną działać.</p>
+          <p className="muted" style={{ fontSize: 14, margin: 0 }}>{t('Dotychczasowe kody zapasowe przestaną działać.')}</p>
           {codeInput()}
           {msg && <div className="error">{msg}</div>}
-          <div className="row"><button type="submit">Wygeneruj</button>{cancel}</div>
+          <div className="row"><button type="submit">{t('Wygeneruj')}</button>{cancel}</div>
         </form>
       )}
 
       {mode === 'disable' && (
         <form className="stack-form" onSubmit={disable}>
-          <input type="password" autoComplete="current-password" placeholder="Obecne hasło" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoFocus />
-          {codeInput('Kod z aplikacji albo kod zapasowy')}
+          <input type="password" autoComplete="current-password" placeholder={t('Obecne hasło')} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoFocus />
+          {codeInput(t('Kod z aplikacji albo kod zapasowy'))}
           {msg && <div className="error">{msg}</div>}
-          <div className="row"><button type="submit">Wyłącz weryfikację</button>{cancel}</div>
+          <div className="row"><button type="submit">{t('Wyłącz weryfikację')}</button>{cancel}</div>
         </form>
       )}
     </>

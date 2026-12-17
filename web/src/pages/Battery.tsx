@@ -4,6 +4,7 @@ import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate } from '../format';
 import Stat from '../components/Stat';
+import { locale, t } from '../i18n';
 
 interface BatteryResp {
   updated_at: string;
@@ -37,7 +38,7 @@ const BMS: Record<string, string> = {
 };
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
 const tip = { contentStyle: { background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 } };
-const dayLabel = (d: string) => new Date(d).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
+const dayLabel = (d: string) => new Date(d).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 const round = (v: number | null, d = 1) => (v === null ? null : Number(v.toFixed(d)));
 
 export default function Battery() {
@@ -59,58 +60,55 @@ export default function Battery() {
 
   return (
     <>
-      <h1>Bateria</h1>
-      <p className="page-sub">aktualizacja {fmtDate(data.updated_at)}{d.trackingSince && <> · historia od {fmtDate(d.trackingSince)}</>}</p>
-      {!hasData && <p className="muted">Brak danych o baterii. Pojawią się po włączeniu telemetrii z nowymi polami (configureTelemetry).</p>}
+      <h1>{t('Bateria')}</h1>
+      <p className="page-sub">{t('aktualizacja')}{' '}{fmtDate(data.updated_at)}{d.trackingSince && <>{' '}{t('· historia od')}{' '}{fmtDate(d.trackingSince)}</>}</p>
+      {!hasData && <p className="muted">{t('Brak danych o baterii. Pojawią się po włączeniu telemetrii z nowymi polami (configureTelemetry).')}</p>}
 
-      <h2>Kondycja</h2>
+      <h2>{t('Kondycja')}</h2>
       <div className="grid">
-        <Stat label="Pojemność przy 100%" value={fmt(d.fullKwh, 1, 'kWh')} sub={d.fullKwhEstimated ? 'szacunek z SoC i energii' : 'wg BMS'} />
-        <Stat label="Degradacja" value={fmt(d.degradationPct, 1, '%')}
-          sub={d.referenceKwh ? `względem ${fmt(d.referenceKwh, 1, 'kWh')} (${d.referenceSource === 'settings' ? 'z ustawień' : 'najwyższa zaobserwowana'})` : 'wpisz pojemność nowej baterii w Ustawieniach'} />
-        <Stat label="Zasięg przy 100%" value={fmt(d.rangeAt100Km, 0, 'km')} sub="idealny, wg auta" />
-        <Stat label="Pełne cykle" value={fmt(d.cycles, 0)} sub={`naładowano łącznie ${fmt(c.lifetimeChargedKwh, 0, 'kWh')}`} />
+        <Stat label={t('Pojemność przy 100%')} value={fmt(d.fullKwh, 1, 'kWh')} sub={d.fullKwhEstimated ? t('szacunek z SoC i energii') : t('wg BMS')} />
+        <Stat label={t('Degradacja')} value={fmt(d.degradationPct, 1, '%')}
+          sub={d.referenceKwh ? t('względem {v} ({src})', { v: fmt(d.referenceKwh, 1, 'kWh'), src: d.referenceSource === 'settings' ? t('z ustawień') : t('najwyższa zaobserwowana') }) : t('wpisz pojemność nowej baterii w Ustawieniach')} />
+        <Stat label={t('Zasięg przy 100%')} value={fmt(d.rangeAt100Km, 0, 'km')} sub={t('idealny, wg auta')} />
+        <Stat label={t('Pełne cykle')} value={fmt(d.cycles, 0)} sub={t('naładowano łącznie {v}', { v: fmt(c.lifetimeChargedKwh, 0, 'kWh') })} />
       </div>
 
       {data.forecast && (
         <>
-          <h2>Prognoza żywotności</h2>
+          <h2>{t('Prognoza żywotności')}</h2>
           <div className="grid">
-            <Stat label="Wystarczy jeszcze na" value={data.forecast.yearsLeft !== null ? `${fmt(data.forecast.yearsLeft, 1)} lat` : collecting ? 'zbieram dane' : '–'}
+            <Stat label={t('Wystarczy jeszcze na')} value={data.forecast.yearsLeft !== null ? t('{n} lat', { n: fmt(data.forecast.yearsLeft, 1) }) : collecting ? t('zbieram dane') : '–'}
               sub={collecting
-                ? `prognoza po ${data.forecast.minHistoryDays} dniach danych (jest ${fmt(data.forecast.historyDays, 0)})`
-                : data.forecast.cyclesLeft !== null ? `zostało ${fmt(data.forecast.cyclesLeft, 0)} z ${data.forecast.ratedCycles} cykli` : 'potrzebna pojemność baterii i liczniki energii'} />
-            <Stat label="Przebieg na koniec" value={fmt(data.forecast.kmAtEnd, 0, 'km')} sub={data.forecast.kmPerCycle ? `ok. ${fmt(data.forecast.kmPerCycle, 0, 'km')} na jeden cykl` : undefined} />
-            <Stat label="Tempo" value={data.forecast.cyclesPerMonth !== null ? `${fmt(data.forecast.cyclesPerMonth, 1)} cyklu / mies.` : collecting ? 'zbieram dane' : '–'}
-              sub={data.forecast.kmPerMonth !== null ? `${fmt(data.forecast.kmPerMonth, 0, 'km')} miesięcznie` : undefined} />
+                ? t('prognoza po {min} dniach danych (jest {n})', { min: data.forecast.minHistoryDays ?? 14, n: fmt(data.forecast.historyDays, 0) })
+                : data.forecast.cyclesLeft !== null ? t('zostało {left} z {all} cykli', { left: fmt(data.forecast.cyclesLeft, 0), all: data.forecast.ratedCycles }) : t('potrzebna pojemność baterii i liczniki energii')} />
+            <Stat label={t('Przebieg na koniec')} value={fmt(data.forecast.kmAtEnd, 0, 'km')} sub={data.forecast.kmPerCycle ? t('ok. {v} na jeden cykl', { v: fmt(data.forecast.kmPerCycle, 0, 'km') }) : undefined} />
+            <Stat label={t('Tempo')} value={data.forecast.cyclesPerMonth !== null ? t('{n} cyklu / mies.', { n: fmt(data.forecast.cyclesPerMonth, 1) }) : collecting ? t('zbieram dane') : '–'}
+              sub={data.forecast.kmPerMonth !== null ? t('{v} miesięcznie', { v: fmt(data.forecast.kmPerMonth, 0, 'km') }) : undefined} />
           </div>
-          <p className="muted" style={{ fontSize: 13 }}>
-            Cykl to naładowanie całej pojemności, np. dwa ładowania 20→70% to jeden cykl. Zakładamy, że bateria wytrzyma co najmniej {data.forecast.ratedCycles} cykli,
-            a tempo liczymy {data.forecast.rateSource === 'battery' ? 'z liczników energii baterii' : 'z ładowań z ostatnich 90 dni'} (najwcześniej po {data.forecast.minHistoryDays ?? 14} dniach danych). Kilometry na cykl to przebieg auta podzielony przez dotychczasowe cykle. To szacunek: wiele baterii wytrzymuje znacznie więcej.
-          </p>
+          <p className="muted" style={{ fontSize: 13 }}>{t('Cykl to naładowanie całej pojemności, np. dwa ładowania 20→70% to jeden cykl. Zakładamy, że bateria wytrzyma co najmniej {cycles} cykli, a tempo liczymy {src} (najwcześniej po {days} dniach danych).', { cycles: data.forecast.ratedCycles, src: data.forecast.rateSource === 'battery' ? t('z liczników energii baterii') : t('z ładowań z ostatnich 90 dni'), days: data.forecast.minHistoryDays ?? 14 })}{' '}{t('Kilometry na cykl to przebieg auta podzielony przez dotychczasowe cykle. To szacunek: wiele baterii wytrzymuje znacznie więcej.')}</p>
         </>
       )}
 
-      <h2>Teraz</h2>
+      <h2>{t('Teraz')}</h2>
       <div className="grid">
-        <Stat label="Naładowanie" value={fmt(c.soc, 0, '%')} sub={`${fmt(c.energyKwh, 1, 'kWh')} w baterii`} />
-        <Stat label="Temperatura modułów" value={c.moduleTempMin !== null ? `${fmt(c.moduleTempMin, 0)}–${fmt(c.moduleTempMax, 0, '°C')}` : '–'}
-          sub={c.heaterOn ? 'grzałka baterii włączona' : c.heaterOn === false ? 'grzałka wyłączona' : undefined} />
-        <Stat label="Balans ogniw" value={fmt(c.imbalanceMv, 0, 'mV')} sub={c.brickVMin !== null ? `${fmt(c.brickVMin, 3)}–${fmt(c.brickVMax, 3, 'V')}` : undefined} />
-        <Stat label="Pakiet" value={fmt(c.packVoltage, 0, 'V')} sub={`${fmt(c.packCurrent, 1, 'A')} · ${fmt(c.packPowerKw, 1, 'kW')}`} />
-        <Stat label="Stan BMS" value={c.bmsState ? BMS[c.bmsState] ?? c.bmsState : '–'} sub={c.brickSocMin !== null ? `min. SoC ogniwa ${fmt(c.brickSocMin, 0, '%')}` : undefined} />
+        <Stat label={t('Naładowanie')} value={fmt(c.soc, 0, '%')} sub={t('{v} w baterii', { v: fmt(c.energyKwh, 1, 'kWh') })} />
+        <Stat label={t('Temperatura modułów')} value={c.moduleTempMin !== null ? `${fmt(c.moduleTempMin, 0)}–${fmt(c.moduleTempMax, 0, '°C')}` : '–'}
+          sub={c.heaterOn ? t('grzałka baterii włączona') : c.heaterOn === false ? t('grzałka wyłączona') : undefined} />
+        <Stat label={t('Balans ogniw')} value={fmt(c.imbalanceMv, 0, 'mV')} sub={c.brickVMin !== null ? `${fmt(c.brickVMin, 3)}–${fmt(c.brickVMax, 3, 'V')}` : undefined} />
+        <Stat label={t('Pakiet')} value={fmt(c.packVoltage, 0, 'V')} sub={`${fmt(c.packCurrent, 1, 'A')} · ${fmt(c.packPowerKw, 1, 'kW')}`} />
+        <Stat label={t('Stan BMS')} value={c.bmsState ? (BMS[c.bmsState] ? t(BMS[c.bmsState]) : c.bmsState) : '–'} sub={c.brickSocMin !== null ? t('min. SoC ogniwa {p}', { p: fmt(c.brickSocMin, 0, '%') }) : undefined} />
       </div>
 
-      <h2>Energia przez cały okres eksploatacji</h2>
+      <h2>{t('Energia przez cały okres eksploatacji')}</h2>
       <div className="grid">
-        <Stat label="Ładowanie DC (Supercharger itp.)" value={fmt(d.dcSharePct, 0, '%')} sub={`${fmt(c.lifetimeDcKwh, 0, 'kWh')} z ${fmt(c.lifetimeChargedKwh, 0, 'kWh')}`} />
-        <Stat label="Odzysk z rekuperacji" value={fmt(c.lifetimeRegenKwh, 0, 'kWh')} sub={d.regenSharePct !== null ? `${fmt(d.regenSharePct, 1, '%')} zużytej energii` : undefined} />
-        <Stat label="Energia zużyta" value={fmt(c.lifetimeUsedKwh, 0, 'kWh')} />
+        <Stat label={t('Ładowanie DC (Supercharger itp.)')} value={fmt(d.dcSharePct, 0, '%')} sub={`${fmt(c.lifetimeDcKwh, 0, 'kWh')} z ${fmt(c.lifetimeChargedKwh, 0, 'kWh')}`} />
+        <Stat label={t('Odzysk z rekuperacji')} value={fmt(c.lifetimeRegenKwh, 0, 'kWh')} sub={d.regenSharePct !== null ? t('{p} zużytej energii', { p: fmt(d.regenSharePct, 1, '%') }) : undefined} />
+        <Stat label={t('Energia zużyta')} value={fmt(c.lifetimeUsedKwh, 0, 'kWh')} />
       </div>
 
       {days.length > 0 && (
         <>
-          <h2>Pojemność baterii w czasie</h2>
+          <h2>{t('Pojemność baterii w czasie')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
               <LineChart data={days}>
@@ -118,12 +116,12 @@ export default function Battery() {
                 <XAxis dataKey="label" {...axis} />
                 <YAxis {...axis} unit=" kWh" domain={['dataMin - 2', 'dataMax + 1']} />
                 <Tooltip {...tip} />
-                <Line isAnimationActive={MOTION} dataKey="full" name="Pojemność przy 100%" stroke="#8E7BFF" dot={false} connectNulls />
+                <Line isAnimationActive={MOTION} dataKey="full" name={t('Pojemność przy 100%')} stroke="#8E7BFF" dot={false} connectNulls />
               </LineChart>
             </ResponsiveContainer>
           </div>
 
-          <h2>Temperatura modułów (min–max) i na zewnątrz</h2>
+          <h2>{t('Temperatura modułów (min–max) i na zewnątrz')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
               <ComposedChart data={days}>
@@ -131,14 +129,14 @@ export default function Battery() {
                 <XAxis dataKey="label" {...axis} />
                 <YAxis {...axis} unit="°C" />
                 <Tooltip {...tip} />
-                <Area isAnimationActive={MOTION} dataKey="tempRange" name="Moduły min–max" stroke="#B26BFF" fill="#B26BFF44" connectNulls />
-                <Line isAnimationActive={MOTION} dataKey="out" name="Na zewnątrz" stroke="#6EE7FF" dot={false} connectNulls />
+                <Area isAnimationActive={MOTION} dataKey="tempRange" name={t('Moduły min–max')} stroke="#B26BFF" fill="#B26BFF44" connectNulls />
+                <Line isAnimationActive={MOTION} dataKey="out" name={t('Na zewnątrz')} stroke="#6EE7FF" dot={false} connectNulls />
                 <Legend />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
 
-          <h2>Balans ogniw (rozrzut napięć)</h2>
+          <h2>{t('Balans ogniw (rozrzut napięć)')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
               <LineChart data={days}>
@@ -146,14 +144,14 @@ export default function Battery() {
                 <XAxis dataKey="label" {...axis} />
                 <YAxis {...axis} unit=" mV" />
                 <Tooltip {...tip} />
-                <Line isAnimationActive={MOTION} dataKey="imb" name="Średnio" stroke="#4BE3A0" dot={false} connectNulls />
-                <Line isAnimationActive={MOTION} dataKey="imbMax" name="Maksymalnie" stroke="#FF6B8A" dot={false} connectNulls strokeDasharray="4 3" />
+                <Line isAnimationActive={MOTION} dataKey="imb" name={t('Średnio')} stroke="#4BE3A0" dot={false} connectNulls />
+                <Line isAnimationActive={MOTION} dataKey="imbMax" name={t('Maksymalnie')} stroke="#FF6B8A" dot={false} connectNulls strokeDasharray="4 3" />
                 <Legend />
               </LineChart>
             </ResponsiveContainer>
           </div>
 
-          <h2>Ładowanie AC / DC i odzysk z rekuperacji dziennie</h2>
+          <h2>{t('Ładowanie AC / DC i odzysk z rekuperacji dziennie')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
               <BarChart data={days}>
@@ -163,7 +161,7 @@ export default function Battery() {
                 <Tooltip {...tip} />
                 <Bar isAnimationActive={MOTION} dataKey="ac" name="AC" stackId="c" fill="#4BE3A0" />
                 <Bar isAnimationActive={MOTION} dataKey="dc" name="DC" stackId="c" fill="#B26BFF" />
-                <Bar isAnimationActive={MOTION} dataKey="regen" name="Rekuperacja" fill="#6EE7FF" />
+                <Bar isAnimationActive={MOTION} dataKey="regen" name={t('Rekuperacja')} fill="#6EE7FF" />
                 <Legend />
               </BarChart>
             </ResponsiveContainer>

@@ -23,9 +23,11 @@ import Software from './pages/Software';
 import Details from './pages/Details';
 import { APP_VERSION } from './changelog';
 import { useIdleLogout } from './idle';
+import { LangSwitch, t } from './i18n';
 
 
 
+// Etykiety po polsku; tłumaczy je t() przy rysowaniu
 const NAV = [
   { to: '/', label: 'Panel', icon: 'gauge', end: true },
   { to: '/drives', label: 'Jazdy', icon: 'route' },
@@ -59,22 +61,25 @@ export default function App() {
       <div className="layout">
         {/* Komputer i tablet: boczne menu z wyborem auta */}
         <aside className="sidebar">
-          <Link to="/" className="brand" aria-label="EVoke – Panel" title="Panel"><Logo /><span className="brand-word"><Wordmark /></span></Link>
+          <Link to="/" className="brand" aria-label={`EVoke – ${t('Panel')}`} title={t('Panel')}><Logo /><span className="brand-word"><Wordmark /></span></Link>
           <div className="sidebar-switcher"><VehicleSwitcher /></div>
           <nav>
             {[...NAV, ...SIDE_EXTRA, ...(isAdmin ? [{ to: '/admin', label: 'Użytkownicy', icon: 'users' }] : []), { to: '/settings', label: 'Ustawienia', icon: 'gear' }].map((n) => (
-              <NavLink key={n.to} to={n.to} end={'end' in n ? Boolean(n.end) : false}><Icon name={n.icon} /><span>{n.label}</span></NavLink>
+              <NavLink key={n.to} to={n.to} end={'end' in n ? Boolean(n.end) : false}><Icon name={n.icon} /><span>{t(n.label)}</span></NavLink>
             ))}
           </nav>
-          <Link to="/changelog" className="app-version" title="Co nowego">v{APP_VERSION}</Link>
+          <div className="sidebar-foot">
+            <Link to="/changelog" className="app-version" title={t('Co nowego')}>v{APP_VERSION}</Link>
+            <LangSwitch />
+          </div>
         </aside>
 
         <div className="content">
           {/* Telefon i tablet: górny pasek z wyborem auta */}
           <header className="topbar">
-            <Link to="/" className="brand" aria-label="EVoke – Panel" title="Panel"><Logo /></Link>
+            <Link to="/" className="brand" aria-label={`EVoke – ${t('Panel')}`} title={t('Panel')}><Logo /></Link>
             <VehicleSwitcher />
-            <Link to="/settings" className="icon-btn" aria-label="Ustawienia"><Icon name="gear" /></Link>
+            <Link to="/settings" className="icon-btn" aria-label={t('Ustawienia')}><Icon name="gear" /></Link>
           </header>
           <main className="main">
             <Routes>
@@ -98,7 +103,7 @@ export default function App() {
         {/* Telefon: dolny pasek zakładek */}
         <nav className="tabbar">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end}><Icon name={n.icon} /><span>{n.label}</span></NavLink>
+            <NavLink key={n.to} to={n.to} end={n.end}><Icon name={n.icon} /><span>{t(n.label)}</span></NavLink>
           ))}
         </nav>
       </div>

@@ -3,6 +3,7 @@
  * a gdy jej nie ma albo się nie wczyta, zdjęcie z Wikimedia Commons (licencje w public/cars/CREDITS.md).
  */
 import { useEffect, useState } from 'react';
+import { t } from '../i18n';
 
 export type CarLook = 'm3' | 'my' | 'myj';
 
@@ -57,9 +58,9 @@ export default function CarPhoto({ look, renders = [], credit = true }: { look: 
   if (i < renders.length) {
     return (
       <figure className={`car-photo render${loaded ? ' loaded' : ''}`}>
-        <img key={renders[i]} src={renders[i]} alt="Twoja Tesla" decoding="async" referrerPolicy="no-referrer"
+        <img key={renders[i]} src={renders[i]} alt={t('Twoja Tesla')} decoding="async" referrerPolicy="no-referrer"
           onLoad={() => setLoaded(true)} onError={() => { setLoaded(false); setI((n) => n + 1); }} />
-        {credit && <figcaption>Wizualizacja: konfigurator Tesli</figcaption>}
+        {credit && <figcaption>{t('Wizualizacja: konfigurator Tesli')}</figcaption>}
       </figure>
     );
   }
@@ -67,9 +68,7 @@ export default function CarPhoto({ look, renders = [], credit = true }: { look: 
     <figure className="car-photo">
       <img src={p.src} alt={`Tesla ${p.label}`} loading="lazy" decoding="async" />
       {credit && (
-        <figcaption>
-          Zdjęcie: <a href={p.page} target="_blank" rel="noreferrer">{p.author}</a>, <a href={p.licenseUrl} target="_blank" rel="noreferrer">{p.license}</a>, Wikimedia Commons
-        </figcaption>
+        <figcaption>{t('Zdjęcie:')}{' '}<a href={p.page} target="_blank" rel="noreferrer">{p.author}</a>, <a href={p.licenseUrl} target="_blank" rel="noreferrer">{p.license}</a>{t(', Wikimedia Commons')}</figcaption>
       )}
     </figure>
   );
