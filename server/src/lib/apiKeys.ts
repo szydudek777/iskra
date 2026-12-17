@@ -17,7 +17,7 @@ export const ALL_SCOPES = Object.keys(SCOPES) as Scope[];
 export const isScope = (s: unknown): s is Scope => typeof s === 'string' && s in SCOPES;
 
 export const KEY_PREFIX = 'mlv_';
-/** Klucze utworzone przed zmianą nazwy (0.19.0–0.24.x, „evk_”) działają dalej. */
+/** Klucze utworzone przed zmianą nazwy (0.19.0–0.23.x, „evk_”) działają dalej. */
 export const LEGACY_PREFIXES = ['evk_'];
 export const MAX_KEYS = 20;
 export const EXPIRY_DAYS = [30, 90, 365] as const;

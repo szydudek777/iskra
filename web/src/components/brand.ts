@@ -1,5 +1,5 @@
 /**
- * Kształty znaku Mileva (0.25.0), rysowane od zera, nie z kroju pisma.
+ * Kształty znaku Mileva (0.24.0), rysowane od zera, nie z kroju pisma.
  * Litery mają wysokość 100 jednostek, linię bazową y=100 i kursywę skewX(-11°) wokół linii bazowej.
  * Napis: MILEVA, EV w gradiencie Zorzy, ostatnie A to droga z linią środkową w gradiencie.
  * Ikona: monogram „mEV” (białe m, EV w gradiencie, cienka błyskawica przez EV).

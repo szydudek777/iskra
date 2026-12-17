@@ -2,7 +2,7 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
-## [0.25.0] - 2026-12-17
+## [0.24.0] - 2026-12-17
 
 ### Nowe
 - Nowa nazwa i logo: aplikacja nazywa się teraz Mileva (mile + EV). Napis MILEVA ma litery narysowane od zera, w kursywie: EV w gradiencie Zorzy, a ostatnie A to droga z linią środkową. Nowa ikona aplikacji to monogram „mEV” na ciemnym kafelku.

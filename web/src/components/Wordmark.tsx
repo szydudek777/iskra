@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { SKEW, WORD, WORD_W } from './brand';
 
 /**
- * Napis MILEVA (0.25.0): kursywa, EV w gradiencie Zorzy, ostatnie A jako droga z linią środkową w gradiencie.
+ * Napis MILEVA (0.24.0): kursywa, EV w gradiencie Zorzy, ostatnie A jako droga z linią środkową w gradiencie.
  * Litery są narysowane jako krzywe (brand.ts), więc napis nie zależy od fontów. Białe litery mają kolor tekstu (currentColor).
  */
 export default function Wordmark({ className = 'wordmark', title = 'Mileva' }: { className?: string; title?: string }) {
