@@ -1,5 +1,6 @@
 import { query } from '../db.js';
 import { endpointGroup, fieldGroup, GROUPS, MONTHLY_DISCOUNT_USD, PRICE_USD } from './pricing.js';
+import { usdPln, type UsdPln } from './fx.js';
 
 /**
  * Statystyki zapytań do Tesli dla panelu administratora:
@@ -105,6 +106,8 @@ export interface UsageReport {
   /** Bieżący miesiąc kalendarzowy: koszt do dziś i po miesięcznym rabacie Tesli */
   month: { month: string; cost: number; discount: number; net: number };
   prices: typeof PRICE_USD;
+  /** Kurs do przeliczenia kosztów na złote */
+  fx: UsdPln;
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -126,7 +129,7 @@ const KIND_SUMS = `count(*)::int AS calls,
   count(*) FILTER (WHERE kind='auth')::int AS auth`;
 
 /** Koszt zapytań w SQL: płatne są zapytania z kodem poniżej 500 (bez błędu sieci). */
-const COST_SQL = `coalesce(sum(CASE WHEN status < 500 THEN CASE kind WHEN 'data' THEN ${PRICE_USD.data} WHEN 'command' THEN ${PRICE_USD.command} WHEN 'wake' THEN ${PRICE_USD.wake} ELSE 0 END ELSE 0 END), 0)::float8`;
+export const COST_SQL = `coalesce(sum(CASE WHEN status < 500 THEN CASE kind WHEN 'data' THEN ${PRICE_USD.data} WHEN 'command' THEN ${PRICE_USD.command} WHEN 'wake' THEN ${PRICE_USD.wake} ELSE 0 END ELSE 0 END), 0)::float8`;
 const billedSql = (kind: string) => `count(*) FILTER (WHERE kind='${kind}' AND status < 500)::int`;
 
 const round = (v: number, d = 6) => Math.round(v * 10 ** d) / 10 ** d;
@@ -208,6 +211,7 @@ export async function usageReport(from: string, to: string, today = new Date()):
     .map((g) => ({ ...g, cost: round(g.cost), fields: g.fields.sort((a, b) => b.signals - a.signals) }))
     .sort((a, b) => b.cost - a.cost);
 
+  const fx = await usdPln();
   const monthCost = round(monthCalls.rows[0].cost + Number(monthSig.rows[0]?.signals ?? 0) * sig);
 
   return {
@@ -219,5 +223,6 @@ export async function usageReport(from: string, to: string, today = new Date()):
     groups: groupList,
     month: { month: monthFrom.slice(0, 7), cost: monthCost, discount: MONTHLY_DISCOUNT_USD, net: round(Math.max(0, monthCost - MONTHLY_DISCOUNT_USD)) },
     prices: PRICE_USD,
+    fx,
   };
 }

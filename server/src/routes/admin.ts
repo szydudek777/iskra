@@ -4,7 +4,9 @@ import { disable as disableTwoFactor } from '../lib/twofactor.js';
 import { removeTelemetry } from '../lib/telemetryConfig.js';
 import { hasTeslaAccount } from '../lib/tesla.js';
 import { userVins } from '../lib/access.js';
-import { parseRange, usageReport } from '../lib/apiUsage.js';
+import { COST_SQL, parseRange, usageReport } from '../lib/apiUsage.js';
+import { PRICE_USD } from '../lib/pricing.js';
+import { usdPln } from '../lib/fx.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
 
 /** Panel administratora: zakładanie kont i zarządzanie nimi. Tylko dla administratorów. */
@@ -13,14 +15,23 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!req.user?.is_admin) return reply.code(403).send({ error: 'Tylko dla administratora' });
   });
 
-  app.get('/api/admin/users', async () => (await query(
+  app.get('/api/admin/users', async () => {
+    const fx = await usdPln();
+    const rows = (await query<{ api_cost_month_usd: number }>(
     `SELECT u.id, u.email, u.name, u.is_admin, u.disabled, u.must_change_password, u.totp_enabled, u.created_at, u.last_login_at,
             EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_connected,
             (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id) AS api_calls,
-            (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id AND a.ts > now() - interval '30 days') AS api_calls_30d,
+            (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id AND a.ts >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw') AS api_calls_month,
+            -- Szacowany koszt Fleet API w bieżącym miesiącu (czas polski): zapytania + sygnały telemetrii
+            (SELECT ${COST_SQL} FROM api_calls a WHERE a.user_id = u.id
+               AND a.ts >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw')
+            + coalesce((SELECT sum(t.signals) FROM telemetry_daily t WHERE t.user_id = u.id
+               AND t.day >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw')::date), 0)::float8 * ${PRICE_USD.signal} AS api_cost_month_usd,
             coalesce((SELECT json_agg(json_build_object('vin', v.vin, 'name', v.name, 'online', s.online, 'updated_at', s.updated_at) ORDER BY v.created_at)
                       FROM vehicles v LEFT JOIN vehicle_state s USING (vin) WHERE v.user_id = u.id), '[]') AS vehicles
-     FROM users u ORDER BY u.created_at`)).rows);
+     FROM users u ORDER BY u.created_at`)).rows;
+    return rows.map((r) => ({ ...r, api_cost_month_pln: Math.round(r.api_cost_month_usd * fx.rate * 100) / 100 }));
+  });
 
   // Statystyki zapytań do Tesli za okres (daty w czasie polskim, od–do włącznie)
   app.get<{ Querystring: { from?: string; to?: string } }>('/api/admin/api-usage', async (req, reply) => {

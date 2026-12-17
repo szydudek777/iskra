@@ -28,3 +28,10 @@ export const CHARGE: Record<string, string> = {
   charging: 'Ładuje się', starting: 'Rozpoczyna ładowanie', complete: 'Naładowano', stopped: 'Ładowanie zatrzymane',
   disconnected: 'Niepodłączona', nopower: 'Brak zasilania',
 };
+
+/** Kwota w złotych; drobne kwoty z większą dokładnością, żeby nie znikały jako 0,00 zł. */
+export const zl = (v: number) => {
+  if (!v) return '0 zł';
+  const d = v >= 1 ? 2 : v >= 0.01 ? 3 : 4;
+  return `${v.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: d })} zł`;
+};
