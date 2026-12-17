@@ -2,6 +2,17 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.26.0] - 2026-12-17
+
+### Nowe
+- Ładowania: prostszy widok energii. Zamiast dwóch liczb „z sieci → do baterii” każde ładowanie pokazuje jedną wartość: dodaną energię w kWh. Kafelek w podsumowaniu też nazywa się teraz „Dodana energia”.
+- Usunięta sprawność ładowania (kolumna w tabeli i kafelek w podsumowaniu), bo opierała się na szacunku energii w baterii i bywała myląca.
+
+### Uwagi
+- Koszt prądu i porównanie z paliwem liczą się jak dotąd z energii dodanej (licznik auta), więc kwoty się nie zmieniają.
+- Publiczne API v1 bez zmian: pola battery_added_kwh i efficiency_pct w /api/v1/.../charges zostają (zasada zgodności wstecz).
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji.
+
 ## [0.25.0] - 2026-12-17
 
 ### Nowe
