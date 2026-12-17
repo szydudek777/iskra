@@ -1,0 +1,455 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
+import { query } from '../db.js';
+import { live } from '../ingest.js';
+import { HttpError, userVins } from '../lib/access.js';
+import { authenticateKey, bearer, type Scope } from '../lib/apiKeys.js';
+import * as S from '../lib/apiSchemas.js';
+import { batteryReport } from '../lib/batteryReport.js';
+import { paintName } from '../lib/carImage.js';
+import { chargeEfficiency, fuelCost } from '../lib/costs.js';
+import { downsample, findPlace, type Place } from '../lib/geo.js';
+import { monthlyStats } from '../lib/monthly.js';
+import { RateLimiter } from '../lib/rateLimit.js';
+import { getFuel } from '../lib/settings.js';
+import { avgPricePerKwh } from '../lib/stats.js';
+import { snapshot, type VehicleState } from '../lib/telemetry.js';
+import { buildOpenApi, type DocRoute } from '../lib/openapi.js';
+import { renderDocs } from '../lib/apiDocs.js';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Klucz API, którym uwierzytelniono zapytanie do /api/v1 */
+    apiKey: { id: number; name: string; scopes: Scope[]; expires_at: Date | null } | null;
+  }
+  /** Opis trasy do dokumentacji (OpenAPI i /api/docs) */
+  interface FastifySchema {
+    summary?: string; description?: string; tags?: string[]; produces?: string[];
+  }
+  interface FastifyContextConfig {
+    /** Zakres klucza wymagany przez trasę /api/v1 */
+    scope?: Scope;
+  }
+}
+
+/** Limity: zapytania na klucz na minutę, równoczesne strumienie na klucz, nieudane logowania kluczem na IP na minutę. */
+export const LIMITS = { perMinute: 60, streams: 3, failedPerMinute: 20 };
+
+export const PREFIX = '/api/v1';
+/** Adresy bez klucza: dokumentacja. */
+const PUBLIC = new Set([`${PREFIX}/openapi.json`]);
+
+/** Wszystkie trasy API v1 jednej instancji aplikacji: do OpenAPI, strony /api/docs i testu dokumentacji. */
+export type V1Route = { method: string; url: string; schema?: DocRoute['schema']; scope?: Scope };
+export const documented = (routes: V1Route[]) => routes.filter((r): r is DocRoute => !!r.schema?.summary);
+
+function fail(reply: FastifyReply, status: number, code: string, message: string) {
+  return reply.code(status).send({ error: { code, message } });
+}
+
+const CODES: Record<number, string> = { 400: 'bad_request', 401: 'unauthorized', 403: 'insufficient_scope', 404: 'not_found', 429: 'rate_limited' };
+
+// --- Mapowanie danych z bazy na stały format v1 ---
+
+const n = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+
+function vehicleState(row: { state?: VehicleState | null; online?: boolean | null; updated_at?: Date | null }, withLocation: boolean) {
+  const s = snapshot(row.state ?? {});
+  return {
+    updated_at: row.updated_at ?? null,
+    online: !!row.online,
+    soc: s.soc, range_km: s.rangeKm, energy_kwh: s.energyKwh, odometer_km: s.odometerKm, speed_kmh: s.speedKmh, gear: s.gear,
+    location: withLocation ? s.location : null,
+    heading: withLocation ? s.heading : null,
+    outside_temp_c: s.outsideTemp, inside_temp_c: s.insideTemp, locked: s.locked, windows_open: s.windowsOpen,
+    charging: { status: s.charge, power_kw: s.chargePowerKw, energy_added_kwh: s.chargeEnergyKwh, fast_charger: s.fastCharger },
+    tires_bar: { fl: s.tires.fl, fr: s.tires.fr, rl: s.tires.rl, rr: s.tires.rr, hard_warning: !!s.tires.hardWarning, soft_warning: !!s.tires.softWarning },
+    software: { version: s.software.version, update_version: s.software.updateVersion, download_pct: s.software.downloadPct, install_pct: s.software.installPct },
+  };
+}
+
+const point = (lat: unknown, lon: unknown, places: Place[]) => {
+  const la = n(lat), lo = n(lon);
+  return la === null || lo === null ? null : { lat: la, lon: lo, place: findPlace(places, la, lo)?.name ?? null };
+};
+
+/** Kursor stronicowania: czas rozpoczęcia i id ostatniej pozycji (base64url). */
+const encodeCursor = (ts: Date, id: number | string) => Buffer.from(`${new Date(ts).toISOString()}|${id}`).toString('base64url');
+function decodeCursor(c?: string): { ts: string; id: number } | null {
+  if (!c) return null;
+  const [ts, id] = Buffer.from(c, 'base64url').toString().split('|');
+  if (!ts || Number.isNaN(Date.parse(ts)) || !Number.isInteger(Number(id))) throw new HttpError(400, 'Nieprawidłowy kursor');
+  return { ts, id: Number(id) };
+}
+
+/** Rejestrować z { prefix: PREFIX, routes }: trasy poniżej są względne. */
+export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Route[] }) {
+  const perKey = new RateLimiter(LIMITS.perMinute, 60_000);
+  const failedByIp = new RateLimiter(LIMITS.failedPerMinute, 60_000);
+  const streams = new Map<number, number>();
+
+  app.decorateRequest('user', null as never);
+  app.decorateRequest('vins', null as never);
+  app.decorateRequest('apiKey', null);
+
+  // Każda trasa v1 trafia do rejestru, z którego powstaje dokumentacja
+  app.addHook('onRoute', (r: RouteOptions) => {
+    if (r.method !== 'OPTIONS' && r.method !== 'HEAD') opts.routes.push({ method: String(r.method), url: r.url, schema: r.schema as never, scope: r.config?.scope });
+  });
+
+  // Klucz w nagłówku, a nie ciasteczko, więc API można bezpiecznie wywoływać z dowolnej strony (CORS)
+  app.addHook('onRequest', async (req, reply) => {
+    reply.header('access-control-allow-origin', '*');
+    reply.header('access-control-expose-headers', 'RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After');
+    if (req.method === 'OPTIONS' || PUBLIC.has(req.url.split('?')[0])) return;
+
+    const ip = req.ip;
+    if (failedByIp.blocked(ip)) {
+      reply.header('retry-after', 60);
+      return fail(reply, 429, 'rate_limited', 'Za dużo nieudanych prób z tego adresu, spróbuj za minutę');
+    }
+    const raw = bearer(req.headers.authorization);
+    if (raw === undefined) {
+      reply.header('www-authenticate', 'Bearer');
+      return fail(reply, 401, 'unauthorized', 'Brak klucza API. Wyślij nagłówek Authorization: Bearer <klucz>');
+    }
+    const auth = raw ? await authenticateKey(raw) : null;
+    if (!auth) {
+      failedByIp.hit(ip);
+      reply.header('www-authenticate', 'Bearer error="invalid_token"');
+      return fail(reply, 401, 'invalid_key', 'Klucz API jest nieprawidłowy, unieważniony albo wygasł');
+    }
+    const rl = perKey.hit(String(auth.key.id));
+    const reset = Math.ceil(rl.resetMs / 1000);
+    reply.header('ratelimit-limit', LIMITS.perMinute);
+    reply.header('ratelimit-remaining', rl.remaining);
+    reply.header('ratelimit-reset', reset);
+    if (!rl.ok) {
+      reply.header('retry-after', reset);
+      return fail(reply, 429, 'rate_limited', `Limit ${LIMITS.perMinute} zapytań na minutę na klucz. Spróbuj za ${reset} s`);
+    }
+    const need = req.routeOptions.config?.scope;
+    if (need && !auth.key.scopes.includes(need)) return fail(reply, 403, 'insufficient_scope', `Ten klucz nie ma zakresu ${need}`);
+    req.user = auth.user;
+    req.apiKey = auth.key;
+    req.vins = await userVins(auth.user.id);
+  });
+
+  app.setErrorHandler((e, req, reply) => {
+    const err = e as Error & { statusCode?: number; validation?: unknown; code?: unknown };
+    if (err.validation) return fail(reply, 400, 'bad_request', err.message);
+    if (e instanceof HttpError) return fail(reply, e.statusCode, CODES[e.statusCode] ?? 'error', e.message);
+    const status = err.statusCode && err.statusCode < 500 ? err.statusCode : 500;
+    if (status >= 500) {
+      req.log.error(e);
+      return fail(reply, 500, 'server_error', 'Błąd serwera');
+    }
+    return fail(reply, status, CODES[status] ?? 'error', err.message);
+  });
+  app.setNotFoundHandler((_req, reply) => fail(reply, 404, 'not_found', 'Nie ma takiego adresu w API v1. Lista: /api/docs'));
+
+  app.options('/*', async (_req, reply) => {
+    reply.header('access-control-allow-methods', 'GET, OPTIONS');
+    reply.header('access-control-allow-headers', 'Authorization, Content-Type');
+    reply.header('access-control-max-age', 86400);
+    return reply.code(204).send();
+  });
+
+  const hasLoc = (req: FastifyRequest) => !!req.apiKey?.scopes.includes('location:read');
+  const ownVin = (req: FastifyRequest, vin?: string) => {
+    if (vin && !req.vins.includes(vin)) throw new HttpError(404, 'Nie znaleziono auta');
+    return vin ? [vin] : req.vins;
+  };
+  const places = async (req: FastifyRequest) => (hasLoc(req) ? (await query<Place>('SELECT * FROM places WHERE user_id=$1', [req.user.id])).rows : []);
+  const res = (schema: Record<string, unknown>) => ({ 200: schema, '4xx': S.ErrorBody });
+
+  // --- Konto i klucz ---
+  app.get(`/me`, {
+    schema: {
+      summary: 'Konto i klucz', tags: ['Konto'],
+      description: 'Właściciel klucza i jego zakresy. Dobre do sprawdzenia, czy klucz działa.',
+      response: res(S.obj({
+        user: S.obj({ id: { type: 'integer', description: 'Identyfikator konta' }, name: S.str('Nazwa użytkownika') }),
+        key: S.obj({
+          name: { type: 'string', description: 'Nazwa klucza' },
+          scopes: { type: 'array', items: { type: 'string' }, description: 'Zakresy klucza' },
+          expires_at: S.time('Data ważności (null = bez daty)'),
+        }),
+        vehicles: { type: 'integer', description: 'Liczba aut na koncie' },
+      })),
+    },
+  }, async (req) => ({
+    user: { id: req.user.id, name: req.user.name },
+    key: { name: req.apiKey!.name, scopes: req.apiKey!.scopes, expires_at: req.apiKey!.expires_at },
+    vehicles: req.vins.length,
+  }));
+
+  // --- Auta ---
+  const vehicleRows = async (vins: string[]) => (await query(
+    `SELECT v.vin, v.name, v.model, v.battery_kwh, v.created_at, v.option_codes, v.vehicle_config, s.state, s.online, s.updated_at
+     FROM vehicles v LEFT JOIN vehicle_state s USING (vin) WHERE v.vin = ANY($1::text[]) ORDER BY v.created_at`, [vins])).rows;
+  const vehicle = (row: Record<string, any>, withLocation: boolean) => ({
+    vin: row.vin, name: row.name, model: row.model, battery_capacity_kwh: n(row.battery_kwh),
+    paint: paintName({ option_codes: row.option_codes, vehicle_config: row.vehicle_config }),
+    created_at: row.created_at, state: vehicleState(row, withLocation),
+  });
+
+  app.get(`/vehicles`, {
+    config: { scope: 'vehicles:read' },
+    schema: { summary: 'Lista aut', tags: ['Auta'], description: 'Wszystkie auta na koncie z bieżącym stanem.', response: res(S.list(S.Vehicle, 'Auta')) },
+  }, async (req) => ({ data: (await vehicleRows(req.vins)).map((r) => vehicle(r, hasLoc(req))) }));
+
+  app.get<{ Params: { vin: string } }>(`/vehicles/:vin`, {
+    config: { scope: 'vehicles:read' },
+    schema: { summary: 'Jedno auto', tags: ['Auta'], description: 'Auto z bieżącym stanem (bateria, zasięg, ładowanie, temperatury, opony, zamki, oprogramowanie).', params: S.vinParam, response: res(S.Vehicle) },
+  }, async (req) => vehicle((await vehicleRows(ownVin(req, req.params.vin)))[0], hasLoc(req)));
+
+  app.get<{ Params: { vin: string } }>(`/vehicles/:vin/battery`, {
+    config: { scope: 'vehicles:read' },
+    schema: { summary: 'Stan baterii', tags: ['Auta'], description: 'Kondycja baterii: pojemność, utrata pojemności, cykle, temperatury, balans ogniw i liczniki energii.', params: S.vinParam, response: res(S.Battery) },
+  }, async (req) => {
+    const b = await batteryReport(ownVin(req, req.params.vin)[0]);
+    if (!b) throw new HttpError(404, 'Nie znaleziono auta');
+    const c = b.current, d = b.derived;
+    return {
+      vin: b.vin, updated_at: b.updated_at ?? null, soc: c.soc, energy_kwh: c.energyKwh, full_kwh: n(d.fullKwh), full_kwh_estimated: d.fullKwhEstimated,
+      reference_kwh: n(d.referenceKwh), degradation_pct: d.degradationPct, ideal_range_km: c.idealRangeKm, range_at_100_km: d.rangeAt100Km,
+      cycles: d.cycles, module_temp_min_c: c.moduleTempMin, module_temp_max_c: c.moduleTempMax, imbalance_mv: c.imbalanceMv, heater_on: c.heaterOn,
+      lifetime_charged_kwh: c.lifetimeChargedKwh, lifetime_dc_kwh: c.lifetimeDcKwh, dc_share_pct: d.dcSharePct,
+      lifetime_regen_kwh: c.lifetimeRegenKwh, lifetime_used_kwh: c.lifetimeUsedKwh, regen_share_pct: d.regenSharePct, tracking_since: d.trackingSince ?? null,
+    };
+  });
+
+  // Strumień stanu na żywo (Server-Sent Events)
+  app.get<{ Querystring: { vin?: string } }>(`/stream`, {
+    config: { scope: 'vehicles:read' },
+    schema: {
+      summary: 'Stan na żywo (strumień)', tags: ['Auta'],
+      description: `Server-Sent Events: zdarzenie \`state\` przy każdej zmianie stanu auta (dane jak pole \`state\` w /vehicles, plus \`vin\`). Co 25 s komentarz \`: ping\`. Najwyżej ${LIMITS.streams} równoczesne strumienie na klucz.`,
+      querystring: { type: 'object', properties: { vin: S.vinQuery } },
+      produces: ['text/event-stream'],
+    },
+  }, async (req, reply) => {
+    const mine = new Set(ownVin(req, req.query.vin));
+    const keyId = req.apiKey!.id;
+    if ((streams.get(keyId) ?? 0) >= LIMITS.streams) return fail(reply, 429, 'rate_limited', `Najwyżej ${LIMITS.streams} równoczesne strumienie na klucz`);
+    streams.set(keyId, (streams.get(keyId) ?? 0) + 1);
+    const withLoc = hasLoc(req);
+    reply.hijack();
+    reply.raw.writeHead(200, {
+      'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'x-accel-buffering': 'no',
+      'access-control-allow-origin': '*',
+    });
+    const onState = (e: { vin: string; state: VehicleState }) => {
+      if (!mine.has(e.vin)) return;
+      reply.raw.write(`event: state\ndata: ${JSON.stringify({ vin: e.vin, ...vehicleState({ state: e.state, online: true, updated_at: new Date() }, withLoc) })}\n\n`);
+    };
+    live.on('state', onState);
+    const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25_000);
+    req.raw.on('close', () => {
+      live.off('state', onState);
+      clearInterval(ping);
+      const left = (streams.get(keyId) ?? 1) - 1;
+      if (left > 0) streams.set(keyId, left); else streams.delete(keyId);
+    });
+  });
+
+  // --- Jazdy ---
+  const DRIVE_COLS = `d.id, d.vin, d.started_at, d.ended_at, EXTRACT(EPOCH FROM (d.ended_at - d.started_at))/60 AS duration_min,
+    d.distance_km, d.energy_kwh, d.wh_per_km, d.avg_speed_kmh, d.max_speed_kmh, d.avg_outside_temp, d.start_soc, d.end_soc,
+    d.start_odometer, d.end_odometer, d.start_lat, d.start_lon, d.end_lat, d.end_lon`;
+  const drive = (d: Record<string, any>, pl: Place[], withLoc: boolean, price: number, fuel: Awaited<ReturnType<typeof getFuel>>) => ({
+    id: Number(d.id), vin: d.vin, started_at: d.started_at, ended_at: d.ended_at, duration_min: n(d.duration_min),
+    distance_km: n(d.distance_km), energy_kwh: n(d.energy_kwh), wh_per_km: n(d.wh_per_km), avg_speed_kmh: n(d.avg_speed_kmh),
+    max_speed_kmh: n(d.max_speed_kmh), avg_outside_temp_c: n(d.avg_outside_temp), start_soc: n(d.start_soc), end_soc: n(d.end_soc),
+    start_odometer_km: n(d.start_odometer), end_odometer_km: n(d.end_odometer),
+    start: withLoc ? point(d.start_lat, d.start_lon, pl) : null,
+    end: withLoc ? point(d.end_lat, d.end_lon, pl) : null,
+    cost_pln: d.energy_kwh !== null ? Number(d.energy_kwh) * price : null,
+    fuel_cost_pln: fuelCost(d.distance_km, fuel),
+  });
+
+  app.get<{ Querystring: { vin?: string; from?: string; to?: string; limit: number; cursor?: string } }>(`/drives`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Lista jazd', tags: ['Historia'],
+      description: 'Jazdy od najnowszej, stronicowane kursorem. Położenie startu i celu tylko z zakresem location:read.',
+      querystring: { type: 'object', properties: S.pageQuery }, response: res(S.list(S.Drive, 'Jazdy', true)),
+    },
+  }, async (req) => {
+    const vins = ownVin(req, req.query.vin);
+    const c = decodeCursor(req.query.cursor);
+    const r = (await query(
+      `SELECT ${DRIVE_COLS} FROM drives d WHERE d.vin = ANY($1::text[])
+         AND ($2::timestamptz IS NULL OR d.started_at >= $2) AND ($3::timestamptz IS NULL OR d.started_at < $3)
+         AND ($4::timestamptz IS NULL OR (d.started_at, d.id) < ($4::timestamptz, $5::bigint))
+       ORDER BY d.started_at DESC, d.id DESC LIMIT $6`,
+      [vins, req.query.from ?? null, req.query.to ?? null, c?.ts ?? null, c?.id ?? null, req.query.limit + 1])).rows;
+    const more = r.length > req.query.limit;
+    const rows = r.slice(0, req.query.limit);
+    const [pl, price, fuel] = await Promise.all([places(req), avgPricePerKwh(vins), getFuel(req.user.id)]);
+    const last = rows.at(-1);
+    return { data: rows.map((d) => drive(d, pl, hasLoc(req), price, fuel)), next_cursor: more && last ? encodeCursor(last.started_at, last.id) : null };
+  });
+
+  app.get<{ Params: { id: number }; Querystring: { points: boolean } }>(`/drives/:id`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Jedna jazda', tags: ['Historia'],
+      description: 'Jazda z przebiegiem w czasie (do 1500 punktów: prędkość, bateria, temperatura; współrzędne tylko z zakresem location:read).',
+      params: S.idParam('jazdy'),
+      querystring: { type: 'object', properties: { points: { type: 'boolean', default: true, description: 'Czy dołączyć punkty przejazdu' } } },
+      response: res(S.obj({ drive: S.Drive, points: { type: 'array', items: S.DrivePoint, description: 'Punkty przejazdu (pusta lista przy points=false)' } })),
+    },
+  }, async (req) => {
+    const d = (await query(`SELECT ${DRIVE_COLS} FROM drives d WHERE d.id=$1`, [req.params.id])).rows[0];
+    if (!d || !req.vins.includes(d.vin)) throw new HttpError(404, 'Nie ma takiej jazdy');
+    const withLoc = hasLoc(req);
+    const [pl, price, fuel] = await Promise.all([places(req), avgPricePerKwh([d.vin]), getFuel(req.user.id)]);
+    const pts = req.query.points ? (await query(
+      `SELECT ts, lat, lon, speed_kmh, soc, energy_kwh, odometer_km, outside_temp FROM positions
+       WHERE vin=$1 AND ts BETWEEN $2 AND COALESCE($3, now()) ORDER BY ts`, [d.vin, d.started_at, d.ended_at])).rows : [];
+    return {
+      drive: drive(d, pl, withLoc, price, fuel),
+      points: downsample(pts, 1500).map((p) => ({
+        ts: p.ts, lat: withLoc ? n(p.lat) : null, lon: withLoc ? n(p.lon) : null, speed_kmh: n(p.speed_kmh), soc: n(p.soc),
+        energy_kwh: n(p.energy_kwh), odometer_km: n(p.odometer_km), outside_temp_c: n(p.outside_temp),
+      })),
+    };
+  });
+
+  // --- Ładowania ---
+  const CHARGE_COLS = `c.id, c.vin, c.started_at, c.ended_at, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min,
+    c.lat, c.lon, c.start_soc, c.end_soc, c.start_range_km, c.end_range_km, c.energy_added_kwh, c.max_power_kw, c.fast_charger,
+    c.cost_pln, c.cost_manual, c.start_energy_kwh, c.end_energy_kwh`;
+  const charge = (c: Record<string, any>, pl: Place[], withLoc: boolean) => {
+    const battery = c.start_energy_kwh !== null && c.end_energy_kwh !== null && c.ended_at ? Number(c.end_energy_kwh) - Number(c.start_energy_kwh) : null;
+    const eff = chargeEfficiency(c.energy_added_kwh, battery);
+    return {
+      id: Number(c.id), vin: c.vin, started_at: c.started_at, ended_at: c.ended_at, duration_min: n(c.duration_min),
+      location: withLoc ? point(c.lat, c.lon, pl) : null,
+      start_soc: n(c.start_soc), end_soc: n(c.end_soc), start_range_km: n(c.start_range_km), end_range_km: n(c.end_range_km),
+      energy_added_kwh: n(c.energy_added_kwh), battery_added_kwh: eff !== null ? battery : null, efficiency_pct: eff,
+      max_power_kw: n(c.max_power_kw), fast_charger: c.fast_charger, cost_pln: n(c.cost_pln), cost_manual: !!c.cost_manual,
+    };
+  };
+
+  app.get<{ Querystring: { vin?: string; from?: string; to?: string; limit: number; cursor?: string } }>(`/charges`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Lista ładowań', tags: ['Historia'],
+      description: 'Ładowania od najnowszego, stronicowane kursorem. Położenie tylko z zakresem location:read.',
+      querystring: { type: 'object', properties: S.pageQuery }, response: res(S.list(S.Charge, 'Ładowania', true)),
+    },
+  }, async (req) => {
+    const vins = ownVin(req, req.query.vin);
+    const cur = decodeCursor(req.query.cursor);
+    const r = (await query(
+      `SELECT ${CHARGE_COLS} FROM charges c WHERE c.vin = ANY($1::text[])
+         AND ($2::timestamptz IS NULL OR c.started_at >= $2) AND ($3::timestamptz IS NULL OR c.started_at < $3)
+         AND ($4::timestamptz IS NULL OR (c.started_at, c.id) < ($4::timestamptz, $5::bigint))
+       ORDER BY c.started_at DESC, c.id DESC LIMIT $6`,
+      [vins, req.query.from ?? null, req.query.to ?? null, cur?.ts ?? null, cur?.id ?? null, req.query.limit + 1])).rows;
+    const more = r.length > req.query.limit;
+    const rows = r.slice(0, req.query.limit);
+    const pl = await places(req);
+    const last = rows.at(-1);
+    return { data: rows.map((c) => charge(c, pl, hasLoc(req))), next_cursor: more && last ? encodeCursor(last.started_at, last.id) : null };
+  });
+
+  app.get<{ Params: { id: number }; Querystring: { samples: boolean } }>(`/charges/:id`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Jedno ładowanie', tags: ['Historia'],
+      description: 'Ładowanie z krzywą ładowania (do 600 próbek: moc, poziom baterii, napięcie, prąd, temperatury). Próbki są dla ładowań od wersji 0.14.0.',
+      params: S.idParam('ładowania'),
+      querystring: { type: 'object', properties: { samples: { type: 'boolean', default: true, description: 'Czy dołączyć próbki krzywej ładowania' } } },
+      response: res(S.obj({ charge: S.Charge, samples: { type: 'array', items: S.ChargeSample, description: 'Próbki krzywej ładowania' } })),
+    },
+  }, async (req) => {
+    const c = (await query(`SELECT ${CHARGE_COLS} FROM charges c WHERE c.id=$1`, [req.params.id])).rows[0];
+    if (!c || !req.vins.includes(c.vin)) throw new HttpError(404, 'Nie ma takiego ładowania');
+    const samples = req.query.samples ? (await query(
+      `SELECT ts, soc, power_kw, charger_voltage, charger_amps, module_temp_min, module_temp_max FROM charge_samples
+       WHERE charge_id=$1 ORDER BY ts`, [c.id])).rows : [];
+    return {
+      charge: charge(c, await places(req), hasLoc(req)),
+      samples: downsample(samples, 600).map((s) => ({
+        ts: s.ts, soc: n(s.soc), power_kw: n(s.power_kw), charger_voltage: n(s.charger_voltage), charger_amps: n(s.charger_amps),
+        module_temp_min_c: n(s.module_temp_min), module_temp_max_c: n(s.module_temp_max),
+      })),
+    };
+  });
+
+  // --- Statystyki ---
+  app.get<{ Querystring: { vin?: string; days: number } }>(`/stats/summary`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Podsumowanie okresu', tags: ['Statystyki'],
+      description: 'Suma jazd i ładowań z ostatnich N dni: dystans, energia, zużycie, koszty i oszczędność względem auta spalinowego.',
+      querystring: { type: 'object', properties: { vin: S.vinQuery, days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' } } },
+      response: res(S.Summary),
+    },
+  }, async (req) => {
+    const vins = ownVin(req, req.query.vin);
+    const days = req.query.days;
+    const d = (await query(
+      `SELECT count(*)::int AS drives, coalesce(sum(distance_km),0) AS distance_km, coalesce(sum(energy_kwh),0) AS energy_kwh,
+              sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km,
+              coalesce(sum(EXTRACT(EPOCH FROM (ended_at-started_at))/3600),0) AS hours
+       FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - make_interval(days => $1) AND vin = ANY($2::text[])`, [days, vins])).rows[0];
+    const c = (await query(
+      `SELECT count(*)::int AS charges, coalesce(sum(energy_added_kwh),0) AS energy_added_kwh, coalesce(sum(cost_pln),0) AS cost_pln
+       FROM charges WHERE ended_at IS NOT NULL AND started_at > now() - make_interval(days => $1) AND vin = ANY($2::text[])`, [days, vins])).rows[0];
+    const fuel = await getFuel(req.user.id);
+    const km = Number(d.distance_km), cost = Number(c.cost_pln);
+    const f = fuelCost(km, fuel);
+    return {
+      days, drives: d.drives, distance_km: km, driving_hours: Number(d.hours), energy_kwh: Number(d.energy_kwh), wh_per_km: n(d.wh_per_km),
+      charges: c.charges, energy_added_kwh: Number(c.energy_added_kwh), cost_pln: cost,
+      cost_per_100km_pln: km > 0 ? (cost / km) * 100 : null, fuel_cost_pln: f, saved_pln: f !== null ? f - cost : null,
+    };
+  });
+
+  app.get<{ Querystring: { vin?: string; months: number } }>(`/stats/monthly`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Zestawienie miesięczne', tags: ['Statystyki'],
+      description: 'Dane miesiąc po miesiącu (czas polski), od najnowszego miesiąca.',
+      querystring: { type: 'object', properties: { vin: S.vinQuery, months: { type: 'integer', minimum: 1, maximum: 120, default: 12, description: 'Ile miesięcy wstecz (1–120)' } } },
+      response: res(S.list(S.Month, 'Miesiące')),
+    },
+  }, async (req) => {
+    const rows = await monthlyStats(req.user.id, ownVin(req, req.query.vin), req.query.months);
+    return {
+      data: rows.map((m: Record<string, any>) => ({
+        month: m.month, drives: m.drives, distance_km: Number(m.distance_km), odometer_km: n(m.odometer_km), driving_days: m.driving_days,
+        driving_hours: n(m.hours), energy_kwh: n(m.energy_kwh), wh_per_km: n(m.wh_per_km), avg_speed_kmh: n(m.avg_speed_kmh),
+        longest_km: n(m.longest_km), max_speed_kmh: n(m.max_speed_kmh), avg_outside_temp_c: n(m.avg_outside_temp),
+        charges: m.charges, energy_added_kwh: n(m.energy_added_kwh), dc_kwh: n(m.dc_kwh), cost_pln: n(m.cost_pln),
+        cost_per_100km_pln: n(m.cost_per_100km_pln), fuel_cost_pln: n(m.fuel_cost_pln), saved_pln: n(m.saved_pln),
+      })),
+    };
+  });
+
+  // --- Miejsca ---
+  app.get(`/places`, {
+    config: { scope: 'location:read' },
+    schema: { summary: 'Zapisane miejsca', tags: ['Miejsca'], description: 'Miejsca z Ustawień (np. Dom, Praca) z promieniem i ceną prądu.', response: res(S.list(S.Place, 'Miejsca')) },
+  }, async (req) => ({ data: (await query('SELECT id, name, lat, lon, radius_m, price_per_kwh FROM places WHERE user_id=$1 ORDER BY name', [req.user.id])).rows }));
+
+  // --- Dokumentacja maszynowa (bez klucza) ---
+  app.get('/openapi.json', async (req, reply) => {
+    reply.header('cache-control', 'public, max-age=300');
+    return buildOpenApi(documented(opts.routes), baseUrl(req));
+  });
+}
+
+const baseUrl = (req: FastifyRequest) => `${req.protocol}://${req.host}`;
+
+/** Strona /api/docs dla ludzi (bez logowania), z tych samych schematów co OpenAPI. */
+export async function apiDocsRoute(app: FastifyInstance, opts: { routes: V1Route[] }) {
+  app.get('/api/docs', async (req, reply) => {
+    reply.header('cache-control', 'public, max-age=300').type('text/html; charset=utf-8');
+    return renderDocs(buildOpenApi(documented(opts.routes), baseUrl(req)), baseUrl(req), LIMITS);
+  });
+}

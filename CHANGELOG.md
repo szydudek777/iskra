@@ -2,6 +2,19 @@
 
 Wszystkie istotne zmiany w aplikacji EVoke (wcześniej Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.20.0] - 2026-12-17
+
+### Nowe
+- Publiczne API (v1) do integracji: dane Twoich aut z EVoke we własnych aplikacjach, skryptach, Home Assistant czy arkuszach. Dostęp tylko do odczytu i tylko do własnych aut.
+- Ustawienia → Klucze API: tworzenie kluczy z nazwą, wyborem zakresów (auta, historia, położenie osobno) i datą ważności, lista z ostatnim użyciem i unieważnianie. Klucz widać tylko raz, a do jego utworzenia trzeba podać hasło.
+- Trasy: konto i klucz, lista aut i jedno auto ze stanem na żywo, stan baterii, strumień zmian na żywo, jazdy i ładowania (ze stronicowaniem, punktami trasy i krzywą ładowania), podsumowanie okresu, zestawienie miesięczne i zapisane miejsca.
+- Pełna dokumentacja pod /api/docs (szybki start, zakresy, limity, błędy, przykłady w curl, JavaScript, Pythonie i dla Home Assistant) oraz opis OpenAPI 3.1 pod /api/v1/openapi.json do Postmana i generatorów klientów.
+- Limit 60 zapytań na minutę na klucz (z nagłówkami RateLimit) i ochrona przed zgadywaniem kluczy.
+
+### Uwagi
+- Migracja 017 dodaje tabelę api_keys (w bazie tylko skrót SHA-256 klucza). Wdrożenie: zwykłe git pull i docker compose up -d --build.
+- Każda nowa funkcja od tej wersji dostaje od razu trasę i dokumentację w API v1 (zasady w CLAUDE.md, pilnuje tego test).
+
 ## [0.19.0] - 2026-12-17
 
 ### Nowe

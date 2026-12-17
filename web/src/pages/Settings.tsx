@@ -6,6 +6,7 @@ import { api, type Me, type Place } from '../api';
 import VehicleSetup from '../components/VehicleSetup';
 import GuideVideo from '../components/GuideVideo';
 import TwoFactorCard from '../components/TwoFactorCard';
+import ApiKeysCard from '../components/ApiKeysCard';
 import { PrivacyCard } from '../components/Privacy';
 import { ChangeEmail, ChangePassword } from './Login';
 import { useVehicle } from '../vehicle';
@@ -171,6 +172,9 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
           </Link>
         </>
       )}
+
+      <h2>Klucze API</h2>
+      <ApiKeysCard />
 
       <h2>Wersja aplikacji</h2>
       <Link to="/changelog" className="card between" style={{ display: 'flex' }}>
