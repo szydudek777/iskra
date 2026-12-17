@@ -11,6 +11,7 @@ import { keyStatus, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
 import { configureTelemetry, telemetryReady, telemetryStatus } from '../lib/telemetryConfig.js';
 import { config } from '../config.js';
 import { paintName, refreshLook, teslaImageUrls } from '../lib/carImage.js';
+import { getVehicleDetails } from '../lib/details.js';
 import { analyzeIdle } from '../lib/idle.js';
 import { avgPricePerKwh, avgWhPerKm } from '../lib/stats.js';
 import { getFuel } from '../lib/settings.js';
@@ -48,6 +49,13 @@ export async function apiRoutes(app: FastifyInstance) {
     assertOwns(req, req.params.vin);
     const online = (await query<{ online: boolean | null }>('SELECT online FROM vehicle_state WHERE vin=$1', [req.params.vin])).rows[0]?.online;
     return refreshLook(req.user.id, req.params.vin, !!online);
+  });
+
+  // Szczegóły auta: VIN, konfiguracja, gwarancja, serwis, bateria według Tesli, wyposażenie, statystyki z całego życia.
+  // Dane z Tesli są w pamięci podręcznej; refresh=1 (przycisk „Odśwież”) pobiera je ponownie, z limitem częstotliwości.
+  app.get<{ Params: { vin: string }; Querystring: { refresh?: string } }>('/api/vehicles/:vin/details', async (req) => {
+    assertOwns(req, req.params.vin);
+    return getVehicleDetails(req.user.id, req.params.vin, { force: req.query.refresh === '1' });
   });
 
   // Konfiguracja aut w Teslą: wirtualny klucz i telemetria (wywołania Fleet API tokenem użytkownika)

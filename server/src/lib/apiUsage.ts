@@ -129,7 +129,11 @@ const KIND_SUMS = `count(*)::int AS calls,
   count(*) FILTER (WHERE kind='auth')::int AS auth`;
 
 /** Koszt zapytań w SQL: płatne są zapytania z kodem poniżej 500 (bez błędu sieci). */
-export const COST_SQL = `coalesce(sum(CASE WHEN status < 500 THEN CASE kind WHEN 'data' THEN ${PRICE_USD.data} WHEN 'command' THEN ${PRICE_USD.command} WHEN 'wake' THEN ${PRICE_USD.wake} ELSE 0 END ELSE 0 END), 0)::float8`;
+/** Specyfikacja auta (/specs) kosztuje 0,10 USD, ale tylko za udany wynik (kod 200). */
+const PRICE_CASE = `CASE WHEN kind = 'data' AND endpoint LIKE '%/specs' THEN CASE WHEN status = 200 THEN ${PRICE_USD.specs} ELSE 0 END
+  WHEN status < 500 THEN CASE kind WHEN 'data' THEN ${PRICE_USD.data} WHEN 'command' THEN ${PRICE_USD.command} WHEN 'wake' THEN ${PRICE_USD.wake} ELSE 0 END ELSE 0 END`;
+export const COST_SQL = `coalesce(sum(${PRICE_CASE}), 0)::float8`;
+const kindCostSql = (kind: string) => `coalesce(sum(${PRICE_CASE}) FILTER (WHERE kind='${kind}'), 0)::float8`;
 const billedSql = (kind: string) => `count(*) FILTER (WHERE kind='${kind}' AND status < 500)::int`;
 
 const round = (v: number, d = 6) => Math.round(v * 10 ** d) / 10 ** d;
@@ -145,7 +149,8 @@ export async function usageReport(from: string, to: string, today = new Date()):
 
   const [tot, sigTot, days, users, endpoints, epGroups, fields, monthCalls, monthSig] = await Promise.all([
     query(`SELECT ${KIND_SUMS}, count(*) FILTER (WHERE kind='partner')::int AS partner,
-             ${billedSql('data')} AS b_data, ${billedSql('command')} AS b_command, ${billedSql('wake')} AS b_wake
+             ${billedSql('data')} AS b_data, ${billedSql('command')} AS b_command, ${billedSql('wake')} AS b_wake,
+             ${kindCostSql('data')} AS c_data
            FROM api_calls WHERE ${range}`, p),
     query<{ signals: string | null }>('SELECT sum(signals) AS signals FROM telemetry_daily WHERE day BETWEEN $1 AND $2', p),
     query(
@@ -186,7 +191,7 @@ export async function usageReport(from: string, to: string, today = new Date()):
   const t = tot.rows[0];
   const signals = Number(sigTot.rows[0]?.signals ?? 0);
   const cost = {
-    data: round(t.b_data * PRICE_USD.data), command: round(t.b_command * PRICE_USD.command), wake: round(t.b_wake * PRICE_USD.wake),
+    data: round(t.c_data), command: round(t.b_command * PRICE_USD.command), wake: round(t.b_wake * PRICE_USD.wake),
     signals: round(signals * sig), total: 0,
   };
   cost.total = round(cost.data + cost.command + cost.wake + cost.signals);

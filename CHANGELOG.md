@@ -2,6 +2,28 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.21.0] - 2026-12-17
+
+### Nowe
+- Na Panelu pod zdjęciem auta nowy przycisk „Pokaż szczegóły”. Otwiera stronę ze wszystkim, co wiemy o aucie.
+- Auto według numeru VIN: model, nadwozie, strona kierownicy, napęd (liczba silników, Performance), rodzaj baterii (LFP albo NMC), rok, fabryka i numer seryjny.
+- Konfiguracja fabryczna: wersja, lakier, felgi, wnętrze, Autopilot i pełna lista kodów opcji z nazwami.
+- Bateria według Tesli: stan baterii (SoH) i pojemność wyliczone przez Teslę, obok pojemności z telemetrii i kondycji liczonej przez aplikację, oraz zalecany limit ładowania dla Twojej chemii ogniw.
+- Gwarancja: każda gwarancja auta z datą i przebiegiem końca oraz tym, ile jeszcze zostało.
+- Serwis: czy auto jest teraz w serwisie, historia wizyt z listą prac i kosztem oraz ostatnie alerty auta.
+- Oprogramowanie: notatki Tesli do zainstalowanej wersji („Co nowego”).
+- Wyposażenie i ustawienia: m.in. komputer Autopilota (HW3/HW4), wentylowane fotele, elektryczna klapa, maks. prąd ładowania AC, zalecane ciśnienie w oponach, HomeLink.
+- Całe życie auta: przebieg, energia naładowana i zużyta od nowości, udział szybkich ładowarek, odzysk z rekuperacji, a także jazdy, ładowania i koszt prądu od dodania auta.
+- Publiczne API: GET /api/v1/vehicles/{vin}/details zwraca te same dane (opis w dokumentacji API).
+
+### Administrator
+- Panel administratora → Według rodzaju danych: nowy wiersz „Szczegóły auta (gwarancja, serwis, specyfikacja)”. Specyfikacja ze stanem baterii kosztuje 0,10 USD za udany wynik i jest tak liczona w kosztach.
+
+### Uwagi
+- Migracja 017_vehicle_details dodaje tabelę vehicle_details_cache. Odpowiedzi Tesli są w niej trzymane i pobierane ponownie dopiero, gdy się zestarzeją: gwarancja i historia serwisu co tydzień, status serwisu, alerty i wyposażenie co dobę, notatki po każdej aktualizacji, specyfikacja raz w miesiącu. Dane pobieramy tylko przy otwarciu widoku, bez budzenia auta. Szacunkowo kilka centów miesięcznie na auto.
+- Specyfikacja (endpoint specs) wymaga tokenu partnera. Jeśli Tesla nie udostępnia jej w regionie EU, widok pokaże „Tesla nie ma tych danych”, a reszta działa normalnie.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build.
+
 ## [0.18.1] - 2026-12-17
 
 ### Poprawki

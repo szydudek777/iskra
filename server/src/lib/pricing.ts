@@ -9,7 +9,12 @@ export const PRICE_USD = {
   data: 1 / 500,
   command: 1 / 1_000,
   wake: 1 / 50,
+  /** Specyfikacja auta ze stanem baterii (/api/1/vehicles/{vin}/specs): 0,10 USD za udany wynik */
+  specs: 0.1,
 } as const;
+
+/** Zapytania o specyfikację liczone osobno (płatne tylko z kodem 200). */
+export const SPECS_ENDPOINT_RE = /\/specs$/;
 
 /** Rabat miesięczny na konto deweloperskie. */
 export const MONTHLY_DISCOUNT_USD = 10;
@@ -18,7 +23,8 @@ export const MONTHLY_DISCOUNT_USD = 10;
 export const billable = (status: number | null) => status !== null && status < 500;
 
 /** Koszt jednego zapytania danego rodzaju (token i wywołania aplikacji nie są w cenniku Fleet API). */
-export function requestPrice(kind: string): number {
+export function requestPrice(kind: string, endpoint = '', status: number | null = 200): number {
+  if (kind === 'data' && SPECS_ENDPOINT_RE.test(endpoint)) return status === 200 ? PRICE_USD.specs : 0;
   return kind === 'data' ? PRICE_USD.data : kind === 'command' ? PRICE_USD.command : kind === 'wake' ? PRICE_USD.wake : 0;
 }
 
@@ -35,6 +41,7 @@ export const GROUPS: DataGroup[] = [
   { key: 'software', label: 'Oprogramowanie' },
   { key: 'car', label: 'Nazwa i model auta' },
   { key: 'look', label: 'Wygląd auta (kolor, felgi)' },
+  { key: 'details', label: 'Szczegóły auta (gwarancja, serwis, specyfikacja)' },
   { key: 'setup', label: 'Klucz i konfiguracja telemetrii' },
   { key: 'vehicles', label: 'Lista aut z konta Tesli' },
   { key: 'commands', label: 'Komendy i wybudzenia' },
@@ -64,6 +71,7 @@ export const fieldGroup = (field: string) => FIELD_GROUP[field] ?? 'other';
 export function endpointGroup(kind: string, endpoint: string): string {
   if (kind === 'command' || kind === 'wake') return 'commands';
   if (/\/dx\/vehicles\/options$|\/vehicle_data$/.test(endpoint)) return 'look';
+  if (/\/specs$|\/warranty\/details$|\/service_data$|\/service_history(\/[^/]+)?$|\/recent_alerts$|\/release_notes$|\/vehicle_data_cached$/.test(endpoint)) return 'details';
   if (/fleet_status$|fleet_telemetry_(config|errors)$/.test(endpoint)) return 'setup';
   if (/\/api\/1\/vehicles$/.test(endpoint)) return 'vehicles';
   return 'other';
