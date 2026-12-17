@@ -211,6 +211,13 @@ tr.click:hover td { background: rgba(255,255,255,.04); }
 select { background: rgba(255,255,255,.06); color: var(--text); border: 1px solid var(--glass-line); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 15px; min-height: 44px; }
 select option { background: #121838; }
 
+/* 0.19.0: logotyp EVoke */
+.wordmark { display: block; height: 1em; width: auto; color: #fff; }
+.brand-word { display: flex; font-size: 23px; }
+.auth-wordmark { margin: 0; font-size: clamp(52px, 7vw, 96px); line-height: 1; }
+.auth-wordmark .wordmark { filter: drop-shadow(0 0 24px rgba(110,140,255,.45)); }
+@media (max-width: 860px) { .auth-wordmark .wordmark { margin: 0 auto; } }
+
 /* ---------- Tablet ---------- */
 @media (max-width: 1100px) {
   .sidebar { width: 88px; padding: 20px 10px; align-items: center; }

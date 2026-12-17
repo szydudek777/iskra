@@ -1,6 +1,18 @@
 # Historia zmian
 
-Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
+Wszystkie istotne zmiany w aplikacji EVoke (wcześniej Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
+
+## [0.19.0] - 2026-12-17
+
+### Nowe
+- Nowa nazwa i logo: aplikacja nazywa się teraz EVoke. Logotyp ma litery EV w gradiencie Zorzy, rozcięte błyskawicą, a ikona to kafelek z tym samym EV.
+- Nowe logo jest w menu bocznym, na ekranie logowania, w ikonie karty przeglądarki i ikonie aplikacji na ekranie początkowym.
+- Wszystkie teksty w aplikacji, powiadomienia, kody zapasowe i nazwa w aplikacji uwierzytelniającej (przy nowym włączeniu 2FA) mówią „EVoke” zamiast „Iskra”.
+
+### Uwagi
+- Film „Pierwsze kroki” i nazwa aplikacji w koncie Tesla Developer (widoczna przy logowaniu do Tesli i przy kluczu w aucie) nadal mówią „Iskra”. Nazwę u Tesli zmienia się na developer.tesla.com.
+- Na iPhonie ikona na ekranie początkowym zmieni się po usunięciu i ponownym dodaniu aplikacji.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build.
 
 ## [0.18.1] - 2026-12-17
 

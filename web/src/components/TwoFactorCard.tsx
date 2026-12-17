@@ -56,7 +56,7 @@ export default function TwoFactorCard({ onChange }: { onChange: () => void }) {
           <p className="muted" style={{ fontSize: 13 }}>Zapisz je w bezpiecznym miejscu (np. w menedżerze haseł). Każdy działa jeden raz, gdy nie masz przy sobie telefonu. Widać je tylko teraz.</p>
           <div className="backup-codes">{codes.map((c) => <span key={c}>{c}</span>)}</div>
           <div className="row">
-            <button type="button" onClick={() => navigator.clipboard?.writeText(`Iskra – kody zapasowe\n${codes.join('\n')}`)}>Kopiuj kody</button>
+            <button type="button" onClick={() => navigator.clipboard?.writeText(`EVoke – kody zapasowe\n${codes.join('\n')}`)}>Kopiuj kody</button>
             <button type="button" className="ghost" onClick={() => setCodes(null)}>Zapisałem, ukryj</button>
           </div>
         </div>
