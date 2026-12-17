@@ -1,13 +1,24 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Tło ekranu logowania: sieć świecących punktów w trzech warstwach głębi,
- * po której biegną iskry (impulsy przeskakujące od punktu do punktu).
- * Punkty przyciąga kursor, kliknięcie wypuszcza serię iskier.
+ * Tło ekranu logowania: trójwymiarowa sieć świecących punktów, po której biegną iskry
+ * (impulsy przeskakujące od punktu do punktu). Cała przestrzeń powoli się obraca,
+ * a ruch kursora (lub telefonu) lekko ją przechyla. Kliknięcie wypuszcza serię iskier.
  * Przy „ogranicz ruch” w systemie rysujemy jedną, nieruchomą klatkę.
  */
-interface Node { x: number; y: number; vx: number; vy: number; z: number; flash: number; links: number[] }
+interface Node {
+  x: number; y: number; z: number; vx: number; vy: number; vz: number; flash: number; links: number[];
+  /** Rzut na ekran: pozycja, skala perspektywy i bliskość (0 = daleko, 1 = blisko) */
+  px: number; py: number; ps: number; d: number;
+}
 interface Spark { path: number[]; seg: number; t: number; speed: number; hue: number }
+
+/** Tempo tła (0.19.0): wolniej, „hipnotyzująco”. 1 = dawne tempo. */
+const TEMPO = 0.4;
+/** Pełny obrót przestrzeni trwa ok. 4 minut. */
+const SPIN = (Math.PI * 2) / (240 * 60);
+/** Odległość kamery (perspektywa): mniejsza = mocniejsze 3D. */
+const FOCAL = 900;
 
 const COLORS = [[110, 231, 255], [91, 140, 255], [178, 107, 255]] as const;
 const mix = (t: number) => {
@@ -25,7 +36,8 @@ export default function SparkField() {
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d')!;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let w = 0, h = 0, dpr = 1, linkDist = 150;
+    let w = 0, h = 0, dpr = 1, linkDist = 150, bx = 1, by = 1, bz = 1;
+    let yaw = Math.random() * Math.PI * 2, tiltX = 0, tiltY = 0;
     let nodes: Node[] = [];
     let sparks: Spark[] = [];
     const mouse = { x: -9999, y: -9999, active: false };
@@ -36,13 +48,18 @@ export default function SparkField() {
       w = canvas.clientWidth; h = canvas.clientHeight;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.round(Math.min(140, Math.max(45, (w * h) / 11000)));
-      linkDist = Math.max(110, Math.min(170, Math.sqrt((w * h) / count) * 1.35));
+      const count = Math.round(Math.min(170, Math.max(60, (w * h) / 9000)));
+      // Prostopadłościan szerszy niż kadr: przy obrocie zawsze wypełnia ekran
+      bx = w * 0.62; by = h * 0.62; bz = Math.max(w, h) * 0.62;
+      linkDist = Math.cbrt((8 * bx * by * bz) / count) * 1.25;
       nodes = Array.from({ length: count }, () => {
-        const z = Math.random(); // 0 = daleko, 1 = blisko
-        const sp = 0.06 + z * 0.18;
-        const a = Math.random() * Math.PI * 2;
-        return { x: Math.random() * w, y: Math.random() * h, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, z, flash: 0, links: [] };
+        const sp = (0.08 + Math.random() * 0.16) * TEMPO;
+        const a = Math.random() * Math.PI * 2, b = Math.acos(Math.random() * 2 - 1);
+        return {
+          x: (Math.random() * 2 - 1) * bx, y: (Math.random() * 2 - 1) * by, z: (Math.random() * 2 - 1) * bz,
+          vx: Math.cos(a) * Math.sin(b) * sp, vy: Math.sin(a) * Math.sin(b) * sp, vz: Math.cos(b) * sp,
+          flash: 0, links: [], px: 0, py: 0, ps: 1, d: 0.5,
+        };
       });
       sparks = [];
     };
@@ -51,8 +68,7 @@ export default function SparkField() {
       for (const n of nodes) n.links = [];
       for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
         const a = nodes[i], b = nodes[j];
-        if (Math.abs(a.z - b.z) > 0.55) continue; // łączymy tylko punkty z podobnej głębi
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
         if (d < linkDist) { a.links.push(j); b.links.push(i); }
       }
     };
@@ -67,29 +83,43 @@ export default function SparkField() {
         if (!options.length) break;
         path.push(options[Math.floor(Math.random() * options.length)]);
       }
-      if (path.length > 1) sparks.push({ path, seg: 0, t: 0, speed: 0.9 + Math.random() * 1.1, hue: Math.random() });
+      if (path.length > 1) sparks.push({ path, seg: 0, t: 0, speed: (0.9 + Math.random() * 1.1) * TEMPO, hue: Math.random() });
+    };
+
+    /** Rzut perspektywiczny: obrót wokół osi pionowej (yaw + przechył) i poziomej. */
+    const project = () => {
+      const cy = Math.cos(yaw + tiltY), sy = Math.sin(yaw + tiltY), cx = Math.cos(tiltX), sx = Math.sin(tiltX);
+      for (const n of nodes) {
+        const x1 = n.x * cy + n.z * sy, z1 = -n.x * sy + n.z * cy;
+        const y2 = n.y * cx - z1 * sx, z2 = n.y * sx + z1 * cx;
+        const ps = FOCAL / (FOCAL + z2 + bz * 0.35);
+        n.px = w / 2 + x1 * ps; n.py = h / 2 + y2 * ps; n.ps = ps;
+        n.d = Math.max(0, Math.min(1, 0.5 - z2 / (2 * bz)));
+      }
     };
 
     const step = (dt: number) => {
       for (const n of nodes) {
-        n.x += n.vx * dt; n.y += n.vy * dt;
-        if (n.x < -20) n.x = w + 20; else if (n.x > w + 20) n.x = -20;
-        if (n.y < -20) n.y = h + 20; else if (n.y > h + 20) n.y = -20;
-        if (mouse.active) {
-          const dx = mouse.x - n.x, dy = mouse.y - n.y, d = Math.hypot(dx, dy);
-          if (d < 180 && d > 1) { const f = (1 - d / 180) * 0.018 * (0.4 + n.z); n.x += dx * f; n.y += dy * f; }
-        }
-        n.flash = Math.max(0, n.flash - dt * 0.02);
+        n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt;
+        if (n.x < -bx) n.x += 2 * bx; else if (n.x > bx) n.x -= 2 * bx;
+        if (n.y < -by) n.y += 2 * by; else if (n.y > by) n.y -= 2 * by;
+        if (n.z < -bz) n.z += 2 * bz; else if (n.z > bz) n.z -= 2 * bz;
+        n.flash = Math.max(0, n.flash - dt * 0.02 * TEMPO);
       }
+      // Obrót przestrzeni i przechył za kursorem (płynnie doganiany)
+      yaw += SPIN * dt;
+      const tx = mouse.active ? ((mouse.y / h) - 0.5) * -0.35 : 0, ty = mouse.active ? ((mouse.x / w) - 0.5) * 0.5 : 0;
+      tiltX += (tx - tiltX) * 0.02 * dt; tiltY += (ty - tiltY) * 0.02 * dt;
+      project();
       for (const s of sparks) {
         const a = nodes[s.path[s.seg]], b = nodes[s.path[s.seg + 1]];
-        const len = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+        const len = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
         s.t += (s.speed * dt * 4) / len;
         if (s.t >= 1) { b.flash = 1; s.seg++; s.t = 0; }
       }
       sparks = sparks.filter((s) => s.seg < s.path.length - 1);
       spawnAcc += dt;
-      const every = w < 700 ? 22 : 12;
+      const every = (w < 700 ? 22 : 12) / TEMPO;
       while (spawnAcc > every) { spawnAcc -= every; if (sparks.length < 40) spawn(); }
     };
 
@@ -103,54 +133,60 @@ export default function SparkField() {
         for (const j of a.links) {
           if (j < i) continue;
           const b = nodes[j];
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
           if (d > linkDist) continue;
-          const [r, g, bl] = mix((a.x + b.x) / 2 / w);
-          const alpha = (1 - d / linkDist) * (0.08 + 0.22 * ((a.z + b.z) / 2));
+          const [r, g, bl] = mix((a.px + b.px) / 2 / w);
+          const dd = (a.d + b.d) / 2;
+          const alpha = (1 - d / linkDist) * (0.04 + 0.3 * dd * dd);
+          ctx.lineWidth = 0.5 + dd * 1.1;
           ctx.strokeStyle = `rgba(${r | 0},${g | 0},${bl | 0},${alpha})`;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
         }
       }
       // Linie do kursora
       if (mouse.active) {
         for (const n of nodes) {
-          const d = Math.hypot(mouse.x - n.x, mouse.y - n.y);
-          if (d < 160) {
-            ctx.strokeStyle = `rgba(110,231,255,${(1 - d / 160) * 0.35})`;
-            ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+          const d = Math.hypot(mouse.x - n.px, mouse.y - n.py);
+          if (d < 160 && n.d > 0.45) {
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = `rgba(110,231,255,${(1 - d / 160) * 0.35 * n.d})`;
+            ctx.beginPath(); ctx.moveTo(n.px, n.py); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
           }
         }
       }
       // Punkty
       for (const n of nodes) {
-        const [r, g, b] = mix(n.x / w);
-        const rad = 0.8 + n.z * 1.9 + n.flash * 2.5;
+        if (n.px < -60 || n.px > w + 60 || n.py < -60 || n.py > h + 60) continue;
+        const [r, g, b] = mix(n.px / w);
+        const rad = (0.5 + n.d * 2.2 + n.flash * 2.5) * n.ps;
         const glow = rad * (4 + n.flash * 6);
-        const grd = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, glow);
-        grd.addColorStop(0, `rgba(${r | 0},${g | 0},${b | 0},${0.25 + n.z * 0.35 + n.flash * 0.4})`);
+        const grd = ctx.createRadialGradient(n.px, n.py, 0, n.px, n.py, glow);
+        grd.addColorStop(0, `rgba(${r | 0},${g | 0},${b | 0},${0.12 + n.d * 0.5 + n.flash * 0.4})`);
         grd.addColorStop(1, `rgba(${r | 0},${g | 0},${b | 0},0)`);
         ctx.fillStyle = grd;
-        ctx.beginPath(); ctx.arc(n.x, n.y, glow, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = `rgba(235,240,255,${0.45 + n.z * 0.5})`;
-        ctx.beginPath(); ctx.arc(n.x, n.y, rad * 0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(n.px, n.py, glow, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(235,240,255,${0.25 + n.d * 0.7})`;
+        ctx.beginPath(); ctx.arc(n.px, n.py, rad * 0.6, 0, Math.PI * 2); ctx.fill();
       }
       // Iskry: jasna głowa ze smugą wzdłuż połączenia
       for (const s of sparks) {
         const a = nodes[s.path[s.seg]], b = nodes[s.path[s.seg + 1]];
-        const x = a.x + (b.x - a.x) * s.t, y = a.y + (b.y - a.y) * s.t;
-        const tx = a.x + (b.x - a.x) * Math.max(0, s.t - 0.35), ty = a.y + (b.y - a.y) * Math.max(0, s.t - 0.35);
+        const x = a.px + (b.px - a.px) * s.t, y = a.py + (b.py - a.py) * s.t;
+        const tx = a.px + (b.px - a.px) * Math.max(0, s.t - 0.35), ty = a.py + (b.py - a.py) * Math.max(0, s.t - 0.35);
+        const depth = a.d + (b.d - a.d) * s.t, sc = a.ps + (b.ps - a.ps) * s.t, hr = 14 * sc;
         const [r, g, bl] = mix(s.hue);
         const trail = ctx.createLinearGradient(tx, ty, x, y);
         trail.addColorStop(0, `rgba(${r | 0},${g | 0},${bl | 0},0)`);
         trail.addColorStop(1, `rgba(${r | 0},${g | 0},${bl | 0},0.95)`);
-        ctx.strokeStyle = trail; ctx.lineWidth = 2;
+        ctx.strokeStyle = trail; ctx.lineWidth = 2 * sc; ctx.globalAlpha = 0.35 + depth * 0.65;
         ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
-        const halo = ctx.createRadialGradient(x, y, 0, x, y, 14);
+        const halo = ctx.createRadialGradient(x, y, 0, x, y, hr);
         halo.addColorStop(0, 'rgba(255,255,255,0.95)');
         halo.addColorStop(0.25, `rgba(${r | 0},${g | 0},${bl | 0},0.7)`);
         halo.addColorStop(1, `rgba(${r | 0},${g | 0},${bl | 0},0)`);
         ctx.fillStyle = halo;
-        ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, hr, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
       }
       ctx.globalCompositeOperation = 'source-over';
     };
@@ -161,22 +197,22 @@ export default function SparkField() {
       last = now;
       step(dt);
       relinkAcc += dt;
-      if (relinkAcc > 10) { relinkAcc = 0; relink(); }
+      if (relinkAcc > 10 / TEMPO) { relinkAcc = 0; relink(); }
       draw();
       raf = requestAnimationFrame(frame);
     };
 
-    const onResize = () => { build(); relink(); if (reduced) draw(); };
+    const onResize = () => { build(); relink(); project(); if (reduced) draw(); };
     const onMove = (e: PointerEvent) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; };
     const onLeave = () => { mouse.active = false; };
     const onClick = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest('form')) return;
       // Seria iskier z punktów najbliżej kliknięcia
-      const near = nodes.map((n, i) => [i, Math.hypot(n.x - e.clientX, n.y - e.clientY)] as const).sort((a, b) => a[1] - b[1]).slice(0, 6);
+      const near = nodes.map((n, i) => [i, Math.hypot(n.px - e.clientX, n.py - e.clientY) - n.d * 40] as const).sort((a, b) => a[1] - b[1]).slice(0, 6);
       for (const [i] of near) { nodes[i].flash = 1; spawn(i); spawn(i); }
     };
 
-    build(); relink();
+    build(); relink(); project();
     if (reduced) { draw(); } else {
       // Kilka iskier od razu, żeby ekran nie startował pusty
       for (let i = 0; i < 12; i++) spawn();

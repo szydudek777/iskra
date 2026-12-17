@@ -32,7 +32,7 @@ export default function ChargeDetail() {
       </p>
 
       {source === 'none' && (
-        <div className="card">Dla tego ładowania nie ma danych do krzywej. Iskra zapisuje krzywą każdego ładowania od wersji 0.14.0, więc zobaczysz ją przy następnym ładowaniu.</div>
+        <div className="card">Dla tego ładowania nie ma danych do krzywej. EVoke zapisuje krzywą każdego ładowania od wersji 0.14.0, więc zobaczysz ją przy następnym ładowaniu.</div>
       )}
       {source === 'battery' && (
         <p className="muted" style={{ fontSize: 13 }}>To ładowanie odbyło się przed wersją 0.14.0, więc krzywa jest przybliżona z odczytów baterii co ok. 10 minut. Nowe ładowania mają odczyt co 20 sekund.</p>

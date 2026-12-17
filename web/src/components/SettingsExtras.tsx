@@ -66,7 +66,7 @@ export function NotificationsCard() {
         <span className="muted" style={{ fontSize: 13 }}>Urządzenia: {devices?.length ?? 0}</span>
       </div>
       {msg && <p className="muted" style={{ fontSize: 13 }}>{msg}</p>}
-      {!pushSupported() && <p className="muted" style={{ fontSize: 13 }}>Ta przeglądarka nie obsługuje powiadomień. Na iPhonie dodaj Iskrę do ekranu początkowego (Udostępnij → Do ekranu początkowego) i włącz je w otwartej stamtąd aplikacji.</p>}
+      {!pushSupported() && <p className="muted" style={{ fontSize: 13 }}>Ta przeglądarka nie obsługuje powiadomień. Na iPhonie dodaj aplikację EVoke do ekranu początkowego (Udostępnij → Do ekranu początkowego) i włącz je w otwartej stamtąd aplikacji.</p>}
       {cfg && (
         <div style={{ marginTop: 10 }}>
           <label className="switch-row"><input type="checkbox" checked={cfg.unlocked} onChange={(e) => set({ unlocked: e.target.checked })} />

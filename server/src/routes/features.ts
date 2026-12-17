@@ -54,7 +54,7 @@ export async function featureRoutes(app: FastifyInstance) {
   });
   app.get('/api/push/devices', async (req) =>
     (await query('SELECT endpoint, user_agent, created_at FROM push_subscriptions WHERE user_id=$1 ORDER BY created_at', [req.user.id])).rows);
-  app.post('/api/push/test', async (req) => sendPush(req.user.id, 'Iskra', 'Powiadomienia działają na tym urządzeniu.'));
+  app.post('/api/push/test', async (req) => sendPush(req.user.id, 'EVoke', 'Powiadomienia działają na tym urządzeniu.'));
   app.get('/api/notifications', async (req) =>
     (await query('SELECT id, vin, kind, title, body, sent_at FROM notifications_log WHERE vin = ANY($1::text[]) ORDER BY sent_at DESC LIMIT 50', [req.vins])).rows);
 
