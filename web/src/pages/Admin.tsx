@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useApi } from '../hooks';
 import { fmt, fmtDate, zl } from '../format';
@@ -15,8 +16,32 @@ interface AdminUser {
   vehicles: { vin: string; name: string | null; online: boolean | null; updated_at: string | null }[];
 }
 
-/** Panel administratora: zakładanie kont, reset hasła, blokada i usuwanie. */
+const TABS = [
+  { path: '/admin', label: 'Konta' },
+  { path: '/admin/api', label: 'Zapytania do Tesli' },
+];
+
+/** Panel administratora w dwóch zakładkach: konta użytkowników oraz statystyki i koszty zapytań do Tesli. */
 export default function Admin({ myId }: { myId: number }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const tab = pathname.startsWith('/admin/api') ? '/admin/api' : '/admin';
+  return (
+    <>
+      <h1>{t('Użytkownicy')}</h1>
+      <div className="seg" role="tablist" style={{ marginBottom: 6 }}>
+        {TABS.map((x) => (
+          <button key={x.path} type="button" role="tab" aria-selected={tab === x.path} className={tab === x.path ? 'on' : ''}
+            onClick={() => navigate(x.path)}>{t(x.label)}</button>
+        ))}
+      </div>
+      {tab === '/admin/api' ? <ApiUsage /> : <Accounts myId={myId} />}
+    </>
+  );
+}
+
+/** Konta: zakładanie, reset hasła, blokada i usuwanie. */
+function Accounts({ myId }: { myId: number }) {
   const { data: users, reload, error } = useApi<AdminUser[]>('/api/admin/users');
   const [form, setForm] = useState({ email: '', name: '' });
   const [secret, setSecret] = useState<{ email: string; password: string; isNew: boolean } | null>(null);
@@ -58,7 +83,6 @@ export default function Admin({ myId }: { myId: number }) {
 
   return (
     <>
-      <h1>{t('Użytkownicy')}</h1>
       {error && <p className="error">{error}</p>}
       {msg && <p className="error">{msg}</p>}
 
@@ -120,8 +144,6 @@ export default function Admin({ myId }: { myId: number }) {
           ))}
         </tbody></table>
       </div>
-
-      <ApiUsage />
     </>
   );
 }

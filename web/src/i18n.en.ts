@@ -167,6 +167,9 @@ const tr = (s: string) => EN[s] ?? s;
 
 /** Teksty interfejsu. */
 const UI: Record<string, string> = {
+  'Okres': 'Period',
+  'Zapytania do Tesli': 'Requests to Tesla',
+  'Liczba zapytań, sygnały telemetrii i szacowany koszt Fleet API': 'Number of requests, telemetry signals and estimated Fleet API cost',
   'Co nowego': 'What\'s new',
   'Ustawienia': 'Settings',
   'Panel': 'Dashboard',

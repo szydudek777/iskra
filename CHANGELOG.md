@@ -13,6 +13,15 @@ Wszystkie istotne zmiany w aplikacji EVoke (wcześniej Iskra). Wersje według za
 - Historia zmian („Co nowego”) i treść powiadomień push zostają po polsku; w wersji angielskiej „Co nowego” pokazuje o tym informację.
 - Wybór języka jest trzymany tylko w przeglądarce (localStorage), więc nie dochodzą nowe dane ani trasy publicznego API.
 - Nowy tekst w interfejsie owijamy w t('...') i dopisujemy tłumaczenie w web/src/i18n.en.ts. Brakujące tłumaczenia pokazuje `cd web && npm run i18n:check`.
+
+## [0.22.0] - 2026-12-17
+
+### Administrator
+- Panel Użytkownicy ma dwie zakładki: „Konta” (zakładanie kont i lista użytkowników z liczbą zapytań i kosztem w tym miesiącu) oraz „Zapytania do Tesli” (statystyki, wykres i koszty Fleet API). Zakładka zapytań ma własny adres /admin/api.
+- W Ustawieniach → Administracja jest osobny skrót do zapytań do Tesli.
+
+### Uwagi
+- Tylko zmiana widoku panelu administratora: bez migracji i bez zmian w publicznym API.
 - Wdrożenie: zwykłe git pull i docker compose up -d --build.
 
 ## [0.21.0] - 2026-12-17

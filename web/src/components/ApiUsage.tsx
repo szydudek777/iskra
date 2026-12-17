@@ -62,7 +62,7 @@ export default function ApiUsage() {
 
   return (
     <>
-      <h2>{t('Zapytania do API Tesli')}</h2>
+      <h2>{t('Okres')}</h2>
       <div className="filters card">
         <div className="chips">{PRESETS.map((p) => <button key={p.key} type="button" className={`chip ${preset === p.key ? 'active' : ''}`} onClick={() => pick(p)}>{t(p.label)}</button>)}</div>
         <label>{t('Od')}<input type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></label>

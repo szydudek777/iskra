@@ -173,6 +173,13 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
             </div>
             <span aria-hidden style={{ fontSize: 22, color: 'var(--muted)' }}>›</span>
           </Link>
+          <Link to="/admin/api" className="card between" style={{ display: 'flex', marginTop: 10 }}>
+            <div>
+              <div>{t('Zapytania do Tesli')}</div>
+              <p className="muted" style={{ fontSize: 13, margin: '6px 0 0' }}>{t('Liczba zapytań, sygnały telemetrii i szacowany koszt Fleet API')}</p>
+            </div>
+            <span aria-hidden style={{ fontSize: 22, color: 'var(--muted)' }}>›</span>
+          </Link>
         </>
       )}
 
