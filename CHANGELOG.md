@@ -2,6 +2,11 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.18.1] - 2026-12-17
+
+### Poprawki
+- Panel administratora → Według rodzaju danych: wiersz „Pozostałe” nazywa się teraz „Pozostałe, bez podziału”. Trafiają do niego sygnały, których nie da się przypisać do konkretnego pola (np. policzone przed wersją 0.17.0).
+
 ## [0.18.0] - 2026-12-17
 
 ### Nowe
