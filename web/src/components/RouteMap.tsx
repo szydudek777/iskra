@@ -35,7 +35,7 @@ function Fit({ bounds }: { bounds: LatLngBoundsExpression | null }) {
  * Przeglądarka pobiera fragmenty pliku z tej samej domeny (Caddy, /maps/), więc położenie auta
  * nie trafia do żadnego zewnętrznego serwera kafelków. Plik przygotowuje scripts/maps.sh.
  */
-export const MAP_URL = '/maps/evoke.pmtiles';
+export const MAP_URL = '/maps/mileva.pmtiles';
 const ATTR = '<a href="https://protomaps.com" target="_blank" rel="noreferrer">Protomaps</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
 function BaseLayer() {

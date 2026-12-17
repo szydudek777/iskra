@@ -142,7 +142,7 @@ Kopie trafiają do `~/iskra/backups` (14 ostatnich). Raz na jakiś czas warto je
 
 ## 6a. Mapa (Protomaps)
 
-Podkład mapy to jeden plik `data/maps/evoke.pmtiles` na serwerze (dane OpenStreetMap w stylu Protomaps). Caddy serwuje go pod `/maps/`, więc przeglądarka nie łączy się z żadnym zewnętrznym serwerem map. Bez tego pliku trasy i pozycja auta nadal się rysują, ale na pustym tle.
+Podkład mapy to jeden plik `data/maps/mileva.pmtiles` na serwerze (dane OpenStreetMap w stylu Protomaps). Caddy serwuje go pod `/maps/`, więc przeglądarka nie łączy się z żadnym zewnętrznym serwerem map. Bez tego pliku trasy i pozycja auta nadal się rysują, ale na pustym tle.
 
 ```bash
 ./scripts/maps.sh --dry-run    # pokaże rozmiar pliku i wolne miejsce, niczego nie pobiera
