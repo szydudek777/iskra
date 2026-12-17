@@ -2,6 +2,19 @@
 
 Wszystkie istotne zmiany w aplikacji Iskra. Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.16.0] - 2026-12-17
+
+### Nowe
+- Panel administratora → Zapytania do API Tesli: ile zapytań Iskra wysłała do Tesli w wybranym okresie (dziś, 7 dni, 30 dni, ten i poprzedni miesiąc, 90 dni albo własne daty), z wykresem dzień po dniu.
+- Podział na użytkowników: kto wygenerował ile zapytań (dane, komendy, wybudzenia, odświeżenia tokenów), ile z nich zakończyło się błędem i ile sygnałów telemetrii wysłały jego auta.
+- Lista najczęściej odpytywanych adresów Fleet API z liczbą błędów i średnim czasem odpowiedzi.
+- Na liście kont nowa kolumna „Zapytania API”: suma zapytań każdego użytkownika od początku liczenia i z ostatnich 30 dni.
+
+### Uwagi
+- Liczenie zaczyna się od tej wersji; wcześniejszych zapytań Iskra nie zapisywała.
+- Migracja 015 dodaje tabele api_calls (każde zapytanie do Tesli) i telemetry_daily (sygnały telemetrii na dzień i auto). Wpisy starsze niż 400 dni są usuwane automatycznie.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build.
+
 ## [0.15.1] - 2026-12-16
 
 ### Bezpieczeństwo

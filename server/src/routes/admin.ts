@@ -4,6 +4,7 @@ import { disable as disableTwoFactor } from '../lib/twofactor.js';
 import { removeTelemetry } from '../lib/telemetryConfig.js';
 import { hasTeslaAccount } from '../lib/tesla.js';
 import { userVins } from '../lib/access.js';
+import { parseRange, usageReport } from '../lib/apiUsage.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
 
 /** Panel administratora: zakładanie kont i zarządzanie nimi. Tylko dla administratorów. */
@@ -15,9 +16,18 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get('/api/admin/users', async () => (await query(
     `SELECT u.id, u.email, u.name, u.is_admin, u.disabled, u.must_change_password, u.totp_enabled, u.created_at, u.last_login_at,
             EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_connected,
+            (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id) AS api_calls,
+            (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id AND a.ts > now() - interval '30 days') AS api_calls_30d,
             coalesce((SELECT json_agg(json_build_object('vin', v.vin, 'name', v.name, 'online', s.online, 'updated_at', s.updated_at) ORDER BY v.created_at)
                       FROM vehicles v LEFT JOIN vehicle_state s USING (vin) WHERE v.user_id = u.id), '[]') AS vehicles
      FROM users u ORDER BY u.created_at`)).rows);
+
+  // Statystyki zapytań do Tesli za okres (daty w czasie polskim, od–do włącznie)
+  app.get<{ Querystring: { from?: string; to?: string } }>('/api/admin/api-usage', async (req, reply) => {
+    const { from, to } = parseRange(req.query.from, req.query.to);
+    if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > 400) return reply.code(400).send({ error: 'Okres może mieć najwyżej 400 dni' });
+    return usageReport(from, to);
+  });
 
   // Nowe konto: hasło startowe pokazujemy administratorowi raz; użytkownik zmienia je przy pierwszym logowaniu
   app.post<{ Body: { email?: string; name?: string; password?: string; isAdmin?: boolean } }>('/api/admin/users', async (req, reply) => {

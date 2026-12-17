@@ -3,6 +3,7 @@ import { Agent, fetch } from 'undici';
 import { config } from '../config.js';
 import { query } from '../db.js';
 import { seal, unseal } from './secrets.js';
+import { classify, normalizeEndpoint, recordApiCall } from './apiUsage.js';
 
 /** Adres logowania Tesli (OAuth Authorization Code). Hasło wpisuje się wyłącznie na stronie Tesli. */
 export function authorizeUrl(state: string): string {
@@ -19,12 +20,21 @@ export function authorizeUrl(state: string): string {
 
 interface TokenResponse { access_token: string; refresh_token: string; expires_in: number }
 
-async function tokenRequest(body: Record<string, string>): Promise<TokenResponse> {
-  const res = await fetch(config.tesla.tokenUrl, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(body).toString(),
-  });
+async function tokenRequest(body: Record<string, string>, userId: number | null = null): Promise<TokenResponse> {
+  const started = performance.now();
+  let status: number | null = null;
+  let res;
+  try {
+    res = await fetch(config.tesla.tokenUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(body).toString(),
+    });
+    status = res.status;
+  } finally {
+    await recordApiCall({ userId, kind: body.grant_type === 'client_credentials' ? 'partner' : 'auth', method: 'POST',
+      endpoint: `token:${body.grant_type}`, status, durationMs: performance.now() - started });
+  }
   if (!res.ok) throw new Error(`Tesla token ${res.status}: ${await res.text()}`);
   return (await res.json()) as TokenResponse;
 }
@@ -47,7 +57,7 @@ export async function exchangeCode(userId: number, code: string) {
     code,
     audience: config.tesla.audience,
     redirect_uri: `${config.publicUrl}/auth/tesla/callback`,
-  });
+  }, userId);
   await saveTokens(userId, t);
 }
 
@@ -84,7 +94,7 @@ export async function accessToken(userId: number): Promise<string> {
   let p = refreshing.get(userId);
   if (!p) {
     p = (async () => {
-      const t = await tokenRequest({ grant_type: 'refresh_token', client_id: config.tesla.clientId, refresh_token: unseal(row.refresh_token) });
+      const t = await tokenRequest({ grant_type: 'refresh_token', client_id: config.tesla.clientId, refresh_token: unseal(row.refresh_token) }, userId);
       await saveTokens(userId, t);
       return t.access_token;
     })().finally(() => refreshing.delete(userId));
@@ -107,13 +117,26 @@ export async function fleet<T = any>(path: string, init: { method?: string; body
   const base = init.via === 'proxy' ? config.tesla.proxyUrl : config.tesla.apiBase;
   if (!init.token && init.userId === undefined) throw new Error('fleet(): brak tokenu i użytkownika');
   const token = init.token ?? (await accessToken(init.userId!));
-  const res = await fetch(base + path, {
-    method: init.method ?? 'GET',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    dispatcher: init.via === 'proxy' ? getProxyAgent() : undefined,
-  });
-  const text = await res.text();
+  const method = init.method ?? 'GET';
+  const endpoint = normalizeEndpoint(path);
+  const started = performance.now();
+  let status: number | null = null;
+  let res;
+  let text: string;
+  try {
+    res = await fetch(base + path, {
+      method,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      dispatcher: init.via === 'proxy' ? getProxyAgent() : undefined,
+    });
+    status = res.status;
+    text = await res.text();
+  } finally {
+    // Statystyki dla panelu administratora: kto ile odpytuje Teslę (wywołania partnera bez użytkownika)
+    await recordApiCall({ userId: init.userId ?? null, kind: classify(method, endpoint, { partner: init.userId === undefined }),
+      method, endpoint, status, durationMs: performance.now() - started });
+  }
   if (!res.ok) throw new Error(`Fleet API ${init.method ?? 'GET'} ${path} -> ${res.status}: ${text}`);
   return (text ? JSON.parse(text) : {}) as T;
 }
