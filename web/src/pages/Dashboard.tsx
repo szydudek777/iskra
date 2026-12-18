@@ -4,7 +4,9 @@ import type { Charge, Drive, Summary } from '../api';
 import { useApi } from '../hooks';
 import { useVehicle, useVinPath, vehicleName } from '../vehicle';
 import GuideVideo from '../components/GuideVideo';
-import { effColor, gearLabel, fmt, fmtDate, fmtDuration, place } from '../format';
+import { effColor, gearLabel, fmt, fmtDate, fmtDuration, monthName, place } from '../format';
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { MOTION } from '../motion';
 import Stat from '../components/Stat';
 import RouteMap from '../components/RouteMap';
 import { BatteryRing, MiniRoute, Sparkline, WeekBars, chargeLabel } from '../components/Viz';
@@ -13,7 +15,7 @@ import Tires from '../components/Tires';
 import { getLang, locale, plural, t } from '../i18n';
 
 interface LiveEvent { vin: string; online: boolean; driving: boolean; charging: boolean; summary: Summary; state: Record<string, unknown> }
-interface Month { month: string; wh_per_km: number | null }
+interface Month { month: string; wh_per_km: number | null; distance_km?: number | null }
 interface BatteryInfo { derived: { degradationPct: number | null; fullKwh: number | null; referenceKwh: number | null } }
 
 // „niż w …” – miesiące w miejscowniku
@@ -28,8 +30,8 @@ const today = () => {
 export default function Dashboard({ teslaConnected }: { teslaConnected: boolean }) {
   const { vehicles, vehicle } = useVehicle();
   const { data: stats } = useApi<any>(useVinPath('/api/stats/summary?period=30d'));
-  const { data: months } = useApi<Month[]>(useVinPath('/api/stats/monthly?months=2'));
-  const { data: drives } = useApi<Drive[]>(useVinPath('/api/drives?limit=5'));
+  const { data: months } = useApi<Month[]>(useVinPath('/api/stats/monthly?months=12'));
+  const { data: drives } = useApi<Drive[]>(useVinPath('/api/drives?limit=8'));
   const { data: charges } = useApi<Charge[]>(useVinPath('/api/charges?limit=60'));
   const { data: battery } = useApi<BatteryInfo>(useVinPath('/api/battery'));
   const lastId = drives?.find((d) => d.ended_at)?.id;
@@ -115,6 +117,7 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
         </div>
       </header>
 
+      <div className="dash">
       <div className="dash-grid">
         <section className="card hero span2">
           <div className="hero-left">
@@ -215,6 +218,25 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
             <Stat label={t('Paliwo na tym dystansie')} value={fmt(stats.fuel_cost_pln, 0, 'zł')}
               sub={stats.saved_pln !== null && stats.saved_pln !== undefined ? `${stats.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(stats.saved_pln), 0, 'zł')} · ${fmt(stats.fuel_per_100km_pln, 2)} zł / 100 km` : undefined} />
           </div>
+          {/* Tylko na ultraszerokich ekranach: kilometry i zużycie w ostatnich 12 miesiącach */}
+          {months && months.length > 1 && (
+            <div className="card ultra-only dash-months">
+              <div className="between"><h3>{t('Kilometry w kolejnych miesiącach')}</h3><Link to="/analysis?tab=other" className="link" style={{ fontSize: 13 }}>{t('Szczegóły')}</Link></div>
+              <div className="dash-months-chart">
+                <ResponsiveContainer>
+                  <ComposedChart data={[...months].reverse().map((m) => ({ label: monthName(m.month), km: m.distance_km == null ? null : Math.round(m.distance_km), wh: m.wh_per_km == null ? null : Math.round(m.wh_per_km) }))}>
+                    <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
+                    <XAxis dataKey="label" stroke="#A8AEDA" fontSize={12} />
+                    <YAxis yAxisId="km" stroke="#A8AEDA" fontSize={12} unit=" km" width={70} />
+                    <YAxis yAxisId="wh" orientation="right" stroke="#A8AEDA" fontSize={12} unit=" Wh" />
+                    <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} />
+                    <Bar isAnimationActive={MOTION} yAxisId="km" dataKey="km" name="km" fill="#7B6BFF" radius={[6, 6, 0, 0]} />
+                    <Line isAnimationActive={MOTION} yAxisId="wh" dataKey="wh" name="Wh/km" stroke="#6EE7FF" dot connectNulls />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -224,8 +246,8 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
           <div className="between"><h3>{t('Ostatnie jazdy')}</h3><Link to="/drives" className="link" style={{ fontSize: 13 }}>{t('Wszystkie')}</Link></div>
           {drives?.length ? (
             <ul className="recent-list">
-              {drives.slice(0, 5).map((d) => (
-                <li key={d.id}><Link to={`/drives/${d.id}`}>
+              {drives.slice(0, 8).map((d, i) => (
+                <li key={d.id} className={i >= 5 ? 'recent-extra' : undefined}><Link to={`/drives/${d.id}`}>
                   <span className="recent-main"><span>{fmtDate(d.started_at)}</span><small>{place(d.start_place, d.start_lat, d.start_lon)} → {place(d.end_place, d.end_lat, d.end_lon)}</small></span>
                   <span className="recent-val"><b>{fmt(d.distance_km, 1, 'km')}</b><small><span className="eff" style={{ background: effColor(d.wh_per_km) }} />{fmt(d.wh_per_km, 0, 'Wh/km')}</small></span>
                 </Link></li>
@@ -237,8 +259,8 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
           <div className="between"><h3>{t('Ostatnie ładowania')}</h3><Link to="/charges" className="link" style={{ fontSize: 13 }}>{t('Wszystkie')}</Link></div>
           {charges?.length ? (
             <ul className="recent-list">
-              {charges.slice(0, 5).map((c) => (
-                <li key={c.id}><Link to={`/charges/${c.id}`}>
+              {charges.slice(0, 8).map((c, i) => (
+                <li key={c.id} className={i >= 5 ? 'recent-extra' : undefined}><Link to={`/charges/${c.id}`}>
                   <span className="recent-main"><span>{fmtDate(c.started_at)}{c.fast_charger && <span className="tag">DC</span>}</span><small>{place(c.place, c.lat, c.lon)}</small></span>
                   <span className="recent-val"><b>+{fmt(c.energy_added_kwh, 1, 'kWh')}</b><small>{fmt(c.start_soc, 0, '%')} → {fmt(c.end_soc, 0, '%')} · {fmt(c.cost_pln, 2, 'zł')}</small></span>
                 </Link></li>
@@ -247,6 +269,7 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
           ) : <p className="muted">{t('Brak zapisanych ładowań.')}</p>}
         </div>
       </section>
+      </div>
       </div>
     </>
   );

@@ -561,10 +561,31 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
   .chart { height: 360px; }
 }
 
-/* 4K przy skalowaniu 100%: wszystko większe (zoom), układ jak w 2K */
-@media (min-width: 3200px) {
-  html { zoom: 1.4; }
-  /* Jednostki vh też są powiększane, więc wysokość ekranu dzielimy przez zoom */
-  body, .layout { min-height: calc(100vh / 1.4); }
-  .sidebar { height: calc(100vh / 1.4); }
+/* Ultraszerokie i 4K (od 2800 px, np. 3440×1440): bez powiększania, więcej danych naraz.
+   Cały Panel to jedna siatka 7 kolumn: auto (2×2), sześć kart, ostatnie jazdy i ładowania obok (po 8 pozycji),
+   niżej mapa i statystyki 30 dni. Treść zajmuje całą szerokość okna. */
+.recent-extra, .ultra-only { display: none; }
+.dash-months { flex-direction: column; gap: 10px; margin-top: 16px; }
+.dash-months-chart { height: 230px; }
+@media (min-width: 2800px) {
+  .main { max-width: none; padding: 36px 56px 64px; }
+  .dash { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 24px; }
+  .dash-grid, .dash-lower, .dash .dash-recent { display: contents; }
+  .dash .hero { grid-column: 1 / 3; grid-row: 1 / 3; }
+  .dash .dash-recent > .recent:first-child { grid-column: 6; grid-row: 1 / 3; }
+  .dash .dash-recent > .recent:nth-child(2) { grid-column: 7; grid-row: 1 / 3; }
+  .recent-extra { display: list-item; }
+  .ultra-only { display: flex; }
+  .dash-map { grid-column: 1 / 5; grid-row: 3; }
+  .dash-stats { grid-column: 5 / 8; grid-row: 3; }
+  .dash-stats .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dash-lower.no-map .dash-stats { grid-column: 1 / -1; }
+  .dash-lower.no-map .dash-stats .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dash-lower.no-map .dash-stats .grid > :nth-child(5):last-child { grid-column: auto; }
+  .dash h2 { margin-top: 8px; }
+  /* Mapa i wykres miesięczny dociągają do dołu ekranu */
+  .dash-map .map { min-height: max(520px, calc(100vh - 880px)); }
+  .dash-stats { display: flex; flex-direction: column; align-self: stretch; }
+  .dash-months { flex: 1; }
+  .dash-months-chart { flex: 1; min-height: 230px; }
 }
