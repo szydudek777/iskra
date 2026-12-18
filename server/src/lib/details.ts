@@ -370,6 +370,16 @@ function errorText(e: unknown): string {
   return code ? `${label} -> ${code}` : label;
 }
 
+/** Specyfikację (endpoint `specs`) Tesla udostępnia tylko wybranym partnerom; reszcie odpowiada 403. */
+const SPECS_FORBIDDEN = 'Tesla nie udostępnia tych danych naszej aplikacji';
+
+/** Komunikat błędu źródła dla użytkownika (bez kodu HTTP). Liczony przy odczycie, więc działa też dla starszych wpisów w cache. */
+export function sourceError(source: string, error: string | null): string {
+  const e = error ?? '';
+  if (source === 'specs' && /-> 403\b/.test(e)) return SPECS_FORBIDDEN;
+  return e.replace(/ -> \d{3}$/, '');
+}
+
 /** Które źródła trzeba pobrać ponownie. */
 export function dueSources(rows: Map<string, CacheRow>, version: string | null, force: boolean, now = Date.now()): SourceKey[] {
   return SOURCE_KEYS.filter((s) => {
@@ -543,7 +553,7 @@ export async function getVehicleDetails(userId: number, vin: string, opts: { ref
       const r = rows.get(s);
       return {
         source: s, label: SOURCES[s].label, fetched_at: r ? r.fetched_at.toISOString() : null,
-        ok: !!r && r.data !== null && r.data !== undefined, error: r && !r.ok ? (r.error ?? '').replace(/ -> \d{3}$/, '') : null,
+        ok: !!r && r.data !== null && r.data !== undefined, error: r && !r.ok ? sourceError(s, r.error) : null,
         cost_usd: SOURCES[s].costUsd,
       };
     }),

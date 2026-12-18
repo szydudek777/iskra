@@ -49,6 +49,7 @@ const SERVER: Record<string, string> = {
   // Błędy pobierania danych z Tesli
   'Tesla nie ma tych danych dla tego auta albo regionu': "Tesla doesn't have this data for this car or region",
   'Brak uprawnień do tych danych': 'No permission for this data',
+  'Tesla nie udostępnia tych danych naszej aplikacji': 'Tesla does not share this data with our app',
   'Tesla nie udostępnia tych danych dla tego auta': "Tesla doesn't provide this data for this car",
   'Auto nie odpowiedziało': "The car didn't respond",
   'Za dużo zapytań do Tesli': 'Too many requests to Tesla',

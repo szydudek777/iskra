@@ -2,6 +2,15 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.30.3] - 2026-12-18
+
+### Poprawki
+- Szczegóły auta, karta „Bateria według Tesli”: zamiast ogólnego „Brak uprawnień do tych danych” Mileva pisze teraz „Tesla nie udostępnia tych danych naszej aplikacji”. Ocenę stanu baterii (endpoint specyfikacji) Tesla udostępnia tylko wybranym partnerom. „Kondycja według Milevy” z telemetrii działa jak dotąd.
+
+### Uwagi
+- Nowy komunikat liczony jest przy odczycie, więc obejmuje też wcześniej zapisane odmowy Tesli (bez czekania na ponowne zapytanie). Inne źródła z błędem 403 mają dawny opis.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez nowych pól; w `sources[].error` dla `specs` pojawia się nowy tekst.
+
 ## [0.30.2] - 2026-12-18
 
 ### Poprawki
