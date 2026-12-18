@@ -8,3 +8,4 @@ backups/
 *.tsbuildinfo
 bin/
 web/public/maps/
+site/.astro/

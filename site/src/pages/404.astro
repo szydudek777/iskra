@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import pl from '../i18n/pl';
+import en from '../i18n/en';
+import { PATHS } from '../lib/paths';
+---
+<Base lang="pl" title={`${pl.nfT} – Mileva`} description={pl.nfD} alt={{ pl: '/', en: '/en/' }} noindex>
+<div class="page"><div class="glow g1" aria-hidden="true"></div><div class="wrap">
+<Header lang="pl" page="home" />
+<main class="doc">
+  <h1>{pl.nfT}</h1>
+  <p>{pl.nfD} <span lang="en">{en.nfD}</span></p>
+  <p><a class="back" href={PATHS.pl.home}>← {pl.back}</a> · <a class="back" href={PATHS.en.home} lang="en">{en.back}</a></p>
+</main>
+<Footer lang="pl" />
+</div></div>
+</Base>

@@ -1,0 +1,32 @@
+---
+/** Logo Mileva: ikona mEV i napis MILEVA (kształty z src/lib/brand.ts, jak w aplikacji). */
+import { MONO, SKEW, WORD, WORD_W } from '../lib/brand';
+interface Props { id: string; height?: number; href?: string; iconOnly?: boolean; }
+const { id, height = 20, href = '/', iconOnly = false } = Astro.props;
+const icon = iconOnly ? height : Math.round(height * 1.6);
+const g = `${id}g`, s = `${id}s`, m = `${id}m`, w = `${id}w`;
+---
+<a href={href} class="logo" aria-label="Mileva">
+  <svg viewBox="0 0 64 64" width={icon} height={icon} aria-hidden="true">
+    <defs>
+      <linearGradient id={g} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6EE7FF" /><stop offset=".5" stop-color="#5B8CFF" /><stop offset="1" stop-color="#B26BFF" /></linearGradient>
+      <linearGradient id={s} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28" /><stop offset=".5" stop-color="#fff" stop-opacity="0" /></linearGradient>
+      <mask id={m} maskUnits="userSpaceOnUse" x="-50" y="-50" width="500" height="220"><rect x="-50" y="-50" width="500" height="220" fill="#fff" /><path d={MONO.bolt} stroke="#000" stroke-width="12" fill="none" /></mask>
+    </defs>
+    <rect width="64" height="64" rx="14.5" fill="#10163a" />
+    <rect width="64" height="64" rx="14.5" fill={`url(#${s})`} />
+    <g transform={`translate(${MONO.tx} ${MONO.ty}) scale(${MONO.s}) translate(0 100) skewX(${SKEW}) translate(0 -100)`}>
+      <path d={MONO.m} fill="#fff" />
+      <g mask={`url(#${m})`}>
+        <path transform={`translate(${MONO.ex} 0)`} d={MONO.e} fill={`url(#${g})`} />
+        <path transform={`translate(${MONO.vx} 0)`} d={MONO.v} fill={`url(#${g})`} />
+      </g>
+    </g>
+  </svg>
+  {!iconOnly && <svg viewBox={`-4 -6 ${WORD_W + 8} 112`} height={height} width={Math.round(height * (WORD_W + 8) / 112)} aria-hidden="true">
+    <defs><linearGradient id={w} gradientUnits="userSpaceOnUse" x1="241" y1="0" x2="440" y2="100"><stop offset="0" stop-color="#6EE7FF" /><stop offset=".5" stop-color="#5B8CFF" /><stop offset="1" stop-color="#B26BFF" /></linearGradient></defs>
+    <g transform={`translate(0 100) skewX(${SKEW}) translate(0 -100)`}>
+      {WORD.map((p) => <path d={p.d} fill={p.grad ? `url(#${w})` : 'currentColor'} fill-rule="evenodd" />)}
+    </g>
+  </svg>}
+</a>

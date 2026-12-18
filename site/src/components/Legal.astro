@@ -1,0 +1,24 @@
+---
+/** Strona dokumentu prawnego. Na razie zapowiedź: pełne teksty powstają w osobnych szkicach (regulamin, polityka prywatności). */
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { PATHS, type Lang } from '../lib/paths';
+import pl from '../i18n/pl';
+import en from '../i18n/en';
+interface Props { lang: Lang; page: 'terms' | 'privacy'; }
+const { lang, page } = Astro.props;
+const t = lang === 'pl' ? pl : en;
+const title = page === 'terms' ? t.foot[0] : t.foot[1];
+---
+<Base lang={lang} title={`${title} – Mileva`} description={t.legalDraft} alt={{ pl: PATHS.pl[page], en: PATHS.en[page] }} noindex>
+<div class="page"><div class="glow g1" aria-hidden="true"></div><div class="wrap">
+<Header lang={lang} page={page} />
+<main class="doc">
+  <h1>{title}</h1>
+  <p>{t.legalDraft}</p>
+  <p><a class="back" href={PATHS[lang].home}>← {t.back}</a></p>
+</main>
+<Footer lang={lang} />
+</div></div>
+</Base>
