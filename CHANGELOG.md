@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.26.2] - 2026-12-17
+
+### Poprawki
+- Po przewinięciu jednej zakładki w dół i przejściu na inną (np. na Panel) nowa strona otwierała się w połowie, na wysokości mapy, zamiast od góry. Teraz każde przejście z menu albo linku zaczyna się od góry strony, na komputerze i na telefonie. Przycisk Wstecz w przeglądarce dalej wraca w miejsce, w którym się było.
+
+### Uwagi
+- Tylko zmiana w interfejsie. Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian.
+
 ## [0.26.1] - 2026-12-17
 
 ### Poprawki
