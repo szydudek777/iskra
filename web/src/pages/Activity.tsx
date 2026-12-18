@@ -93,6 +93,8 @@ export default function Activity() {
 
           {series.length > 0 && (
             <>
+              <div className="panels">
+              <section>
               <h2>{t('Bateria')}</h2>
               <div className="card chart">
                 <ResponsiveContainer>
@@ -109,6 +111,8 @@ export default function Activity() {
                   </LineChart>
                 </ResponsiveContainer>
               </div>
+              </section>
+              <section>
               <h2>{t('Prąd i napięcie pakietu')}</h2>
               <div className="card chart">
                 <ResponsiveContainer>
@@ -123,6 +127,8 @@ export default function Activity() {
                     <Legend />
                   </LineChart>
                 </ResponsiveContainer>
+              </div>
+              </section>
               </div>
             </>
           )}

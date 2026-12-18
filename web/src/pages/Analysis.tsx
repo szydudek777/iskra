@@ -69,11 +69,17 @@ export default function Analysis() {
         </div>
       )}
 
+      <div className="panels">
+      <section>
       <h2>{t('Zużycie a średnia prędkość jazdy')}</h2>
       {eff && (eff.bySpeed.length ? <EffChart data={eff.bySpeed} unit=" km/h" /> : <p className="muted">{t('Za mało danych.')}</p>)}
 
+      </section>
+      <section>
       <h2>{t('Zużycie a temperatura na zewnątrz')}</h2>
       {eff && (eff.byTemp.length ? <EffChart data={eff.byTemp} unit="°C" /> : <p className="muted">{t('Za mało danych.')}</p>)}
+      </section>
+      </div>
     </>
   );
 }

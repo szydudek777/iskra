@@ -108,6 +108,8 @@ export default function Battery() {
 
       {days.length > 0 && (
         <>
+          <div className="panels">
+          <section>
           <h2>{t('Pojemność baterii w czasie')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
@@ -121,6 +123,8 @@ export default function Battery() {
             </ResponsiveContainer>
           </div>
 
+          </section>
+          <section>
           <h2>{t('Temperatura modułów (min–max) i na zewnątrz')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
@@ -136,6 +140,8 @@ export default function Battery() {
             </ResponsiveContainer>
           </div>
 
+          </section>
+          <section>
           <h2>{t('Balans ogniw (rozrzut napięć)')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
@@ -151,6 +157,8 @@ export default function Battery() {
             </ResponsiveContainer>
           </div>
 
+          </section>
+          <section>
           <h2>{t('Ładowanie AC / DC i odzysk z rekuperacji dziennie')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
@@ -165,6 +173,8 @@ export default function Battery() {
                 <Legend />
               </BarChart>
             </ResponsiveContainer>
+          </div>
+          </section>
           </div>
         </>
       )}
