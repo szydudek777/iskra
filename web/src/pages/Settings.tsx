@@ -133,7 +133,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
         ))}
         <p className="muted" style={{ fontSize: 13 }}>{t('Nowe auto: najpierw na telefonie z aplikacją Tesla otwórz „Dodaj klucz” i zatwierdź klucz Milevy w aucie, potem kliknij „Włącz telemetrię”.')}</p>
         <details className="guide-details">
-          <summary>{t('Obejrzyj film: pierwsze kroki z Milevą (2 min)')}</summary>
+          <summary>{t('Obejrzyj film: pierwsze kroki z Milevą (3 min)')}</summary>
           <GuideVideo compact />
         </details>
         <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność nowej baterii służy do liczenia degradacji i szacowania zużycia, gdy auto nie raportuje energii w kWh.')}</p>
