@@ -5,7 +5,7 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 ## [0.29.2] - 2026-12-18
 
 ### Poprawki
-- Nowy film „Pierwsze kroki z Milevą” (ok. 4 min) pokazuje obecną wersję aplikacji: nazwę Mileva, zgodę na zapis lokalizacji, nowe menu, pobranie wyglądu aut z Tesli, dodawanie klucza na telefonie przez zakładkę „Więcej”, włączenie telemetrii oraz dodanie miejsc ładowania z cenami prądu, których Mileva używa w statystykach. Na koniec krótki przegląd: Panel z danymi, wykres ładowań w kolejnych miesiącach i zakładki w Analizie. Lektorem jest teraz męski głos. Film jest na Panelu, dopóki nie masz aut, i w Ustawieniach przy autach.
+- Nowy film „Pierwsze kroki z Milevą” (ok. 4 min) pokazuje obecną wersję aplikacji: nazwę Mileva, zgodę na zapis lokalizacji, nowe menu, pobranie wyglądu aut z Tesli, dodawanie klucza na telefonie przez zakładkę „Więcej”, włączenie telemetrii oraz dodanie miejsc ładowania z cenami prądu, których Mileva używa w statystykach. Na koniec krótki przegląd: Panel z danymi, wykres ładowań w kolejnych miesiącach i zakładki w Analizie. Lektorem jest teraz Szymon, twórca Milevy. Film jest na Panelu, dopóki nie masz aut, i w Ustawieniach przy autach.
 
 ### Uwagi
 - Film nagrany na lokalnej kopii aplikacji z danymi demo (konto anna@example.com, zmyślone VIN-y). Ekran logowania Tesli i odpowiedzi Fleet API (wygląd auta, klucz, telemetria) były w nagraniu podstawione. Film nie pokazuje funkcji administratora.
