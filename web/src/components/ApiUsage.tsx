@@ -109,9 +109,9 @@ export default function ApiUsage() {
                 <table className="cards"><thead><tr><th>{t('Dane w Milevie')}</th><th>{t('Telemetria')}</th><th>{t('Zapytania')}</th><th>{t('Koszt')}</th><th>{t('Udział')}</th></tr></thead><tbody>
                   {data.groups.map((g) => (
                     <tr key={g.key}>
-                      <td className="title">
+                      <td className="title wrap">
                         <div>{tServer(g.label)}</div>
-                        {g.fields.length > 0 && <div className="muted" style={{ fontSize: 12 }} title={t('Najczęściej wysyłane pola telemetrii')}>
+                        {g.fields.length > 0 && <div className="muted" style={{ fontSize: 12, overflowWrap: 'anywhere' }} title={t('Najczęściej wysyłane pola telemetrii')}>
                           {g.fields.slice(0, 4).map((f) => `${f.field} ${fmt(f.signals)}`).join(' · ')}{g.fields.length > 4 ? ' …' : ''}
                         </div>}
                       </td>
