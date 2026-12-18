@@ -285,6 +285,8 @@ a.brand:focus-visible { outline: 2px solid var(--c1); outline-offset: 4px; }
   table.cards td::before { content: attr(data-label); color: var(--muted); text-align: left; flex: none; margin-right: auto; padding-right: 12px; }
   table.cards td.title { font-weight: 600; text-align: left; font-size: 15px; padding-bottom: 6px; }
   table.cards td.title::before { content: none; }
+  table.cards td.title { flex-wrap: wrap; row-gap: 2px; }
+  table.cards td.title > div { flex-basis: 100%; }
   .hide-sm { display: none !important; }
 }
 

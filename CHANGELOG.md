@@ -2,6 +2,12 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.26.2] - 2026-12-18
+
+### Poprawki
+- Statystyki API, tabela „Według rodzaju danych”: długie nazwy pól telemetrii (np. przy Oprogramowaniu) rozpychały tabelę, przez co kolumny Koszt i Udział wychodziły poza kartę. Lista pól zawija się teraz do kolejnej linii i tabela mieści się w karcie.
+- Na telefonie lista pól i adres e-mail pod nazwą w tabelach-kartach są teraz pod tytułem, a nie obok niego.
+
 ## [0.26.1] - 2026-12-17
 
 ### Poprawki
