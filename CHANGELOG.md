@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.29.1] - 2026-12-18
+
+### Poprawki
+- Boczne menu: po rozwinięciu listy aut była widoczna tylko część listy, a procent baterii drugiego auta był ucięty. Lista mieści się teraz w całości w bocznym menu, pokazuje pełny VIN i ma pełne tło, więc pozycje menu nie prześwitują przez nią.
+
+### Uwagi
+- Tylko zmiana w stylach (CSS). Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian.
+
 ## [0.29.0] - 2026-12-18
 
 ### Nowe
