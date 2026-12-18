@@ -28,9 +28,21 @@ Wymaga Node 22.23 lub nowszego.
 | `src/styles/global.css` | Wygląd. |
 | `public/img/` | Zrzuty ekranu. Do podmiany na zrzuty z danych demo przed startem. |
 | `public/calc.js` | Kalkulator ceny za liczbę aut. Gdy kwoty będą liczbami (np. `19,90`), sam policzy sumę. |
-| `public/_headers` | Nagłówki bezpieczeństwa (CSP, HSTS) dla Cloudflare Pages. |
+| `public/_headers` | Nagłówki bezpieczeństwa (CSP, HSTS) dla Cloudflare Pages. Na VPS te same nagłówki ustawia Caddy (`deploy/caddy/Caddyfile`). |
 
-## Wdrożenie (Cloudflare Pages)
+## Wdrożenie na VPS (obecny sposób)
+
+Stronę serwuje ten sam Caddy co aplikację, z osobnej domeny. Aplikacja i telemetria działają bez zmian.
+
+1. DNS u rejestratora: rekordy A dla `mileva-app.com` i `www.mileva-app.com` na IP serwera.
+2. Na serwerze w `.env`: `SITE_DOMAINS=mileva-app.com, www.mileva-app.com`.
+3. Zbudowanie strony do `data/site` (Node w kontenerze, na serwerze nic nie trzeba instalować):
+   `docker compose --profile site run --rm site`
+4. Przeładowanie Caddy z nową konfiguracją: `docker compose up -d caddy`. Certyfikaty Let's Encrypt dla obu domen pobierają się same.
+
+Każda zmiana strony po `git pull`: tylko krok 3 (Caddy serwuje nowe pliki od razu).
+
+## Wdrożenie (Cloudflare Pages, alternatywa)
 
 1. Cloudflare → Workers & Pages → Create → Pages → połącz repozytorium `szydudek777/iskra`.
 2. Ustawienia buildu: katalog główny `site`, polecenie `npm run build`, katalog wyjściowy `dist`, zmienna `NODE_VERSION=22.23`.
