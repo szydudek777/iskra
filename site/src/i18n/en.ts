@@ -172,7 +172,7 @@ const en = {
     },
     {
       "q": "Where is my data?",
-      "a": "On a server in the European Union. You can export it or delete your account with its history at any time."
+      "a": "On a server in the European Union. You can export it or delete your account with its history at any time. We erase the data immediately, and it leaves our backups within 14 days at the latest."
     }
   ],
   "ctaT": "Start building your Tesla's history",

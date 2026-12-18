@@ -59,7 +59,7 @@ export function PrivacyCard({ me, onChange, onDeleted }: { me: Me; onChange: () 
 
   const deleteAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!confirm(t('Na pewno usunąć konto? Auta, cała historia i ustawienia znikną bezpowrotnie.'))) return;
+    if (!confirm(t('Na pewno usunąć konto? Auta, cała historia i ustawienia znikną bezpowrotnie (z kopii zapasowych najpóźniej po 14 dniach).'))) return;
     setMsg(null);
     try {
       await api('/api/account/delete', { method: 'POST', body: { current: f.password, code: f.code } });
@@ -101,6 +101,7 @@ export function PrivacyCard({ me, onChange, onDeleted }: { me: Me; onChange: () 
       {!del ? (
         <>
           <p className="muted" style={{ fontSize: 14 }}>{t('Usuwa konto, auta i całą ich historię. Auta przestają wysyłać dane do Milevy. Tego nie da się cofnąć.')}</p>
+          <p className="muted" style={{ fontSize: 14 }}>{t('Dane usuwamy od razu. Z kopii zapasowych serwera znikają najpóźniej po 14 dniach.')}</p>
           <button className="ghost danger" onClick={() => setDel(true)}>{t('Usuń konto')}</button>
         </>
       ) : (

@@ -46,6 +46,12 @@ export async function recordApiCall(r: ApiCallRecord): Promise<void> {
 
 // --- Telemetria: liczniki w pamięci, zapisywane do bazy co minutę ---
 
+/**
+ * Sygnały aut bez konta w Milevie (np. auto usuniętego użytkownika, w którym nie udało się wyłączyć telemetrii)
+ * liczymy razem pod tym identyfikatorem: koszt u Tesli jest widoczny, a VIN nie zostaje w bazie.
+ */
+export const UNOWNED_VIN = 'bez-wlasciciela';
+
 /** Liczniki: VIN -> pole -> liczba sygnałów */
 const pending = new Map<string, Map<string, number>>();
 
@@ -66,16 +72,18 @@ export async function flushSignals(now = new Date()): Promise<void> {
     const total = counts.reduce((a, b) => a + b, 0);
     try {
       await query(
-        `WITH d AS (SELECT ($1::timestamptz AT TIME ZONE 'Europe/Warsaw')::date AS day, (SELECT user_id FROM vehicles WHERE vin=$2) AS user_id),
+        `WITH o AS (SELECT user_id FROM vehicles WHERE vin=$2 AND user_id IS NOT NULL),
+         d AS (SELECT ($1::timestamptz AT TIME ZONE 'Europe/Warsaw')::date AS day, (SELECT user_id FROM o) AS user_id,
+                      CASE WHEN EXISTS (SELECT 1 FROM o) THEN $2 ELSE $6 END AS vin),
          t AS (
-           INSERT INTO telemetry_daily (day, vin, user_id, signals) SELECT d.day, $2, d.user_id, $3 FROM d
+           INSERT INTO telemetry_daily (day, vin, user_id, signals) SELECT d.day, d.vin, d.user_id, $3 FROM d
            ON CONFLICT (day, vin) DO UPDATE SET signals = telemetry_daily.signals + EXCLUDED.signals,
              user_id = COALESCE(EXCLUDED.user_id, telemetry_daily.user_id))
          INSERT INTO telemetry_fields_daily (day, vin, field, user_id, signals)
-         SELECT d.day, $2, f.field, d.user_id, f.n FROM d, unnest($4::text[], $5::bigint[]) AS f(field, n)
+         SELECT d.day, d.vin, f.field, d.user_id, f.n FROM d, unnest($4::text[], $5::bigint[]) AS f(field, n)
          ON CONFLICT (day, vin, field) DO UPDATE SET signals = telemetry_fields_daily.signals + EXCLUDED.signals,
            user_id = COALESCE(EXCLUDED.user_id, telemetry_fields_daily.user_id)`,
-        [now, vin, total, names, counts]);
+        [now, vin, total, names, counts, UNOWNED_VIN]);
     } catch (e) {
       // Nie gubimy liczników: wrócą przy następnym zapisie
       for (const [f, n] of fields) countSignal(vin, f, n);
