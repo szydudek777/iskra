@@ -13,6 +13,14 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 ### Uwagi
 - Tylko zmiana w interfejsie. Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian: karty ostatnich jazd i ładowań korzystają z istniejących danych (w API v1 są już jako /api/v1/drives i /api/v1/charges).
 
+## [0.26.4] - 2026-12-18
+
+### Poprawki
+- Animacja iskier na ekranie logowania zatrzymywała się po kilku sekundach. Gdy przy obrocie sieci któryś punkt trafiał za „kamerę”, rysowanie kończyło się błędem i tło zamierało. Takie punkty są teraz pomijane, a pojedynczy błąd rysowania nie zatrzyma już animacji.
+
+### Uwagi
+- Tylko zmiana w interfejsie. Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian.
+
 ## [0.26.3] - 2026-12-18
 
 ### Poprawki
