@@ -2,6 +2,15 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.28.0] - 2026-12-18
+
+### Nowe
+- Boczne menu: funkcje administratora (Użytkownicy i Zapytania do Tesli) są teraz w osobnej sekcji „Administrator” na dole menu, oddzielone od funkcji dostępnych dla każdego użytkownika. Zapytania do Tesli mają własną pozycję w menu. Zwykły użytkownik tej sekcji nie widzi.
+- Telefon: w dolnym pasku są teraz Panel, Jazdy, Ładowania, Analiza i nowa zakładka „Więcej”. Otwiera listę pozostałych stron (Bateria, Aktywność, Oprogramowanie, Ustawienia, Co nowego) oraz, dla administratora, osobną sekcję „Administrator”. Dzięki temu na telefonie dostępne są wszystkie zakładki z bocznego menu, a nie tylko pięć głównych.
+
+### Uwagi
+- Tylko zmiana w interfejsie. Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian (zmiana nie pokazuje ani nie zbiera nowych danych).
+
 ## [0.27.0] - 2026-12-18
 
 ### Nowe

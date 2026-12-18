@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { NavLink, Route, Routes, Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { NavLink, Route, Routes, Link, useLocation } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import { api, type Me } from './api';
 import { VehicleProvider } from './vehicle';
@@ -29,7 +30,10 @@ import { LangSwitch, t } from './i18n';
 
 
 // Etykiety po polsku; tłumaczy je t() przy rysowaniu
-const NAV = [
+type NavItem = { to: string; label: string; icon: string; end?: boolean };
+
+// Główne zakładki: w bocznym menu i w dolnym pasku na telefonie
+const NAV: NavItem[] = [
   { to: '/', label: 'Panel', icon: 'gauge', end: true },
   { to: '/drives', label: 'Jazdy', icon: 'route' },
   { to: '/battery', label: 'Bateria', icon: 'battery' },
@@ -37,11 +41,64 @@ const NAV = [
   { to: '/analysis', label: 'Analiza', icon: 'chart' },
 ];
 
-// Dodatkowe pozycje tylko w bocznym menu (na telefonie są pod linkami w Analizie i na Panelu)
-const SIDE_EXTRA = [
+// Pozostałe funkcje użytkownika: w bocznym menu pod głównymi, na telefonie w „Więcej”
+const SIDE_EXTRA: NavItem[] = [
   { to: '/activity', label: 'Aktywność', icon: 'clock' },
   { to: '/software', label: 'Oprogramowanie', icon: 'chip' },
+  { to: '/settings', label: 'Ustawienia', icon: 'gear' },
 ];
+
+// Funkcje tylko dla administratora: osobna sekcja na dole menu
+const ADMIN_NAV: NavItem[] = [
+  { to: '/admin', label: 'Użytkownicy', icon: 'users', end: true },
+  { to: '/admin/api', label: 'Zapytania do Tesli', icon: 'cloud' },
+];
+
+// Na telefonie dolny pasek mieści 4 zakładki i „Więcej”; reszta trafia do arkusza
+const TAB_MAIN = NAV.filter((n) => n.to !== '/battery');
+const MORE_USER = [NAV.find((n) => n.to === '/battery')!, ...SIDE_EXTRA, { to: '/changelog', label: 'Co nowego', icon: 'sparkle' }];
+
+const navLinks = (items: NavItem[], onClick?: () => void) => items.map((n) => (
+  <NavLink key={n.to} to={n.to} end={!!n.end} onClick={onClick}><Icon name={n.icon} /><span>{t(n.label)}</span></NavLink>
+));
+
+/** Telefon: przycisk „Więcej” w dolnym pasku i arkusz z resztą zakładek; funkcje administratora w osobnej sekcji na dole. */
+function MoreMenu({ isAdmin }: { isAdmin: boolean }) {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+  const inMore = [...MORE_USER, ...(isAdmin ? ADMIN_NAV : [])].some((n) => pathname === n.to || pathname.startsWith(n.to + '/'));
+  const close = () => setOpen(false);
+  return (
+    <>
+      <button type="button" className={`tab-more${inMore || open ? ' active' : ''}`} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
+        <Icon name="more" /><span>{t('Więcej')}</span>
+      </button>
+      {/* Arkusz nad dolnym paskiem; pasek zostaje widoczny i „Więcej” zamyka arkusz */}
+      {open && createPortal(
+        <div className="more-backdrop" onClick={close}>
+          <div className="more-sheet" role="dialog" aria-label={t('Więcej')} onClick={(e) => e.stopPropagation()}>
+            <nav className="more-list">{navLinks(MORE_USER, close)}</nav>
+            {isAdmin && (
+              <>
+                <div className="nav-section">{t('Administrator')}</div>
+                <nav className="more-list admin">{navLinks(ADMIN_NAV, close)}</nav>
+              </>
+            )}
+            <div className="more-foot"><span className="app-version">v{APP_VERSION}</span><LangSwitch /></div>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -65,11 +122,14 @@ export default function App() {
         <aside className="sidebar">
           <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /><span className="brand-word"><Wordmark /></span></Link>
           <div className="sidebar-switcher"><VehicleSwitcher /></div>
-          <nav>
-            {[...NAV, ...SIDE_EXTRA, ...(isAdmin ? [{ to: '/admin', label: 'Użytkownicy', icon: 'users' }] : []), { to: '/settings', label: 'Ustawienia', icon: 'gear' }].map((n) => (
-              <NavLink key={n.to} to={n.to} end={'end' in n ? Boolean(n.end) : false}><Icon name={n.icon} /><span>{t(n.label)}</span></NavLink>
-            ))}
-          </nav>
+          <nav className="side-nav">{navLinks([...NAV, ...SIDE_EXTRA])}</nav>
+          {/* Funkcje administratora oddzielone od funkcji użytkownika, na dole menu */}
+          {isAdmin && (
+            <div className="side-admin">
+              <div className="nav-section" title={t('Administrator')}><span>{t('Administrator')}</span></div>
+              <nav className="side-nav">{navLinks(ADMIN_NAV)}</nav>
+            </div>
+          )}
           <div className="sidebar-foot">
             <Link to="/changelog" className="app-version" title={t('Co nowego')}>v{APP_VERSION}</Link>
             <LangSwitch />
@@ -104,9 +164,8 @@ export default function App() {
 
         {/* Telefon: dolny pasek zakładek */}
         <nav className="tabbar">
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end}><Icon name={n.icon} /><span>{t(n.label)}</span></NavLink>
-          ))}
+          {navLinks(TAB_MAIN)}
+          <MoreMenu isAdmin={isAdmin} />
         </nav>
       </div>
     </VehicleProvider>
