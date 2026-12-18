@@ -17,6 +17,7 @@ import { avgPricePerKwh, avgWhPerKm } from '../lib/stats.js';
 import { getFuel } from '../lib/settings.js';
 import { chargeEfficiency, fuelCost, kmFromEnergy } from '../lib/costs.js';
 import { monthlyStats } from '../lib/monthly.js';
+import { resolvePeriod } from '../lib/period.js';
 
 const periodSql = (p?: string) => {
   const m = /^(\d{1,4})d$/.exec(p ?? '');
@@ -165,9 +166,12 @@ export async function apiRoutes(app: FastifyInstance) {
     return { drive: d, points: downsample(pts, 1500), segments: segmentProfile(pts, 1), sameRoute: same, costs };
   });
 
-  app.get<{ Querystring: { vin?: string; limit?: string } }>('/api/charges', async (req) => {
+  app.get<{ Querystring: { vin?: string; limit?: string; days?: string; period?: string } }>('/api/charges', async (req) => {
     const limit = Math.min(Number(req.query.limit ?? 50) || 50, 500);
     const vins = scope(req, req.query.vin);
+    // Opcjonalny filtr okresu (jak w podsumowaniu): ostatnie N dni albo okres kalendarzowy
+    const range = req.query.period || req.query.days
+      ? await resolvePeriod(req.query.period, Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 3650)) : null;
     const r = await query(
       `SELECT c.*, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min,
               (SELECT name FROM places p WHERE p.user_id=$3 AND c.lat IS NOT NULL AND
@@ -177,8 +181,10 @@ export async function apiRoutes(app: FastifyInstance) {
                  AND b.ts BETWEEN c.started_at - interval '30 minutes' AND c.started_at + interval '2 minutes' ORDER BY b.ts DESC LIMIT 1)) AS e_start,
               coalesce(c.end_energy_kwh, (SELECT b.energy_kwh FROM battery_samples b WHERE b.vin=c.vin AND b.energy_kwh IS NOT NULL
                  AND b.ts BETWEEN c.ended_at - interval '2 minutes' AND c.ended_at + interval '30 minutes' ORDER BY b.ts LIMIT 1)) AS e_end
-       FROM charges c WHERE vin = ANY($1::text[]) ORDER BY started_at DESC LIMIT $2`,
-      [vins, limit, req.user.id],
+       FROM charges c WHERE vin = ANY($1::text[])
+         AND ($4::timestamptz IS NULL OR c.started_at >= $4) AND ($5::timestamptz IS NULL OR c.started_at < $5)
+       ORDER BY started_at DESC LIMIT $2`,
+      [vins, limit, req.user.id, range?.from ?? null, range?.to ?? null],
     );
     const [wh, fuel] = await Promise.all([avgWhPerKm(vins), getFuel(req.user.id)]);
     return r.rows.map(({ e_start, e_end, ...c }) => {

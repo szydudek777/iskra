@@ -7,6 +7,13 @@ export const fmt = (v: number | null | undefined, digits = 0, unit = '') =>
 export const fmtDate = (s: string | null | undefined) =>
   s ? new Date(s).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
 
+/** Nazwa miesiąca z „RRRR-MM”: krótka (Lis 26) albo pełna (Listopad 2026). */
+export const monthName = (m: string, long = false) => {
+  const [y, mm] = m.split('-').map(Number);
+  const s = new Date(y, mm - 1, 1).toLocaleDateString(locale(), long ? { month: 'long', year: 'numeric' } : { month: 'short', year: '2-digit' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
 export const fmtDuration = (min: number | null | undefined) => {
   if (min === null || min === undefined) return '–';
   const m = Math.round(Number(min));

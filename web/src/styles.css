@@ -334,6 +334,9 @@ a.brand:focus-visible { outline: 2px solid var(--c1); outline-offset: 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: var(--text); font-size: 13px; box-shadow: none; min-height: 0; }
 .chip.active { background: linear-gradient(90deg, rgba(91,140,255,.45), rgba(178,107,255,.3)); border-color: rgba(255,255,255,.25); }
+select.chip { min-height: 0; padding: 7px 12px; border-radius: 999px; font-size: 13px; }
+.period-chips { justify-content: flex-end; }
+@media (max-width: 700px) { .period-chips { justify-content: flex-start; } }
 .timeline { position: relative; height: 34px; border-radius: 10px; background: rgba(255,255,255,.05); overflow: hidden; }
 .timeline > span, .timeline > a { position: absolute; top: 0; bottom: 0; min-width: 3px; }
 .timeline .asleep { background: rgba(83,90,134,.55); }

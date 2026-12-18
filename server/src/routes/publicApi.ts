@@ -10,6 +10,8 @@ import { paintName } from '../lib/carImage.js';
 import { chargeEfficiency, fuelCost } from '../lib/costs.js';
 import { downsample, findPlace, type Place } from '../lib/geo.js';
 import { monthlyStats } from '../lib/monthly.js';
+import { chargeSummary } from '../lib/chargeSummary.js';
+import { resolvePeriod } from '../lib/period.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { getFuel } from '../lib/settings.js';
 import { avgPricePerKwh } from '../lib/stats.js';
@@ -393,32 +395,54 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   });
 
   // --- Statystyki ---
-  app.get<{ Querystring: { vin?: string; days: number } }>(`/stats/summary`, {
+  app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/stats/summary`, {
     config: { scope: 'history:read' },
     schema: {
       summary: 'Podsumowanie okresu', tags: ['Statystyki'],
-      description: 'Suma jazd i ładowań z ostatnich N dni: dystans, energia, zużycie, koszty i oszczędność względem auta spalinowego.',
-      querystring: { type: 'object', properties: { vin: S.vinQuery, days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' } } },
+      description: 'Suma jazd i ładowań z ostatnich N dni albo z okresu kalendarzowego (parametr period): dystans, energia, zużycie, koszty i oszczędność względem auta spalinowego.',
+      querystring: { type: 'object', properties: {
+        vin: S.vinQuery, days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' }, period: S.periodQuery,
+      } },
       response: res(S.Summary),
     },
   }, async (req) => {
     const vins = ownVin(req, req.query.vin);
-    const days = req.query.days;
+    const range = await resolvePeriod(req.query.period, req.query.days);
     const d = (await query(
       `SELECT count(*)::int AS drives, coalesce(sum(distance_km),0) AS distance_km, coalesce(sum(energy_kwh),0) AS energy_kwh,
               sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km,
               coalesce(sum(EXTRACT(EPOCH FROM (ended_at-started_at))/3600),0) AS hours
-       FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - make_interval(days => $1) AND vin = ANY($2::text[])`, [days, vins])).rows[0];
+       FROM drives WHERE ended_at IS NOT NULL AND started_at >= $1 AND started_at < $2 AND vin = ANY($3::text[])`, [range.from, range.to, vins])).rows[0];
     const c = (await query(
       `SELECT count(*)::int AS charges, coalesce(sum(energy_added_kwh),0) AS energy_added_kwh, coalesce(sum(cost_pln),0) AS cost_pln
-       FROM charges WHERE ended_at IS NOT NULL AND started_at > now() - make_interval(days => $1) AND vin = ANY($2::text[])`, [days, vins])).rows[0];
+       FROM charges WHERE ended_at IS NOT NULL AND started_at >= $1 AND started_at < $2 AND vin = ANY($3::text[])`, [range.from, range.to, vins])).rows[0];
     const fuel = await getFuel(req.user.id);
     const km = Number(d.distance_km), cost = Number(c.cost_pln);
     const f = fuelCost(km, fuel);
     return {
-      days, drives: d.drives, distance_km: km, driving_hours: Number(d.hours), energy_kwh: Number(d.energy_kwh), wh_per_km: n(d.wh_per_km),
+      days: range.days, period: range.period, from: range.from, to: range.to,
+      drives: d.drives, distance_km: km, driving_hours: Number(d.hours), energy_kwh: Number(d.energy_kwh), wh_per_km: n(d.wh_per_km),
       charges: c.charges, energy_added_kwh: Number(c.energy_added_kwh), cost_pln: cost,
       cost_per_100km_pln: km > 0 ? (cost / km) * 100 : null, fuel_cost_pln: f, saved_pln: f !== null ? f - cost : null,
+    };
+  });
+
+  app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/charges/summary`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Podsumowanie ładowań', tags: ['Statystyki'],
+      description: 'Ładowania z ostatnich N dni albo z okresu kalendarzowego (parametr period): energia, koszt, średnia cena, sprawność ładowania AC i porównanie z autem spalinowym. To samo co karty na stronie Ładowania.',
+      querystring: { type: 'object', properties: {
+        vin: S.vinQuery, days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' }, period: S.periodQuery,
+      } },
+      response: res(S.ChargeSummary),
+    },
+  }, async (req) => {
+    const s = await chargeSummary(req.user.id, ownVin(req, req.query.vin), await resolvePeriod(req.query.period, req.query.days));
+    return {
+      days: s.days, period: s.period, from: s.from, to: s.to, charges: s.charges, energy_added_kwh: s.grid_kwh, dc_kwh: s.dc_kwh,
+      charging_hours: s.hours, cost_pln: s.cost_pln, avg_price_per_kwh_pln: s.avg_price_per_kwh, efficiency_pct: s.efficiency_pct,
+      loss_kwh: s.loss_kwh, wh_per_km: s.wh_per_km, km_equivalent: s.km_equivalent, fuel_cost_pln: s.fuel_cost_pln, saved_pln: s.saved_pln,
     };
   });
 
