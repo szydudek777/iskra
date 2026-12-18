@@ -2,14 +2,39 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
-## [0.29.2] - 2026-12-18
+## [0.30.2] - 2026-12-18
 
 ### Poprawki
-- Nowy film „Pierwsze kroki z Milevą” (ok. 4 min) pokazuje obecną wersję aplikacji: nazwę Mileva, zgodę na zapis lokalizacji, nowe menu, pobranie wyglądu aut z Tesli, dodawanie klucza na telefonie przez zakładkę „Więcej”, włączenie telemetrii oraz dodanie miejsc ładowania z cenami prądu, których Mileva używa w statystykach. Na koniec krótki przegląd: Panel z danymi, wykres ładowań w kolejnych miesiącach i zakładki w Analizie. Lektorem jest teraz Szymon, twórca Milevy. Film jest na Panelu, dopóki nie masz aut, i w Ustawieniach przy autach.
+- Nowy film „Pierwsze kroki z Milevą” (ok. 3,5 min) pokazuje obecną wersję aplikacji: nazwę Mileva, zgodę na zapis lokalizacji, nowe menu, pobranie wyglądu aut z Tesli, dodawanie klucza na telefonie przez zakładkę „Więcej”, włączenie telemetrii oraz dodanie miejsc ładowania z cenami prądu, których Mileva używa w statystykach. Na koniec krótki przegląd: Panel z danymi, wykres ładowań w kolejnych miesiącach i zakładki w Analizie. Lektorem jest teraz Szymon, twórca Milevy. Film jest na Panelu, dopóki nie masz aut, i w Ustawieniach przy autach.
 
 ### Uwagi
 - Film nagrany na lokalnej kopii aplikacji z danymi demo (konto anna@example.com, zmyślone VIN-y). Ekran logowania Tesli i odpowiedzi Fleet API (wygląd auta, klucz, telemetria) były w nagraniu podstawione. Film nie pokazuje funkcji administratora.
 - Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian.
+
+## [0.30.1] - 2026-12-18
+
+### Poprawki
+- Usunięcie konta (albo odłączenie Tesli z usunięciem historii) nie zostawia już VIN-u auta w statystykach kosztów administratora. Sumy zostają, ale zamiast VIN-u jest losowy identyfikator, po którym nie da się wskazać auta ani osoby.
+- Jeśli po usunięciu konta auto nadal wysyła telemetrię (np. nie udało się jej wyłączyć w Tesli), Mileva nie zapisuje już tych danych. Wcześniej trafiały do bazy jako auto bez właściciela, niewidoczne dla nikogo.
+- Ustawienia → Prywatność i dane: przy usuwaniu konta widać, że dane kasujemy od razu, a z kopii zapasowych znikają najpóźniej po 14 dniach.
+
+### Uwagi
+- Raz na dobę (i przy starcie serwera) Mileva sprząta dane bez właściciela: auta bez konta razem z historią, historię aut, których już nie ma, oraz VIN-y usuniętych aut w statystykach kosztów. Pierwsze uruchomienie usunie też takie dane z wcześniejszych usunięć kont; w logu serwera pojawi się wtedy wpis „sprzątanie danych bez właściciela”.
+- Sygnały telemetrii z aut bez konta są nadal liczone w kosztach (Tesla je rozlicza), ale pod wspólnym identyfikatorem „bez-wlasciciela” zamiast VIN-u.
+- Kopie zapasowe bez zmian: `scripts/backup.sh` trzyma 14 ostatnich codziennych kopii. Ten termin trzeba podać w polityce prywatności.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian.
+
+## [0.30.0] - 2026-12-18
+
+### Nowe
+- Ekrany ultraszerokie i 4K (od 2800 px szerokości, np. 3440×1440): zamiast powiększać zawartość, Panel pokazuje więcej danych naraz i zajmuje całą szerokość okna. Auto, sześć kart, ostatnie jazdy i ostatnie ładowania (po 8 pozycji zamiast 5) stoją w jednym rzędzie, a niżej mapa i statystyki z 30 dni. Na monitorze 3440×1440 cały Panel mieści się na jednym ekranie bez przewijania.
+- Na tych ekranach pod statystykami 30 dni jest wykres kilometrów i zużycia w ostatnich 12 miesiącach (szczegóły w Analizie, zakładka Inne).
+
+### Poprawki
+- Na ekranach od 3200 px szerokości interfejs nie jest już powiększany o 40%.
+
+### Uwagi
+- Tylko zmiana w interfejsie. Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian: wykres korzysta z istniejącej trasy /api/stats/monthly (w API v1 te same dane są pod /api/v1/stats/monthly).
 
 ## [0.29.1] - 2026-12-18
 

@@ -1,0 +1,36 @@
+---
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/inter';
+import '@fontsource/jetbrains-mono/400.css';
+import '../styles/global.css';
+import { SITE_URL } from '../lib/config';
+
+interface Props { lang: 'pl' | 'en'; title: string; description: string; alt: { pl: string; en: string }; noindex?: boolean; }
+const { lang, title, description, alt, noindex = false } = Astro.props;
+const canonical = new URL(alt[lang], SITE_URL).href;
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <link rel="alternate" hreflang="pl" href={new URL(alt.pl, SITE_URL).href} />
+  <link rel="alternate" hreflang="en" href={new URL(alt.en, SITE_URL).href} />
+  <link rel="alternate" hreflang="x-default" href={new URL(alt.pl, SITE_URL).href} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#070a1c" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={new URL('/img/panel.jpg', SITE_URL).href} />
+  <meta property="og:locale" content={lang === 'pl' ? 'pl_PL' : 'en_GB'} />
+  {noindex && <meta name="robots" content="noindex" />}
+</head>
+<body>
+  <slot />
+</body>
+</html>

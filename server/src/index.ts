@@ -6,7 +6,7 @@ import { config } from './config.js';
 import { pool } from './db.js';
 import { migrate } from './migrate.js';
 import { startIngest } from './ingest.js';
-import { bootstrapAdmin } from './lib/users.js';
+import { bootstrapAdmin, purgeOrphanData } from './lib/users.js';
 import { sealStoredSecrets } from './lib/secrets.js';
 import { buildApp } from './app.js';
 import { startLookRefresh } from './lib/carImage.js';
@@ -31,7 +31,13 @@ if (sealed.teslaAccounts || sealed.users) console.log(`zaszyfrowano zapisane sek
 const stopIngest = startIngest();
 const stopLooks = startLookRefresh();
 // Statystyki zapytań do Tesli trzymamy ok. 13 miesięcy
-const prune = () => pruneApiCalls().catch((e) => console.error('statystyki API', e));
+// Raz na dobę: stare statystyki oraz dane aut bez właściciela (nic nie zostaje po usuniętym koncie)
+const prune = () => {
+  pruneApiCalls().catch((e) => console.error('statystyki API', e));
+  purgeOrphanData()
+    .then((r) => { if (r.vehicles || r.stats) console.log(`sprzątanie danych bez właściciela: auta ${r.vehicles}, VIN-y w statystykach ${r.stats}`); })
+    .catch((e) => console.error('sprzątanie danych bez właściciela', e));
+};
 prune();
 const pruneTimer = setInterval(prune, 24 * 3600_000);
 pruneTimer.unref();

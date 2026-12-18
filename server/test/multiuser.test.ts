@@ -381,6 +381,9 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     cookie = await login('dave@example.com', 'dave-haslo-123');
     await q(`INSERT INTO vehicles (vin, name, user_id) VALUES ('VINDAVE000000001', 'Y', $1)`, [dave.user.id]);
     await q(`INSERT INTO drives (vin, started_at, ended_at, distance_km) VALUES ('VINDAVE000000001', now() - interval '1 hour', now(), 5)`);
+    await q(`INSERT INTO positions (vin, ts, lat, lon) VALUES ('VINDAVE000000001', now(), 52.1, 21.1)`);
+    await q(`INSERT INTO telemetry_daily (day, vin, user_id, signals) VALUES (current_date, 'VINDAVE000000001', $1, 77)`, [dave.user.id]);
+    await q(`INSERT INTO telemetry_fields_daily (day, vin, field, user_id, signals) VALUES (current_date, 'VINDAVE000000001', 'Soc', $1, 77)`, [dave.user.id]);
 
     // 2FA włączona: potrzebny także kod
     const setup = (await call(cookie, 'POST', '/api/account/2fa/setup', { current: 'dave-haslo-123' })).json();
@@ -392,10 +395,52 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     expect(del.statusCode).toBe(200);
     expect((await q(`SELECT count(*)::int AS n FROM users WHERE email='dave@example.com'`)).rows[0].n).toBe(0);
     expect((await q(`SELECT count(*)::int AS n FROM drives WHERE vin='VINDAVE000000001'`)).rows[0].n).toBe(0);
+    expect((await q(`SELECT count(*)::int AS n FROM positions WHERE vin='VINDAVE000000001'`)).rows[0].n).toBe(0);
+    // Statystyki kosztów zostają, ale bez VIN-u i bez powiązania z kontem
+    for (const t of ['telemetry_daily', 'telemetry_fields_daily']) {
+      expect((await q(`SELECT count(*)::int AS n FROM ${t} WHERE vin='VINDAVE000000001'`)).rows[0].n).toBe(0);
+      const left = (await q(`SELECT vin, user_id, signals::int AS signals FROM ${t} WHERE signals=77`)).rows;
+      expect(left).toHaveLength(1);
+      expect(left[0]).toMatchObject({ user_id: null });
+      expect(left[0].vin).toMatch(/^usuniete-[0-9a-f]{12}$/);
+    }
     expect((await call(cookie, 'GET', '/api/me')).json().loggedIn).toBe(false);
     // Reszta danych nietknięta
     expect((await call(adminCookie, 'GET', '/api/vehicles')).json()).toHaveLength(1);
   });
+  it('codzienne sprzątanie usuwa auta bez właściciela, osieroconą historię i VIN-y w statystykach', async () => {
+    await q(`INSERT INTO vehicles (vin) VALUES ('VINORPHAN0000001')`);
+    await q(`INSERT INTO vehicle_state (vin) VALUES ('VINORPHAN0000001')`);
+    await q(`INSERT INTO drives (vin, started_at, ended_at, distance_km) VALUES ('VINORPHAN0000001', now() - interval '1 hour', now(), 3)`);
+    await q(`INSERT INTO positions (vin, ts, lat, lon) VALUES ('VINORPHAN0000001', now(), 50.1, 19.9), ('VINGONE000000001', now(), 50.2, 19.8)`);
+    await q(`INSERT INTO battery_samples (vin, ts) VALUES ('VINGONE000000001', now())`);
+    await q(`INSERT INTO telemetry_daily (day, vin, signals) VALUES (current_date, 'VINGONE000000001', 5), (current_date, 'bez-wlasciciela', 9)`);
+    await q(`INSERT INTO telemetry_fields_daily (day, vin, field, signals) VALUES (current_date, 'VINGONE000000001', 'Soc', 5)`);
+    const kept = (await q(`SELECT count(*)::int AS n FROM positions WHERE vin='VINALICE00000001'`)).rows[0].n;
+
+    const { purgeOrphanData } = await import('../src/lib/users.js');
+    expect(await purgeOrphanData()).toEqual({ vehicles: 1, stats: 1 });
+    for (const vin of ['VINORPHAN0000001', 'VINGONE000000001']) {
+      for (const t of ['vehicles', 'vehicle_state', 'drives', 'positions', 'battery_samples', 'telemetry_daily', 'telemetry_fields_daily']) {
+        expect((await q(`SELECT count(*)::int AS n FROM ${t} WHERE vin=$1`, [vin])).rows[0].n, `${t} ${vin}`).toBe(0);
+      }
+    }
+    expect((await q(`SELECT count(*)::int AS n FROM telemetry_daily WHERE vin LIKE 'usuniete-%' AND signals=5`)).rows[0].n).toBe(1);
+    expect((await q(`SELECT signals::int AS n FROM telemetry_daily WHERE vin='bez-wlasciciela'`)).rows[0].n).toBe(9);
+    // Dane aut z właścicielem nietknięte, drugie uruchomienie nic już nie robi
+    expect((await q(`SELECT count(*)::int AS n FROM positions WHERE vin='VINALICE00000001'`)).rows[0].n).toBe(kept);
+    expect((await call(adminCookie, 'GET', '/api/vehicles')).json()).toHaveLength(1);
+    expect(await purgeOrphanData()).toEqual({ vehicles: 0, stats: 0 });
+
+    // Sygnały auta bez konta: liczone bez VIN-u
+    const { countSignal, flushSignals } = await import('../src/lib/apiUsage.js');
+    countSignal('VINSTRANGER00001', 'Soc', 4);
+    await flushSignals();
+    expect((await q(`SELECT count(*)::int AS n FROM telemetry_daily WHERE vin='VINSTRANGER00001'`)).rows[0].n).toBe(0);
+    expect((await q(`SELECT signals::int AS n FROM telemetry_daily WHERE vin='bez-wlasciciela'`)).rows[0].n).toBe(13);
+    await q(`DELETE FROM telemetry_daily; DELETE FROM telemetry_fields_daily`);
+  });
+
   it('zabezpieczenia: nagłówki, walidacja danych, błędy bazy bez szczegółów, push tylko do usług przeglądarek', async () => {
     const r = await call(adminCookie, 'GET', '/api/places');
     expect(r.statusCode).toBe(200);

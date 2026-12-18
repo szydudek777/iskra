@@ -7,6 +7,7 @@ import { userVins } from '../lib/access.js';
 import { COST_SQL, parseRange, usageReport } from '../lib/apiUsage.js';
 import { PRICE_USD } from '../lib/pricing.js';
 import { usdPln } from '../lib/fx.js';
+import { forgetVehicles } from '../ingest.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
 
 /** Panel administratora: zakładanie kont i zarządzanie nimi. Tylko dla administratorów. */
@@ -95,7 +96,7 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!exists.rowCount) return reply.code(404).send({ error: 'Nie ma takiego konta' });
     // Auta usuwanego konta przestają wysyłać telemetrię (koszt u Tesli i dane bez właściciela)
     if (await hasTeslaAccount(id)) await removeTelemetry(id, await userVins(id));
-    await deleteUser(id);
+    forgetVehicles(await deleteUser(id));
     return { ok: true };
   });
 }

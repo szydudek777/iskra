@@ -7,7 +7,7 @@ import { authenticate, deleteUser, deleteVehicles, markLogin, MIN_PASSWORD, norm
 import { deleteLocationHistory, setLocationConsent } from '../lib/privacy.js';
 import { exportUserData } from '../lib/export.js';
 import { removeTelemetry } from '../lib/telemetryConfig.js';
-import { dropLocation } from '../ingest.js';
+import { dropLocation, forgetVehicles } from '../ingest.js';
 import * as twoFactor from '../lib/twofactor.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, hasTeslaAccount, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
 import { query } from '../db.js';
@@ -197,7 +197,7 @@ export async function accountRoutes(app: FastifyInstance) {
     const telemetry = (await hasTeslaAccount(req.user.id)) ? await removeTelemetry(req.user.id, req.vins) : { removed: 0, failed: 0 };
     await disconnectTesla(req.user.id);
     const deleteHistory = req.query.deleteHistory === '1';
-    if (deleteHistory) await deleteVehicles(req.user.id);
+    if (deleteHistory) forgetVehicles(await deleteVehicles(req.user.id));
     return { ok: true, telemetry, deletedHistory: deleteHistory };
   });
 
@@ -243,7 +243,7 @@ export async function accountRoutes(app: FastifyInstance) {
       if (!others.rowCount) return reply.code(400).send({ error: 'Jesteś jedynym administratorem. Najpierw nadaj uprawnienia administratora innemu kontu.' });
     }
     if (await hasTeslaAccount(req.user.id)) await removeTelemetry(req.user.id, req.vins);
-    await deleteUser(req.user.id);
+    forgetVehicles(await deleteUser(req.user.id));
     clearSession(reply);
     return { ok: true };
   });

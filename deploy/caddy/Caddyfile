@@ -29,3 +29,35 @@
 		reverse_proxy app:3000
 	}
 }
+
+# Strona produktu (katalog site/, budowana poleceniem: docker compose --profile site run --rm site).
+# SITE_DOMAINS z .env, np. "mileva-app.com, www.mileva-app.com"; adres z www. przekierowuje na adres bez www.
+# Bez SITE_DOMAINS docker-compose.yml podstawia http://localhost: blok nie dostaje certyfikatu i nie wpływa na aplikację.
+{$SITE_DOMAINS:http://localhost} {
+	@www header_regexp www Host ^www\.(.+)$
+	redir @www https://{re.www.1}{uri} permanent
+
+	encode zstd gzip
+	root * /srv/site
+
+	header {
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		-Server
+	}
+	header /_astro/* Cache-Control "public, max-age=31536000, immutable"
+
+	# Plik _headers jest tylko dla Cloudflare Pages
+	respond /_headers 404
+
+	try_files {path} {path}/index.html
+	file_server
+
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}

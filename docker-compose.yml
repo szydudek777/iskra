@@ -7,12 +7,27 @@ services:
     environment:
       DOMAIN: ${DOMAIN}
       ACME_EMAIL: ${ACME_EMAIL}
+      SITE_DOMAINS: ${SITE_DOMAINS:-http://localhost}
     volumes:
       - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./keys/public-key.pem:/srv/tesla/public-key.pem:ro
       - ./data/caddy:/data
       - ./data/maps:/srv/maps:ro
+      - ./data/site:/srv/site:ro
     depends_on: [app]
+
+  # Jednorazowe budowanie strony produktu (site/) do data/site, którą serwuje Caddy.
+  # Uruchamianie: docker compose --profile site run --rm site
+  site:
+    image: node:22-alpine
+    profiles: ["site"]
+    volumes:
+      - ./site:/src:ro
+      - ./data/site:/out
+    command: >-
+      sh -c "cp -r /src /tmp/site && rm -rf /tmp/site/node_modules /tmp/site/dist && cd /tmp/site
+      && npm ci --no-audit --no-fund && npm run build
+      && find /out -mindepth 1 -delete && cp -r dist/. /out/"
 
   app:
     build: .
