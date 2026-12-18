@@ -2,6 +2,17 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.27.0] - 2026-12-18
+
+### Nowe
+- Interfejs dopasowuje się do dużych monitorów i wykorzystuje wolne miejsce na dane, zamiast zostawiać puste pasy po bokach. Na laptopach, tabletach i telefonach wygląd się nie zmienia.
+- Full HD (od 1600 px szerokości): Panel ma 4 kolumny kart, mapa z zasięgiem stoi obok statystyk z 30 dni, a pod nimi pojawiają się nowe karty „Ostatnie jazdy” i „Ostatnie ładowania” (po 5 pozycji, kliknięcie otwiera szczegóły). Wykresy na stronach Bateria, Analiza i Aktywność układają się parami obok siebie, a w szczegółach jazdy mapa trasy jest obok wykresów.
+- 2K (od 2200 px): Panel ma 5 kolumn z większą kartą auta, a dół Panelu trzy kolumny: mapa, statystyki 30 dni i ostatnie jazdy z ładowaniami. Mapy i wykresy są wyższe.
+- 4K (od 3200 px, czyli monitor 4K bez skalowania w systemie): układ jak w 2K, ale całość jest powiększona, żeby tekst i liczby były czytelne z normalnej odległości. Monitor 4K ze skalowaniem 150% lub 200% dostaje automatycznie układ 2K albo Full HD.
+
+### Uwagi
+- Tylko zmiana w interfejsie. Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian: karty ostatnich jazd i ładowań korzystają z istniejących danych (w API v1 są już jako /api/v1/drives i /api/v1/charges).
+
 ## [0.26.3] - 2026-12-18
 
 ### Poprawki

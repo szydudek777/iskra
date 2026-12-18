@@ -468,3 +468,72 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
   .details-link { align-self: center; }
   .sources td:nth-child(3) { display: none; }
 }
+
+/* ===== 0.27.0: duże ekrany (Full HD, 2K, 4K) =====
+   Do 1599 px układ się nie zmienia. Szerzej treść zajmuje więcej miejsca i pokazuje więcej danych:
+   Full HD (od 1600 px): panel w 4 kolumnach, mapa obok statystyk, ostatnie jazdy i ładowania, wykresy parami.
+   2K (od 2200 px): panel w 5 kolumnach, dół panelu w 3 kolumnach.
+   4K (od 3200 px): ten sam układ co 2K, ale całość powiększona, żeby tekst nie był drobny. */
+.wide-only { display: none; }
+.recent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.recent-list li + li { border-top: 1px solid rgba(255,255,255,.07); }
+.recent-list a { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 6px; border-radius: 12px; transition: background .15s; }
+.recent-list a:hover { background: rgba(255,255,255,.05); }
+.recent-main, .recent-val { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+.recent-main small, .recent-val small { color: var(--muted); font-size: 12px; }
+.recent-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-main .tag { margin-left: 8px; }
+.recent-val { align-items: flex-end; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+.recent-val b { font-family: var(--display); font-size: 16px; font-weight: 600; }
+.recent { display: flex; flex-direction: column; gap: 8px; }
+
+@media (min-width: 1600px) {
+  .main { max-width: 1880px; padding: 32px 40px 56px; }
+  .wide-only { display: block; }
+  .grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .dash-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .car-photo { max-width: 600px; }
+  /* Dół panelu: mapa po lewej, obok statystyki 30 dni i ostatnie jazdy/ładowania */
+  .dash-lower { display: grid; gap: 0 24px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-areas: 'map stats' 'map recent'; align-items: start; }
+  .dash-lower.no-map { grid-template-areas: 'stats stats' 'recent recent'; }
+  .dash-map { grid-area: map; align-self: stretch; display: flex; flex-direction: column; }
+  .dash-map .map { flex: 1; height: auto; min-height: 460px; }
+  .dash-stats { grid-area: stats; }
+  .dash-stats .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Piąta karta zajmuje resztę rzędu, żeby nie zostawała dziura */
+  .dash-stats .grid > :nth-child(5):last-child { grid-column: span 2; }
+  .dash-recent { grid-area: recent; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 24px; }
+  /* Wykresy i mapy parami obok siebie */
+  .panels, .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+  .split { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .split-map { display: flex; flex-direction: column; }
+  .split-map .map { flex: 1; height: auto; min-height: 480px; }
+  .map { height: 520px; }
+  .chart { height: 320px; }
+  .details-grid { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+}
+
+@media (min-width: 2200px) {
+  .main { max-width: 2480px; padding: 36px 56px 64px; }
+  /* Karta z autem zajmuje dwa rzędy, obok sześć kart w trzech kolumnach */
+  .dash-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+  .dash-grid .hero { grid-row: span 2; }
+  .car-photo { max-width: 720px; }
+  .ring, .ring svg { width: 210px; height: 210px; }
+  .dash-lower { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'map stats recent'; }
+  .dash-lower.no-map { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'stats recent'; }
+  .dash-map .map { min-height: 560px; }
+  .dash-stats .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-recent { grid-template-columns: 1fr; margin-top: 0; padding-top: 56px; }
+  .map { height: 620px; }
+  .split-map .map { min-height: 620px; }
+  .chart { height: 360px; }
+}
+
+/* 4K przy skalowaniu 100%: wszystko większe (zoom), układ jak w 2K */
+@media (min-width: 3200px) {
+  html { zoom: 1.4; }
+  /* Jednostki vh też są powiększane, więc wysokość ekranu dzielimy przez zoom */
+  body, .layout { min-height: calc(100vh / 1.4); }
+  .sidebar { height: calc(100vh / 1.4); }
+}
