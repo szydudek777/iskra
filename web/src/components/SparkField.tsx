@@ -92,7 +92,10 @@ export default function SparkField() {
       for (const n of nodes) {
         const x1 = n.x * cy + n.z * sy, z1 = -n.x * sy + n.z * cy;
         const y2 = n.y * cx - z1 * sx, z2 = n.y * sx + z1 * cx;
-        const ps = FOCAL / (FOCAL + z2 + bz * 0.35);
+        // Punkt za kamerą (lub tuż przy niej) dawał ujemną skalę, a ujemny promień gradientu
+        // rzucał wyjątek i zatrzymywał animację (0.26.4). Taki punkt ukrywamy: ps = 0.
+        const den = FOCAL + z2 + bz * 0.35;
+        const ps = den > FOCAL * 0.25 ? FOCAL / den : 0;
         n.px = w / 2 + x1 * ps; n.py = h / 2 + y2 * ps; n.ps = ps;
         n.d = Math.max(0, Math.min(1, 0.5 - z2 / (2 * bz)));
       }
@@ -133,6 +136,7 @@ export default function SparkField() {
         for (const j of a.links) {
           if (j < i) continue;
           const b = nodes[j];
+          if (!a.ps || !b.ps) continue;
           const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
           if (d > linkDist) continue;
           const [r, g, bl] = mix((a.px + b.px) / 2 / w);
@@ -147,7 +151,7 @@ export default function SparkField() {
       if (mouse.active) {
         for (const n of nodes) {
           const d = Math.hypot(mouse.x - n.px, mouse.y - n.py);
-          if (d < 160 && n.d > 0.45) {
+          if (n.ps && d < 160 && n.d > 0.45) {
             ctx.lineWidth = 1;
             ctx.strokeStyle = `rgba(110,231,255,${(1 - d / 160) * 0.35 * n.d})`;
             ctx.beginPath(); ctx.moveTo(n.px, n.py); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
@@ -156,7 +160,7 @@ export default function SparkField() {
       }
       // Punkty
       for (const n of nodes) {
-        if (n.px < -60 || n.px > w + 60 || n.py < -60 || n.py > h + 60) continue;
+        if (!n.ps || n.px < -60 || n.px > w + 60 || n.py < -60 || n.py > h + 60) continue;
         const [r, g, b] = mix(n.px / w);
         const rad = (0.5 + n.d * 2.2 + n.flash * 2.5) * n.ps;
         const glow = rad * (4 + n.flash * 6);
@@ -171,6 +175,7 @@ export default function SparkField() {
       // Iskry: jasna głowa ze smugą wzdłuż połączenia
       for (const s of sparks) {
         const a = nodes[s.path[s.seg]], b = nodes[s.path[s.seg + 1]];
+        if (!a.ps || !b.ps) continue;
         const x = a.px + (b.px - a.px) * s.t, y = a.py + (b.py - a.py) * s.t;
         const tx = a.px + (b.px - a.px) * Math.max(0, s.t - 0.35), ty = a.py + (b.py - a.py) * Math.max(0, s.t - 0.35);
         const depth = a.d + (b.d - a.d) * s.t, sc = a.ps + (b.ps - a.ps) * s.t, hr = 14 * sc;
@@ -195,11 +200,12 @@ export default function SparkField() {
     const frame = (now: number) => {
       const dt = Math.min(3, (now - last) / 16.67); // w „klatkach” 60 Hz
       last = now;
+      // Następna klatka zamówiona przed rysowaniem: pojedynczy błąd nie zatrzyma już tła
+      raf = requestAnimationFrame(frame);
       step(dt);
       relinkAcc += dt;
       if (relinkAcc > 10 / TEMPO) { relinkAcc = 0; relink(); }
       draw();
-      raf = requestAnimationFrame(frame);
     };
 
     const onResize = () => { build(); relink(); project(); if (reduced) draw(); };
@@ -208,7 +214,7 @@ export default function SparkField() {
     const onClick = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest('form')) return;
       // Seria iskier z punktów najbliżej kliknięcia
-      const near = nodes.map((n, i) => [i, Math.hypot(n.px - e.clientX, n.py - e.clientY) - n.d * 40] as const).sort((a, b) => a[1] - b[1]).slice(0, 6);
+      const near = nodes.map((n, i) => [i, n.ps ? Math.hypot(n.px - e.clientX, n.py - e.clientY) - n.d * 40 : Infinity] as const).sort((a, b) => a[1] - b[1]).slice(0, 6);
       for (const [i] of near) { nodes[i].flash = 1; spawn(i); spawn(i); }
     };
 

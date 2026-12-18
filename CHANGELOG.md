@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.26.4] - 2026-12-18
+
+### Poprawki
+- Animacja iskier na ekranie logowania zatrzymywała się po kilku sekundach. Gdy przy obrocie sieci któryś punkt trafiał za „kamerę”, rysowanie kończyło się błędem i tło zamierało. Takie punkty są teraz pomijane, a pojedynczy błąd rysowania nie zatrzyma już animacji.
+
+### Uwagi
+- Tylko zmiana w interfejsie. Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian.
+
 ## [0.26.3] - 2026-12-18
 
 ### Poprawki
