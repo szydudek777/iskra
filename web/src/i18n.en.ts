@@ -917,6 +917,22 @@ const UI: Record<string, string> = {
   'Język': 'Language',
   'Język aplikacji': 'App language',
   'Język interfejsu wybieramy automatycznie według języka przeglądarki. Tutaj możesz go zmienić; wybór zapamiętamy na tym urządzeniu.': 'The interface language is chosen automatically from your browser language. You can change it here; your choice is remembered on this device.',
+  // Ładowania: filtry okresu i wykres miesięczny (0.29.0)
+  'Poprzedni kwartał': 'Last quarter',
+  'Ten rok': 'This year',
+  'Wybierz miesiąc': 'Pick a month',
+  'Wybierz miesiąc…': 'Pick a month…',
+  'Brak ładowań w wybranym okresie.': 'No charges in the selected period.',
+  'Ładowania w kolejnych miesiącach': 'Charging month by month',
+  'Wykres pojawi się po pierwszych zakończonych ładowaniach.': 'The chart will appear after your first completed charges.',
+  'Dodana energia (kWh)': 'Energy added (kWh)',
+  'Koszt (zł)': 'Cost (PLN)',
+  'Kliknij słupek, żeby zobaczyć ładowania z tego miesiąca.': 'Click a bar to see the charges from that month.',
+  'W tym DC': 'Of which DC',
+  'Średnia cena': 'Average price',
+  // Analiza: zakładki
+  'Trasy': 'Routes',
+  'Postoje': 'Parking',
 };
 
 export const EN: Record<string, string> = { ...SERVER, ...UI };

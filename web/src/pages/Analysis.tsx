@@ -1,11 +1,12 @@
 import { MOTION } from '../motion';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDate, fmtDuration } from '../format';
 import MonthlyStats from '../components/MonthlyStats';
 import IdleStats from '../components/IdleStats';
+import ChargesMonthly from '../components/ChargesMonthly';
 import { plural, t } from '../i18n';
 
 interface Bucket { bucket: number; drives: number; distance_km: number; wh_per_km: number }
@@ -35,17 +36,17 @@ function EffChart({ data, unit }: { data: Bucket[]; unit: string }) {
   );
 }
 
-export default function Analysis() {
+/** Zakładki Analizy: raporty pogrupowane tematycznie. „Inne” zbiera to, co nie pasuje do pozostałych. */
+const TABS = [
+  { key: 'charges', label: 'Ładowania' }, { key: 'routes', label: 'Trasy' }, { key: 'idle', label: 'Postoje' }, { key: 'other', label: 'Inne' },
+] as const;
+type Tab = (typeof TABS)[number]['key'];
+
+function RoutesTab() {
   const { data: eff } = useApi<{ bySpeed: Bucket[]; byTemp: Bucket[] }>(useVinPath('/api/stats/efficiency?period=365d'));
   const { data: routes } = useApi<RouteRow[]>(useVinPath('/api/routes'));
   return (
     <>
-      <div className="between"><h1>{t('Analiza tras i zużycia')}</h1><Link to="/activity" className="link">{t('Aktywność w dowolnym okresie ›')}</Link></div>
-
-      <MonthlyStats />
-
-      <IdleStats />
-
       <h2>{t('Najczęstsze trasy')}</h2>
       {routes && !routes.length && <p className="muted">{t('Trasy pojawią się, gdy przejedziesz tę samą drogę co najmniej dwa razy. Dodaj miejsca (dom, praca) w Ustawieniach, żeby lepiej je grupować.')}</p>}
       {routes && routes.length > 0 && (
@@ -80,6 +81,28 @@ export default function Analysis() {
       {eff && (eff.byTemp.length ? <EffChart data={eff.byTemp} unit="°C" /> : <p className="muted">{t('Za mało danych.')}</p>)}
       </section>
       </div>
+    </>
+  );
+}
+
+export default function Analysis() {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = TABS.find((x) => x.key === params.get('tab'))?.key ?? 'charges';
+  return (
+    <>
+      <div className="between"><h1>{t('Analiza')}</h1><Link to="/activity" className="link">{t('Aktywność w dowolnym okresie ›')}</Link></div>
+      <div className="seg" role="tablist" style={{ marginBottom: 6 }}>
+        {TABS.map((x) => (
+          <button key={x.key} type="button" role="tab" aria-selected={tab === x.key} className={tab === x.key ? 'on' : ''}
+            onClick={() => setParams(x.key === 'charges' ? {} : { tab: x.key }, { replace: true })}>{t(x.label)}</button>
+        ))}
+      </div>
+
+      {tab === 'charges' && <ChargesMonthly table onPick={(m) => navigate(`/charges?period=${m}`)} />}
+      {tab === 'routes' && <RoutesTab />}
+      {tab === 'idle' && <IdleStats />}
+      {tab === 'other' && <MonthlyStats />}
     </>
   );
 }

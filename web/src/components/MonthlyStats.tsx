@@ -2,8 +2,8 @@ import { MOTION } from '../motion';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
-import { effColor, fmt, fmtDuration } from '../format';
-import { locale, plural, t } from '../i18n';
+import { effColor, fmt, fmtDuration, monthName } from '../format';
+import { plural, t } from '../i18n';
 
 interface Month {
   month: string; drives: number; distance_km: number; odometer_km: number | null; hours: number | null;
@@ -14,12 +14,6 @@ interface Month {
 }
 
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
-const monthName = (m: string, long = false) => {
-  const [y, mm] = m.split('-').map(Number);
-  const s = new Date(y, mm - 1, 1).toLocaleDateString(locale(), long ? { month: 'long', year: 'numeric' } : { month: 'short', year: '2-digit' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
-
 /** Zestawienie miesięczne: ile km przejechano w każdym miesiącu i z jakimi parametrami. */
 export default function MonthlyStats() {
   const { data } = useApi<Month[]>(useVinPath('/api/stats/monthly?months=24'));

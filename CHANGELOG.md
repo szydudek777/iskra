@@ -2,6 +2,19 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.29.0] - 2026-12-18
+
+### Nowe
+- Ładowania: nowy wykres „Ładowania w kolejnych miesiącach”. Dla każdego miesiąca dwa słupki: dodana energia (kWh) i koszt (zł), z wartościami wypisanymi na słupkach. Kliknięcie słupka pokazuje ładowania z tego miesiąca. Na telefonie wykres obejmuje ostatnie 6 miesięcy, na komputerze 12.
+- Ładowania: więcej filtrów okresu. Oprócz 30 dni, 90 dni i roku są teraz: Ten miesiąc, Poprzedni miesiąc, Poprzedni kwartał (ostatni pełny kwartał), Ten rok (od 1 stycznia) oraz wybór dowolnego miesiąca z listy. Pod nagłówkiem „Podsumowanie” widać zakres dat wybranego okresu.
+- Ładowania: filtr okresu działa teraz na całą stronę. Karty podsumowania i lista ładowań pokazują ten sam okres. Wybrany okres jest w adresie strony, więc można do niego wrócić albo dodać go do zakładek.
+- Analiza: raporty są pogrupowane w zakładkach. „Ładowania” (wykres miesięczny i tabela: liczba ładowań, energia, w tym DC, koszt i średnia cena za kWh), „Trasy” (najczęstsze trasy oraz zużycie a prędkość i temperatura), „Postoje” i „Inne” (zestawienie kilometrów miesiąc po miesiącu). Kliknięcie miesiąca w zakładce Ładowania otwiera listę ładowań z tego miesiąca.
+- Publiczne API v1: nowa trasa `GET /api/v1/charges/summary` (podsumowanie ładowań: `energy_added_kwh`, `dc_kwh`, `charging_hours`, `cost_pln`, `avg_price_per_kwh_pln`, `efficiency_pct`, `loss_kwh`, `wh_per_km`, `km_equivalent`, `fuel_cost_pln`, `saved_pln`). Ta trasa i `GET /api/v1/stats/summary` przyjmują nowy parametr `period`: `this_month`, `last_month`, `last_quarter`, `this_year` albo miesiąc `RRRR-MM` (czas polski). Obie zwracają nowe pola `period`, `from` i `to`. Opis jest na stronie /api/docs.
+
+### Uwagi
+- Okresy kalendarzowe liczy serwer w czasie polskim (Europe/Warsaw). Wewnętrzne `/api/charges` i `/api/charges/summary` przyjmują `period` (lista ładowań również `days`).
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji.
+
 ## [0.28.0] - 2026-12-18
 
 ### Nowe

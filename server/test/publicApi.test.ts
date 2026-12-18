@@ -170,8 +170,22 @@ describe.skipIf(!url)('publiczne API v1', () => {
     expect(one.samples.map((x: { soc: number }) => x.soc)).toEqual([40, 60]);
     const sum = (await get(fullKey, '/api/v1/stats/summary?days=7')).json();
     expect(sum).toMatchObject({ days: 7, drives: 5, distance_km: 50, charges: 1, cost_pln: 22 });
+    expect(sum).toMatchObject({ period: null });
     const monthly = (await get(fullKey, '/api/v1/stats/monthly')).json();
     expect(monthly.data.length).toBeGreaterThan(0);
+    // Okresy kalendarzowe: ładowanie sprzed 9 godzin jest w tym albo (tuż po północy 1.) w poprzednim miesiącu
+    const thisM = (await get(fullKey, '/api/v1/charges/summary?period=this_month')).json();
+    const lastM = (await get(fullKey, '/api/v1/charges/summary?period=last_month')).json();
+    expect(thisM.charges + lastM.charges).toBe(1);
+    expect(thisM.period).toBe('this_month');
+    expect(new Date(lastM.to).getTime()).toBe(new Date(thisM.from).getTime());
+    const cs = (await get(fullKey, '/api/v1/charges/summary?days=7')).json();
+    expect(cs).toMatchObject({ days: 7, period: null, charges: 1, energy_added_kwh: 20, cost_pln: 22, avg_price_per_kwh_pln: 1.1 });
+    const q = (await get(fullKey, '/api/v1/charges/summary?period=last_quarter')).json();
+    expect(new Date(q.to).getTime() - new Date(q.from).getTime()).toBeGreaterThan(88 * 86_400_000);
+    const month = (await get(fullKey, '/api/v1/stats/summary?period=2025-02')).json();
+    expect(month).toMatchObject({ period: '2025-02', days: 28, charges: 0 });
+    expect((await get(fullKey, '/api/v1/charges/summary?period=wczoraj')).statusCode).toBe(400);
     const bat = await get(fullKey, `/api/v1/vehicles/${VIN}/battery`);
     expect(bat.statusCode).toBe(200);
     expect(bat.json().soc).toBe(80);

@@ -158,8 +158,39 @@ export const Battery = obj({
   tracking_since: time('Od kiedy Iskra zbiera dane o baterii'),
 });
 
+/** Filtr okresu kalendarzowego (czas polski) dla podsumowań */
+export const periodQuery: S = {
+  type: 'string', pattern: '^(this_month|last_month|last_quarter|this_year|[0-9]{4}-(0[1-9]|1[0-2]))$',
+  description: 'Okres kalendarzowy w czasie polskim zamiast ostatnich N dni: this_month (ten miesiąc), last_month (poprzedni miesiąc), '
+    + 'last_quarter (poprzedni pełny kwartał), this_year (od 1 stycznia) albo konkretny miesiąc RRRR-MM. Gdy podany, parametr days jest pomijany.',
+};
+
+const rangeFields = {
+  period: str('Okres kalendarzowy z zapytania (np. last_month, 2026-11) albo null, gdy liczono ostatnie N dni'),
+  from: { type: 'string', format: 'date-time', description: 'Początek okresu (włącznie)' },
+  to: { type: 'string', format: 'date-time', description: 'Koniec okresu (bez tej chwili)' },
+};
+
+export const ChargeSummary = obj({
+  days: { type: 'integer', description: 'Długość okresu w dniach (dla bieżącego okresu: do teraz)' },
+  ...rangeFields,
+  charges: { type: 'integer', description: 'Liczba zakończonych ładowań' },
+  energy_added_kwh: { type: 'number', description: 'Energia pobrana z ładowarek, kWh' },
+  dc_kwh: { type: 'number', description: 'W tym z ładowarek DC, kWh' },
+  charging_hours: { type: 'number', description: 'Łączny czas ładowania, godziny' },
+  cost_pln: { type: 'number', description: 'Koszt ładowań, zł' },
+  avg_price_per_kwh_pln: num('Średnia cena energii, zł/kWh'),
+  efficiency_pct: num('Sprawność ładowania AC (energia w baterii / energia z sieci), %'),
+  loss_kwh: num('Straty przy ładowaniu AC, kWh'),
+  wh_per_km: num('Średnie zużycie z jazd użyte do przeliczenia na kilometry, Wh/km'),
+  km_equivalent: num('Ile km da naładowana energia przy średnim zużyciu, km'),
+  fuel_cost_pln: num('Ile kosztowałoby tyle km autem spalinowym, zł'),
+  saved_pln: num('Oszczędność względem auta spalinowego, zł'),
+});
+
 export const Summary = obj({
   days: { type: 'integer', description: 'Okres w dniach' },
+  ...rangeFields,
   drives: { type: 'integer', description: 'Liczba jazd' },
   distance_km: { type: 'number', description: 'Dystans, km' },
   driving_hours: { type: 'number', description: 'Czas jazdy, godziny' },

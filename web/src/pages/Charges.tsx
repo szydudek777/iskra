@@ -1,20 +1,20 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, type Charge } from '../api';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
-import { fmt, fmtDate, fmtDuration, place } from '../format';
+import { fmt, fmtDate, fmtDuration, monthName, place } from '../format';
 import Stat from '../components/Stat';
 import ChargeCurves from '../components/ChargeCurves';
+import ChargesMonthly from '../components/ChargesMonthly';
+import { PERIODS, isMonthKey, isPeriodKey, lastMonths, periodQuery, rangeLabel } from '../periods';
 import { plural, t } from '../i18n';
 
 interface ChargeSummary {
-  days: number; charges: number; grid_kwh: number; cost_pln: number; hours: number; dc_kwh: number;
+  days: number; period: string | null; from: string; to: string; charges: number; grid_kwh: number; cost_pln: number; hours: number; dc_kwh: number;
   avg_price_per_kwh: number | null; efficiency_pct: number | null; efficiency_sample_kwh: number; loss_kwh: number | null;
   wh_per_km: number | null; km_equivalent: number | null; fuel_cost_pln: number | null; saved_pln: number | null;
 }
-
-const PERIODS = [{ d: 30, l: '30 dni' }, { d: 90, l: '90 dni' }, { d: 365, l: 'Rok' }];
 
 /** Koszt ładowania z możliwością ręcznej zmiany (kwota w zł albo cena za kWh). */
 function CostCell({ c, onSaved }: { c: Charge; onSaved: () => void }) {
@@ -51,16 +51,34 @@ function CostCell({ c, onSaved }: { c: Charge; onSaved: () => void }) {
 
 export default function Charges() {
   const nav = useNavigate();
-  const [days, setDays] = useState(30);
-  const { data, error, reload } = useApi<Charge[]>(useVinPath('/api/charges?limit=300'));
-  const { data: sum, reload: reloadSum } = useApi<ChargeSummary>(useVinPath(`/api/charges/summary?days=${days}`));
+  // Wybrany okres trzymamy w adresie (?period=), żeby dało się do niego wrócić i podlinkować z Analizy
+  const [params, setParams] = useSearchParams();
+  const raw = params.get('period');
+  const period = isPeriodKey(raw) ? raw : '30';
+  const setPeriod = (k: string) => setParams(k === '30' ? {} : { period: k }, { replace: true });
+  const q = periodQuery(period);
+  const { data, error, reload } = useApi<Charge[]>(useVinPath(`/api/charges?limit=500&${q}`));
+  const { data: sum, reload: reloadSum } = useApi<ChargeSummary>(useVinPath(`/api/charges/summary?${q}`));
+  const months = lastMonths(24);
   return (
     <>
       <h1>{t('Ładowania')}</h1>
 
-      <div className="between" style={{ marginBottom: 10 }}>
-        <h2 style={{ margin: 0 }}>{t('Podsumowanie')}</h2>
-        <div className="chips">{PERIODS.map((p) => <button key={p.d} className={`chip ${days === p.d ? 'active' : ''}`} onClick={() => setDays(p.d)}>{t(p.l)}</button>)}</div>
+      <ChargesMonthly selected={period} onPick={setPeriod} />
+
+      <div className="between" style={{ marginBottom: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div>
+          <h2 style={{ margin: 0 }}>{t('Podsumowanie')}</h2>
+          {sum?.from && <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{rangeLabel(sum.from, sum.to)}</div>}
+        </div>
+        <div className="chips period-chips">
+          {PERIODS.map((p) => <button key={p.key} className={`chip ${period === p.key ? 'active' : ''}`} onClick={() => setPeriod(p.key)}>{t(p.l)}</button>)}
+          <select className={`chip ${isMonthKey(period) ? 'active' : ''}`} aria-label={t('Wybierz miesiąc')} value={isMonthKey(period) ? period : ''}
+            onChange={(e) => e.target.value && setPeriod(e.target.value)}>
+            <option value="">{t('Wybierz miesiąc…')}</option>
+            {months.map((m) => <option key={m} value={m}>{monthName(m, true)}</option>)}
+          </select>
+        </div>
       </div>
       {sum && (
         <div className="grid" style={{ marginBottom: 20 }}>
@@ -75,7 +93,7 @@ export default function Charges() {
       <ChargeCurves />
 
       {error && <p className="error">{error}</p>}
-      {data && !data.length && <p className="muted">{t('Brak zapisanych ładowań.')}</p>}
+      {data && !data.length && <p className="muted">{t('Brak ładowań w wybranym okresie.')}</p>}
       {data && data.length > 0 && (
         <div className="card flush">
           <table className="cards">
