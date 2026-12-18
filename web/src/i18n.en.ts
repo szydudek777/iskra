@@ -601,6 +601,10 @@ const UI: Record<string, string> = {
   'ok.': 'approx.',
   'brak średniego zużycia z jazd': 'no average consumption from drives',
   'Brak zapisanych ładowań.': 'No charges recorded.',
+  // 0.27.0: duże ekrany
+  'Ostatnie jazdy': 'Recent drives',
+  'Ostatnie ładowania': 'Recent charges',
+  'Wszystkie': 'All',
   'Miejsce': 'Place',
   '+ zasięg': '+ range',
   'Moc / czas': 'Power / time',

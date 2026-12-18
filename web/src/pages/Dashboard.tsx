@@ -4,7 +4,7 @@ import type { Charge, Drive, Summary } from '../api';
 import { useApi } from '../hooks';
 import { useVehicle, useVinPath, vehicleName } from '../vehicle';
 import GuideVideo from '../components/GuideVideo';
-import { gearLabel, fmt, fmtDate, fmtDuration } from '../format';
+import { effColor, gearLabel, fmt, fmtDate, fmtDuration, place } from '../format';
 import Stat from '../components/Stat';
 import RouteMap from '../components/RouteMap';
 import { BatteryRing, MiniRoute, Sparkline, WeekBars, chargeLabel } from '../components/Viz';
@@ -192,19 +192,20 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
         </section>
       </div>
 
+      <div className={`dash-lower${s.location ? '' : ' no-map'}`}>
       {s.location && (
-        <>
+        <section className="dash-map">
           <div className="between"><h2>{t('Lokalizacja i zasięg')}</h2>
             <label className="switch-row" style={{ fontSize: 13 }}><input type="checkbox" checked={showRange} onChange={(e) => setShowRange(e.target.checked)} />{t('Pokaż zasięg')}</label></div>
           <RouteMap marker={{ ...s.location }} small={!showRange} circles={circles} />
           {showRange && realRange ? (
             <p className="muted" style={{ fontSize: 13 }}>{t('Przy {soc} baterii dojedziesz ok. {km}', { soc: fmt(s.soc, 0, '%'), km: fmt(realRange, 0, 'km') })}{s.energyKwh && stats?.wh_per_km ? ` (${t('Twoje średnie zużycie {v}', { v: fmt(stats.wh_per_km, 0, 'Wh/km') })})` : ` (${t('wg auta')})`}{'. '}{t('Fioletowy okrąg to cel w jedną stronę, zielony to wyjazd z powrotem bez ładowania. Okręgi uwzględniają, że droga jest ok. 25% dłuższa niż linia prosta.')}</p>
           ) : null}
-        </>
+        </section>
       )}
 
       {stats && (
-        <>
+        <section className="dash-stats">
           <h2>{t('Ostatnie 30 dni')}</h2>
           <div className="grid">
             <Stat label={t('Przejechane')} value={fmt(stats.distance_km, 0, 'km')} sub={`${stats.drives} ${plural(stats.drives, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])}`} />
@@ -214,8 +215,39 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
             <Stat label={t('Paliwo na tym dystansie')} value={fmt(stats.fuel_cost_pln, 0, 'zł')}
               sub={stats.saved_pln !== null && stats.saved_pln !== undefined ? `${stats.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(stats.saved_pln), 0, 'zł')} · ${fmt(stats.fuel_per_100km_pln, 2)} zł / 100 km` : undefined} />
           </div>
-        </>
+        </section>
       )}
+
+      {/* Tylko na dużych ekranach (Full HD i więcej): wolne miejsce wypełniają ostatnie jazdy i ładowania */}
+      <section className="dash-recent wide-only">
+        <div className="card recent">
+          <div className="between"><h3>{t('Ostatnie jazdy')}</h3><Link to="/drives" className="link" style={{ fontSize: 13 }}>{t('Wszystkie')}</Link></div>
+          {drives?.length ? (
+            <ul className="recent-list">
+              {drives.slice(0, 5).map((d) => (
+                <li key={d.id}><Link to={`/drives/${d.id}`}>
+                  <span className="recent-main"><span>{fmtDate(d.started_at)}</span><small>{place(d.start_place, d.start_lat, d.start_lon)} → {place(d.end_place, d.end_lat, d.end_lon)}</small></span>
+                  <span className="recent-val"><b>{fmt(d.distance_km, 1, 'km')}</b><small><span className="eff" style={{ background: effColor(d.wh_per_km) }} />{fmt(d.wh_per_km, 0, 'Wh/km')}</small></span>
+                </Link></li>
+              ))}
+            </ul>
+          ) : <p className="muted">{t('Pierwsza jazda pojawi się tu automatycznie.')}</p>}
+        </div>
+        <div className="card recent">
+          <div className="between"><h3>{t('Ostatnie ładowania')}</h3><Link to="/charges" className="link" style={{ fontSize: 13 }}>{t('Wszystkie')}</Link></div>
+          {charges?.length ? (
+            <ul className="recent-list">
+              {charges.slice(0, 5).map((c) => (
+                <li key={c.id}><Link to={`/charges/${c.id}`}>
+                  <span className="recent-main"><span>{fmtDate(c.started_at)}{c.fast_charger && <span className="tag">DC</span>}</span><small>{place(c.place, c.lat, c.lon)}</small></span>
+                  <span className="recent-val"><b>+{fmt(c.energy_added_kwh, 1, 'kWh')}</b><small>{fmt(c.start_soc, 0, '%')} → {fmt(c.end_soc, 0, '%')} · {fmt(c.cost_pln, 2, 'zł')}</small></span>
+                </Link></li>
+              ))}
+            </ul>
+          ) : <p className="muted">{t('Brak zapisanych ładowań.')}</p>}
+        </div>
+      </section>
+      </div>
     </>
   );
 }

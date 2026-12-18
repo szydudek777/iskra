@@ -51,9 +51,13 @@ export default function DriveDetail() {
         </div>
       )}
 
+      <div className="split">
+      <section className="split-map">
       <h2>{t('Trasa (kolor = zużycie energii)')}</h2>
       <RouteMap points={points} segments={segments} />
 
+      </section>
+      <section>
       <h2>{t('Zużycie na kolejnych kilometrach')}</h2>
       <div className="card chart">
         <ResponsiveContainer>
@@ -80,6 +84,8 @@ export default function DriveDetail() {
             <Line isAnimationActive={MOTION} yAxisId="b" dataKey="soc" name={t('Bateria %')} stroke="#4BE3A0" dot={false} />
           </LineChart>
         </ResponsiveContainer>
+      </div>
+      </section>
       </div>
     </>
   );
