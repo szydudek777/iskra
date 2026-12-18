@@ -171,6 +171,8 @@ const UI: Record<string, string> = {
   'Zapytania do Tesli': 'Requests to Tesla',
   'Liczba zapytań, sygnały telemetrii i szacowany koszt Fleet API': 'Number of requests, telemetry signals and estimated Fleet API cost',
   'Co nowego': 'What\'s new',
+  'Więcej': 'More',
+  'Administrator': 'Admin',
   'Ustawienia': 'Settings',
   'Panel': 'Dashboard',
   'Jazdy': 'Drives',
