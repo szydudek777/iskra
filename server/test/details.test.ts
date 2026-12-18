@@ -33,7 +33,7 @@ vi.mock('../src/lib/tesla.js', () => ({
 }));
 
 import { decodeVin } from '../src/lib/vin.js';
-import { configuration, dueSources, parseAlerts, parseEquipment, parseServiceHistory, parseSpecs, parseWarranty } from '../src/lib/details.js';
+import { configuration, dueSources, sourceError, parseAlerts, parseEquipment, parseServiceHistory, parseSpecs, parseWarranty } from '../src/lib/details.js';
 import { endpointGroup, requestPrice } from '../src/lib/pricing.js';
 
 describe('rozkodowanie VIN', () => {
@@ -66,6 +66,11 @@ describe('parsery odpowiedzi Tesli', () => {
     expect(parseSpecs({ response: { batteryCapacityKwh: 75, batterySoH: 0.9, model: 'Model 3' } })).toMatchObject({ battery_capacity_kwh: 75, battery_soh_pct: 90, items: [{ label: 'Model', value: 'Model 3' }] });
     expect(parseSpecs({ batterySoH: 92.5 })?.battery_soh_pct).toBe(92.5);
     expect(parseSpecs({ response: { batterySoH: null } })?.battery_soh_pct).toBeNull();
+  });
+  it('komunikat błędu: specyfikacja z 403 ma własny opis, reszta bez kodu HTTP', () => {
+    expect(sourceError('specs', 'Brak uprawnień do tych danych -> 403')).toBe('Tesla nie udostępnia tych danych naszej aplikacji');
+    expect(sourceError('warranty', 'Brak uprawnień do tych danych -> 403')).toBe('Brak uprawnień do tych danych');
+    expect(sourceError('specs', 'Tesla nie ma tych danych dla tego auta albo regionu -> 404')).toBe('Tesla nie ma tych danych dla tego auta albo regionu');
   });
   it('historia serwisu i alerty', () => {
     expect(parseServiceHistory({ response: [{ service_visit_id: 7, date: '2025-01-01', description: 'Wymiana szyby', mileage: 1000, odometer_unit: 'mi' }] }))
