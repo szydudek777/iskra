@@ -1,6 +1,7 @@
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { pool, query } from '../db.js';
+import { UNOWNED_VIN } from './apiUsage.js';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
@@ -72,14 +73,33 @@ export async function setPassword(id: number, password: string, mustChange: bool
     [id, await hashPassword(password), mustChange])).rows[0];
 }
 
+/** Tabele historii auta bez klucza obcego do vehicles: kasujemy je ręcznie razem z autem. */
+const HISTORY_TABLES = ['positions', 'battery_samples', 'connectivity_events', 'software_versions', 'notifications_log'];
+
+/** Tabele statystyk kosztów (panel administratora): wiersze zostają, ale bez VIN-u. */
+const STATS_TABLES = ['telemetry_daily', 'telemetry_fields_daily'];
+
+/** Zastępuje VIN w statystykach kosztów losowym identyfikatorem: sumy się zgadzają, ale auta nie da się już wskazać. */
+async function anonymizeStatsTx(client: import('pg').PoolClient, vins: string[]) {
+  for (const vin of vins) {
+    const anon = `usuniete-${randomBytes(6).toString('hex')}`;
+    for (const t of STATS_TABLES) await client.query(`UPDATE ${t} SET vin=$2 WHERE vin=$1`, [vin, anon]);
+  }
+}
+
+/** Kasuje auta o podanych VIN-ach razem z całą historią i usuwa ich VIN-y ze statystyk. */
+async function purgeVinsTx(client: import('pg').PoolClient, vins: string[]) {
+  if (!vins.length) return;
+  for (const t of HISTORY_TABLES) await client.query(`DELETE FROM ${t} WHERE vin = ANY($1::text[])`, [vins]);
+  // drives, charges (z próbkami krzywej ładowania), vehicle_state i szczegóły auta znikają kaskadowo z autem
+  await client.query('DELETE FROM vehicles WHERE vin = ANY($1::text[])', [vins]);
+  await anonymizeStatsTx(client, vins);
+}
+
 /** Usuwa auta użytkownika razem z całą ich historią (jazdy, ładowania, pozycje, bateria…) w ramach transakcji. */
 async function deleteVehiclesTx(client: import('pg').PoolClient, userId: number) {
   const vins = (await client.query<{ vin: string }>('SELECT vin FROM vehicles WHERE user_id=$1', [userId])).rows.map((r) => r.vin);
-  for (const t of ['positions', 'battery_samples', 'connectivity_events', 'software_versions', 'notifications_log']) {
-    await client.query(`DELETE FROM ${t} WHERE vin = ANY($1::text[])`, [vins]);
-  }
-  // drives, charges (z próbkami krzywej ładowania) i vehicle_state znikają kaskadowo z autem
-  await client.query('DELETE FROM vehicles WHERE vin = ANY($1::text[])', [vins]);
+  await purgeVinsTx(client, vins);
   return vins;
 }
 
@@ -114,6 +134,32 @@ export async function deleteUser(id: number): Promise<string[]> {
     const vins = await deleteVehiclesTx(c, id);
     await c.query('DELETE FROM users WHERE id=$1', [id]);
     return vins;
+  });
+}
+
+/**
+ * Codzienne sprzątanie danych bez właściciela (RODO: nic nie zostaje po usuniętym koncie):
+ * - auta bez konta (np. telemetria, której nie udało się wyłączyć w Tesli) razem z historią,
+ * - historia i bieżący stan aut, których już nie ma w bazie,
+ * - VIN-y usuniętych aut w statystykach kosztów (zastępowane losowym identyfikatorem).
+ * Nic nie robi, dopóki nie ma żadnego konta (dane sprzed 0.9.0 przejmuje wtedy administrator).
+ */
+export async function purgeOrphanData(): Promise<{ vehicles: number; stats: number }> {
+  return inTx(async (c) => {
+    const users = (await c.query<{ n: number }>('SELECT count(*)::int AS n FROM users')).rows[0].n;
+    if (!users) return { vehicles: 0, stats: 0 };
+    const orphans = (await c.query<{ vin: string }>('SELECT vin FROM vehicles WHERE user_id IS NULL')).rows.map((r) => r.vin);
+    await purgeVinsTx(c, orphans);
+    for (const t of HISTORY_TABLES) await c.query(`DELETE FROM ${t} x WHERE NOT EXISTS (SELECT 1 FROM vehicles v WHERE v.vin = x.vin)`);
+    await c.query('DELETE FROM vehicle_state x WHERE NOT EXISTS (SELECT 1 FROM vehicles v WHERE v.vin = x.vin)');
+    const gone = (await c.query<{ vin: string }>(
+      `SELECT DISTINCT vin FROM telemetry_daily t
+       WHERE vin NOT LIKE 'usuniete-%' AND vin <> $1 AND NOT EXISTS (SELECT 1 FROM vehicles v WHERE v.vin = t.vin)
+       UNION SELECT DISTINCT vin FROM telemetry_fields_daily t
+       WHERE vin NOT LIKE 'usuniete-%' AND vin <> $1 AND NOT EXISTS (SELECT 1 FROM vehicles v WHERE v.vin = t.vin)`,
+      [UNOWNED_VIN])).rows.map((r) => r.vin);
+    await anonymizeStatsTx(c, gone);
+    return { vehicles: orphans.length, stats: gone.length };
   });
 }
 

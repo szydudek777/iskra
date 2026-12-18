@@ -2,6 +2,19 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.30.1] - 2026-12-18
+
+### Poprawki
+- Usunięcie konta (albo odłączenie Tesli z usunięciem historii) nie zostawia już VIN-u auta w statystykach kosztów administratora. Sumy zostają, ale zamiast VIN-u jest losowy identyfikator, po którym nie da się wskazać auta ani osoby.
+- Jeśli po usunięciu konta auto nadal wysyła telemetrię (np. nie udało się jej wyłączyć w Tesli), Mileva nie zapisuje już tych danych. Wcześniej trafiały do bazy jako auto bez właściciela, niewidoczne dla nikogo.
+- Ustawienia → Prywatność i dane: przy usuwaniu konta widać, że dane kasujemy od razu, a z kopii zapasowych znikają najpóźniej po 14 dniach.
+
+### Uwagi
+- Raz na dobę (i przy starcie serwera) Mileva sprząta dane bez właściciela: auta bez konta razem z historią, historię aut, których już nie ma, oraz VIN-y usuniętych aut w statystykach kosztów. Pierwsze uruchomienie usunie też takie dane z wcześniejszych usunięć kont; w logu serwera pojawi się wtedy wpis „sprzątanie danych bez właściciela”.
+- Sygnały telemetrii z aut bez konta są nadal liczone w kosztach (Tesla je rozlicza), ale pod wspólnym identyfikatorem „bez-wlasciciela” zamiast VIN-u.
+- Kopie zapasowe bez zmian: `scripts/backup.sh` trzyma 14 ostatnich codziennych kopii. Ten termin trzeba podać w polityce prywatności.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji. Publiczne API bez zmian.
+
 ## [0.30.0] - 2026-12-18
 
 ### Nowe

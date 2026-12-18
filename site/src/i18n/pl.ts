@@ -172,7 +172,7 @@ const pl = {
     },
     {
       "q": "Gdzie są moje dane?",
-      "a": "Na serwerze w Unii Europejskiej. W każdej chwili pobierzesz eksport albo usuniesz konto razem z historią."
+      "a": "Na serwerze w Unii Europejskiej. W każdej chwili pobierzesz eksport albo usuniesz konto razem z historią. Dane kasujemy od razu, a z kopii zapasowych znikają najpóźniej po 14 dniach."
     }
   ],
   "ctaT": "Zacznij zbierać historię swojej Tesli",

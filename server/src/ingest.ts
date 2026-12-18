@@ -36,15 +36,36 @@ async function placesForVin(vin: string): Promise<Place[]> {
   return (await query<Place>('SELECT p.* FROM places p JOIN vehicles v ON v.user_id = p.user_id WHERE v.vin=$1', [vin])).rows;
 }
 
-async function ensureVehicle(vin: string) {
-  await query('INSERT INTO vehicles (vin) VALUES ($1) ON CONFLICT DO NOTHING', [vin]);
+/** Auta bez konta w Milevie, sprawdzone niedawno: VIN -> do kiedy nie pytamy bazy ponownie. */
+const unowned = new Map<string, number>();
+const UNOWNED_RECHECK_MS = 60_000;
+
+/**
+ * Dane zapisujemy tylko dla aut przypisanych do konta (dodanych przy połączeniu konta Tesli).
+ * Auto bez właściciela (np. po usunięciu konta, gdy nie udało się wyłączyć telemetrii) jest pomijane.
+ */
+async function ownedVehicle(vin: string): Promise<boolean> {
+  const until = unowned.get(vin);
+  if (until && until > Date.now()) return false;
+  const r = await query('SELECT 1 FROM vehicles WHERE vin=$1 AND user_id IS NOT NULL', [vin]);
+  if (!r.rowCount) { unowned.set(vin, Date.now() + UNOWNED_RECHECK_MS); return false; }
+  unowned.delete(vin);
   await query('INSERT INTO vehicle_state (vin) VALUES ($1) ON CONFLICT DO NOTHING', [vin]);
+  return true;
 }
 
-async function ctxFor(vin: string): Promise<VinCtx> {
+/** Po usunięciu aut (konto, odłączenie Tesli z historią): zapominamy ich stan w pamięci, nic więcej się nie zapisze. */
+export function forgetVehicles(vinList: string[]) {
+  for (const vin of vinList) {
+    vins.delete(vin);
+    unowned.set(vin, Date.now() + UNOWNED_RECHECK_MS);
+  }
+}
+
+async function ctxFor(vin: string): Promise<VinCtx | null> {
   let c = vins.get(vin);
   if (c) return c;
-  await ensureVehicle(vin);
+  if (!(await ownedVehicle(vin))) return null;
   const st = await query<{ state: VehicleState }>('SELECT state FROM vehicle_state WHERE vin=$1', [vin]);
   // Wznowienie po restarcie: otwarte jazdy/ładowania kontynuujemy
   const d = await query<{ id: number }>('SELECT id FROM drives WHERE vin=$1 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1', [vin]);
@@ -83,6 +104,7 @@ export function dropLocation(vinList: string[]) {
 
 async function onField(vin: string, field: string, value: unknown, ts: Date) {
   const c = await ctxFor(vin);
+  if (!c) return;
   // Bez zgody właściciela lokalizacja nie trafia ani do stanu auta, ani do historii
   if (LOCATION_FIELDS.has(field) && !(await locationAllowed(vin))) {
     if (field in c.state) { delete c.state[field]; c.dirty = true; }
@@ -319,8 +341,8 @@ async function tick() {
   for (const [vin, c] of vins) {
     try {
       const v = (await query<{ name: string | null; user_id: number | null }>('SELECT name, user_id FROM vehicles WHERE vin=$1', [vin])).rows[0];
-      // Auto bez właściciela: nie ma komu wysłać powiadomienia
-      if (!v?.user_id) continue;
+      // Auto usunięte albo bez właściciela: przestajemy je śledzić
+      if (!v?.user_id) { forgetVehicles([vin]); continue; }
       const name = v.name ?? (typeof c.state.VehicleName === 'string' ? c.state.VehicleName : 'Tesla');
       await checkAlerts(v.user_id, vin, c.state, c.detector.driving, name, now);
     } catch (e) { console.error('powiadomienia', e); }
@@ -351,7 +373,7 @@ export function startIngest() {
       else {
         const c = await ctxFor(t.vin);
         const status = (value as { Status?: string })?.Status;
-        if (status) await setOnline(t.vin, c, status.toUpperCase() === 'CONNECTED', ts);
+        if (c && status) await setOnline(t.vin, c, status.toUpperCase() === 'CONNECTED', ts);
       }
     }).catch((e) => console.error('ingest', e));
   });

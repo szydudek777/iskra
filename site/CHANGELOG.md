@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.1.1 (18 grudnia 2026)
+
+### Poprawki
+- FAQ „Gdzie są moje dane?”: dopisane, że dane kasujemy od razu po usunięciu konta, a z kopii zapasowych znikają najpóźniej po 14 dniach.
+
 ## 0.1.0 (18 grudnia 2026)
 
 ### Nowe
