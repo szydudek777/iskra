@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Route, Routes, Link } from 'react-router-dom';
+import ScrollToTop from './components/ScrollToTop';
 import { api, type Me } from './api';
 import { VehicleProvider } from './vehicle';
 import Icon from './components/Icon';
@@ -57,6 +58,7 @@ export default function App() {
 
   return (
     <VehicleProvider>
+      <ScrollToTop />
       <Aurora />
       <div className="layout">
         {/* Komputer i tablet: boczne menu z wyborem auta */}
