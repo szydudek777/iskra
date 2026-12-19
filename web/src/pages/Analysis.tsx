@@ -41,7 +41,7 @@ function EffChart({ data, unit }: { data: Bucket[]; unit: string }) {
 
 /** Zakładki Analizy: raporty pogrupowane tematycznie. „Inne” zbiera to, co nie pasuje do pozostałych. */
 const TABS = [
-  { key: 'charges', label: 'Ładowania' }, { key: 'routes', label: 'Trasy' }, { key: 'idle', label: 'Postoje' }, { key: 'other', label: 'Inne' },
+  { key: 'drives', label: 'Jazdy' }, { key: 'idle', label: 'Postoje' }, { key: 'charges', label: 'Ładowania' }, { key: 'other', label: 'Inne' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
 
@@ -95,7 +95,9 @@ export default function Analysis() {
   const [params, setParams] = useSearchParams();
   // Jeden filtr okresu dla wszystkich zakładek (domyślnie ten miesiąc); zmiana zakładki go nie zeruje
   const [period, setPeriod] = usePeriod();
-  const tab: Tab = TABS.find((x) => x.key === params.get('tab'))?.key ?? 'charges';
+  // Pierwsza zakładka (Jazdy) jest domyślna; stary adres ?tab=routes też ją otwiera
+  const raw = params.get('tab') === 'routes' ? 'drives' : params.get('tab');
+  const tab: Tab = TABS.find((x) => x.key === raw)?.key ?? 'drives';
   return (
     <>
       <div className="between"><h1>{t('Analiza')}</h1><Link to="/activity" className="link">{t('Aktywność w dowolnym okresie ›')}</Link></div>
@@ -104,16 +106,16 @@ export default function Analysis() {
           <button key={x.key} type="button" role="tab" aria-selected={tab === x.key} className={tab === x.key ? 'on' : ''}
             onClick={() => setParams((p) => {
               const n = new URLSearchParams(p);
-              if (x.key === 'charges') n.delete('tab'); else n.set('tab', x.key);
+              if (x.key === 'drives') n.delete('tab'); else n.set('tab', x.key);
               return n;
             }, { replace: true })}>{t(x.label)}</button>
         ))}
       </div>
       <div style={{ marginTop: 14 }}><PeriodFilter value={period} onChange={setPeriod} /></div>
 
-      {tab === 'charges' && <ChargesChart period={period} onPick={setPeriod} table />}
-      {tab === 'routes' && <RoutesTab period={period} onPick={setPeriod} />}
+      {tab === 'drives' && <RoutesTab period={period} onPick={setPeriod} />}
       {tab === 'idle' && <IdleStats period={period} />}
+      {tab === 'charges' && <ChargesChart period={period} onPick={setPeriod} table />}
       {tab === 'other' && <MonthlyStats period={period} />}
     </>
   );

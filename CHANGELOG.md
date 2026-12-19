@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.34.1] - 2026-12-19
+
+### Poprawki
+- Analiza: nowa kolejność zakładek: Jazdy, Postoje, Ładowania, Inne. Zakładka „Trasy” nazywa się teraz „Jazdy”, tak jak w bocznym menu, i otwiera się jako pierwsza.
+
+### Uwagi
+- Stary adres `/analysis?tab=routes` nadal otwiera zakładkę Jazdy. Tylko zmiana w interfejsie, publiczne API bez zmian. Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji.
+
 ## [0.34.0] - 2026-12-19
 
 ### Nowe
