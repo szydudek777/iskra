@@ -43,3 +43,15 @@ describe('routeKey', () => {
     expect(d[9]).toBe(99);
   });
 });
+
+describe('średnia prędkość', () => {
+  it('ukrywa wynik bez sensu', async () => {
+    const { plausibleAvgSpeed } = await import('../src/lib/analysis.js');
+    expect(plausibleAvgSpeed(30, 0.5)).toBe(60);
+    // 7,7 km zapisane z czasem 0 min (przypadek z 14 grudnia) i krócej niż minuta
+    expect(plausibleAvgSpeed(7.7, 0)).toBeNull();
+    expect(plausibleAvgSpeed(7.7, 0.9 / 3600 * 60)).toBeNull();
+    expect(plausibleAvgSpeed(300, 1)).toBeNull();
+    expect(plausibleAvgSpeed(null, 1)).toBeNull();
+  });
+});

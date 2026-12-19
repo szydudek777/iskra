@@ -225,6 +225,52 @@ export const DriveSeries = obj({
   },
 });
 
+const DriveRef = (d: string) => obj({
+  id: { type: 'integer', description: 'Identyfikator jazdy (GET /api/v1/drives/{id})' },
+  started_at: { type: 'string', format: 'date-time', description: 'Początek jazdy' },
+  distance_km: { type: 'number', description: 'Dystans, km' },
+  wh_per_km: { type: 'number', description: 'Zużycie, Wh/km' },
+}, d, true);
+const EffBucket = (d: string) => ({
+  type: 'array', description: d,
+  items: obj({
+    bucket: { type: 'integer', description: 'Dolna granica przedziału (km/h albo °C)' },
+    drives: { type: 'integer', description: 'Liczba jazd' },
+    distance_km: { type: 'number', description: 'Dystans, km' },
+    wh_per_km: num('Średnie zużycie, Wh/km'),
+  }),
+});
+
+export const Consumption = obj({
+  ...rangeFields,
+  bucket: { type: 'string', enum: ['day', 'month'], description: 'Podział danych: day (okres do 62 dni) albo month (dłuższy okres)' },
+  summary: obj({
+    drives: { type: 'integer', description: 'Liczba zakończonych jazd' },
+    distance_km: { type: 'number', description: 'Dystans, km' },
+    energy_kwh: { type: 'number', description: 'Energia zużyta w jazdach, kWh' },
+    wh_per_km: num('Średnie zużycie w okresie, Wh/km'),
+    kwh_per_100km: num('Średnie zużycie w okresie, kWh/100 km'),
+    avg_outside_temp_c: num('Średnia temperatura na zewnątrz w jazdach, °C'),
+    reference_wh_per_km: num('Średnie zużycie z 12 miesięcy przed końcem okresu (punkt odniesienia), Wh/km'),
+    vs_reference_pct: num('Różnica względem punktu odniesienia, % (dodatnia = większe zużycie)'),
+  }, 'Liczniki okresu'),
+  best_drive: DriveRef('Najoszczędniejsza jazda w okresie (jazdy od 5 km) albo null'),
+  worst_drive: DriveRef('Najmniej oszczędna jazda w okresie (jazdy od 5 km) albo null'),
+  data: {
+    type: 'array', description: 'Każdy dzień albo miesiąc okresu, od najstarszego, także bez jazd',
+    items: obj({
+      start: { type: 'string', description: 'Dzień RRRR-MM-DD albo miesiąc RRRR-MM (czas polski)' },
+      drives: { type: 'integer', description: 'Liczba jazd' },
+      distance_km: { type: 'number', description: 'Dystans, km' },
+      energy_kwh: { type: 'number', description: 'Energia zużyta w jazdach, kWh' },
+      wh_per_km: num('Średnie zużycie, Wh/km (null bez jazd)'),
+      avg_outside_temp_c: num('Średnia temperatura na zewnątrz w jazdach, °C'),
+    }),
+  },
+  by_speed: EffBucket('Zużycie według średniej prędkości jazdy, przedziały co 10 km/h'),
+  by_temp: EffBucket('Zużycie według temperatury na zewnątrz, przedziały co 5 °C'),
+});
+
 export const Summary = obj({
   days: { type: 'integer', description: 'Okres w dniach' },
   ...rangeFields,

@@ -1,5 +1,19 @@
 import { haversineKm, downsample } from './geo.js';
 
+/** Najwyższa wiarygodna średnia prędkość jazdy, km/h */
+export const MAX_AVG_SPEED_KMH = 250;
+
+/**
+ * Średnia prędkość z dystansu i czasu albo null, gdy wynik nie ma sensu:
+ * jazda krótsza niż minuta (np. zapisana z czasem 0 min) albo wynik powyżej 250 km/h.
+ */
+export function plausibleAvgSpeed(distanceKm: number | null | undefined, hours: number | null | undefined): number | null {
+  if (distanceKm === null || distanceKm === undefined || hours === null || hours === undefined) return null;
+  if (!(hours >= 1 / 60) || !(distanceKm >= 0)) return null;
+  const v = distanceKm / hours;
+  return v <= MAX_AVG_SPEED_KMH ? v : null;
+}
+
 export interface PositionPoint {
   ts: Date;
   lat: number;
@@ -61,7 +75,7 @@ export function computeDriveStats(points: PositionPoint[], batteryKwh: number | 
     distance_km: distance,
     energy_kwh: energy,
     wh_per_km: distance && distance > 0.5 && energy !== null ? (energy * 1000) / distance : null,
-    avg_speed_kmh: distance !== null && duration_min > 0 ? distance / (duration_min / 60) : avg(speeds),
+    avg_speed_kmh: distance !== null && duration_min > 0 ? plausibleAvgSpeed(distance, duration_min / 60) : avg(speeds),
     max_speed_kmh: speeds.length ? Math.max(...speeds) : null,
     avg_outside_temp: avg(temps),
     duration_min,
@@ -86,7 +100,7 @@ export function segmentProfile(points: PositionPoint[], segmentKm = 1) {
       const e = s.energy_kwh;
       segments.push({
         from_km: start, to_km: acc,
-        avg_speed_kmh: s.duration_min > 0 ? d / (s.duration_min / 60) : null,
+        avg_speed_kmh: s.duration_min > 0 && d / (s.duration_min / 60) <= MAX_AVG_SPEED_KMH ? d / (s.duration_min / 60) : null,
         wh_per_km: e !== null && d > 0.2 ? (e * 1000) / d : null,
         path: downsample(seg, 40).map((p) => [p.lat, p.lon] as [number, number]),
       });

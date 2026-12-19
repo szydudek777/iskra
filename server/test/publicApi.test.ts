@@ -207,6 +207,13 @@ describe.skipIf(!url)('publiczne API v1', () => {
     expect(ds.data.reduce((a: number, d: { drives: number }) => a + d.drives, 0)).toBe(5);
     expect(ds.price_per_kwh_pln).toBeGreaterThan(0);
     expect((await get(fullKey, '/api/v1/drives/series?period=2025')).json().data).toHaveLength(12);
+    // Zużycie: 5 jazd po 10 km w ostatnich dniach
+    const cons = (await get(fullKey, '/api/v1/stats/consumption?days=7')).json();
+    expect(cons.bucket).toBe('day');
+    expect(cons.summary.drives).toBe(5);
+    expect(cons.summary.distance_km).toBe(50);
+    expect(cons.data.reduce((a: number, d: { drives: number }) => a + d.drives, 0)).toBe(5);
+    expect(Array.isArray(cons.by_speed)).toBe(true);
     const recent = (await get(fullKey, '/api/v1/charges/series?days=7')).json();
     expect(recent.data.reduce((a: number, d: { charges: number }) => a + d.charges, 0)).toBe(1);
     expect(recent.data.reduce((a: number, d: { cost_pln: number }) => a + d.cost_pln, 0)).toBe(22);
