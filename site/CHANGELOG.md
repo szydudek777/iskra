@@ -2,6 +2,14 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.2.0 (19 grudnia 2026)
+
+### Nowe
+- Sekcja „Bezpieczeństwo”: wyróżniony kafel „Tylko odczyt. Żadnych komend do auta.” Mileva nie prosi o uprawnienia do sterowania Teslą, więc nie otworzy drzwi, nie uruchomi ładowania ani klimatyzacji i nie wybudzi auta. Wersja angielska też.
+
+### Uwagi
+- Wdrażać razem z aplikacją 0.34.2, od której logowanie do Tesli nie prosi o uprawnienia do komend.
+
 ## 0.1.1 (18 grudnia 2026)
 
 ### Poprawki

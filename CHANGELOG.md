@@ -2,6 +2,17 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.34.2] - 2026-12-19
+
+### Poprawki
+- Bezpieczeństwo: nowi użytkownicy łączą konto Tesli tylko z uprawnieniami do odczytu danych i lokalizacji. Mileva nie prosi już o uprawnienia do sterowania autem (otwieranie, ładowanie, klimatyzacja), bo z nich nie korzysta. Dzięki temu nawet w razie włamania na serwer nikt nie wyśle przez Milevę komendy do auta. Zgodę na sterowanie dodamy osobno, razem z pierwszymi funkcjami sterowania.
+
+### Uwagi
+- Obecni użytkownicy bez zmian: ich tokeny Tesli zachowują dotychczasowe zakresy aż do ponownego połączenia konta Tesli. Po ponownym połączeniu dostaną już węższe zakresy.
+- Jeśli na serwerze w `.env` jest ustawione `TESLA_SCOPES`, nadpisuje nową domyślną wartość. Trzeba je wtedy usunąć albo zmienić na `openid offline_access vehicle_device_data vehicle_location`.
+- Do sprawdzenia po wdrożeniu: pierwsze nowe konto (albo ponowne połączenie konta Tesli) powinno mieć telemetrię zsynchronizowaną (Ustawienia auta, stan konfiguracji). Dokumentacja Tesli nie podaje wprost, czy konfiguracja telemetrii wymaga `vehicle_cmds`. Gdyby Tesla ją odrzuciła, wystarczy dopisać zakres z powrotem w `TESLA_SCOPES`.
+- Token partnera (rejestracja domeny w Tesli) bez zmian: nie daje dostępu do żadnego auta. Publiczne API bez zmian. Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji.
+
 ## [0.34.1] - 2026-12-19
 
 ### Poprawki

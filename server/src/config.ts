@@ -26,7 +26,11 @@ export const config = {
     // Europa (w tym Polska)
     apiBase: opt('TESLA_API_BASE', 'https://fleet-api.prd.eu.vn.cloud.tesla.com'),
     audience: opt('TESLA_AUDIENCE', 'https://fleet-api.prd.eu.vn.cloud.tesla.com'),
-    scopes: opt('TESLA_SCOPES', 'openid offline_access vehicle_device_data vehicle_location vehicle_cmds vehicle_charging_cmds'),
+    /**
+     * Zakresy logowania do Tesli. Mileva tylko czyta dane, więc nie prosi o vehicle_cmds ani vehicle_charging_cmds:
+     * nawet przejęty serwer nie wyśle wtedy komendy do auta. Zgodę na komendy dodamy razem z funkcjami sterowania.
+     */
+    scopes: opt('TESLA_SCOPES', 'openid offline_access vehicle_device_data vehicle_location'),
     /** vehicle-command proxy (podpisuje konfigurację telemetrii i komendy) */
     proxyUrl: opt('TESLA_PROXY_URL', 'https://tesla-proxy:4443'),
     /** Domena z kluczem publicznym aplikacji (domyślnie host z PUBLIC_URL) */

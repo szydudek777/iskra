@@ -92,6 +92,10 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
   <div class="card sec-box">
     <div class="sec-intro"><p class="kicker">{t.secK}</p><h2 id="bezp" class="h2">{t.secT}</h2><p>{t.secNote}</p></div>
     <div class="grid sec-list">
+      <div class="sec-item sec-main">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" fill="none" stroke="#8fd8ff" stroke-width="1.8" stroke-linejoin="round" /><circle cx="12" cy="12" r="3" fill="none" stroke="#8fd8ff" stroke-width="1.8" /></svg>
+        <div><h3>{t.secMain.t}</h3><p>{t.secMain.d}</p></div>
+      </div>
       {t.security.map((p) => (
         <div class="sec-item">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l7.5 3v6c0 4.6-3.2 8.4-7.5 10-4.3-1.6-7.5-5.4-7.5-10v-6z" fill="none" stroke="#8fd8ff" stroke-width="1.8" stroke-linejoin="round" /><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#8fd8ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>

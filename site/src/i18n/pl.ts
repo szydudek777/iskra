@@ -90,6 +90,10 @@ const pl = {
   ],
   "secK": "Bezpieczeństwo",
   "secT": "Twoje dane w UE",
+  "secMain": {
+    "t": "Tylko odczyt. Żadnych komend do auta.",
+    "d": "Mileva nie prosi o uprawnienia do sterowania Twoją Teslą, więc nie otworzy drzwi, nie uruchomi ładowania ani klimatyzacji i nie wybudzi auta. Tylko czyta dane i je analizuje. Nawet gdyby ktoś przejął nasz serwer, nie wyśle przez niego komendy do Twojego auta."
+  },
   "security": [
     {
       "t": "Serwer w Unii Europejskiej",
