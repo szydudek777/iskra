@@ -16,7 +16,7 @@ const en = {
   "pos": "Your place for Tesla statistics and analytics",
   "h1a": "Your Tesla's whole history",
   "h1b": "in one place.",
-  "sub": "Statistics and analytics for every drive, every charge and every cent, collected automatically. In your browser, in English or Polish, with data in the EU.",
+  "sub": "Statistics and analytics for every drive, every charge and every cent, collected automatically. In your browser, in English or Polish, nothing to install.",
   "trialNote": "No app to install. Works on desktop, tablet and phone.",
   "probK": "Sound familiar?",
   "probT1": "The car's app shows now.",
@@ -90,15 +90,15 @@ const en = {
     }
   ],
   "secK": "Security",
-  "secT": "Your data stays in the EU",
+  "secT": "Your data under your control",
   "secMain": {
     "t": "Read-only. No commands to your car.",
     "d": "Mileva does not ask for permission to control your Tesla, so it cannot unlock the doors, start charging, turn on climate control or wake the car. It only reads and analyses data. Even if someone took over our server, they could not send a command to your car through it."
   },
   "security": [
     {
-      "t": "Servers in the European Union",
-      "d": "Data is stored and processed in the EU, in line with the GDPR."
+      "t": "Your data is yours alone",
+      "d": "Everyone sees only their own cars and history. Export or delete your account at any time."
     },
     {
       "t": "Encrypted tokens",
@@ -170,7 +170,7 @@ const en = {
   "disc": "Mileva is an independent app and is not affiliated with or sponsored by Tesla, Inc. Tesla is a trademark of Tesla, Inc.",
   "copy": "© 2026 Mileva",
   "metaTitle": "Mileva – statistics and analytics for Tesla owners",
-  "metaDesc": "Your Tesla's whole history in one place: drives, charging, costs and battery health. In your browser, with data in the EU. 14 days free.",
+  "metaDesc": "Your Tesla's whole history in one place: drives, charging, costs and battery health. In your browser, nothing to install. 14 days free.",
   "skip": "Skip to content",
   "langLabel": "Language",
   "menu": "Menu",
