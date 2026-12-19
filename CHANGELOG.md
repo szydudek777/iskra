@@ -2,6 +2,21 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.34.0] - 2026-12-19
+
+### Nowe
+- Analiza: jeden filtr okresu dla wszystkich zakładek (Ładowania, Trasy, Postoje, Inne), domyślnie „Ten miesiąc”. Wykresy, liczniki i tabele w każdej zakładce pokazują wybrany okres. Okres zostaje przy przechodzeniu między zakładkami.
+- Analiza → Trasy: nowy wykres „Kilometry i koszt jazdy”. Słupki pokazują przejechane kilometry i koszt prądu na jazdy, z wartościami na słupkach. Okres do dwóch miesięcy jest pokazany dzień po dniu, a dłuższy miesiąc po miesiącu. Nad wykresem są liczniki: przejechane km, koszt prądu (także na 100 km) i koszt tego dystansu na paliwie z oszczędnością. W dymku widać liczbę jazd, zużycie i koszt paliwa. Kliknięcie słupka zawęża okres do tego dnia albo miesiąca.
+- Analiza → Trasy: najczęstsze trasy oraz wykresy zużycia według prędkości i temperatury liczą tylko jazdy z wybranego okresu.
+- Analiza → Postoje: zamiast przycisków 7, 30 i 90 dni działa wspólny filtr okresu. Dłuższy okres jest pokazany miesiąc po miesiącu.
+- Analiza → Inne: zestawienie kilometrów obejmuje miesiące wybranego okresu, a liczniki sumują ten okres.
+- Analiza → Ładowania: kliknięcie słupka zawęża okres w Analizie, zamiast przechodzić na stronę Ładowania.
+- Publiczne API v1: nowa trasa `GET /api/v1/drives/series` z parametrem `period` (albo `days`). Zwraca pola `period`, `from`, `to`, `bucket` (`day` albo `month`), `price_per_kwh_pln` i `data`: każdy dzień albo miesiąc okresu z polami `start`, `drives`, `distance_km`, `energy_kwh`, `wh_per_km`, `cost_pln`, `fuel_cost_pln`.
+
+### Uwagi
+- Koszt jazdy to energia zużyta w jazdach × średnia cena kWh z ładowań z ostatniego roku (tak samo jak przy pojedynczej jeździe).
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji.
+
 ## [0.33.0] - 2026-12-19
 
 ### Nowe

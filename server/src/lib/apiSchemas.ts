@@ -207,6 +207,24 @@ export const ChargeSeries = obj({
   },
 });
 
+export const DriveSeries = obj({
+  ...rangeFields,
+  bucket: { type: 'string', enum: ['day', 'month'], description: 'Podział: day (dzień po dniu, okres do 62 dni) albo month (miesiąc po miesiącu, dłuższy okres)' },
+  price_per_kwh_pln: { type: 'number', description: 'Średnia cena prądu z ładowań z ostatniego roku użyta do kosztu jazd, zł/kWh' },
+  data: {
+    type: 'array', description: 'Każdy dzień albo miesiąc okresu, od najstarszego, także bez jazd (z zerami)',
+    items: obj({
+      start: { type: 'string', description: 'Dzień RRRR-MM-DD albo miesiąc RRRR-MM (czas polski)' },
+      drives: { type: 'integer', description: 'Liczba zakończonych jazd' },
+      distance_km: { type: 'number', description: 'Przejechany dystans, km' },
+      energy_kwh: { type: 'number', description: 'Energia zużyta w jazdach, kWh' },
+      wh_per_km: num('Średnie zużycie, Wh/km (null bez jazd)'),
+      cost_pln: { type: 'number', description: 'Koszt prądu na te jazdy (energia × średnia cena), zł' },
+      fuel_cost_pln: num('Ile kosztowałby ten dystans autem spalinowym, zł (null bez ustawień paliwa)'),
+    }),
+  },
+});
+
 export const Summary = obj({
   days: { type: 'integer', description: 'Okres w dniach' },
   ...rangeFields,

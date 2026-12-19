@@ -65,3 +65,14 @@ describe('analyzeIdle', () => {
     expect(d1.lossPct! + d2.lossPct!).toBeGreaterThan(1.9);
   });
 });
+
+describe('postoje miesiąc po miesiącu', () => {
+  it('sumuje dni w miesiące', async () => {
+    const { groupIdleByMonth } = await import('../src/lib/idle.js');
+    const d = (day: string, lossPct: number | null) => ({ day, asleepHours: 10, awakeHours: 2, unknownHours: 0, lossPct, lossKm: lossPct });
+    expect(groupIdleByMonth([d('2026-11-30', 1), d('2026-12-01', 0.5), d('2026-12-02', null)])).toEqual([
+      { day: '2026-11', asleepHours: 10, awakeHours: 2, unknownHours: 0, lossPct: 1, lossKm: 1 },
+      { day: '2026-12', asleepHours: 20, awakeHours: 4, unknownHours: 0, lossPct: 0.5, lossKm: 0.5 },
+    ]);
+  });
+});

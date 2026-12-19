@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { MOTION } from '../motion';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
-import { fmt, fmtDate, fmtDuration } from '../format';
+import { fmt, fmtDate, fmtDuration, monthName } from '../format';
+import { periodQuery } from '../periods';
 import { locale, t } from '../i18n';
 
 interface Day { day: string; asleepHours: number; awakeHours: number; unknownHours: number; lossPct: number | null; lossKm: number | null }
@@ -13,7 +13,7 @@ interface Period {
   asleepHours: number; awakeHours: number; unknownHours: number;
 }
 interface Idle {
-  windowDays: number; whPerKm: number | null; days: Day[]; periods: Period[];
+  windowDays: number; bucket: 'day' | 'month'; whPerKm: number | null; days: Day[]; periods: Period[];
   summary: { parkedHours: number; asleepHours: number; awakeHours: number; unknownHours: number; asleepShare: number | null;
     pctPerDay: number | null; kmPerDay: number | null; kwhPerDay: number | null; totalLossKwh: number | null };
 }
@@ -23,29 +23,23 @@ const dayLabel = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(loc
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** Postoje: kiedy zaparkowane auto spało, kiedy było wybudzone i ile baterii ubyło (drenaż). */
-export default function IdleStats() {
-  const [days, setDays] = useState(30);
-  const { data } = useApi<Idle>(useVinPath(`/api/stats/idle?days=${days}`));
+export default function IdleStats({ period }: { period: string }) {
+  const { data } = useApi<Idle>(useVinPath(`/api/stats/idle?${periodQuery(period)}`));
   if (!data) return null;
   const s = data.summary;
   const hasConn = s.asleepHours + s.awakeHours > 0;
 
   const chart = data.days.map((d) => ({
-    label: dayLabel(d.day), asleep: r1(d.asleepHours), awake: r1(d.awakeHours), unknown: r1(d.unknownHours),
+    label: d.day.length === 7 ? monthName(d.day) : dayLabel(d.day), asleep: r1(d.asleepHours), awake: r1(d.awakeHours), unknown: r1(d.unknownHours),
     loss: d.lossPct === null ? null : Math.round(d.lossPct * 100) / 100, km: d.lossKm,
   }));
 
   return (
     <>
-      <div className="between" style={{ marginTop: 34, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0 }}>{t('Postoje: sen auta i ubytek baterii')}</h2>
-        <div className="seg">
-          {[7, 30, 90].map((d) => <button key={d} className={d === days ? 'on' : ''} onClick={() => setDays(d)}>{d}{' '}{t('dni')}</button>)}
-        </div>
-      </div>
+      <h2>{data.bucket === 'month' ? t('Postoje miesiąc po miesiącu: sen auta i ubytek baterii') : t('Postoje: sen auta i ubytek baterii')}</h2>
       <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>{t('Wybudzone oznacza, że zaparkowane auto było połączone z serwerem (np. Strażnik, klimatyzacja, sprawdzanie auta w aplikacji Tesla albo w innej aplikacji). Mileva tylko odbiera dane wysyłane przez auto i nigdy go nie budzi.')}</p>
 
-      {!data.days.length ? <p className="muted">{t('Wykres pojawi się po pierwszych postojach zarejestrowanych od tej wersji.')}</p> : (
+      {!data.days.length ? <p className="muted">{t('Brak postojów w wybranym okresie.')}</p> : (
         <>
           <div className="grid" style={{ marginBottom: 14 }}>
             <div className="card stat"><div className="label">{t('Ubytek na postoju')}</div><div className="value">{fmt(s.pctPerDay, 2, '%')} <span className="unit">{t('/ dobę')}</span></div>
@@ -64,7 +58,9 @@ export default function IdleStats() {
                 </defs>
                 <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
                 <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={14} />
-                <YAxis yAxisId="h" {...axis} unit=" h" domain={[0, 24]} ticks={[0, 6, 12, 18, 24]} />
+                {data.bucket === 'month'
+                  ? <YAxis yAxisId="h" {...axis} unit=" h" />
+                  : <YAxis yAxisId="h" {...axis} unit=" h" domain={[0, 24]} ticks={[0, 6, 12, 18, 24]} />}
                 <YAxis yAxisId="p" orientation="right" {...axis} unit=" %" />
                 <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }}
                   formatter={(v, n, p) => n === t('Ubytek baterii')

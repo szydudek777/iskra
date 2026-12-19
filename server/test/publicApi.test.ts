@@ -200,6 +200,13 @@ describe.skipIf(!url)('publiczne API v1', () => {
     const year = (await get(fullKey, '/api/v1/charges/series?period=2025')).json();
     expect(year.bucket).toBe('month');
     expect(year.data.map((d: { start: string }) => d.start)).toEqual(Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`));
+    // Jazdy w okresie: 5 jazd po 10 km z ostatnich dni, każdy dzień okresu na osi
+    const ds = (await get(fullKey, '/api/v1/drives/series?days=7')).json();
+    expect(ds.bucket).toBe('day');
+    expect(ds.data.reduce((a: number, d: { distance_km: number }) => a + d.distance_km, 0)).toBe(50);
+    expect(ds.data.reduce((a: number, d: { drives: number }) => a + d.drives, 0)).toBe(5);
+    expect(ds.price_per_kwh_pln).toBeGreaterThan(0);
+    expect((await get(fullKey, '/api/v1/drives/series?period=2025')).json().data).toHaveLength(12);
     const recent = (await get(fullKey, '/api/v1/charges/series?days=7')).json();
     expect(recent.data.reduce((a: number, d: { charges: number }) => a + d.charges, 0)).toBe(1);
     expect(recent.data.reduce((a: number, d: { cost_pln: number }) => a + d.cost_pln, 0)).toBe(22);

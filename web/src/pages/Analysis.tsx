@@ -1,12 +1,14 @@
 import { MOTION } from '../motion';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
+import { periodQuery } from '../periods';
 import { effColor, fmt, fmtDate, fmtDuration } from '../format';
 import MonthlyStats from '../components/MonthlyStats';
 import IdleStats from '../components/IdleStats';
 import ChargesChart from '../components/ChargesChart';
+import DrivesChart from '../components/DrivesChart';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
 import { plural, t } from '../i18n';
 
@@ -43,13 +45,16 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
 
-function RoutesTab() {
-  const { data: eff } = useApi<{ bySpeed: Bucket[]; byTemp: Bucket[] }>(useVinPath('/api/stats/efficiency?period=365d'));
-  const { data: routes } = useApi<RouteRow[]>(useVinPath('/api/routes'));
+function RoutesTab({ period, onPick }: { period: string; onPick: (period: string) => void }) {
+  const q = periodQuery(period);
+  const { data: eff } = useApi<{ bySpeed: Bucket[]; byTemp: Bucket[] }>(useVinPath(`/api/stats/efficiency?${q}`));
+  const { data: routes } = useApi<RouteRow[]>(useVinPath(`/api/routes?${q}`));
   return (
     <>
+      <DrivesChart period={period} onPick={onPick} />
+
       <h2>{t('Najczęstsze trasy')}</h2>
-      {routes && !routes.length && <p className="muted">{t('Trasy pojawią się, gdy przejedziesz tę samą drogę co najmniej dwa razy. Dodaj miejsca (dom, praca) w Ustawieniach, żeby lepiej je grupować.')}</p>}
+      {routes && !routes.length && <p className="muted">{t('Brak tras przejechanych co najmniej dwa razy w wybranym okresie. Dodaj miejsca (dom, praca) w Ustawieniach, żeby lepiej je grupować.')}</p>}
       {routes && routes.length > 0 && (
         <div className="card flush">
           <table className="cards">
@@ -86,20 +91,10 @@ function RoutesTab() {
   );
 }
 
-/** Zakładka Ładowania: wykres i tabela za wybrany okres (domyślnie ten miesiąc). */
-function ChargesTab({ onPick }: { onPick: (period: string) => void }) {
-  const [period, setPeriod] = usePeriod();
-  return (
-    <>
-      <div style={{ marginTop: 14 }}><PeriodFilter value={period} onChange={setPeriod} /></div>
-      <ChargesChart period={period} onPick={onPick} table />
-    </>
-  );
-}
-
 export default function Analysis() {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  // Jeden filtr okresu dla wszystkich zakładek (domyślnie ten miesiąc); zmiana zakładki go nie zeruje
+  const [period, setPeriod] = usePeriod();
   const tab: Tab = TABS.find((x) => x.key === params.get('tab'))?.key ?? 'charges';
   return (
     <>
@@ -107,14 +102,19 @@ export default function Analysis() {
       <div className="seg" role="tablist" style={{ marginBottom: 6 }}>
         {TABS.map((x) => (
           <button key={x.key} type="button" role="tab" aria-selected={tab === x.key} className={tab === x.key ? 'on' : ''}
-            onClick={() => setParams(x.key === 'charges' ? {} : { tab: x.key }, { replace: true })}>{t(x.label)}</button>
+            onClick={() => setParams((p) => {
+              const n = new URLSearchParams(p);
+              if (x.key === 'charges') n.delete('tab'); else n.set('tab', x.key);
+              return n;
+            }, { replace: true })}>{t(x.label)}</button>
         ))}
       </div>
+      <div style={{ marginTop: 14 }}><PeriodFilter value={period} onChange={setPeriod} /></div>
 
-      {tab === 'charges' && <ChargesTab onPick={(k) => navigate(`/charges?period=${encodeURIComponent(k)}`)} />}
-      {tab === 'routes' && <RoutesTab />}
-      {tab === 'idle' && <IdleStats />}
-      {tab === 'other' && <MonthlyStats />}
+      {tab === 'charges' && <ChargesChart period={period} onPick={setPeriod} table />}
+      {tab === 'routes' && <RoutesTab period={period} onPick={setPeriod} />}
+      {tab === 'idle' && <IdleStats period={period} />}
+      {tab === 'other' && <MonthlyStats period={period} />}
     </>
   );
 }

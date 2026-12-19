@@ -17,7 +17,10 @@ import { avgPricePerKwh, avgWhPerKm } from '../lib/stats.js';
 import { fuelPricer } from '../lib/fuelPrices.js';
 import { chargeEfficiency, kmFromEnergy } from '../lib/costs.js';
 import { monthlyStats } from '../lib/monthly.js';
-import { resolvePeriod } from '../lib/period.js';
+import { isPeriod, periodBounds, resolvePeriod, warsawToday } from '../lib/period.js';
+import { bucketFor } from '../lib/chargeSeries.js';
+import { groupIdleByMonth } from '../lib/idle.js';
+import { driveSeries } from '../lib/driveSeries.js';
 
 const periodSql = (p?: string) => {
   const m = /^(\d{1,4})d$/.exec(p ?? '');
@@ -254,39 +257,60 @@ export async function apiRoutes(app: FastifyInstance) {
     };
   });
 
+  // Analiza → Trasy: przejechane km i koszt jazdy dzień po dniu albo miesiąc po miesiącu
+  app.get<{ Querystring: { vin?: string; days?: string; period?: string } }>('/api/drives/series', async (req) => {
+    const days = Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 3650);
+    return driveSeries(req.user.id, scope(req, req.query.vin), await resolvePeriod(req.query.period, days));
+  });
+
   // Analiza: jak prędkość i temperatura wpływają na zużycie
   app.get<{ Querystring: { vin?: string; period?: string } }>('/api/stats/efficiency', async (req) => {
-    const p = periodSql(req.query.period ?? '365d');
     const vin = scope(req, req.query.vin);
+    // Okres z filtra raportów (np. this_month) albo dawny zapis „365d”
+    const days = Number(/^(\d{1,4})d$/.exec(req.query.period ?? '')?.[1] ?? 365);
+    const r = await resolvePeriod(req.query.period, days);
     const bySpeed = (await query(
       `SELECT (floor(avg_speed_kmh/10)*10)::int AS bucket, count(*)::int AS drives, sum(distance_km) AS distance_km,
               sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km
-       FROM drives WHERE wh_per_km IS NOT NULL AND distance_km > 1 AND started_at > now() - $1::interval AND vin = ANY($2::text[])
-       GROUP BY 1 ORDER BY 1`, [p, vin])).rows;
+       FROM drives WHERE wh_per_km IS NOT NULL AND distance_km > 1 AND started_at >= $1 AND started_at < $3 AND vin = ANY($2::text[])
+       GROUP BY 1 ORDER BY 1`, [r.from, vin, r.to])).rows;
     const byTemp = (await query(
       `SELECT (floor(avg_outside_temp/5)*5)::int AS bucket, count(*)::int AS drives, sum(distance_km) AS distance_km,
               sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km
-       FROM drives WHERE wh_per_km IS NOT NULL AND avg_outside_temp IS NOT NULL AND distance_km > 1 AND started_at > now() - $1::interval AND vin = ANY($2::text[])
-       GROUP BY 1 ORDER BY 1`, [p, vin])).rows;
+       FROM drives WHERE wh_per_km IS NOT NULL AND avg_outside_temp IS NOT NULL AND distance_km > 1 AND started_at >= $1 AND started_at < $3 AND vin = ANY($2::text[])
+       GROUP BY 1 ORDER BY 1`, [r.from, vin, r.to])).rows;
     return { bySpeed, byTemp };
   });
 
   // Zestawienie miesięczne (miesiące liczone w czasie polskim)
-  app.get<{ Querystring: { vin?: string; months?: string } }>('/api/stats/monthly', async (req) => {
-    const months = Math.min(Math.max(Number(req.query.months ?? 24) || 24, 1), 120);
-    return monthlyStats(req.user.id, scope(req, req.query.vin), months);
+  app.get<{ Querystring: { vin?: string; months?: string; period?: string } }>('/api/stats/monthly', async (req) => {
+    const b = req.query.period ? periodBounds(req.query.period, warsawToday()) : null;
+    if (!b) {
+      const months = Math.min(Math.max(Number(req.query.months ?? 24) || 24, 1), 120);
+      return monthlyStats(req.user.id, scope(req, req.query.vin), months);
+    }
+    // Tylko miesiące, które należą do wybranego okresu (choćby częściowo)
+    const first = b.start.slice(0, 7);
+    const last = new Date(Date.parse(b.end) - 86_400_000).toISOString().slice(0, 7);
+    const [y, m] = warsawToday().slice(0, 7).split('-').map(Number);
+    const back = (y - Number(first.slice(0, 4))) * 12 + (m - Number(first.slice(5, 7))) + 1;
+    if (back < 1) return [];
+    const rows = await monthlyStats(req.user.id, scope(req, req.query.vin), Math.min(back, 120));
+    return rows.filter((r: { month: string }) => r.month >= first && r.month <= last);
   });
 
   // Najczęstsze trasy (ten sam start i cel) z porównaniem przejazdów
   // Postoje: sen auta i ubytek baterii na postoju (drenaż), dla jednego auta
-  app.get<{ Querystring: { vin?: string; days?: string } }>('/api/stats/idle', async (req, reply) => {
-    const days = Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 365);
+  app.get<{ Querystring: { vin?: string; days?: string; period?: string } }>('/api/stats/idle', async (req, reply) => {
+    const range = await resolvePeriod(req.query.period, Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 400));
+    // Postoje liczymy do teraz; okres dłuższy niż ok. rok przycinamy, żeby analiza była szybka
+    const to = new Date(Math.min(range.to.getTime(), Date.now()));
+    const from = new Date(Math.max(range.from.getTime(), to.getTime() - 400 * 86_400_000));
+    const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / 86_400_000));
     const v = (await query<{ vin: string; battery_kwh: number | null; state: Record<string, unknown> | null }>(
       `SELECT v.vin, v.battery_kwh, s.state FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
        WHERE v.vin = $1 LIMIT 1`, [oneVin(req, req.query.vin)])).rows[0];
     if (!v) return reply.code(404).send({ error: 'Nie znaleziono auta' });
-    const to = new Date();
-    const from = new Date(to.getTime() - days * 86_400_000);
     // Aktywności z marginesem, żeby znać koniec jazdy sprzed początku okna
     const acts = (await query<{ start: Date; end: Date; soc_start: number | null; soc_end: number | null }>(
       `SELECT started_at AS start, coalesce(ended_at, now()) AS end, start_soc AS soc_start, end_soc AS soc_end
@@ -306,10 +330,15 @@ export async function apiRoutes(app: FastifyInstance) {
       activities: acts.map((a) => ({ start: a.start, end: a.end, socStart: a.soc_start, socEnd: a.soc_end })),
       events, from, to, currentSoc: current?.soc ?? null, batteryKwh: v.battery_kwh, whPerKm: eff,
     });
-    return { vin: v.vin, windowDays: days, whPerKm: eff, summary: r.summary, days: r.days, periods: r.periods.slice(0, 30) };
+    // Dłuższy okres na wykresie miesiąc po miesiącu, jak w pozostałych raportach
+    const bucket = bucketFor(range);
+    const grouped = bucket === 'day' ? r.days : groupIdleByMonth(r.days);
+    return { vin: v.vin, windowDays: days, from, to: range.to, bucket, whPerKm: eff, summary: r.summary, days: grouped, periods: r.periods.slice(0, 30) };
   });
 
-  app.get<{ Querystring: { vin?: string } }>('/api/routes', async (req) => {
+  app.get<{ Querystring: { vin?: string; period?: string } }>('/api/routes', async (req) => {
+    // Bez okresu: cała historia (jak dotąd); z okresem: tylko przejazdy z tego okresu
+    const range = req.query.period && isPeriod(req.query.period) ? await resolvePeriod(req.query.period, 30) : null;
     const r = await query(
       `SELECT route_key, count(*)::int AS drives,
               avg(distance_km) AS avg_distance_km,
@@ -321,8 +350,9 @@ export async function apiRoutes(app: FastifyInstance) {
               (array_agg(start_lat ORDER BY started_at DESC))[1] AS start_lat, (array_agg(start_lon ORDER BY started_at DESC))[1] AS start_lon,
               (array_agg(end_lat ORDER BY started_at DESC))[1] AS end_lat, (array_agg(end_lon ORDER BY started_at DESC))[1] AS end_lon
        FROM drives WHERE route_key IS NOT NULL AND ended_at IS NOT NULL AND vin = ANY($1::text[])
+         AND ($2::timestamptz IS NULL OR started_at >= $2) AND ($3::timestamptz IS NULL OR started_at < $3)
        GROUP BY route_key HAVING count(*) >= 2 ORDER BY count(*) DESC LIMIT 30`,
-      [scope(req, req.query.vin)],
+      [scope(req, req.query.vin), range?.from ?? null, range?.to ?? null],
     );
     const places = (await query('SELECT id, name FROM places WHERE user_id=$1', [req.user.id])).rows as { id: number; name: string }[];
     const label = (k: string) => {
