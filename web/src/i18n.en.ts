@@ -922,8 +922,6 @@ const UI: Record<string, string> = {
   // Ładowania: filtry okresu i wykres miesięczny (0.29.0)
   'Poprzedni kwartał': 'Last quarter',
   'Ten rok': 'This year',
-  'Wybierz miesiąc': 'Pick a month',
-  'Wybierz miesiąc…': 'Pick a month…',
   'Brak ładowań w wybranym okresie.': 'No charges in the selected period.',
   'Ładowania w kolejnych miesiącach': 'Charging month by month',
   'Wykres pojawi się po pierwszych zakończonych ładowaniach.': 'The chart will appear after your first completed charges.',
@@ -935,6 +933,15 @@ const UI: Record<string, string> = {
   // Analiza: zakładki
   'Trasy': 'Routes',
   'Postoje': 'Parking',
+  // Filtr okresu w raportach (0.31.0)
+  'Ten kwartał': 'This quarter',
+  'To półrocze': 'This half-year',
+  'Konkretny okres': 'Specific period',
+  'Wybierz…': 'Choose…',
+  'Kwartał': 'Quarter',
+  'Dowolny zakres dat': 'Custom date range',
+  '{r} kwartał {y}': 'Q{n} {y}',
+  '{r} półrocze {y}': 'H{n} {y}',
 };
 
 export const EN: Record<string, string> = { ...SERVER, ...UI };

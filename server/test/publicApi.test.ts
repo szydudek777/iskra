@@ -186,6 +186,12 @@ describe.skipIf(!url)('publiczne API v1', () => {
     const month = (await get(fullKey, '/api/v1/stats/summary?period=2025-02')).json();
     expect(month).toMatchObject({ period: '2025-02', days: 28, charges: 0 });
     expect((await get(fullKey, '/api/v1/charges/summary?period=wczoraj')).statusCode).toBe(400);
+    const range = (await get(fullKey, '/api/v1/charges/summary?period=2025-02-01..2025-02-28')).json();
+    expect(range).toMatchObject({ period: '2025-02-01..2025-02-28', days: 28, charges: 0 });
+    const half = (await get(fullKey, '/api/v1/stats/summary?period=this_half')).json();
+    expect(half.charges).toBeGreaterThanOrEqual(thisM.charges);
+    expect((await get(fullKey, '/api/v1/charges/summary?period=2025-Q2')).json()).toMatchObject({ days: 91 });
+    expect((await get(fullKey, '/api/v1/charges/summary?period=2025-03-01..2025-02-01')).statusCode).toBe(400);
     const bat = await get(fullKey, `/api/v1/vehicles/${VIN}/battery`);
     expect(bat.statusCode).toBe(200);
     expect(bat.json().soc).toBe(80);

@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { api, type Charge } from '../api';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
-import { fmt, fmtDate, fmtDuration, monthName, place } from '../format';
+import { fmt, fmtDate, fmtDuration, place } from '../format';
 import Stat from '../components/Stat';
 import ChargeCurves from '../components/ChargeCurves';
 import ChargesMonthly from '../components/ChargesMonthly';
-import { PERIODS, isMonthKey, isPeriodKey, lastMonths, periodQuery, rangeLabel } from '../periods';
+import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
+import { periodQuery, rangeLabel } from '../periods';
 import { plural, t } from '../i18n';
 
 interface ChargeSummary {
@@ -51,15 +52,11 @@ function CostCell({ c, onSaved }: { c: Charge; onSaved: () => void }) {
 
 export default function Charges() {
   const nav = useNavigate();
-  // Wybrany okres trzymamy w adresie (?period=), żeby dało się do niego wrócić i podlinkować z Analizy
-  const [params, setParams] = useSearchParams();
-  const raw = params.get('period');
-  const period = isPeriodKey(raw) ? raw : '30';
-  const setPeriod = (k: string) => setParams(k === '30' ? {} : { period: k }, { replace: true });
+  // Wybrany okres jest w adresie (?period=), domyślnie „Ten miesiąc”
+  const [period, setPeriod] = usePeriod();
   const q = periodQuery(period);
   const { data, error, reload } = useApi<Charge[]>(useVinPath(`/api/charges?limit=500&${q}`));
   const { data: sum, reload: reloadSum } = useApi<ChargeSummary>(useVinPath(`/api/charges/summary?${q}`));
-  const months = lastMonths(24);
   return (
     <>
       <h1>{t('Ładowania')}</h1>
@@ -71,14 +68,7 @@ export default function Charges() {
           <h2 style={{ margin: 0 }}>{t('Podsumowanie')}</h2>
           {sum?.from && <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{rangeLabel(sum.from, sum.to)}</div>}
         </div>
-        <div className="chips period-chips">
-          {PERIODS.map((p) => <button key={p.key} className={`chip ${period === p.key ? 'active' : ''}`} onClick={() => setPeriod(p.key)}>{t(p.l)}</button>)}
-          <select className={`chip ${isMonthKey(period) ? 'active' : ''}`} aria-label={t('Wybierz miesiąc')} value={isMonthKey(period) ? period : ''}
-            onChange={(e) => e.target.value && setPeriod(e.target.value)}>
-            <option value="">{t('Wybierz miesiąc…')}</option>
-            {months.map((m) => <option key={m} value={m}>{monthName(m, true)}</option>)}
-          </select>
-        </div>
+        <PeriodFilter value={period} onChange={setPeriod} />
       </div>
       {sum && (
         <div className="grid" style={{ marginBottom: 20 }}>

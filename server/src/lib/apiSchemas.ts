@@ -4,6 +4,8 @@
  * - serializacji odpowiedzi (pola spoza schematu nie wychodzą na zewnątrz, więc kontrakt v1 jest stały),
  * - generowania dokumentacji OpenAPI i strony /api/docs.
  */
+import { PERIOD_PATTERN } from './period.js';
+
 type S = Record<string, unknown>;
 
 export const num = (description: string): S => ({ type: ['number', 'null'], description });
@@ -160,13 +162,14 @@ export const Battery = obj({
 
 /** Filtr okresu kalendarzowego (czas polski) dla podsumowań */
 export const periodQuery: S = {
-  type: 'string', pattern: '^(this_month|last_month|last_quarter|this_year|[0-9]{4}-(0[1-9]|1[0-2]))$',
-  description: 'Okres kalendarzowy w czasie polskim zamiast ostatnich N dni: this_month (ten miesiąc), last_month (poprzedni miesiąc), '
-    + 'last_quarter (poprzedni pełny kwartał), this_year (od 1 stycznia) albo konkretny miesiąc RRRR-MM. Gdy podany, parametr days jest pomijany.',
+  type: 'string', pattern: PERIOD_PATTERN,
+  description: 'Okres w czasie polskim zamiast ostatnich N dni. Bieżący: this_month, this_quarter, this_half (półrocze), this_year. '
+    + 'Poprzedni: last_month, last_quarter. Konkretny: miesiąc RRRR-MM, kwartał RRRR-Q1…Q4, półrocze RRRR-H1/H2, rok RRRR. '
+    + 'Dowolny zakres dni: RRRR-MM-DD..RRRR-MM-DD (oba dni włącznie, najwyżej 10 lat). Gdy podany, parametr days jest pomijany.',
 };
 
 const rangeFields = {
-  period: str('Okres kalendarzowy z zapytania (np. last_month, 2026-11) albo null, gdy liczono ostatnie N dni'),
+  period: str('Okres z zapytania (np. this_quarter, 2026-11, 2026-01-05..2026-02-10) albo null, gdy liczono ostatnie N dni'),
   from: { type: 'string', format: 'date-time', description: 'Początek okresu (włącznie)' },
   to: { type: 'string', format: 'date-time', description: 'Koniec okresu (bez tej chwili)' },
 };
