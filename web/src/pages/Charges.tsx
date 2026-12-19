@@ -6,7 +6,7 @@ import { useVinPath } from '../vehicle';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
 import Stat from '../components/Stat';
 import ChargeCurves from '../components/ChargeCurves';
-import ChargesMonthly from '../components/ChargesMonthly';
+import ChargesChart from '../components/ChargesChart';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
 import { periodQuery, rangeLabel } from '../periods';
 import { plural, t } from '../i18n';
@@ -61,8 +61,6 @@ export default function Charges() {
     <>
       <h1>{t('Ładowania')}</h1>
 
-      <ChargesMonthly selected={period} onPick={setPeriod} />
-
       <div className="between" style={{ marginBottom: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <div>
           <h2 style={{ margin: 0 }}>{t('Podsumowanie')}</h2>
@@ -78,6 +76,8 @@ export default function Charges() {
             sub={sum.saved_pln !== null ? `${sum.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(sum.saved_pln), 0, 'zł')} · ${t('ok.')} ${fmt(sum.km_equivalent, 0, 'km')}` : t('brak średniego zużycia z jazd')} />
         </div>
       )}
+      <ChargesChart period={period} onPick={setPeriod} />
+
       <p className="muted" style={{ fontSize: 13, marginTop: -8 }}>{t('Koszt ładowania poza znanymi miejscami (np. Supercharger, ładowarki publiczne) wpisz ręcznie ołówkiem przy kwocie.')}</p>
 
       <ChargeCurves />

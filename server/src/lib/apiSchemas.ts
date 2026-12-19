@@ -192,6 +192,21 @@ export const ChargeSummary = obj({
   saved_pln: num('Oszczędność względem auta spalinowego, zł'),
 });
 
+export const ChargeSeries = obj({
+  ...rangeFields,
+  bucket: { type: 'string', enum: ['day', 'month'], description: 'Podział: day (dzień po dniu, okres do 62 dni) albo month (miesiąc po miesiącu, dłuższy okres)' },
+  data: {
+    type: 'array', description: 'Każdy dzień albo miesiąc okresu, od najstarszego, także bez ładowań (z zerami)',
+    items: obj({
+      start: { type: 'string', description: 'Dzień RRRR-MM-DD albo miesiąc RRRR-MM (czas polski)' },
+      charges: { type: 'integer', description: 'Liczba zakończonych ładowań' },
+      energy_added_kwh: { type: 'number', description: 'Energia pobrana z ładowarek, kWh' },
+      dc_kwh: { type: 'number', description: 'W tym z ładowarek DC, kWh' },
+      cost_pln: { type: 'number', description: 'Koszt ładowań, zł' },
+    }),
+  },
+});
+
 export const Summary = obj({
   days: { type: 'integer', description: 'Okres w dniach' },
   ...rangeFields,

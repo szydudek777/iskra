@@ -2,6 +2,17 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.33.0] - 2026-12-19
+
+### Nowe
+- Ładowania: wykres pokazuje teraz dane z okresu wybranego w filtrze, tak samo jak karty z podsumowaniem i lista ładowań. Okres do dwóch miesięcy (np. „Ten miesiąc”) jest pokazany dzień po dniu, a dłuższy (kwartał, półrocze, rok) miesiąc po miesiącu. Na słupkach są wartości energii (kWh) i kosztu (zł). Kliknięcie słupka zawęża widok do tego dnia albo miesiąca.
+- Kolejność na stronie Ładowania: najpierw filtr okresu i podsumowanie, pod nim wykres, a niżej lista ładowań.
+- Analiza → Ładowania: zakładka ma ten sam filtr okresu (domyślnie „Ten miesiąc”), a wykres i tabela pokazują wybrany okres.
+- Publiczne API v1: nowa trasa `GET /api/v1/charges/series` z parametrem `period` (albo `days`). Zwraca pola `period`, `from`, `to`, `bucket` (`day` albo `month`) i `data`: każdy dzień albo miesiąc okresu z polami `start`, `charges`, `energy_added_kwh`, `dc_kwh`, `cost_pln`.
+
+### Uwagi
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji.
+
 ## [0.32.0] - 2026-12-19
 
 ### Nowe

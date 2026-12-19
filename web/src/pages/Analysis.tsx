@@ -6,7 +6,8 @@ import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDate, fmtDuration } from '../format';
 import MonthlyStats from '../components/MonthlyStats';
 import IdleStats from '../components/IdleStats';
-import ChargesMonthly from '../components/ChargesMonthly';
+import ChargesChart from '../components/ChargesChart';
+import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
 import { plural, t } from '../i18n';
 
 interface Bucket { bucket: number; drives: number; distance_km: number; wh_per_km: number }
@@ -85,6 +86,17 @@ function RoutesTab() {
   );
 }
 
+/** Zakładka Ładowania: wykres i tabela za wybrany okres (domyślnie ten miesiąc). */
+function ChargesTab({ onPick }: { onPick: (period: string) => void }) {
+  const [period, setPeriod] = usePeriod();
+  return (
+    <>
+      <div style={{ marginTop: 14 }}><PeriodFilter value={period} onChange={setPeriod} /></div>
+      <ChargesChart period={period} onPick={onPick} table />
+    </>
+  );
+}
+
 export default function Analysis() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -99,7 +111,7 @@ export default function Analysis() {
         ))}
       </div>
 
-      {tab === 'charges' && <ChargesMonthly table onPick={(m) => navigate(`/charges?period=${m}`)} />}
+      {tab === 'charges' && <ChargesTab onPick={(k) => navigate(`/charges?period=${encodeURIComponent(k)}`)} />}
       {tab === 'routes' && <RoutesTab />}
       {tab === 'idle' && <IdleStats />}
       {tab === 'other' && <MonthlyStats />}

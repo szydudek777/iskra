@@ -944,8 +944,6 @@ const UI: Record<string, string> = {
   'Poprzedni kwartał': 'Last quarter',
   'Ten rok': 'This year',
   'Brak ładowań w wybranym okresie.': 'No charges in the selected period.',
-  'Ładowania w kolejnych miesiącach': 'Charging month by month',
-  'Wykres pojawi się po pierwszych zakończonych ładowaniach.': 'The chart will appear after your first completed charges.',
   'Dodana energia (kWh)': 'Energy added (kWh)',
   'Koszt (zł)': 'Cost (PLN)',
   'Kliknij słupek, żeby zobaczyć ładowania z tego miesiąca.': 'Click a bar to see the charges from that month.',
@@ -963,6 +961,11 @@ const UI: Record<string, string> = {
   'Dowolny zakres dat': 'Custom date range',
   '{r} kwartał {y}': 'Q{n} {y}',
   '{r} półrocze {y}': 'H{n} {y}',
+  // Wykres ładowań według okresu (0.33.0)
+  'Ładowania dzień po dniu': 'Charging day by day',
+  'Ładowania miesiąc po miesiącu': 'Charging month by month',
+  'Kliknij słupek, żeby zobaczyć ładowania z tego dnia.': 'Click a bar to see the charges from that day.',
+  'Dzień': 'Day',
 };
 
 export const EN: Record<string, string> = { ...SERVER, ...UI };

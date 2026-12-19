@@ -192,6 +192,17 @@ describe.skipIf(!url)('publiczne API v1', () => {
     expect(half.charges).toBeGreaterThanOrEqual(thisM.charges);
     expect((await get(fullKey, '/api/v1/charges/summary?period=2025-Q2')).json()).toMatchObject({ days: 91 });
     expect((await get(fullKey, '/api/v1/charges/summary?period=2025-03-01..2025-02-01')).statusCode).toBe(400);
+    // Wykres: krótki okres dzień po dniu, długi miesiąc po miesiącu, każdy dzień/miesiąc okresu (także pusty)
+    const feb = (await get(fullKey, '/api/v1/charges/series?period=2025-02')).json();
+    expect(feb).toMatchObject({ bucket: 'day', period: '2025-02' });
+    expect(feb.data).toHaveLength(28);
+    expect(feb.data[0]).toEqual({ start: '2025-02-01', charges: 0, energy_added_kwh: 0, dc_kwh: 0, cost_pln: 0 });
+    const year = (await get(fullKey, '/api/v1/charges/series?period=2025')).json();
+    expect(year.bucket).toBe('month');
+    expect(year.data.map((d: { start: string }) => d.start)).toEqual(Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`));
+    const recent = (await get(fullKey, '/api/v1/charges/series?days=7')).json();
+    expect(recent.data.reduce((a: number, d: { charges: number }) => a + d.charges, 0)).toBe(1);
+    expect(recent.data.reduce((a: number, d: { cost_pln: number }) => a + d.cost_pln, 0)).toBe(22);
     const bat = await get(fullKey, `/api/v1/vehicles/${VIN}/battery`);
     expect(bat.statusCode).toBe(200);
     expect(bat.json().soc).toBe(80);
