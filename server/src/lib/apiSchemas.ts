@@ -91,7 +91,8 @@ export const Drive = obj({
   start: Endpoint,
   end: Endpoint,
   cost_pln: num('Szacowany koszt prądu, zł (średnia cena z ładowań)'),
-  fuel_cost_pln: num('Ile kosztowałby ten dystans autem spalinowym, zł (wg Ustawień)'),
+  fuel_cost_pln: num('Ile kosztowałby ten dystans autem spalinowym, zł (spalanie z Ustawień, cena paliwa z miesiąca jazdy)'),
+  fuel_price_pln_per_l: num('Cena paliwa użyta do porównania, zł/l (średnia z miesiąca jazdy w wybranym kraju albo cena wpisana w Ustawieniach)'),
 });
 
 export const DrivePoint = obj({
@@ -236,6 +237,26 @@ export const Place = obj({
   lon: { type: 'number', description: 'Długość geograficzna' },
   radius_m: { type: 'number', description: 'Promień, m' },
   price_per_kwh: num('Cena prądu w tym miejscu, zł/kWh'),
+});
+
+export const FuelPriceMonth = obj({
+  month: { type: 'string', description: 'Miesiąc w formacie RRRR-MM' },
+  price_pln_per_l: { type: 'number', description: 'Średnia cena litra w tym miesiącu, zł (przeliczona po kursie z biuletynu)' },
+  price_eur_per_l: { type: 'number', description: 'Średnia cena litra w tym miesiącu, euro' },
+  eur_pln: { type: 'number', description: 'Średni kurs euro w złotych z notowań tego miesiąca' },
+  weeks: { type: 'integer', description: 'Z ilu notowań tygodniowych policzono średnią' },
+});
+
+export const FuelPrices = obj({
+  source: { type: 'string', enum: ['auto', 'manual'], description: 'auto = średnie ceny z kraju (Biuletyn Naftowy KE), manual = cena wpisana w Ustawieniach' },
+  country: { type: 'string', description: 'Kod kraju, z którego są ceny (PL, DE, ...; EU = średnia Unii)' },
+  fuel_type: { type: 'string', enum: ['petrol', 'diesel'], description: 'Rodzaj paliwa: petrol = benzyna 95, diesel = olej napędowy' },
+  consumption_l_per_100km: { type: 'number', description: 'Spalanie auta spalinowego do porównania, l/100 km' },
+  manual_price_pln_per_l: { type: 'number', description: 'Cena wpisana w Ustawieniach, zł/l (używana przy source=manual i gdy brak danych z kraju)' },
+  current_price_pln_per_l: num('Cena używana teraz, zł/l'),
+  current_price_month: str('Miesiąc, z którego jest cena używana teraz (RRRR-MM); bieżący miesiąc liczony jest po ostatniej znanej średniej; null przy cenie wpisanej ręcznie'),
+  data_source: { type: 'string', description: 'Źródło cen' },
+  data: { type: 'array', items: FuelPriceMonth, description: 'Średnie miesięczne dla kraju i paliwa, od najnowszego miesiąca' },
 });
 
 export const list = (item: S, description: string, paged = false): S => obj({

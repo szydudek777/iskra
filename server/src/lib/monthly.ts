@@ -1,6 +1,5 @@
 import { query } from '../db.js';
-import { getFuel } from './settings.js';
-import { fuelCost } from './costs.js';
+import { fuelPricer } from './fuelPrices.js';
 
 /** Zestawienie miesięczne aut (miesiące w czasie polskim), od najnowszego. */
 export async function monthlyStats(userId: number, vins: string[], months: number) {
@@ -46,10 +45,11 @@ export async function monthlyStats(userId: number, vins: string[], months: numbe
      ORDER BY m.month DESC`,
     [vins, months],
   );
-  const fuel = await getFuel(userId);
+  const fuel = await fuelPricer(userId);
   return r.rows.map((row) => {
     const km = row.odometer_km !== null && Number(row.odometer_km) > Number(row.distance_km) ? row.odometer_km : row.distance_km;
-    const f = fuelCost(km, fuel);
+    // Każdy miesiąc po średniej cenie paliwa z tego miesiąca
+    const f = fuel.cost(km, row.month);
     return { ...row, fuel_cost_pln: f, saved_pln: f !== null && row.cost_pln !== null ? f - Number(row.cost_pln) : null };
   });
 }

@@ -157,7 +157,7 @@ curl -H "Authorization: Bearer $MILEVA_KEY" ${v1}/vehicles`, 'bash')}
     <li>Daty i godziny w ISO 8601 w UTC, np. <code>2026-12-17T18:05:00.000Z</code>. Zestawienie miesięczne liczy miesiące w czasie polskim.</li>
     <li>Jednostka jest w nazwie pola: <code>_km</code>, <code>_kmh</code>, <code>_kwh</code>, <code>_kw</code>, <code>_pct</code> (procenty), <code>_c</code> (°C), <code>_bar</code>, <code>_mv</code>, <code>_min</code> (minuty), <code>_pln</code> (złote). <code>soc</code> to poziom baterii w procentach.</li>
     <li><code>null</code> znaczy „brak danych” (np. auto nie przysłało jeszcze tej wartości).</li>
-    <li>Koszty w złotych liczone są tak samo jak w aplikacji: z cen prądu w zapisanych miejscach i z porównania z autem spalinowym z Ustawień.</li>
+    <li>Koszty w złotych liczone są tak samo jak w aplikacji: z cen prądu w zapisanych miejscach i z porównania z autem spalinowym z Ustawień. Cena paliwa to średnia z miesiąca, w którym była jazda (Biuletyn Naftowy Komisji Europejskiej, kraj i paliwo z Ustawień), albo cena wpisana ręcznie; trasa <code>/fuel-prices</code> pokazuje użyte ceny.</li>
   </ul>
 
   <h2 id="privacy">Prywatność</h2>

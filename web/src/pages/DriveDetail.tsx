@@ -13,7 +13,7 @@ interface Detail {
   points: { ts: string; lat: number; lon: number; speed_kmh: number | null; soc: number | null; energy_kwh: number | null }[];
   segments: Seg[];
   sameRoute: { n: number; avg_wh_per_km: number | null; avg_duration_min: number | null; best_wh_per_km: number | null } | null;
-  costs?: { price_per_kwh: number; electricity_pln: number | null; fuel_pln: number | null; saved_pln: number | null; fuel: { pricePerL: number; lPer100km: number } };
+  costs?: { price_per_kwh: number; electricity_pln: number | null; fuel_pln: number | null; saved_pln: number | null; fuel: { pricePerL: number; lPer100km: number; priceMonth?: string | null } };
 }
 
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
@@ -41,7 +41,7 @@ export default function DriveDetail() {
         <Stat label={t('Bateria')} value={`${fmt(d.start_soc, 0, '%')} → ${fmt(d.end_soc, 0, '%')}`} sub={t('na zewnątrz {v}', { v: fmt(d.avg_outside_temp, 0, '°C') })} />
         {costs && <Stat label={t('Koszt prądu')} value={fmt(costs.electricity_pln, 2, 'zł')} sub={t('średnio {v}', { v: fmt(costs.price_per_kwh, 2, 'zł/kWh') })} />}
         {costs && <Stat label={t('Autem spalinowym')} value={fmt(costs.fuel_pln, 2, 'zł')}
-          sub={costs.saved_pln !== null ? `${costs.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(costs.saved_pln), 2, 'zł')} · ${fmt(costs.fuel.lPer100km, 1)} l/100 km` : undefined} />}
+          sub={costs.saved_pln !== null ? `${costs.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(costs.saved_pln), 2, 'zł')} · ${fmt(costs.fuel.lPer100km, 1)} l/100 km · ${fmt(costs.fuel.pricePerL, 2, 'zł/l')}` : undefined} />}
       </div>
 
       {sameRoute && sameRoute.n > 0 && (
