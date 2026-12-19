@@ -4,6 +4,7 @@ import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDuration, monthName } from '../format';
 import { plural, t } from '../i18n';
+import { periodQuery } from '../periods';
 
 interface Month {
   month: string; drives: number; distance_km: number; odometer_km: number | null; hours: number | null;
@@ -15,16 +16,16 @@ interface Month {
 
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
 /** Zestawienie miesięczne: ile km przejechano w każdym miesiącu i z jakimi parametrami. */
-export default function MonthlyStats() {
-  const { data } = useApi<Month[]>(useVinPath('/api/stats/monthly?months=24'));
+export default function MonthlyStats({ period }: { period: string }) {
+  const { data } = useApi<Month[]>(useVinPath(`/api/stats/monthly?${periodQuery(period)}`));
   if (!data) return null;
 
   const chart = [...data].reverse().map((m) => ({
     label: monthName(m.month), km: Math.round(m.distance_km), odo: m.odometer_km === null ? null : Math.round(m.odometer_km),
     wh: m.wh_per_km === null ? null : Math.round(m.wh_per_km),
   }));
-  const year = new Date().getFullYear().toString();
-  const ytd = data.filter((m) => m.month.startsWith(year));
+  // Sumy z miesięcy wybranego okresu
+  const ytd = data;
   const sum = (f: (m: Month) => number | null) => ytd.reduce((a, m) => a + (f(m) ?? 0), 0);
   const ytdKm = sum((m) => m.distance_km);
   const ytdKwh = sum((m) => m.energy_kwh);
@@ -32,15 +33,15 @@ export default function MonthlyStats() {
   return (
     <>
       <h2>{t('Kilometry w kolejnych miesiącach')}</h2>
-      {!data.length && <p className="muted">{t('Zestawienie pojawi się po pierwszych zarejestrowanych jazdach.')}</p>}
+      {!data.length && <p className="muted">{t('Brak jazd w wybranym okresie.')}</p>}
       {data.length > 0 && (
         <>
           <div className="grid" style={{ marginBottom: 14 }}>
-            <div className="card stat"><div className="label">{t('Od początku')}{' '}{year}</div><div className="value">{fmt(ytdKm, 0, 'km')}</div>
+            <div className="card stat"><div className="label">{t('W wybranym okresie')}</div><div className="value">{fmt(ytdKm, 0, 'km')}</div>
               <div className="sub">{sum((m) => m.drives)} {plural(sum((m) => m.drives), ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])} · {fmt(ytdKm ? (ytdKwh * 1000) / ytdKm : null, 0, 'Wh/km')}</div></div>
             <div className="card stat"><div className="label">{t('Średnio na miesiąc')}</div><div className="value">{fmt(ytd.length ? ytdKm / ytd.length : null, 0, 'km')}</div>
-              <div className="sub">{t('{v} za prąd w {y}', { v: fmt(sum((m) => m.cost_pln), 0, 'zł'), y: year })}</div></div>
-            <div className="card stat"><div className="label">{t('Oszczędność vs paliwo w')}{' '}{year}</div><div className="value saved">{fmt(sum((m) => m.saved_pln), 0, 'zł')}</div>
+              <div className="sub">{t('{v} za prąd w tym okresie', { v: fmt(sum((m) => m.cost_pln), 0, 'zł') })}</div></div>
+            <div className="card stat"><div className="label">{t('Oszczędność vs paliwo')}</div><div className="value saved">{fmt(sum((m) => m.saved_pln), 0, 'zł')}</div>
               <div className="sub">{t('paliwo kosztowałoby {v} (Ustawienia → porównanie)', { v: fmt(sum((m) => m.fuel_cost_pln), 0, 'zł') })}</div></div>
           </div>
 

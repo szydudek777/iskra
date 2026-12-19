@@ -124,3 +124,17 @@ export function analyzeIdle(opts: {
 
   return { periods: periods.reverse(), days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)), summary };
 }
+
+/** Dni postojów zsumowane po miesiącach (klucz RRRR-MM), do wykresu dłuższego okresu. */
+export function groupIdleByMonth(days: IdleDay[]): IdleDay[] {
+  const out = new Map<string, IdleDay>();
+  for (const d of days) {
+    const k = d.day.slice(0, 7);
+    const m = out.get(k) ?? { day: k, asleepHours: 0, awakeHours: 0, unknownHours: 0, lossPct: null, lossKm: null };
+    m.asleepHours += d.asleepHours; m.awakeHours += d.awakeHours; m.unknownHours += d.unknownHours;
+    if (d.lossPct !== null) m.lossPct = (m.lossPct ?? 0) + d.lossPct;
+    if (d.lossKm !== null) m.lossKm = (m.lossKm ?? 0) + d.lossKm;
+    out.set(k, m);
+  }
+  return [...out.values()].sort((a, b) => a.day.localeCompare(b.day));
+}

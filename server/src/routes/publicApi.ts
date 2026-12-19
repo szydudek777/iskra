@@ -12,6 +12,7 @@ import { downsample, findPlace, type Place } from '../lib/geo.js';
 import { monthlyStats } from '../lib/monthly.js';
 import { chargeSummary } from '../lib/chargeSummary.js';
 import { chargeSeries } from '../lib/chargeSeries.js';
+import { driveSeries } from '../lib/driveSeries.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
@@ -455,6 +456,18 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       loss_kwh: s.loss_kwh, wh_per_km: s.wh_per_km, km_equivalent: s.km_equivalent, fuel_cost_pln: s.fuel_cost_pln, saved_pln: s.saved_pln,
     };
   });
+
+  app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/drives/series`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Jazdy w okresie (wykres)', tags: ['Statystyki'],
+      description: 'Przejechane kilometry, energia i koszt jazd w wybranym okresie: dzień po dniu, gdy okres ma do 62 dni, a dla dłuższego miesiąc po miesiącu (czas polski). Koszt prądu to energia × średnia cena kWh z ładowań, obok koszt tego dystansu autem spalinowym. To samo co wykres w Analiza → Trasy.',
+      querystring: { type: 'object', properties: {
+        vin: S.vinQuery, days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' }, period: S.periodQuery,
+      } },
+      response: res(S.DriveSeries),
+    },
+  }, async (req) => driveSeries(req.user.id, ownVin(req, req.query.vin), await periodOf(req.query)));
 
   app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/charges/series`, {
     config: { scope: 'history:read' },
