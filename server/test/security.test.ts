@@ -58,3 +58,13 @@ describe('blokada kodów 2FA', () => {
     }
   });
 });
+
+describe('logowanie do Tesli', () => {
+  it('nie prosi o uprawnienia do komend (Mileva tylko czyta dane)', async () => {
+    const { authorizeUrl } = await import('../src/lib/tesla.js');
+    const scopes = new URL(authorizeUrl('stan')).searchParams.get('scope')!.split(' ');
+    expect(scopes).toEqual(expect.arrayContaining(['vehicle_device_data', 'vehicle_location', 'offline_access']));
+    expect(scopes).not.toContain('vehicle_cmds');
+    expect(scopes).not.toContain('vehicle_charging_cmds');
+  });
+});
