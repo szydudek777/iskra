@@ -977,6 +977,18 @@ const UI: Record<string, string> = {
   '{v} za prąd w tym okresie': '{v} for electricity in this period',
   'Oszczędność vs paliwo': 'Savings vs fuel',
   'Brak tras przejechanych co najmniej dwa razy w wybranym okresie. Dodaj miejsca (dom, praca) w Ustawieniach, żeby lepiej je grupować.': 'No routes driven at least twice in the selected period. Add places (home, work) in Settings to group them better.',
+  'brak jazd od {n} km': 'no drives of {n} km or more',
+  'Zużycie energii dzień po dniu': 'Energy consumption day by day',
+  'Zużycie energii miesiąc po miesiącu': 'Energy consumption month by month',
+  '{v} vs ostatnie 12 mies. ({r})': '{v} vs last 12 months ({r})',
+  'brak danych z ostatnich 12 mies.': 'no data from the last 12 months',
+  'Zużyta energia': 'Energy used',
+  'Najoszczędniejsza jazda': 'Most efficient drive',
+  'Najmniej oszczędna jazda': 'Least efficient drive',
+  'Temperatura na zewnątrz': 'Outside temperature',
+  'Temperatura na zewnątrz (°C)': 'Outside temperature (°C)',
+  'Zużycie (Wh/km)': 'Consumption (Wh/km)',
+  'Kolor słupka: zielony = oszczędnie, czerwony = dużo.': 'Bar colour: green = efficient, red = high.',
 };
 
 export const EN: Record<string, string> = { ...SERVER, ...UI };
