@@ -3,6 +3,8 @@ import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import Logo from './Logo.astro';
+import AppPanel from './AppPanel.astro';
+import AppPhone from './AppPhone.astro';
 import { APP_URL, API_DOCS_URL } from '../lib/config';
 import { PATHS, type Lang } from '../lib/paths';
 import pl from '../i18n/pl';
@@ -41,11 +43,11 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
   <div class="shot">
     <div class="browser">
       <div class="bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span>app.mileva-app.com</span></div>
-      <img src="/img/panel.jpg" width="1100" height="693" alt={t.altPanel} fetchpriority="high" />
+      <AppPanel m={t.mock} alt={t.altPanel} />
     </div>
     <div class="phone">
       <div class="bar" aria-hidden="true"><span>app.mileva-app.com</span></div>
-      <img src="/img/tel.jpg" width="420" height="639" alt={t.altPhone} loading="lazy" />
+      <AppPhone m={t.mock} alt={t.altPhone} />
     </div>
   </div>
 </section>

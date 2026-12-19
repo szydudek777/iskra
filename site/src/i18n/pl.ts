@@ -208,7 +208,38 @@ const pl = {
     "Krzywa ładowania DC w Milevie"
   ],
   "minus": "Jedno auto mniej",
-  "plus": "Jedno auto więcej"
+  "plus": "Jedno auto więcej",
+  "mock": {
+    "date": "Sobota, 19 grudnia",
+    "title": "Rtęć odpoczywa",
+    "online": "Online",
+    "parked": "Zaparkowane",
+    "locked": "Zamknięte",
+    "time": "19 gru, 11:40",
+    "details": "Pokaż szczegóły",
+    "range": "Zasięg",
+    "inside": "Wewnątrz",
+    "outside": "Na zewnątrz",
+    "odo": "Licznik",
+    "odoVal": "28 888",
+    "charges": "Ładowania · 7 dni",
+    "chargesVal": "60,0",
+    "chargesUnit": "kWh · 44 zł",
+    "days": ["pt", "sb", "nd", "pn", "wt", "śr", "cz"],
+    "lastDrive": "Ostatnia jazda",
+    "lastDriveVal": "18 gru, 17:05",
+    "eff": "Efektywność · 30 dni",
+    "effVal": "152",
+    "battery": "Kondycja baterii",
+    "batteryVal": "96,8 %",
+    "more": "Szczegóły",
+    "limit": "limit 80%",
+    "odo2": "19 320",
+    "chg2": "108,6",
+    "odo2": "19 320",
+    "chg2": "108,6",
+    "tabs": ["Panel", "Jazdy", "Bateria", "Ładowania", "Analiza"]
+  }
 };
 
 export default pl;

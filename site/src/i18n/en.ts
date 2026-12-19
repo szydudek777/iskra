@@ -208,7 +208,38 @@ const en = {
     "DC charging curve in Mileva"
   ],
   "minus": "One car fewer",
-  "plus": "One car more"
+  "plus": "One car more",
+  "mock": {
+    "date": "Saturday, 19 December",
+    "title": "Quicksilver is resting",
+    "online": "Online",
+    "parked": "Parked",
+    "locked": "Locked",
+    "time": "19 Dec, 11:40",
+    "details": "Show details",
+    "range": "Range",
+    "inside": "Inside",
+    "outside": "Outside",
+    "odo": "Odometer",
+    "odoVal": "28,888",
+    "charges": "Charging · 7 days",
+    "chargesVal": "60.0",
+    "chargesUnit": "kWh · 44 zł",
+    "days": ["Fr", "Sa", "Su", "Mo", "Tu", "We", "Th"],
+    "lastDrive": "Last drive",
+    "lastDriveVal": "18 Dec, 17:05",
+    "eff": "Efficiency · 30 days",
+    "effVal": "152",
+    "battery": "Battery health",
+    "batteryVal": "96.8 %",
+    "more": "Details",
+    "limit": "limit 80%",
+    "odo2": "19,320",
+    "chg2": "108.6",
+    "odo2": "19,320",
+    "chg2": "108.6",
+    "tabs": ["Dashboard", "Drives", "Battery", "Charging", "Analytics"]
+  }
 };
 
 export default en;
