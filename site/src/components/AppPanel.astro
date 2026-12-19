@@ -1,0 +1,35 @@
+---
+/** Makieta głównego ekranu aplikacji (zamiast zrzutu ekranu): skaluje się z szerokością ramki. */
+interface Props { m: Record<string, any>; alt: string }
+const { m, alt } = Astro.props;
+const bars = [0.75, 0, 0, 0.75, 0, 0, 0];
+---
+<div class="mock" role="img" aria-label={alt}>
+  <div class="m-head">
+    <div><p class="m-date">{m.date}</p><p class="m-title">{m.title}</p></div>
+    <div class="m-pills"><span class="on"><i></i>{m.online}</span><span>{m.parked}</span><span>{m.locked}</span><span>{m.time}</span></div>
+  </div>
+  <div class="m-grid">
+    <div class="m-card m-car">
+      <div class="m-car-top">
+        <div class="m-carimg"><img src="/img/auto/model-y-performance-quicksilver.webp" width="1100" height="502" alt="" fetchpriority="high" /></div>
+        <div class="m-ring"><svg viewBox="0 0 120 120"><defs><linearGradient id="mrg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6EE7FF"/><stop offset=".5" stop-color="#5B8CFF"/><stop offset="1" stop-color="#B26BFF"/></linearGradient></defs><circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,.08)" stroke-width="10" fill="none"/><circle cx="60" cy="60" r="52" stroke="url(#mrg)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="235 327" transform="rotate(-90 60 60)"/></svg><b>72%</b></div>
+      </div>
+      <span class="m-btn">{m.details} <em>›</em></span>
+      <div class="m-stats">
+        <div><small>{m.range}</small><b>354 <em>km</em></b></div>
+        <div><small>{m.inside}</small><b>12°</b></div>
+        <div><small>{m.outside}</small><b>3°</b></div>
+        <div><small>{m.odo}</small><b>{m.odoVal}</b></div>
+      </div>
+    </div>
+    <div class="m-card m-chg">
+      <p class="m-h"><span>{m.charges}</span><small>kWh</small></p>
+      <p class="m-big">{m.chargesVal} <em>{m.chargesUnit}</em></p>
+      <div class="m-bars">{bars.map((v, i) => <div><i style={`--h:${v}`}></i><small>{m.days[i]}</small></div>)}</div>
+    </div>
+    <div class="m-card m-low"><p class="m-h"><span>{m.lastDrive}</span><small>{m.lastDriveVal}</small></p><i class="m-map"></i></div>
+    <div class="m-card m-low"><p class="m-h"><span>{m.eff}</span></p><p class="m-big">{m.effVal} <em>Wh/km</em></p></div>
+    <div class="m-card m-low m-bat"><p class="m-h"><span>{m.battery}</span><small>{m.more}</small></p><p class="m-big">{m.batteryVal}</p><i class="m-prog"></i></div>
+  </div>
+</div>

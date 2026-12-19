@@ -2,6 +2,16 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.3.0 (19 grudnia 2026)
+
+### Nowe
+- W nagłówku strony zamiast starych zrzutów ekranu jest makieta Panelu aplikacji z autem takim, jakie aplikacja pokazuje z konfiguratora Tesli: na komputerze Model Y Performance (Quicksilver), na telefonie Model 3 Performance (Ultra Red). Makieta jest po polsku i angielsku i ostra na każdym ekranie; na telefonie widać wersję telefoniczną aplikacji.
+
+### Poprawki
+- Obrazek do udostępniania linku (og:image) z nowej makiety, bez zdjęcia auta z Wikimedia Commons.
+- Przyciski „Zaloguj się”, „Wypróbuj” i link do dokumentacji API prowadzą tymczasowo do aplikacji pod tesla.ddk-software.com (adres app.mileva-app.com jeszcze nie działa).
+- Fonty nie są już wklejane do CSS jako data: URL, więc zabezpieczenia strony (CSP) ich nie blokują.
+
 ## 0.2.0 (19 grudnia 2026)
 
 ### Nowe
