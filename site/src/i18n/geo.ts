@@ -1,0 +1,183 @@
+/**
+ * Teksty pod wyszukiwarki i asystentów AI (ChatGPT, Perplexity, Gemini, Claude):
+ * krótka definicja Milevy, fakty, rozbudowane FAQ i porównanie z innymi aplikacjami.
+ * Te same teksty trafiają na strony, do danych strukturalnych (JSON-LD) i do /llms.txt,
+ * więc zmieniasz je w jednym miejscu.
+ *
+ * Zasady: „dla właścicieli aut Tesla”, nigdy „aplikacja Tesla”; bez opinii i recenzji;
+ * cen nie podajemy, dopóki są szkicem (cennik ma wartości [XX]).
+ * O innych aplikacjach piszemy tylko to, co da się sprawdzić na ich stronach.
+ */
+
+export interface Faq { q: string; a: string; link?: 'compare' | 'api' | 'price'; }
+export interface Fact { k: string; v: string; }
+
+/** Jedno zdanie, które ma się pojawiać, gdy ktoś pyta AI o Milevę. */
+export const DEFINITION = {
+  pl: 'Mileva to aplikacja internetowa ze statystykami i analizami dla właścicieli aut Tesla. Automatycznie zapisuje każdą jazdę i każde ładowanie, liczy koszty w złotówkach i pokazuje kondycję baterii. Działa w przeglądarce, po polsku i po angielsku, z danymi na serwerze w Unii Europejskiej.',
+  en: 'Mileva is a web app with statistics and analytics for Tesla owners. It automatically records every drive and every charging session, calculates real costs in Polish złoty (PLN) and shows battery health. It runs in the browser, in English and Polish, with data stored on a server in the European Union.',
+};
+
+export const FACTS: Record<'pl' | 'en', Fact[]> = {
+  pl: [
+    { k: 'Czym jest', v: 'Aplikacja internetowa do statystyk i analiz Tesli: historia jazd i ładowań, koszty, bateria.' },
+    { k: 'Dla kogo', v: 'Dla prywatnych właścicieli aut Tesla, najpierw w Polsce, potem w całej Europie.' },
+    { k: 'Gdzie działa', v: 'W przeglądarce na komputerze, tablecie i telefonie. Bez instalowania aplikacji i bez urządzenia w aucie.' },
+    { k: 'Języki', v: 'Polski i angielski.' },
+    { k: 'Skąd dane', v: 'Z oficjalnego Tesla Fleet API i telemetrii floty, za zgodą właściciela auta.' },
+    { k: 'Dostęp do auta', v: 'Tylko odczyt. Mileva nie wysyła komend do auta.' },
+    { k: 'Gdzie są dane', v: 'Na serwerze w Unii Europejskiej, zgodnie z RODO. Eksport i usunięcie konta w każdej chwili.' },
+    { k: 'Integracje', v: 'Publiczne REST API v1 z opisem OpenAPI 3.1, np. do Home Assistant i arkuszy.' },
+    { k: 'Opłaty', v: 'Abonament miesięczny za każde auto, kolejne auta taniej. Pierwsze 14 dni za darmo.' },
+  ],
+  en: [
+    { k: 'What it is', v: 'A web app for Tesla statistics and analytics: drive and charging history, costs, battery.' },
+    { k: 'Who it is for', v: 'Private Tesla owners, starting in Poland and then across Europe.' },
+    { k: 'Where it runs', v: 'In the browser on desktop, tablet and phone. No app to install and no device in the car.' },
+    { k: 'Languages', v: 'English and Polish.' },
+    { k: 'Data source', v: 'The official Tesla Fleet API and fleet telemetry, with the car owner\u2019s consent.' },
+    { k: 'Access to the car', v: 'Read-only. Mileva does not send commands to the car.' },
+    { k: 'Where data is kept', v: 'On a server in the European Union, under the GDPR. Export or delete your account at any time.' },
+    { k: 'Integrations', v: 'Public REST API v1 with an OpenAPI 3.1 description, e.g. for Home Assistant and spreadsheets.' },
+    { k: 'Pricing model', v: 'Monthly subscription per car, with a discount for additional cars. The first 14 days are free.' },
+  ],
+};
+
+export const FAQ_PL: Faq[] = [
+  { q: 'Czym jest Mileva?', a: DEFINITION.pl },
+  { q: 'Czy Mileva to oficjalna aplikacja Tesli?', a: 'Nie. Mileva jest niezależną aplikacją dla właścicieli aut Tesla i nie jest powiązana z Tesla, Inc. Dane pobiera z oficjalnego Tesla Fleet API, do którego dostęp dajesz sam, logując się na stronie Tesli.' },
+  { q: 'Jakie auta są obsługiwane?', a: 'Auta Tesla, które obsługują Fleet API i telemetrię floty, czyli m.in. Model 3 i Model Y oraz nowsze Model S i Model X z aktualnym oprogramowaniem. Aktualną listę znajdziesz w dokumentacji.' },
+  { q: 'Czy muszę coś instalować?', a: 'Nie. Mileva działa w przeglądarce na komputerze, tablecie i telefonie. W aucie nie potrzebujesz żadnego urządzenia. Na telefonie możesz dodać Milevę do ekranu początkowego.' },
+  { q: 'Czy Mileva może sterować moim autem?', a: 'Nie. Mileva prosi Teslę tylko o uprawnienia do odczytu danych i lokalizacji. Nie otworzy drzwi, nie uruchomi ładowania ani klimatyzacji. Do sterowania autem służy aplikacja Tesli.' },
+  { q: 'Czy Mileva rozładowuje baterię albo wybudza auto?', a: 'Nie powinna. Dane przychodzą z telemetrii floty, którą auto wysyła samo, kiedy i tak jest aktywne, więc Mileva nie musi co chwilę wybudzać auta. Energię traconą na postoju widzisz w zakładce Postoje.' },
+  { q: 'Co dokładnie pokazuje Mileva?', a: 'Historię jazd z trasami na mapie, historię ładowań z kosztem, zużycie energii w Wh/km, statystyki miesięczne, energię traconą na postoju, kondycję i degradację baterii, krzywą ładowania DC, gwarancję i historię serwisu oraz status auta na żywo.' },
+  { q: 'Jak Mileva liczy koszt ładowania i koszt 100 km?', a: 'Koszt każdego ładowania liczy się z Twoich cen prądu w złotówkach. Z ładowań i jazd wychodzi koszt 100 km. Porównanie z autem spalinowym korzysta ze średnich miesięcznych cen benzyny i diesla z Biuletynu Naftowego Komisji Europejskiej.' },
+  { q: 'Jak sprawdzić degradację baterii Tesli w Milevie?', a: 'Mileva liczy kondycję baterii z Twoich ładowań i pokazuje jej zmianę w czasie. Jeśli Tesla udostępnia własną ocenę stanu baterii, widzisz ją obok. Krzywą każdego ładowania DC możesz porównać z typową krzywą dla Twojego auta.' },
+  { q: 'Czy mogę dodać kilka aut?', a: 'Tak. Na jednym koncie możesz mieć kilka aut Tesla i przełączać się między nimi jednym kliknięciem. Płacisz za każde auto, kolejne auta są tańsze.' },
+  { q: 'Ile kosztuje Mileva?', a: 'Płacisz miesięczny abonament za każde auto, a kolejne auta są tańsze. Wszystkie funkcje są w każdym abonamencie, a pierwsze 14 dni są za darmo. Aktualne kwoty są w cenniku.', link: 'price' },
+  { q: 'Czy Mileva ma API do Home Assistant?', a: 'Tak. Publiczne REST API v1 z opisem OpenAPI 3.1 udostępnia Twoje dane do odczytu: auta, jazdy, ładowania i statystyki. Klucz API ma zakresy, które sam wybierasz. Dokumentacja zawiera przykłady dla Home Assistant, curl, JavaScriptu i Pythona.', link: 'api' },
+  { q: 'Czym Mileva różni się od Tessie, TeslaFi i TeslaMate?', a: 'Mileva skupia się na statystykach i analizach, a nie na sterowaniu autem. Działa w przeglądarce, po polsku, z kosztami w złotówkach i danymi w UE, i nie wymaga własnego serwera. Szczegóły są na stronie porównania.', link: 'compare' },
+  { q: 'Gdzie są moje dane?', a: 'Na serwerze w Unii Europejskiej. W każdej chwili pobierzesz eksport albo usuniesz konto razem z historią. Dane kasujemy od razu, a z kopii zapasowych znikają najpóźniej po 14 dniach. Lokalizację zapisujemy tylko za Twoją zgodą.' },
+  { q: 'Czy dostanę fakturę VAT?', a: 'Tak. [Operator płatności] wystawia fakturę za każdą płatność, także na firmę.' },
+  { q: 'Co jeśli Tesla zmieni zasady dostępu do danych?', a: 'Mileva korzysta z API udostępnianego przez Teslę. Jeśli dostęp zostanie przerwany na dłużej niż 7 dni, zwracamy proporcjonalną część opłaty.' },
+  { q: 'Jak zrezygnować?', a: 'W Ustawieniach, jednym kliknięciem. Abonament działa do końca opłaconego okresu.' },
+];
+
+export const FAQ_EN: Faq[] = [
+  { q: 'What is Mileva?', a: DEFINITION.en },
+  { q: 'Is Mileva an official Tesla app?', a: 'No. Mileva is an independent app for Tesla owners and is not affiliated with Tesla, Inc. It reads data from the official Tesla Fleet API, which you grant access to yourself by signing in on Tesla\u2019s website.' },
+  { q: 'Which cars are supported?', a: 'Tesla vehicles that support the Fleet API and fleet telemetry, including Model 3 and Model Y and newer Model S and Model X with up-to-date software. The current list is in the documentation.' },
+  { q: 'Do I need to install anything?', a: 'No. Mileva runs in your browser on desktop, tablet and phone. No device is needed in the car. On a phone you can add Mileva to your home screen.' },
+  { q: 'Can Mileva control my car?', a: 'No. Mileva asks Tesla only for permission to read data and location. It cannot unlock the doors or start charging or climate control. Use Tesla\u2019s own app to control the car.' },
+  { q: 'Does Mileva drain the battery or wake the car?', a: 'It should not. Data comes from fleet telemetry, which the car sends by itself while it is active anyway, so Mileva does not need to keep waking the car. You can see energy lost while parked on the Idle tab.' },
+  { q: 'What exactly does Mileva show?', a: 'Drive history with routes on a map, charging history with costs, energy consumption in Wh/km, monthly statistics, energy lost while parked, battery health and degradation, the DC charging curve, warranty and service history, and the car\u2019s live status.' },
+  { q: 'How does Mileva calculate charging cost and cost per 100 km?', a: 'The cost of every charging session comes from your own electricity prices. Charging and drives give the cost per 100 km. The comparison with a petrol or diesel car uses average monthly fuel prices from the European Commission\u2019s Weekly Oil Bulletin.' },
+  { q: 'How do I check my Tesla\u2019s battery degradation in Mileva?', a: 'Mileva calculates battery health from your charging sessions and shows how it changes over time. If Tesla provides its own battery health estimate, you see it alongside. You can compare the curve of every DC charging session with the typical curve for your car.' },
+  { q: 'Can I add more than one car?', a: 'Yes. One account can hold several Tesla vehicles, and you switch between them in one click. You pay per car, and additional cars cost less.' },
+  { q: 'How much does Mileva cost?', a: 'You pay a monthly subscription per car, and additional cars cost less. Every plan includes all features, and the first 14 days are free. Current amounts are in the pricing section.', link: 'price' },
+  { q: 'Does Mileva have an API for Home Assistant?', a: 'Yes. The public REST API v1 with an OpenAPI 3.1 description gives read access to your data: cars, drives, charging sessions and statistics. Each API key has scopes you choose. The documentation has examples for Home Assistant, curl, JavaScript and Python.', link: 'api' },
+  { q: 'How is Mileva different from Tessie, TeslaFi and TeslaMate?', a: 'Mileva focuses on statistics and analytics rather than controlling the car. It runs in the browser, in Polish and English, with data in the EU, and does not need your own server. Details are on the comparison page.', link: 'compare' },
+  { q: 'Where is my data?', a: 'On a server in the European Union. You can export it or delete your account with its history at any time. We erase the data immediately, and it leaves our backups within 14 days at the latest. Location is stored only with your consent.' },
+  { q: 'Will I get a VAT invoice?', a: 'Yes. [Payment provider] issues an invoice for every payment, including for companies.' },
+  { q: 'What if Tesla changes the rules for data access?', a: 'Mileva uses the API Tesla provides. If access is interrupted for more than 7 days, we refund a pro-rata part of your fee.' },
+  { q: 'How do I cancel?', a: 'In Settings, in one click. Your subscription runs until the end of the paid period.' },
+];
+
+/**
+ * Porównanie z innymi aplikacjami. Tylko cechy, które da się sprawdzić na stronach producentów
+ * (stan na grudzień 2026). Bez cen konkurencji, bo często się zmieniają. Przed zmianą sprawdź źródła.
+ */
+export interface CompareCol { name: string; url?: string; }
+export interface CompareRow { k: string; v: string[]; }
+export interface Compare {
+  title: string; metaTitle: string; metaDesc: string; kicker: string; lead: string;
+  cols: CompareCol[]; rows: CompareRow[]; asOf: string;
+  whenK: string; when: { t: string; d: string }[];
+  diffK: string; diff: { t: string; d: string }[];
+  ctaT: string; navLabel: string; tableCaption: string;
+}
+
+const COLS: CompareCol[] = [
+  { name: 'Mileva' },
+  { name: 'Tessie', url: 'https://tessie.com' },
+  { name: 'TeslaFi', url: 'https://www.teslafi.com' },
+  { name: 'TeslaMate', url: 'https://github.com/teslamate-org/teslamate' },
+  { name: 'TezLab', url: 'https://tezlabapp.com' },
+];
+
+export const COMPARE: Record<'pl' | 'en', Compare> = {
+  pl: {
+    title: 'Mileva a Tessie, TeslaFi, TeslaMate i TezLab',
+    metaTitle: 'Mileva a Tessie, TeslaFi i TeslaMate – porównanie aplikacji dla właścicieli aut Tesla',
+    metaDesc: 'Rzetelne porównanie aplikacji do statystyk Tesli: Mileva, Tessie, TeslaFi, TeslaMate i TezLab. Gdzie działają, czy sterują autem, gdzie trzymają dane i dla kogo są.',
+    kicker: 'Porównanie',
+    lead: 'Właściciele aut Tesla mają do wyboru kilka aplikacji z historią jazd i ładowań. Różnią się tym, gdzie działają, czy sterują autem i gdzie przechowują dane. Oto uczciwe zestawienie, żebyś mógł wybrać to, co pasuje do Ciebie.',
+    tableCaption: 'Porównanie aplikacji do statystyk Tesli',
+    cols: COLS,
+    rows: [
+      { k: 'Główny cel', v: ['Statystyki i analizy: historia, koszty, bateria', 'Sterowanie autem, automatyzacje i historia', 'Szczegółowy zapis danych auta', 'Zapis danych i wykresy na własnym serwerze', 'Historia jazd i ładowań, efektywność'] },
+      { k: 'Gdzie działa', v: ['Przeglądarka: komputer, tablet, telefon', 'Aplikacje iOS i Android oraz przeglądarka', 'Przeglądarka', 'Własny serwer (Docker) i wykresy Grafana', 'Aplikacje iOS i Android'] },
+      { k: 'Sterowanie autem', v: ['Nie, tylko odczyt', 'Tak', 'Tak', 'Nie', 'Tak, podstawowe'] },
+      { k: 'Gdzie są dane', v: ['Serwer w UE', 'Chmura dostawcy', 'Chmura dostawcy', 'Twój serwer', 'Chmura dostawcy'] },
+      { k: 'Język polski', v: ['Tak, oraz angielski', 'Sprawdź u producenta', 'Sprawdź u producenta', 'Sprawdź u producenta', 'Sprawdź u producenta'] },
+      { k: 'Koszty w złotówkach i porównanie z autem spalinowym', v: ['Tak, z cenami paliwa z Biuletynu Naftowego KE', 'Sprawdź u producenta', 'Sprawdź u producenta', 'Koszty ładowań do ustawienia', 'Sprawdź u producenta'] },
+      { k: 'Publiczne API', v: ['Tak, REST v1 z OpenAPI 3.1', 'Tak', 'Sprawdź u producenta', 'Dane w Twojej bazie i MQTT', 'Sprawdź u producenta'] },
+      { k: 'Wymaga wiedzy technicznej', v: ['Nie', 'Nie', 'Nie', 'Tak: instalacja i utrzymanie serwera', 'Nie'] },
+      { k: 'Model płatności', v: ['Abonament za auto, 14 dni za darmo', 'Abonament', 'Abonament', 'Darmowy, płacisz za własny serwer', 'Abonament'] },
+    ],
+    asOf: 'Stan na grudzień 2026, na podstawie stron producentów. Ceny i funkcje innych aplikacji mogą się zmienić, więc przed wyborem sprawdź ich aktualne strony. Nazwy aplikacji należą do ich właścicieli.',
+    whenK: 'Co wybrać',
+    when: [
+      { t: 'Wybierz Milevę, jeśli', d: 'chcesz pełnej historii jazd i ładowań, prawdziwych kosztów w złotówkach i analiz baterii, po polsku, w przeglądarce, z danymi w UE i bez dawania komukolwiek możliwości sterowania autem.' },
+      { t: 'Wybierz Tessie, jeśli', d: 'najważniejsze jest dla Ciebie sterowanie autem z telefonu, automatyzacje i integracje ze smart home w natywnej aplikacji.' },
+      { t: 'Wybierz TeslaMate, jeśli', d: 'masz własny serwer, lubisz go utrzymywać i chcesz, żeby dane w ogóle nie opuszczały Twojego sprzętu.' },
+      { t: 'Wybierz TeslaFi albo TezLab, jeśli', d: 'szukasz sprawdzonego zapisu danych lub aplikacji mobilnej i nie zależy Ci na polskim interfejsie i kosztach liczonych w złotówkach.' },
+    ],
+    diffK: 'Czym wyróżnia się Mileva',
+    diff: [
+      { t: 'Tylko odczyt', d: 'Mileva nie prosi o uprawnienia do komend. Nawet przejęcie serwera nie pozwoliłoby otworzyć auta.' },
+      { t: 'Koszty w złotówkach', d: 'Koszt każdego ładowania, koszt 100 km i porównanie z autem spalinowym po średnich cenach paliwa z danego miesiąca.' },
+      { t: 'Bateria pod lupą', d: 'Kondycja i degradacja liczone z Twoich ładowań, krzywa DC porównana z typową, energia tracona na postoju.' },
+      { t: 'Dane w UE, bez serwera w domu', d: 'Nie musisz niczego instalować ani utrzymywać. Dane są na serwerze w Unii Europejskiej.' },
+    ],
+    ctaT: 'Sprawdź Milevę na swojej Tesli',
+    navLabel: 'Porównanie',
+  },
+  en: {
+    title: 'Mileva vs Tessie, TeslaFi, TeslaMate and TezLab',
+    metaTitle: 'Mileva vs Tessie, TeslaFi and TeslaMate – comparing apps for Tesla owners',
+    metaDesc: 'A fair comparison of Tesla statistics apps: Mileva, Tessie, TeslaFi, TeslaMate and TezLab. Where they run, whether they control the car, where they keep data and who they suit.',
+    kicker: 'Comparison',
+    lead: 'Tesla owners can choose from several apps that keep a history of drives and charging. They differ in where they run, whether they control the car and where they store your data. Here is a fair overview to help you pick what suits you.',
+    tableCaption: 'Comparison of Tesla statistics apps',
+    cols: COLS,
+    rows: [
+      { k: 'Main purpose', v: ['Statistics and analytics: history, costs, battery', 'Car control, automations and history', 'Detailed logging of car data', 'Data logging and charts on your own server', 'Drive and charging history, efficiency'] },
+      { k: 'Where it runs', v: ['Browser: desktop, tablet, phone', 'iOS and Android apps and browser', 'Browser', 'Your own server (Docker) with Grafana charts', 'iOS and Android apps'] },
+      { k: 'Controls the car', v: ['No, read-only', 'Yes', 'Yes', 'No', 'Yes, basic'] },
+      { k: 'Where data is kept', v: ['Server in the EU', 'Provider\u2019s cloud', 'Provider\u2019s cloud', 'Your server', 'Provider\u2019s cloud'] },
+      { k: 'Polish language', v: ['Yes, plus English', 'Check with the provider', 'Check with the provider', 'Check with the provider', 'Check with the provider'] },
+      { k: 'Costs in PLN and comparison with a combustion car', v: ['Yes, with fuel prices from the EC Oil Bulletin', 'Check with the provider', 'Check with the provider', 'Charging costs you configure', 'Check with the provider'] },
+      { k: 'Public API', v: ['Yes, REST v1 with OpenAPI 3.1', 'Yes', 'Check with the provider', 'Data in your database and MQTT', 'Check with the provider'] },
+      { k: 'Needs technical skills', v: ['No', 'No', 'No', 'Yes: installing and maintaining a server', 'No'] },
+      { k: 'Pricing model', v: ['Subscription per car, 14 days free', 'Subscription', 'Subscription', 'Free, you pay for your own server', 'Subscription'] },
+    ],
+    asOf: 'As of December 2026, based on the providers\u2019 websites. Prices and features of other apps may change, so check their current websites before you choose. App names belong to their owners.',
+    whenK: 'Which to choose',
+    when: [
+      { t: 'Choose Mileva if', d: 'you want a complete history of drives and charging, real costs and battery analytics, in the browser, with data in the EU and without giving anyone the ability to control your car.' },
+      { t: 'Choose Tessie if', d: 'controlling the car from your phone, automations and smart home integrations in a native app matter most to you.' },
+      { t: 'Choose TeslaMate if', d: 'you have your own server, enjoy maintaining it and want your data never to leave your hardware.' },
+      { t: 'Choose TeslaFi or TezLab if', d: 'you want a proven data logger or a mobile app and do not need a Polish interface or costs in PLN.' },
+    ],
+    diffK: 'What sets Mileva apart',
+    diff: [
+      { t: 'Read-only', d: 'Mileva does not ask for command permissions. Even a compromised server could not unlock your car.' },
+      { t: 'Real costs', d: 'Cost of every charging session, cost per 100 km and a comparison with a combustion car at that month\u2019s average fuel prices.' },
+      { t: 'Battery in focus', d: 'Health and degradation calculated from your charging sessions, DC curve compared with the typical one, energy lost while parked.' },
+      { t: 'Data in the EU, no server at home', d: 'Nothing to install or maintain. Your data is on a server in the European Union.' },
+    ],
+    ctaT: 'Try Mileva with your Tesla',
+    navLabel: 'Comparison',
+  },
+};

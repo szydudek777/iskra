@@ -7,7 +7,7 @@ import en from '../i18n/en';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = lang === 'pl' ? pl : en;
-const hrefs = [PATHS[lang].terms, PATHS[lang].privacy, API_DOCS_URL, `mailto:${CONTACT_EMAIL}`];
+const hrefs = [PATHS[lang].terms, PATHS[lang].privacy, API_DOCS_URL, `mailto:${CONTACT_EMAIL}`, PATHS[lang].compare];
 ---
 <footer>
   <div class="foot-brand">

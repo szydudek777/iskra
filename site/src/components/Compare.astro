@@ -1,0 +1,66 @@
+---
+/** Strona porównania Milevy z innymi aplikacjami dla właścicieli aut Tesla (PL i EN). Teksty: src/i18n/geo.ts. */
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { APP_URL } from '../lib/config';
+import { PATHS, type Lang } from '../lib/paths';
+import { COMPARE, DEFINITION } from '../i18n/geo';
+import { appNode, breadcrumb, pageNode } from '../lib/schema';
+import pl from '../i18n/pl';
+import en from '../i18n/en';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = lang === 'pl' ? pl : en;
+const c = COMPARE[lang];
+const path = PATHS[lang].compare;
+const jsonld = [
+  pageNode(lang, path, c.metaTitle, c.metaDesc),
+  appNode(lang),
+  breadcrumb(lang, [{ name: 'Mileva', path: PATHS[lang].home }, { name: c.navLabel, path }]),
+];
+---
+<Base lang={lang} title={c.metaTitle} description={c.metaDesc} alt={{ pl: PATHS.pl.compare, en: PATHS.en.compare }} jsonld={jsonld}>
+<a class="skip" href="#tresc">{t.skip}</a>
+<div class="page"><div class="glow g1" aria-hidden="true"></div><div class="glow g2" aria-hidden="true"></div><div class="wrap">
+<Header lang={lang} page="compare" />
+<main id="tresc" class="cmp">
+  <div class="center">
+    <p class="kicker">{c.kicker}</p>
+    <h1>{c.title}</h1>
+    <p class="lead">{c.lead}</p>
+  </div>
+
+  <div class="cmp-scroll" role="region" aria-label={c.tableCaption} tabindex="0">
+    <table>
+      <caption>{c.tableCaption}</caption>
+      <thead>
+        <tr><td></td>{c.cols.map((col, i) => <th scope="col" class={i === 0 ? 'me' : undefined}>{col.url ? <a href={col.url} rel="nofollow noopener">{col.name}</a> : col.name}</th>)}</tr>
+      </thead>
+      <tbody>
+        {c.rows.map((r) => <tr><th scope="row">{r.k}</th>{r.v.map((v, i) => <td class={i === 0 ? 'me' : undefined}>{v}</td>)}</tr>)}
+      </tbody>
+    </table>
+  </div>
+  <p class="as-of">{c.asOf}</p>
+
+  <h2 class="h2 center">{c.whenK}</h2>
+  <div class="grid cols4">
+    {c.when.map((w) => <div class="card"><h3>{w.t}</h3><p>{w.d}</p></div>)}
+  </div>
+
+  <h2 class="h2 center">{c.diffK}</h2>
+  <p class="lead center">{DEFINITION[lang]}</p>
+  <div class="grid cols4">
+    {c.diff.map((w) => <div class="card"><h3>{w.t}</h3><p>{w.d}</p></div>)}
+  </div>
+
+  <h2 class="h2 center">{c.ctaT}</h2>
+  <div class="cta-row" style="margin-top: 0">
+    <a class="btn grad" href={APP_URL}>{t.tryLong}</a>
+    <a class="btn ghost" href={`${PATHS[lang].home}#faq`}>{t.faqT}</a>
+  </div>
+</main>
+<Footer lang={lang} />
+</div></div>
+</Base>

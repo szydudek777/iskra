@@ -230,3 +230,34 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 .p-tabs span { display: flex; flex-direction: column; align-items: center; gap: 1.471cqw; font: 500 2.819cqw var(--body); color: #aab3dc; padding: 1.961cqw 2.451cqw; border-radius: 3.431cqw; }
 .p-tabs i { width: 4.412cqw; height: 3.431cqw; border: 0.49cqw solid currentColor; border-radius: 1.225cqw; opacity: .8; }
 .p-tabs .act { color: #fff; background: rgba(110,130,255,.25); }
+
+/* Mileva w skrócie (fakty) */
+.about { padding: 80px 0 0; max-width: 980px; margin: 0 auto; }
+.about .sub { margin: 0; font-size: 17px; line-height: 1.6; color: var(--mut); }
+.facts { margin: 0; padding: 8px 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); column-gap: 32px; }
+.facts > div { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.facts dt { font-weight: 600; color: var(--soft); font-size: 14.5px; }
+.facts dd { margin: 0; color: var(--mut); font-size: 15px; line-height: 1.55; }
+.faq details p a { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
+
+/* Strona porównania */
+.cmp { padding: 64px 0 40px; }
+.cmp h1 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.08; margin: 0 0 18px; }
+.cmp .lead { max-width: 760px; margin: 0 auto 44px; font-size: 17.5px; line-height: 1.6; color: var(--mut); }
+.cmp-scroll { overflow-x: auto; border-radius: 22px; border: 1px solid var(--line); background: var(--card); }
+.cmp table { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14.5px; }
+.cmp caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cmp th, .cmp td { text-align: left; vertical-align: top; padding: 14px 16px; border-bottom: 1px solid var(--line); line-height: 1.5; }
+.cmp thead th { font-family: var(--display); font-size: 16px; color: var(--ink); }
+.cmp thead th a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--mut2); }
+.cmp tbody th { color: var(--soft); font-weight: 600; width: 180px; }
+.cmp td { color: var(--mut); }
+.cmp td.me, .cmp th.me { background: rgba(110, 231, 255, .06); color: var(--ink); }
+.cmp tbody tr:last-child > * { border-bottom: 0; }
+.cmp .as-of { margin: 14px 4px 0; font-size: 13.5px; color: var(--mut2); line-height: 1.5; }
+.cmp h2 { margin: 72px 0 24px; }
+.cmp .card { padding: 22px 24px; }
+.cmp .card h3 { margin: 0 0 8px; font-size: 17px; }
+.cmp .card p { margin: 0; color: var(--mut); font-size: 15px; line-height: 1.55; }
+.cmp .cta-row { margin: 64px 0 0; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+@media (max-width: 520px) { .facts { padding: 4px 18px; grid-template-columns: 1fr; } .facts > div { grid-template-columns: 1fr; gap: 4px; } }

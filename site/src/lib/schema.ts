@@ -1,0 +1,79 @@
+/**
+ * Dane strukturalne schema.org (JSON-LD) dla wyszukiwarek i asystentów AI.
+ * Ceny (offers) dopiszemy, gdy cennik przestanie być szkicem.
+ */
+import { SITE_URL, APP_URL, API_DOCS_URL } from './config';
+import { PATHS, type Lang } from './paths';
+import { DEFINITION, FAQ_PL, FAQ_EN } from '../i18n/geo';
+import pl from '../i18n/pl';
+import en from '../i18n/en';
+
+const abs = (p: string) => new URL(p, SITE_URL).href;
+const ORG_ID = `${SITE_URL}/#organization`;
+const SITE_ID = `${SITE_URL}/#website`;
+const APP_ID = `${SITE_URL}/#app`;
+
+/** Na każdej stronie: kto stoi za stroną i jaka to witryna. */
+export function baseGraph(lang: Lang) {
+  return [
+    {
+      '@type': 'Organization', '@id': ORG_ID, name: 'Mileva', url: SITE_URL,
+      logo: abs('/favicon.svg'),
+      description: lang === 'pl' ? pl.pos : en.pos,
+    },
+    {
+      '@type': 'WebSite', '@id': SITE_ID, name: 'Mileva', url: SITE_URL,
+      inLanguage: ['pl', 'en'], publisher: { '@id': ORG_ID },
+    },
+  ];
+}
+
+/** Opis aplikacji: definicja, funkcje, języki, platforma. */
+export function appNode(lang: Lang) {
+  const t = lang === 'pl' ? pl : en;
+  return {
+    '@type': 'SoftwareApplication', '@id': APP_ID, name: 'Mileva',
+    alternateName: lang === 'pl' ? 'Mileva – statystyki i analizy Tesli' : 'Mileva – Tesla statistics and analytics',
+    description: DEFINITION[lang],
+    url: abs(PATHS[lang].home),
+    applicationCategory: 'UtilitiesApplication',
+    applicationSubCategory: lang === 'pl' ? 'Statystyki i analizy dla właścicieli aut Tesla' : 'Statistics and analytics for Tesla owners',
+    operatingSystem: 'Web browser (Windows, macOS, Linux, iOS, Android)',
+    browserRequirements: 'Requires a modern web browser with JavaScript.',
+    inLanguage: ['pl', 'en'],
+    installUrl: APP_URL,
+    softwareHelp: API_DOCS_URL,
+    screenshot: abs('/img/panel.jpg'),
+    audience: { '@type': 'Audience', audienceType: lang === 'pl' ? 'Właściciele aut Tesla' : 'Tesla owners', geographicArea: { '@type': 'Place', name: 'Europe' } },
+    featureList: [...t.pillars.flatMap((p) => p.p), ...t.extras.map((e) => e.t)],
+    isAccessibleForFree: false,
+    publisher: { '@id': ORG_ID },
+  };
+}
+
+export function faqNode(lang: Lang) {
+  const faq = lang === 'pl' ? FAQ_PL : FAQ_EN;
+  return {
+    '@type': 'FAQPage', '@id': `${abs(PATHS[lang].home)}#faq`, inLanguage: lang,
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  };
+}
+
+export function pageNode(lang: Lang, path: string, name: string, description: string, extra: Record<string, unknown> = {}) {
+  return {
+    '@type': 'WebPage', '@id': abs(path), url: abs(path), name, description, inLanguage: lang,
+    isPartOf: { '@id': SITE_ID }, about: { '@id': APP_ID }, ...extra,
+  };
+}
+
+export function breadcrumb(lang: Lang, items: { name: string; path: string }[]) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: abs(it.path) })),
+  };
+}
+
+/** Gotowy tekst do <script type="application/ld+json">, z bezpiecznym „<”. */
+export function ldJson(graph: unknown[]) {
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+}

@@ -2,6 +2,22 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.4.0 (20 grudnia 2026)
+
+### Nowe
+- Strona przygotowana pod wyszukiwarki AI (ChatGPT, Perplexity, Gemini, Claude) i Google: jasna definicja „Mileva to aplikacja internetowa ze statystykami i analizami dla właścicieli aut Tesla” w kilku miejscach strony.
+- Nowa sekcja „Mileva w skrócie” na stronie głównej: dziewięć faktów (czym jest, dla kogo, gdzie działa, języki, skąd dane, tylko odczyt, dane w UE, API, opłaty).
+- FAQ rozbudowane z 6 do 17 pytań, m.in. „Czy Mileva to oficjalna aplikacja Tesli?”, „Czy Mileva może sterować moim autem?”, „Jak sprawdzić degradację baterii Tesli?”, „Czym Mileva różni się od Tessie, TeslaFi i TeslaMate?”.
+- Nowa strona porównania: /porownanie/ i /en/comparison/ (Mileva, Tessie, TeslaFi, TeslaMate, TezLab): tabela cech, „Co wybrać” i „Czym wyróżnia się Mileva”. Bez cen innych aplikacji, z datą stanu i prośbą o sprawdzenie u producentów. Link w stopce i w FAQ.
+- Dane strukturalne schema.org (JSON-LD): Organization, WebSite, WebPage, SoftwareApplication, FAQPage i BreadcrumbList.
+- /llms.txt i /llms-full.txt: opis Milevy, fakty, pełne FAQ i porównanie po angielsku i polsku dla modeli językowych.
+- /sitemap.xml z wersjami PL i EN, a robots.txt wprost wpuszcza roboty AI (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended i inne) i wskazuje mapę strony.
+
+### Uwagi
+- Wszystkie nowe teksty są w site/src/i18n/geo.ts; z tego samego pliku powstają strona, JSON-LD i llms.txt.
+- Ceny w danych strukturalnych (offers) dopiszemy, gdy cennik przestanie być szkicem.
+- Po wdrożeniu warto dodać mileva-app.com do Google Search Console i Bing Webmaster Tools i zgłosić sitemap.xml (Bing zasila m.in. ChatGPT i Copilot).
+
 ## 0.3.1 (19 grudnia 2026)
 
 ### Poprawki

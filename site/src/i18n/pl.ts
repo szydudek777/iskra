@@ -1,4 +1,5 @@
 /** Teksty strony (PL). Kluczowe hasła pochodzą z dokumentu „Mileva – Lean Canvas i plan przekazu”. */
+import { FAQ_PL } from './geo';
 const pl = {
   "nav": [
     "Funkcje",
@@ -153,39 +154,18 @@ const pl = {
   "priceFoot": "Ceny brutto z VAT. Płatności obsługuje [operator płatności].",
   "faqK": "FAQ",
   "faqT": "Najczęstsze pytania",
-  "faq": [
-    {
-      "q": "Jakie auta są obsługiwane?",
-      "a": "Auta Tesla, które obsługują Fleet API i telemetrię floty. Aktualną listę znajdziesz w dokumentacji."
-    },
-    {
-      "q": "Czy muszę coś instalować?",
-      "a": "Nie. Mileva działa w przeglądarce na komputerze, tablecie i telefonie. W aucie nie potrzebujesz żadnego urządzenia."
-    },
-    {
-      "q": "Czy dostanę fakturę VAT?",
-      "a": "Tak. [Operator płatności] wystawia fakturę za każdą płatność, także na firmę."
-    },
-    {
-      "q": "Co jeśli Tesla zmieni zasady dostępu do danych?",
-      "a": "Mileva korzysta z API udostępnianego przez Teslę. Jeśli dostęp zostanie przerwany na dłużej niż 7 dni, zwracamy proporcjonalną część opłaty."
-    },
-    {
-      "q": "Jak zrezygnować?",
-      "a": "W Ustawieniach, jednym kliknięciem. Abonament działa do końca opłaconego okresu."
-    },
-    {
-      "q": "Gdzie są moje dane?",
-      "a": "Na serwerze w Unii Europejskiej. W każdej chwili pobierzesz eksport albo usuniesz konto razem z historią. Dane kasujemy od razu, a z kopii zapasowych znikają najpóźniej po 14 dniach."
-    }
-  ],
+  "faq": FAQ_PL,
   "ctaT": "Zacznij zbierać historię swojej Tesli",
   "ctaSub": "14 dni za darmo. Bez instalowania aplikacji.",
+  "aboutK": "Mileva w skrócie",
+  "aboutT": "Najważniejsze fakty",
+  "faqMore": { "compare": "Zobacz porównanie", "api": "Dokumentacja API", "price": "Przejdź do cennika" },
   "foot": [
     "Regulamin",
     "Polityka prywatności",
     "Dokumentacja API",
-    "Kontakt"
+    "Kontakt",
+    "Porównanie z innymi aplikacjami"
   ],
   "disc": "Mileva jest niezależną aplikacją i nie jest powiązana z Tesla, Inc. ani przez nią sponsorowana. Tesla jest znakiem towarowym Tesla, Inc.",
   "copy": "© 2026 Mileva",
@@ -234,8 +214,6 @@ const pl = {
     "batteryVal": "96,8 %",
     "more": "Szczegóły",
     "limit": "limit 80%",
-    "odo2": "19 320",
-    "chg2": "108,6",
     "odo2": "19 320",
     "chg2": "108,6",
     "tabs": ["Panel", "Jazdy", "Bateria", "Ładowania", "Analiza"]
