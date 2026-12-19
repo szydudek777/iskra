@@ -7,13 +7,13 @@ import * as S from '../lib/apiSchemas.js';
 import { batteryReport } from '../lib/batteryReport.js';
 import { getVehicleDetails } from '../lib/details.js';
 import { paintName } from '../lib/carImage.js';
-import { chargeEfficiency, fuelCost } from '../lib/costs.js';
+import { chargeEfficiency } from '../lib/costs.js';
 import { downsample, findPlace, type Place } from '../lib/geo.js';
 import { monthlyStats } from '../lib/monthly.js';
 import { chargeSummary } from '../lib/chargeSummary.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
 import { RateLimiter } from '../lib/rateLimit.js';
-import { getFuel } from '../lib/settings.js';
+import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
 import { avgPricePerKwh } from '../lib/stats.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
 import { buildOpenApi, type DocRoute } from '../lib/openapi.js';
@@ -277,7 +277,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   const DRIVE_COLS = `d.id, d.vin, d.started_at, d.ended_at, EXTRACT(EPOCH FROM (d.ended_at - d.started_at))/60 AS duration_min,
     d.distance_km, d.energy_kwh, d.wh_per_km, d.avg_speed_kmh, d.max_speed_kmh, d.avg_outside_temp, d.start_soc, d.end_soc,
     d.start_odometer, d.end_odometer, d.start_lat, d.start_lon, d.end_lat, d.end_lon`;
-  const drive = (d: Record<string, any>, pl: Place[], withLoc: boolean, price: number, fuel: Awaited<ReturnType<typeof getFuel>>) => ({
+  const drive = (d: Record<string, any>, pl: Place[], withLoc: boolean, price: number, fuel: FuelPricer) => ({
     id: Number(d.id), vin: d.vin, started_at: d.started_at, ended_at: d.ended_at, duration_min: n(d.duration_min),
     distance_km: n(d.distance_km), energy_kwh: n(d.energy_kwh), wh_per_km: n(d.wh_per_km), avg_speed_kmh: n(d.avg_speed_kmh),
     max_speed_kmh: n(d.max_speed_kmh), avg_outside_temp_c: n(d.avg_outside_temp), start_soc: n(d.start_soc), end_soc: n(d.end_soc),
@@ -285,7 +285,8 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     start: withLoc ? point(d.start_lat, d.start_lon, pl) : null,
     end: withLoc ? point(d.end_lat, d.end_lon, pl) : null,
     cost_pln: d.energy_kwh !== null ? Number(d.energy_kwh) * price : null,
-    fuel_cost_pln: fuelCost(d.distance_km, fuel),
+    fuel_cost_pln: fuel.cost(d.distance_km, d.started_at),
+    fuel_price_pln_per_l: fuel.at(d.started_at).pricePerL,
   });
 
   app.get<{ Querystring: { vin?: string; from?: string; to?: string; limit: number; cursor?: string } }>(`/drives`, {
@@ -306,7 +307,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       [vins, req.query.from ?? null, req.query.to ?? null, c?.ts ?? null, c?.id ?? null, req.query.limit + 1])).rows;
     const more = r.length > req.query.limit;
     const rows = r.slice(0, req.query.limit);
-    const [pl, price, fuel] = await Promise.all([places(req), avgPricePerKwh(vins), getFuel(req.user.id)]);
+    const [pl, price, fuel] = await Promise.all([places(req), avgPricePerKwh(vins), fuelPricer(req.user.id)]);
     const last = rows.at(-1);
     return { data: rows.map((d) => drive(d, pl, hasLoc(req), price, fuel)), next_cursor: more && last ? encodeCursor(last.started_at, last.id) : null };
   });
@@ -324,7 +325,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     const d = (await query(`SELECT ${DRIVE_COLS} FROM drives d WHERE d.id=$1`, [req.params.id])).rows[0];
     if (!d || !req.vins.includes(d.vin)) throw new HttpError(404, 'Nie ma takiej jazdy');
     const withLoc = hasLoc(req);
-    const [pl, price, fuel] = await Promise.all([places(req), avgPricePerKwh([d.vin]), getFuel(req.user.id)]);
+    const [pl, price, fuel] = await Promise.all([places(req), avgPricePerKwh([d.vin]), fuelPricer(req.user.id)]);
     const pts = req.query.points ? (await query(
       `SELECT ts, lat, lon, speed_kmh, soc, energy_kwh, odometer_km, outside_temp FROM positions
        WHERE vin=$1 AND ts BETWEEN $2 AND COALESCE($3, now()) ORDER BY ts`, [d.vin, d.started_at, d.ended_at])).rows : [];
@@ -422,9 +423,11 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     const c = (await query(
       `SELECT count(*)::int AS charges, coalesce(sum(energy_added_kwh),0) AS energy_added_kwh, coalesce(sum(cost_pln),0) AS cost_pln
        FROM charges WHERE ended_at IS NOT NULL AND started_at >= $1 AND started_at < $2 AND vin = ANY($3::text[])`, [range.from, range.to, vins])).rows[0];
-    const fuel = await getFuel(req.user.id);
+    const [fuel, byMonth] = await Promise.all([fuelPricer(req.user.id), query<{ month: string; km: number }>(
+      `SELECT to_char(started_at AT TIME ZONE 'Europe/Warsaw', 'YYYY-MM') AS month, sum(distance_km) AS km
+       FROM drives WHERE ended_at IS NOT NULL AND started_at >= $1 AND started_at < $2 AND vin = ANY($3::text[]) GROUP BY 1`, [range.from, range.to, vins])]);
     const km = Number(d.distance_km), cost = Number(c.cost_pln);
-    const f = fuelCost(km, fuel);
+    const f = fuel.costByMonth(byMonth.rows);
     return {
       days: range.days, period: range.period, from: range.from, to: range.to,
       drives: d.drives, distance_km: km, driving_hours: Number(d.hours), energy_kwh: Number(d.energy_kwh), wh_per_km: n(d.wh_per_km),
@@ -470,6 +473,30 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
         charges: m.charges, energy_added_kwh: n(m.energy_added_kwh), dc_kwh: n(m.dc_kwh), cost_pln: n(m.cost_pln),
         cost_per_100km_pln: n(m.cost_per_100km_pln), fuel_cost_pln: n(m.fuel_cost_pln), saved_pln: n(m.saved_pln),
       })),
+    };
+  });
+
+  // --- Ceny paliwa (porównanie z autem spalinowym) ---
+  app.get<{ Querystring: { country?: string; fuel?: FuelType; months: number } }>(`/fuel-prices`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Ceny paliwa do porównań', tags: ['Statystyki'],
+      description: 'Ustawienia porównania z autem spalinowym i średnie miesięczne ceny benzyny 95 albo diesla w kraju (Biuletyn Naftowy Komisji Europejskiej, ceny z podatkami). '
+        + 'Każdy miesiąc ma własną cenę, więc koszty paliwa w jazdach i zestawieniach liczone są po cenach z tamtego miesiąca.',
+      querystring: { type: 'object', properties: {
+        country: { type: 'string', enum: [...FUEL_COUNTRIES], description: 'Kod kraju (domyślnie kraj z Ustawień)' },
+        fuel: { type: 'string', enum: FUEL_TYPES, description: 'petrol albo diesel (domyślnie paliwo z Ustawień)' },
+        months: { type: 'integer', minimum: 1, maximum: 240, default: 24, description: 'Ile miesięcy wstecz (1–240)' },
+      } },
+      response: res(S.FuelPrices),
+    },
+  }, async (req) => {
+    const v = await fuelSettingsView(req.user.id);
+    const rows = await listFuelPrices(req.query.country ?? v.country, req.query.fuel ?? v.fuelType, req.query.months);
+    return {
+      source: v.source, country: v.country, fuel_type: v.fuelType, consumption_l_per_100km: v.lPer100km, manual_price_pln_per_l: v.pricePerL,
+      current_price_pln_per_l: v.current.pricePerL, current_price_month: v.current.priceMonth, data_source: v.sourceName,
+      data: rows.map((r) => ({ month: r.month, price_pln_per_l: r.plnPerL, price_eur_per_l: r.eurPerL, eur_pln: r.eurPln, weeks: r.weeks })),
     };
   });
 

@@ -1,7 +1,7 @@
 import type { FuelSettings } from './settings.js';
 
 /** Koszt przejechania dystansu autem spalinowym (zł). */
-export function fuelCost(distanceKm: number | null | undefined, fuel: FuelSettings): number | null {
+export function fuelCost(distanceKm: number | null | undefined, fuel: Pick<FuelSettings, 'pricePerL' | 'lPer100km'>): number | null {
   if (distanceKm === null || distanceKm === undefined || !Number.isFinite(Number(distanceKm))) return null;
   if (!(fuel.pricePerL > 0) || !(fuel.lPer100km > 0)) return null;
   return (Number(distanceKm) * fuel.lPer100km * fuel.pricePerL) / 100;

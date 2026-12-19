@@ -26,9 +26,19 @@ export async function setUserSetting<T extends object>(userId: number, key: stri
   );
 }
 
-/** Porównanie z autem spalinowym: cena paliwa i spalanie. */
-export interface FuelSettings { pricePerL: number; lPer100km: number }
-export const FUEL_DEFAULTS: FuelSettings = { pricePerL: 6.0, lPer100km: 7.0 };
+/**
+ * Porównanie z autem spalinowym.
+ * source=auto: cena to średnia z danego miesiąca w wybranym kraju (Biuletyn Naftowy KE), pricePerL to cena zapasowa;
+ * source=manual: zawsze pricePerL wpisana przez użytkownika.
+ */
+export interface FuelSettings {
+  source: 'auto' | 'manual';
+  country: string;
+  fuelType: 'petrol' | 'diesel';
+  lPer100km: number;
+  pricePerL: number;
+}
+export const FUEL_DEFAULTS: FuelSettings = { source: 'auto', country: 'PL', fuelType: 'petrol', lPer100km: 8, pricePerL: 6.0 };
 export const getFuel = (userId: number) => getUserSetting(userId, 'fuel', FUEL_DEFAULTS);
 
 /** Które powiadomienia wysyłać. */

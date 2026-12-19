@@ -10,6 +10,7 @@ import { bootstrapAdmin, purgeOrphanData } from './lib/users.js';
 import { sealStoredSecrets } from './lib/secrets.js';
 import { buildApp } from './app.js';
 import { startLookRefresh } from './lib/carImage.js';
+import { startFuelPriceRefresh } from './lib/fuelPrices.js';
 import { pruneApiCalls } from './lib/apiUsage.js';
 
 const app = await buildApp();
@@ -30,6 +31,7 @@ const sealed = await sealStoredSecrets();
 if (sealed.teslaAccounts || sealed.users) console.log(`zaszyfrowano zapisane sekrety: konta Tesli ${sealed.teslaAccounts}, 2FA ${sealed.users}`);
 const stopIngest = startIngest();
 const stopLooks = startLookRefresh();
+const stopFuel = startFuelPriceRefresh();
 // Statystyki zapytań do Tesli trzymamy ok. 13 miesięcy
 // Raz na dobę: stare statystyki oraz dane aut bez właściciela (nic nie zostaje po usuniętym koncie)
 const prune = () => {
@@ -47,6 +49,7 @@ await app.listen({ port: config.port, host: '0.0.0.0' });
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, async () => {
     stopLooks();
+    stopFuel();
     await app.close();
     await stopIngest();
     await pool.end();

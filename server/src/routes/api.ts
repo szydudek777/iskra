@@ -14,8 +14,8 @@ import { paintName, refreshLook, teslaImageUrls } from '../lib/carImage.js';
 import { getVehicleDetails } from '../lib/details.js';
 import { analyzeIdle } from '../lib/idle.js';
 import { avgPricePerKwh, avgWhPerKm } from '../lib/stats.js';
-import { getFuel } from '../lib/settings.js';
-import { chargeEfficiency, fuelCost, kmFromEnergy } from '../lib/costs.js';
+import { fuelPricer } from '../lib/fuelPrices.js';
+import { chargeEfficiency, kmFromEnergy } from '../lib/costs.js';
 import { monthlyStats } from '../lib/monthly.js';
 import { resolvePeriod } from '../lib/period.js';
 
@@ -138,11 +138,12 @@ export async function apiRoutes(app: FastifyInstance) {
         req.query.place?.trim() ? req.query.place.trim() : null, req.user.id],
     );
     // Koszt prądu (średnia cena z ładowań) i ile kosztowałoby paliwo
-    const [price, fuel] = await Promise.all([avgPricePerKwh(vins), getFuel(req.user.id)]);
+    const [price, fuel] = await Promise.all([avgPricePerKwh(vins), fuelPricer(req.user.id)]);
     return r.rows.map((d) => ({
       ...d,
       cost_pln: d.energy_kwh !== null ? Number(d.energy_kwh) * price : null,
-      fuel_cost_pln: fuelCost(d.distance_km, fuel),
+      // Cena paliwa z miesiąca jazdy
+      fuel_cost_pln: fuel.cost(d.distance_km, d.started_at),
     }));
   });
 
@@ -159,9 +160,10 @@ export async function apiRoutes(app: FastifyInstance) {
       `SELECT count(*)::int AS n, avg(wh_per_km) AS avg_wh_per_km, avg(EXTRACT(EPOCH FROM (ended_at-started_at))/60) AS avg_duration_min,
               min(wh_per_km) AS best_wh_per_km
        FROM drives WHERE route_key=$1 AND id<>$2 AND ended_at IS NOT NULL AND vin = ANY($3::text[])`, [d.route_key, d.id, req.vins])).rows[0] : null;
-    const [price, fuel] = await Promise.all([avgPricePerKwh([d.vin]), getFuel(req.user.id)]);
+    const [price, pricer] = await Promise.all([avgPricePerKwh([d.vin]), fuelPricer(req.user.id)]);
     const electricity = d.energy_kwh !== null ? Number(d.energy_kwh) * price : null;
-    const fuelPln = fuelCost(d.distance_km, fuel);
+    const fuelPln = pricer.cost(d.distance_km, d.started_at);
+    const fuel = pricer.at(d.started_at);
     const costs = { price_per_kwh: price, electricity_pln: electricity, fuel_pln: fuelPln, saved_pln: electricity !== null && fuelPln !== null ? fuelPln - electricity : null, fuel };
     return { drive: d, points: downsample(pts, 1500), segments: segmentProfile(pts, 1), sameRoute: same, costs };
   });
@@ -186,7 +188,7 @@ export async function apiRoutes(app: FastifyInstance) {
        ORDER BY started_at DESC LIMIT $2`,
       [vins, limit, req.user.id, range?.from ?? null, range?.to ?? null],
     );
-    const [wh, fuel] = await Promise.all([avgWhPerKm(vins), getFuel(req.user.id)]);
+    const [wh, fuel] = await Promise.all([avgWhPerKm(vins), fuelPricer(req.user.id)]);
     return r.rows.map(({ e_start, e_end, ...c }) => {
       const battery = e_start !== null && e_end !== null && c.ended_at ? Number(e_end) - Number(e_start) : null;
       const eff = chargeEfficiency(c.energy_added_kwh, battery);
@@ -199,7 +201,7 @@ export async function apiRoutes(app: FastifyInstance) {
         efficiency_pct: eff,
         range_added_km: rangeAdded !== null && rangeAdded > 0 ? rangeAdded : null,
         km_equivalent: km,
-        fuel_cost_pln: fuelCost(km, fuel),
+        fuel_cost_pln: fuel.cost(km, c.started_at),
       };
     });
   });
@@ -240,11 +242,14 @@ export async function apiRoutes(app: FastifyInstance) {
        FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND vin = ANY($2::text[])
        GROUP BY 1 ORDER BY 1`, [p, vin])).rows;
     const costPerKm = Number(drives.distance_km) > 0 ? Number(charges.cost_pln) / Number(drives.distance_km) : null;
-    const fuel = await getFuel(req.user.id);
-    const fuelPln = fuelCost(drives.distance_km, fuel);
+    // Paliwo liczone po cenach z miesięcy, w których były jazdy
+    const [fuel, byMonth] = await Promise.all([fuelPricer(req.user.id), query<{ month: string; km: number }>(
+      `SELECT to_char(started_at AT TIME ZONE 'Europe/Warsaw', 'YYYY-MM') AS month, sum(distance_km) AS km
+       FROM drives WHERE ended_at IS NOT NULL AND started_at > now() - $1::interval AND vin = ANY($2::text[]) GROUP BY 1`, [p, vin])]);
+    const fuelPln = fuel.costByMonth(byMonth.rows);
     return {
       period: p, ...drives, ...charges, cost_per_100km_pln: costPerKm === null ? null : costPerKm * 100, perDay,
-      cost_per_km_pln: costPerKm, fuel_cost_pln: fuelPln, fuel_per_100km_pln: fuelCost(100, fuel),
+      cost_per_km_pln: costPerKm, fuel_cost_pln: fuelPln, fuel_per_100km_pln: fuel.cost(100, new Date()),
       saved_pln: fuelPln !== null ? fuelPln - Number(charges.cost_pln) : null,
     };
   });

@@ -1,33 +1,97 @@
 import { useEffect, useState } from 'react';
-import { api, type FuelSettings, type NotifySettings } from '../api';
+import { api, type FuelPriceMonth, type FuelSettings, type NotifySettings } from '../api';
 import { useApi } from '../hooks';
 import { currentSubscription, pushSupported, subscribePush, unsubscribePush } from '../push';
-import { fmt, fmtDate } from '../format';
-import { t, tServer } from '../i18n';
+import { fmt, fmtDate, monthName } from '../format';
+import { locale, t, tServer } from '../i18n';
 
-/** Porównanie z autem spalinowym: cena paliwa i spalanie. */
+/** Kraje z Biuletynu Naftowego KE (EU = średnia Unii); kolejność jak na liście w Ustawieniach. */
+const FUEL_COUNTRIES = ['PL', 'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT',
+  'LV', 'LT', 'LU', 'MT', 'NL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'EU'];
+
+const countryName = (code: string) => {
+  if (code === 'EU') return t('Średnia Unii Europejskiej');
+  try { return new Intl.DisplayNames([locale()], { type: 'region' }).of(code) ?? code; } catch { return code; }
+};
+
+/** Porównanie z autem spalinowym: spalanie oraz średnia cena paliwa z kraju (co miesiąc) albo cena wpisana ręcznie. */
 export function FuelSettingsCard() {
   const { data, reload } = useApi<FuelSettings>('/api/settings/fuel');
-  const [f, setF] = useState({ price: '', l: '' });
+  const [f, setF] = useState({ source: 'auto' as FuelSettings['source'], country: 'PL', fuelType: 'petrol' as FuelSettings['fuelType'], price: '', l: '' });
   const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => { if (data) setF({ price: String(data.pricePerL).replace('.', ','), l: String(data.lPer100km).replace('.', ',') }); }, [data]);
+  const { data: prices } = useApi<FuelPriceMonth[]>(`/api/fuel-prices?country=${f.country}&fuel=${f.fuelType}&months=12`);
+  useEffect(() => {
+    if (data) setF({ source: data.source, country: data.country, fuelType: data.fuelType, price: String(data.pricePerL).replace('.', ','), l: String(data.lPer100km).replace('.', ',') });
+  }, [data]);
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api('/api/settings/fuel', { method: 'PUT', body: { pricePerL: Number(f.price.replace(',', '.')), lPer100km: Number(f.l.replace(',', '.')) } });
+      await api('/api/settings/fuel', { method: 'PUT', body: {
+        source: f.source, country: f.country, fuelType: f.fuelType,
+        pricePerL: Number(f.price.replace(',', '.')), lPer100km: Number(f.l.replace(',', '.')),
+      } });
       setMsg(t('Zapisano')); reload();
-    } catch (err) { setMsg((err as Error).message); }
+    } catch (err) { setMsg(tServer((err as Error).message)); }
   };
+  const cur = data?.current;
+  const label = { fontSize: 13, display: 'flex', flexDirection: 'column' as const, gap: 4 };
   return (
     <div className="card">
-      <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>{t('Do porównania kosztów w jazdach, ładowaniach i analizie: ile kosztowałby ten sam dystans autem spalinowym (np. Twoim poprzednim).')}{data && <>{' '}{t('Teraz: {v} za 100 km.', { v: fmt(data.lPer100km * data.pricePerL, 2, 'zł') })}</>}
+      <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>
+        {t('Do porównania kosztów w jazdach, ładowaniach i analizie: ile kosztowałby ten sam dystans autem spalinowym (np. Twoim poprzednim).')}
+        {' '}{t('Podaj tylko średnie spalanie. Cenę paliwa aplikacja pobiera raz w miesiącu: to średnia cena w wybranym kraju, a każdy miesiąc w historii liczy się po cenie z tamtego miesiąca.')}
       </p>
-      <form className="row" onSubmit={save}>
-        <label className="muted" style={{ fontSize: 13 }}>{t('Cena paliwa (zł/l)')}<input style={{ maxWidth: 130 }} inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
-        <label className="muted" style={{ fontSize: 13 }}>{t('Spalanie (l/100 km)')}<input style={{ maxWidth: 130 }} inputMode="decimal" value={f.l} onChange={(e) => setF({ ...f, l: e.target.value })} /></label>
-        <button type="submit" style={{ alignSelf: 'flex-end' }}>{t('Zapisz')}</button>
-        {msg && <span className="muted" style={{ alignSelf: 'flex-end' }}>{msg}</span>}
+      {cur && (
+        <p style={{ fontSize: 14 }}>
+          {t('Teraz: {p} za litr, {v} za 100 km.', { p: fmt(cur.pricePerL, 2, 'zł'), v: fmt(cur.per100km, 2, 'zł') })}{' '}
+          <span className="muted">
+            {cur.priceKind === 'manual' ? t('Cena wpisana ręcznie.')
+              : cur.priceKind === 'estimate' && cur.priceMonth ? t('Miesiąc jeszcze trwa, więc liczymy go po średniej z: {m}.', { m: monthName(cur.priceMonth, true) })
+              : cur.priceMonth ? t('Średnia z: {m}.', { m: monthName(cur.priceMonth, true) }) : null}
+          </span>
+        </p>
+      )}
+      <form className="row" onSubmit={save} style={{ alignItems: 'flex-end' }}>
+        <label className="muted" style={label}>{t('Spalanie (l/100 km)')}<input style={{ maxWidth: 130 }} inputMode="decimal" value={f.l} onChange={(e) => setF({ ...f, l: e.target.value })} /></label>
+        <label className="muted" style={label}>{t('Cena paliwa')}
+          <select value={f.source} onChange={(e) => setF({ ...f, source: e.target.value as FuelSettings['source'] })}>
+            <option value="auto">{t('Średnia z kraju, co miesiąc')}</option>
+            <option value="manual">{t('Wpisana ręcznie')}</option>
+          </select>
+        </label>
+        <label className="muted" style={label}>{t('Paliwo')}
+          <select value={f.fuelType} onChange={(e) => setF({ ...f, fuelType: e.target.value as FuelSettings['fuelType'] })}>
+            <option value="petrol">{t('Benzyna 95')}</option>
+            <option value="diesel">{t('Diesel')}</option>
+          </select>
+        </label>
+        {f.source === 'auto' ? (
+          <label className="muted" style={label}>{t('Kraj')}
+            <select value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })}>
+              {FUEL_COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
+            </select>
+          </label>
+        ) : (
+          <label className="muted" style={label}>{t('Cena paliwa (zł/l)')}<input style={{ maxWidth: 130 }} inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
+        )}
+        <button type="submit">{t('Zapisz')}</button>
+        {msg && <span className="muted">{msg}</span>}
       </form>
+      {f.source === 'auto' && prices && (
+        prices.length ? (
+          <details style={{ marginTop: 12 }}>
+            <summary className="muted" style={{ fontSize: 13, cursor: 'pointer' }}>{t('Średnie ceny w ostatnich miesiącach')}</summary>
+            <table style={{ marginTop: 8 }}><thead><tr><th>{t('Miesiąc')}</th><th>{t('zł/l')}</th><th>{t('€/l')}</th></tr></thead>
+              <tbody>{prices.map((p) => (
+                <tr key={p.month}><td>{monthName(p.month, true)}</td><td>{fmt(p.plnPerL, 2)}</td><td>{fmt(p.eurPerL, 3)}</td></tr>
+              ))}</tbody>
+            </table>
+            <p className="muted" style={{ fontSize: 12 }}>{t('Źródło: {s} (ceny z podatkami, przeliczone na złote po kursie z biuletynu).', { s: data?.sourceName ?? 'Weekly Oil Bulletin' })}</p>
+          </details>
+        ) : (
+          <p className="muted" style={{ fontSize: 13 }}>{t('Ceny z kraju jeszcze się nie pobrały. Do tego czasu liczymy po cenie {p} zł/l.', { p: f.price || '–' })}</p>
+        )
+      )}
     </div>
   );
 }

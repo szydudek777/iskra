@@ -197,6 +197,30 @@ describe.skipIf(!url)('publiczne API v1', () => {
     expect(bat.json().soc).toBe(80);
   });
 
+  it('ceny paliwa: koszt jazdy po średniej z miesiąca, zapisane miesiące się nie zmieniają', async () => {
+    const fp = await import('../src/lib/fuelPrices.js');
+    const m = (back: number) => { const d = new Date(); d.setUTCDate(15); d.setUTCMonth(d.getUTCMonth() - back); return fp.monthKey(d); };
+    const row = (month: string, plnPerL: number) => ({ country: 'PL', month, fuel: 'petrol' as const, eurPerL: plnPerL / 4.3, plnPerL, eurPln: 4.3, weeks: 4 });
+    expect(await fp.storeMonthly([row(m(2), 5), row(m(1), 6)])).toBe(2);
+    // Ponowne pobranie biuletynu nie nadpisuje historii
+    expect(await fp.storeMonthly([row(m(1), 9)])).toBe(0);
+    const drv = (await get(fullKey, '/api/v1/drives?limit=1')).json().data[0];
+    expect(drv.fuel_price_pln_per_l).toBe(6);
+    expect(drv.fuel_cost_pln).toBeCloseTo(10 * 8 * 6 / 100); // domyślne spalanie 8 l/100 km
+    const r = (await get(fullKey, '/api/v1/fuel-prices?months=12')).json();
+    expect(r).toMatchObject({ source: 'auto', country: 'PL', fuel_type: 'petrol', consumption_l_per_100km: 8, current_price_pln_per_l: 6, current_price_month: m(1) });
+    expect(r.data.map((x: { month: string }) => x.month)).toEqual([m(1), m(2)]);
+    expect(r.data[0]).toMatchObject({ price_pln_per_l: 6, weeks: 4, eur_pln: 4.3 });
+    expect((await get(fullKey, '/api/v1/fuel-prices?country=XX')).statusCode).toBe(400);
+    // Ustawienia w aplikacji: spalanie i ręczna cena
+    const put = await app.inject({ method: 'PUT', url: '/api/settings/fuel', headers: { cookie }, payload: { source: 'manual', pricePerL: 7, lPer100km: 5 } });
+    expect(put.statusCode).toBe(200);
+    expect(put.json()).toMatchObject({ source: 'manual', country: 'PL', current: { pricePerL: 7, priceKind: 'manual' } });
+    expect((await get(fullKey, '/api/v1/drives?limit=1')).json().data[0].fuel_cost_pln).toBeCloseTo(10 * 5 * 7 / 100);
+    expect((await app.inject({ method: 'PUT', url: '/api/settings/fuel', headers: { cookie }, payload: { country: 'XX' } })).statusCode).toBe(400);
+    await app.inject({ method: 'PUT', url: '/api/settings/fuel', headers: { cookie }, payload: { source: 'auto', lPer100km: 8 } });
+  });
+
   it('cudze dane: 404, jak dla nieistniejących', async () => {
     expect((await get(otherKey, `/api/v1/vehicles/${VIN}`)).statusCode).toBe(404);
     expect((await get(otherKey, `/api/v1/drives/${drives[0]}`)).statusCode).toBe(404);

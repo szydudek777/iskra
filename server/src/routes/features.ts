@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
-import { FUEL_DEFAULTS, NOTIFY_DEFAULTS, getFuel, getNotify, setUserSetting } from '../lib/settings.js';
+import { NOTIFY_DEFAULTS, getFuel, getNotify, setUserSetting, type FuelSettings } from '../lib/settings.js';
+import { FUEL_COUNTRIES, FUEL_TYPES, fuelSettingsView, listFuelPrices, type FuelType } from '../lib/fuelPrices.js';
 import { oneVin, scope } from '../lib/access.js';
 import { sendPush, vapidKeys } from '../lib/notify.js';
 import { stretchesBetweenCharges, type RecCharge, type RecDrive } from '../lib/records.js';
@@ -12,14 +13,30 @@ import { validPushEndpoint } from '../lib/security.js';
 
 export async function featureRoutes(app: FastifyInstance) {
   // --- Porównanie z autem spalinowym ---
-  app.get('/api/settings/fuel', async (req) => getFuel(req.user.id));
-  app.put<{ Body: { pricePerL?: number; lPer100km?: number } }>('/api/settings/fuel', async (req, reply) => {
+  app.get('/api/settings/fuel', async (req) => fuelSettingsView(req.user.id));
+  app.put<{ Body: Partial<FuelSettings> }>('/api/settings/fuel', async (req, reply) => {
+    const cur = await getFuel(req.user.id);
     const b = req.body ?? {};
     const ok = (v: unknown, max: number) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v < max;
-    if (!ok(b.pricePerL, 100) || !ok(b.lPer100km, 50)) return reply.code(400).send({ error: 'Podaj cenę paliwa (zł/l) i spalanie (l/100 km)' });
-    const v = { ...FUEL_DEFAULTS, pricePerL: b.pricePerL!, lPer100km: b.lPer100km! };
+    if (b.lPer100km !== undefined && !ok(b.lPer100km, 50)) return reply.code(400).send({ error: 'Podaj spalanie (l/100 km)' });
+    if (b.pricePerL !== undefined && !ok(b.pricePerL, 100)) return reply.code(400).send({ error: 'Podaj cenę paliwa (zł/l)' });
+    if (b.source !== undefined && b.source !== 'auto' && b.source !== 'manual') return reply.code(400).send({ error: 'Nieznane źródło ceny paliwa' });
+    if (b.country !== undefined && !(FUEL_COUNTRIES as readonly string[]).includes(b.country)) return reply.code(400).send({ error: 'Nieznany kraj' });
+    if (b.fuelType !== undefined && !FUEL_TYPES.includes(b.fuelType)) return reply.code(400).send({ error: 'Nieznany rodzaj paliwa' });
+    const v: FuelSettings = {
+      source: b.source ?? cur.source, country: b.country ?? cur.country, fuelType: b.fuelType ?? cur.fuelType,
+      lPer100km: b.lPer100km ?? cur.lPer100km, pricePerL: b.pricePerL ?? cur.pricePerL,
+    };
     await setUserSetting(req.user.id, 'fuel', v);
-    return v;
+    return fuelSettingsView(req.user.id);
+  });
+  // Średnie miesięczne ceny paliwa w kraju (do podglądu w Ustawieniach)
+  app.get<{ Querystring: { country?: string; fuel?: string; months?: string } }>('/api/fuel-prices', async (req, reply) => {
+    const s = await getFuel(req.user.id);
+    const country = req.query.country ?? s.country, fuel = (req.query.fuel ?? s.fuelType) as FuelType;
+    if (!(FUEL_COUNTRIES as readonly string[]).includes(country) || !FUEL_TYPES.includes(fuel)) return reply.code(400).send({ error: 'Nieznany kraj albo rodzaj paliwa' });
+    const months = Math.min(Math.max(Number(req.query.months ?? 12) || 12, 1), 240);
+    return listFuelPrices(country, fuel, months);
   });
 
   // --- Powiadomienia ---

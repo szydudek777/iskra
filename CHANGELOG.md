@@ -2,6 +2,21 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.32.0] - 2026-12-19
+
+### Nowe
+- Porównanie z autem spalinowym liczy się teraz po prawdziwych cenach paliwa. Raz w miesiącu Mileva pobiera średnią cenę benzyny 95 i diesla w wybranym kraju (Biuletyn Naftowy Komisji Europejskiej, ceny z podatkami, 27 krajów UE i średnia Unii).
+- Każdy miesiąc w historii liczy się po cenie z tamtego miesiąca, więc nowe ceny nie zmieniają starszych wyliczeń. Dotyczy jazd, ładowań, Panelu i zestawienia miesięcznego w Analizie. Bieżący miesiąc, zanim się skończy, liczony jest po średniej z poprzedniego.
+- Ustawienia → Porównanie z autem spalinowym: podajesz tylko średnie spalanie (domyślnie 8 l/100 km), rodzaj paliwa i kraj. Pod spodem widać średnie ceny z ostatnich miesięcy. Nadal można wpisać własną cenę ręcznie.
+- W szczegółach jazdy obok spalania widać cenę litra użytą do porównania.
+- Publiczne API v1: nowa trasa `GET /api/v1/fuel-prices` (zakres `history:read`) z ustawieniami porównania i średnimi miesięcznymi cenami (`price_pln_per_l`, `price_eur_per_l`, `eur_pln`, `weeks`). Jazdy (`GET /api/v1/drives`, `GET /api/v1/drives/{id}`) mają nowe pole `fuel_price_pln_per_l`. Pole `fuel_cost_pln` w jazdach, podsumowaniach i zestawieniu miesięcznym liczy się teraz po cenie z danego miesiąca.
+
+### Uwagi
+- Ceny pochodzą z pliku historii biuletynu (ok. 4,5 MB, energy.ec.europa.eu). Serwer sprawdza raz na dobę, czy ma już cenę za poprzedni miesiąc, i tylko wtedy pobiera plik (zwykle 1–3 razy na początku miesiąca, bo biuletyn z ostatniego poniedziałku wychodzi kilka dni później). Przy pierwszym uruchomieniu dopisuje średnie od 2015 roku (ok. 8 tys. wierszy). Zapisanych miesięcy nigdy nie nadpisuje.
+- Złote liczone są po tygodniowym kursie euro z biuletynu, a ceny w euro dla innych krajów też przeliczane są na złote.
+- Dotychczasowe ustawienia zostają: spalanie się nie zmienia, a wpisana wcześniej cena służy jako zapasowa, gdyby ceny z kraju nie dały się pobrać. Domyślnie włączone są średnie ceny z Polski.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Nowa migracja `019_fuel_prices.sql` (tabela `fuel_prices`). Serwer musi mieć dostęp do energy.ec.europa.eu. Zmienne opcjonalne: `FUEL_PRICES=off` wyłącza pobieranie, `FUEL_PRICES_URL` podmienia adres pliku.
+
 ## [0.31.0] - 2026-12-19
 
 ### Nowe

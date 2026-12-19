@@ -63,7 +63,12 @@ export interface Charge {
   km_equivalent?: number | null; fuel_cost_pln?: number | null;
 }
 
-export interface FuelSettings { pricePerL: number; lPer100km: number }
+export interface FuelSettings {
+  source: 'auto' | 'manual'; country: string; fuelType: 'petrol' | 'diesel'; pricePerL: number; lPer100km: number;
+  current?: { pricePerL: number; priceMonth: string | null; priceKind: 'auto' | 'estimate' | 'manual'; per100km: number };
+  sourceName?: string; lastFetch?: { at: string; ok: boolean; newestWeek: string | null } | null;
+}
+export interface FuelPriceMonth { country: string; month: string; fuel: 'petrol' | 'diesel'; eurPerL: number; plnPerL: number; eurPln: number; weeks: number }
 export interface NotifySettings { unlocked: boolean; unlockedMinutes: number; rain: boolean; update: boolean }
 
 export interface Place { id: number; name: string; lat: number; lon: number; radius_m: number; price_per_kwh: number | null }
