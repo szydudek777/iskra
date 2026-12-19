@@ -2,6 +2,12 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.2.1 (19 grudnia 2026)
+
+### Poprawki
+- Przyciski „Zaloguj się”, „Wypróbuj” i link do dokumentacji API prowadzą tymczasowo do aplikacji pod tesla.ddk-software.com (adres app.mileva-app.com jeszcze nie działa).
+- Fonty nie są już wklejane do CSS jako data: URL, więc zabezpieczenia strony (CSP) ich nie blokują.
+
 ## 0.2.0 (19 grudnia 2026)
 
 ### Nowe
