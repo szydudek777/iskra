@@ -2,6 +2,12 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.3.1 (19 grudnia 2026)
+
+### Poprawki
+- Makieta Panelu: w kafelku „Ostatnia jazda” jest szkic trasy zamiast pustego pola.
+- Telefon obok makiety nie jest ucinany przy węższych oknach (ok. 1024 px).
+
 ## 0.3.0 (19 grudnia 2026)
 
 ### Nowe
