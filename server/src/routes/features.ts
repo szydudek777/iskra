@@ -6,6 +6,7 @@ import { oneVin, scope } from '../lib/access.js';
 import { sendPush, vapidKeys } from '../lib/notify.js';
 import { stretchesBetweenCharges, type RecCharge, type RecDrive } from '../lib/records.js';
 import { chargeSummary } from '../lib/chargeSummary.js';
+import { chargeSeries } from '../lib/chargeSeries.js';
 import { resolvePeriod } from '../lib/period.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
 import { validPushEndpoint } from '../lib/security.js';
@@ -103,6 +104,12 @@ export async function featureRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { vin?: string; days?: string; period?: string } }>('/api/charges/summary', async (req) => {
     const days = Math.min(Math.max(Number(req.query.days ?? 365) || 365, 1), 3650);
     return chargeSummary(req.user.id, scope(req, req.query.vin), await resolvePeriod(req.query.period, days));
+  });
+
+  // --- Ładowania w okresie dzień po dniu albo miesiąc po miesiącu (wykres na stronie Ładowania) ---
+  app.get<{ Querystring: { vin?: string; days?: string; period?: string } }>('/api/charges/series', async (req) => {
+    const days = Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 3650);
+    return chargeSeries(scope(req, req.query.vin), await resolvePeriod(req.query.period, days));
   });
 
   // --- Oprogramowanie: wersja, oczekująca aktualizacja, historia ---
