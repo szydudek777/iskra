@@ -90,6 +90,10 @@ const en = {
   ],
   "secK": "Security",
   "secT": "Your data stays in the EU",
+  "secMain": {
+    "t": "Read-only. No commands to your car.",
+    "d": "Mileva does not ask for permission to control your Tesla, so it cannot unlock the doors, start charging, turn on climate control or wake the car. It only reads and analyses data. Even if someone took over our server, they could not send a command to your car through it."
+  },
   "security": [
     {
       "t": "Servers in the European Union",
