@@ -2,6 +2,18 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.31.0] - 2026-12-19
+
+### Nowe
+- Ładowania: nowy filtr okresu. Szybkie wybory to teraz Ten miesiąc, Ten kwartał, To półrocze i Ten rok. Strona zawsze otwiera się na bieżącym miesiącu.
+- Obok jest lista „Konkretny okres”. Można w niej wybrać dowolny miesiąc, kwartał albo rok albo wpisać własny zakres dat od–do. Wybrany okres widać na przycisku listy, np. „III kwartał 2026”, a jego daty pod nagłówkiem „Podsumowanie”.
+- Filtr jest wspólnym elementem aplikacji, więc w kolejnych wersjach trafi do pozostałych widoków z danymi z okresu.
+- Publiczne API v1: parametr `period` w `GET /api/v1/charges/summary` i `GET /api/v1/stats/summary` przyjmuje nowe wartości: `this_quarter`, `this_half`, kwartał `RRRR-Q1`…`RRRR-Q4`, półrocze `RRRR-H1`/`RRRR-H2`, rok `RRRR` oraz dowolny zakres dni `RRRR-MM-DD..RRRR-MM-DD` (oba dni włącznie, najwyżej 10 lat). Dotychczasowe wartości działają jak wcześniej. Niemożliwy zakres (np. odwrócony) zwraca błąd 400.
+
+### Uwagi
+- Filtry „30 dni”, „90 dni”, „Rok”, „Poprzedni miesiąc” i „Poprzedni kwartał” zniknęły z interfejsu. Stare linki z `?period=last_month` nadal działają.
+- Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji.
+
 ## [0.30.3] - 2026-12-18
 
 ### Poprawki

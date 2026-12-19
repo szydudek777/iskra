@@ -11,7 +11,7 @@ import { chargeEfficiency, fuelCost } from '../lib/costs.js';
 import { downsample, findPlace, type Place } from '../lib/geo.js';
 import { monthlyStats } from '../lib/monthly.js';
 import { chargeSummary } from '../lib/chargeSummary.js';
-import { resolvePeriod } from '../lib/period.js';
+import { isPeriod, resolvePeriod } from '../lib/period.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { getFuel } from '../lib/settings.js';
 import { avgPricePerKwh } from '../lib/stats.js';
@@ -48,6 +48,12 @@ export const documented = (routes: V1Route[]) => routes.filter((r): r is DocRout
 function fail(reply: FastifyReply, status: number, code: string, message: string) {
   return reply.code(status).send({ error: { code, message } });
 }
+
+/** Okres z zapytania; zakres dat poprawny co do wzorca, ale niemożliwy (np. odwrócony) daje 400. */
+const periodOf = (q: { period?: string; days: number }) => {
+  if (q.period !== undefined && !isPeriod(q.period)) throw new HttpError(400, 'Nieprawidłowy okres: zakres dat musi mieć poprawne dni, początek nie później niż koniec i najwyżej 10 lat');
+  return resolvePeriod(q.period, q.days);
+};
 
 const CODES: Record<number, string> = { 400: 'bad_request', 401: 'unauthorized', 403: 'insufficient_scope', 404: 'not_found', 429: 'rate_limited' };
 
@@ -407,7 +413,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     },
   }, async (req) => {
     const vins = ownVin(req, req.query.vin);
-    const range = await resolvePeriod(req.query.period, req.query.days);
+    const range = await periodOf(req.query);
     const d = (await query(
       `SELECT count(*)::int AS drives, coalesce(sum(distance_km),0) AS distance_km, coalesce(sum(energy_kwh),0) AS energy_kwh,
               sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh_per_km,
@@ -438,7 +444,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       response: res(S.ChargeSummary),
     },
   }, async (req) => {
-    const s = await chargeSummary(req.user.id, ownVin(req, req.query.vin), await resolvePeriod(req.query.period, req.query.days));
+    const s = await chargeSummary(req.user.id, ownVin(req, req.query.vin), await periodOf(req.query));
     return {
       days: s.days, period: s.period, from: s.from, to: s.to, charges: s.charges, energy_added_kwh: s.grid_kwh, dc_kwh: s.dc_kwh,
       charging_hours: s.hours, cost_pln: s.cost_pln, avg_price_per_kwh_pln: s.avg_price_per_kwh, efficiency_pct: s.efficiency_pct,
