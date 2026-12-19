@@ -944,7 +944,6 @@ const UI: Record<string, string> = {
   'W tym DC': 'Of which DC',
   'Średnia cena': 'Average price',
   // Analiza: zakładki
-  'Trasy': 'Routes',
   'Postoje': 'Parking',
   // Filtr okresu w raportach (0.31.0)
   'Ten kwartał': 'This quarter',
