@@ -169,6 +169,7 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 .doc a.back { color: var(--accent); text-decoration: none; font-weight: 600; }
 
 @media (max-width: 900px) { .nav, .login { display: none; } }
+@media (max-width: 1180px) { .phone { right: 10px; bottom: -36px; } }
 @media (max-width: 700px) { .browser { display: none; } .phone { position: relative; right: auto; bottom: auto; width: min(320px, 82%); margin: 0 auto; } }
 @media (max-width: 520px) { .top .btn.white { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -211,7 +212,7 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 .m-bars i { display: block; width: 100%; height: calc(0.545cqw + var(--h) * 13.636cqw); border-radius: 0.727cqw; background: linear-gradient(180deg, #c38bff, #6a7dff); opacity: calc(.25 + var(--h)); box-shadow: 0 0 1.636cqw rgba(160,110,255,calc(var(--h) * .6)); }
 .m-bars small { font: 400 1.0cqw var(--body); color: #aab3dc; }
 .m-low { height: 13.636cqw; }
-.m-map { display: block; margin-top: 1.273cqw; height: 8.182cqw; border-radius: 1.091cqw; background: linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); }
+.m-map { display: block; width: 100%; margin-top: 1.273cqw; height: 8.182cqw; border-radius: 1.091cqw; background: linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); }
 .m-bat { background: linear-gradient(165deg, rgba(90,110,255,.25), rgba(140,90,255,.12)); }
 .m-prog { display: block; margin-top: 1.273cqw; height: 0.727cqw; border-radius: 0.818cqw; background: linear-gradient(90deg, #6EE7FF, #5B8CFF 50%, #B26BFF) 0 0 / 96.8% 100% no-repeat, rgba(255,255,255,.1); }
 

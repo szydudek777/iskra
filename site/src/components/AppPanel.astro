@@ -28,7 +28,7 @@ const bars = [0.75, 0, 0, 0.75, 0, 0, 0];
       <p class="m-big">{m.chargesVal} <em>{m.chargesUnit}</em></p>
       <div class="m-bars">{bars.map((v, i) => <div><i style={`--h:${v}`}></i><small>{m.days[i]}</small></div>)}</div>
     </div>
-    <div class="m-card m-low"><p class="m-h"><span>{m.lastDrive}</span><small>{m.lastDriveVal}</small></p><i class="m-map"></i></div>
+    <div class="m-card m-low"><p class="m-h"><span>{m.lastDrive}</span><small>{m.lastDriveVal}</small></p><svg class="m-map" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mrt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6EE7FF"/><stop offset="1" stop-color="#B26BFF"/></linearGradient></defs><path d="M0 30h300M0 60h300M75 0v90M150 0v90M225 0v90" stroke="rgba(255,255,255,.05)"/><path d="M0 80 C80 70 120 20 300 40M40 0 C60 40 50 70 90 90M180 0 C200 30 240 60 230 90" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6" vector-effect="non-scaling-stroke"/><path d="M24 72 C48 74 60 58 70 50 S96 30 118 38 S150 66 178 58 S206 28 226 24 S262 30 276 18" fill="none" stroke="url(#mrt)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="24" cy="72" r="5" fill="#6EE7FF"/><circle cx="276" cy="18" r="5" fill="#B26BFF"/></svg></div>
     <div class="m-card m-low"><p class="m-h"><span>{m.eff}</span></p><p class="m-big">{m.effVal} <em>Wh/km</em></p></div>
     <div class="m-card m-low m-bat"><p class="m-h"><span>{m.battery}</span><small>{m.more}</small></p><p class="m-big">{m.batteryVal}</p><i class="m-prog"></i></div>
   </div>
