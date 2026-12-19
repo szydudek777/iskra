@@ -9,6 +9,8 @@ import { APP_URL, API_DOCS_URL } from '../lib/config';
 import { PATHS, type Lang } from '../lib/paths';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
+import { DEFINITION, FACTS } from '../i18n/geo';
+import { appNode, faqNode, pageNode } from '../lib/schema';
 
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
@@ -18,9 +20,11 @@ const pilImg = [
   { src: '/img/postoje.jpg', w: 900, h: 318 },
   { src: '/img/krzywa.jpg', w: 900, h: 633 },
 ];
+const faqHref = { compare: PATHS[lang].compare, api: API_DOCS_URL, price: '#cennik' };
+const jsonld = [pageNode(lang, PATHS[lang].home, t.metaTitle, t.metaDesc), appNode(lang), faqNode(lang)];
 const n2 = (i: number) => String(i + 1).padStart(2, '0');
 ---
-<Base lang={lang} title={t.metaTitle} description={t.metaDesc} alt={{ pl: PATHS.pl.home, en: PATHS.en.home }}>
+<Base lang={lang} title={t.metaTitle} description={t.metaDesc} alt={{ pl: PATHS.pl.home, en: PATHS.en.home }} jsonld={jsonld}>
 <a class="skip" href="#tresc">{t.skip}</a>
 <div class="page">
 <div class="glow g1" aria-hidden="true"></div>
@@ -161,10 +165,17 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
   <p class="fine">{t.priceFoot}</p>
 </section>
 
+<section id="o-milevie" class="about" aria-labelledby="about-t">
+  <div class="center" style="max-width: 760px; margin-bottom: 36px"><p class="kicker">{t.aboutK}</p><h2 id="about-t" class="h2">{t.aboutT}</h2><p class="sub">{DEFINITION[lang]}</p></div>
+  <dl class="card facts">
+    {FACTS[lang].map((f) => <div><dt>{f.k}</dt><dd>{f.v}</dd></div>)}
+  </dl>
+</section>
+
 <section id="faq" class="faq" aria-labelledby="faq-t">
   <div class="center" style="margin-bottom: 36px"><p class="kicker">{t.faqK}</p><h2 id="faq-t" class="h2">{t.faqT}</h2></div>
   <div class="faq-list">
-    {t.faq.map((f, i) => <details class="card" open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+    {t.faq.map((f, i) => <details class="card" open={i === 0}><summary>{f.q}</summary><p>{f.a}{f.link && <> <a href={faqHref[f.link]}>{t.faqMore[f.link]} →</a></>}</p></details>)}
   </div>
 </section>
 

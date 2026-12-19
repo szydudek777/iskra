@@ -1,4 +1,5 @@
 /** Teksty strony (EN). Kluczowe hasła pochodzą z dokumentu „Mileva – Lean Canvas i plan przekazu”. */
+import { FAQ_EN } from './geo';
 const en = {
   "nav": [
     "Features",
@@ -153,39 +154,18 @@ const en = {
   "priceFoot": "Prices include VAT. Payments are handled by [payment provider].",
   "faqK": "FAQ",
   "faqT": "Frequently asked questions",
-  "faq": [
-    {
-      "q": "Which cars are supported?",
-      "a": "Tesla vehicles that support the Fleet API and fleet telemetry. The current list is in the documentation."
-    },
-    {
-      "q": "Do I need to install anything?",
-      "a": "No. Mileva runs in your browser on desktop, tablet and phone. No device is needed in the car."
-    },
-    {
-      "q": "Will I get a VAT invoice?",
-      "a": "Yes. [Payment provider] issues an invoice for every payment, including for companies."
-    },
-    {
-      "q": "What if Tesla changes the rules for data access?",
-      "a": "Mileva uses the API Tesla provides. If access is interrupted for more than 7 days, we refund a pro-rata part of your fee."
-    },
-    {
-      "q": "How do I cancel?",
-      "a": "In Settings, in one click. Your subscription runs until the end of the paid period."
-    },
-    {
-      "q": "Where is my data?",
-      "a": "On a server in the European Union. You can export it or delete your account with its history at any time. We erase the data immediately, and it leaves our backups within 14 days at the latest."
-    }
-  ],
+  "faq": FAQ_EN,
   "ctaT": "Start building your Tesla's history",
   "ctaSub": "14 days free. No app to install.",
+  "aboutK": "Mileva at a glance",
+  "aboutT": "Key facts",
+  "faqMore": { "compare": "See the comparison", "api": "API documentation", "price": "Go to pricing" },
   "foot": [
     "Terms",
     "Privacy policy",
     "API docs",
-    "Contact"
+    "Contact",
+    "Comparison with other apps"
   ],
   "disc": "Mileva is an independent app and is not affiliated with or sponsored by Tesla, Inc. Tesla is a trademark of Tesla, Inc.",
   "copy": "© 2026 Mileva",
@@ -234,8 +214,6 @@ const en = {
     "batteryVal": "96.8 %",
     "more": "Details",
     "limit": "limit 80%",
-    "odo2": "19,320",
-    "chg2": "108.6",
     "odo2": "19,320",
     "chg2": "108.6",
     "tabs": ["Dashboard", "Drives", "Battery", "Charging", "Analytics"]
