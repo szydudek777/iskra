@@ -13,6 +13,7 @@ import { monthlyStats } from '../lib/monthly.js';
 import { chargeSummary } from '../lib/chargeSummary.js';
 import { chargeSeries } from '../lib/chargeSeries.js';
 import { driveSeries } from '../lib/driveSeries.js';
+import { efficiencyReport } from '../lib/efficiency.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
@@ -456,6 +457,18 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       loss_kwh: s.loss_kwh, wh_per_km: s.wh_per_km, km_equivalent: s.km_equivalent, fuel_cost_pln: s.fuel_cost_pln, saved_pln: s.saved_pln,
     };
   });
+
+  app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/stats/consumption`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Zużycie energii w okresie', tags: ['Statystyki'],
+      description: 'Średnie zużycie w wybranym okresie z porównaniem do ostatnich 12 miesięcy, najoszczędniejsza i najmniej oszczędna jazda, przebieg zużycia dzień po dniu (okres do 62 dni) albo miesiąc po miesiącu oraz zużycie według prędkości i temperatury. To samo co zakładka Analiza → Zużycie.',
+      querystring: { type: 'object', properties: {
+        vin: S.vinQuery, days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' }, period: S.periodQuery,
+      } },
+      response: res(S.Consumption),
+    },
+  }, async (req) => efficiencyReport(ownVin(req, req.query.vin), await periodOf(req.query)));
 
   app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/drives/series`, {
     config: { scope: 'history:read' },

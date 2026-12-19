@@ -1,6 +1,4 @@
-import { MOTION } from '../motion';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { periodQuery } from '../periods';
@@ -10,44 +8,25 @@ import IdleStats from '../components/IdleStats';
 import ChargesChart from '../components/ChargesChart';
 import DrivesChart from '../components/DrivesChart';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
-import { plural, t } from '../i18n';
+import { t } from '../i18n';
+import ConsumptionTab from '../components/ConsumptionTab';
 
-interface Bucket { bucket: number; drives: number; distance_km: number; wh_per_km: number }
 interface RouteRow {
   route_key: string; drives: number; avg_distance_km: number; avg_duration_min: number; best_duration_min: number;
   avg_wh_per_km: number; best_wh_per_km: number; worst_wh_per_km: number; last_drive: string;
   start_lat: number | null; start_lon: number | null; end_lat: number | null; end_lon: number | null; start_place: string | null; end_place: string | null;
 }
 
-const axis = { stroke: '#A8AEDA', fontSize: 12 };
 const loc = (name: string | null, lat: number | null, lon: number | null) => name ?? (lat !== null && lon !== null ? `${lat.toFixed(3)}, ${lon.toFixed(3)}` : '–');
-
-function EffChart({ data, unit }: { data: Bucket[]; unit: string }) {
-  const rows = data.map((b) => ({ ...b, label: `${b.bucket}${unit}`, wh: Math.round(b.wh_per_km) }));
-  return (
-    <div className="card chart">
-      <ResponsiveContainer>
-        <BarChart data={rows}>
-          <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
-          <XAxis dataKey="label" {...axis} />
-          <YAxis {...axis} unit=" Wh" />
-          <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} formatter={(v, _n, p) => [`${v} Wh/km (${p.payload.drives} ${plural(p.payload.drives, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])}, ${Math.round(p.payload.distance_km)} km)`, t('Zużycie')]} />
-          <Bar isAnimationActive={MOTION} dataKey="wh">{rows.map((r, i) => <Cell key={i} fill={effColor(r.wh)} />)}</Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
 
 /** Zakładki Analizy: raporty pogrupowane tematycznie. „Inne” zbiera to, co nie pasuje do pozostałych. */
 const TABS = [
-  { key: 'drives', label: 'Jazdy' }, { key: 'idle', label: 'Postoje' }, { key: 'charges', label: 'Ładowania' }, { key: 'other', label: 'Inne' },
+  { key: 'drives', label: 'Jazdy' }, { key: 'consumption', label: 'Zużycie' }, { key: 'idle', label: 'Postoje' }, { key: 'charges', label: 'Ładowania' }, { key: 'other', label: 'Inne' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
 
 function RoutesTab({ period, onPick }: { period: string; onPick: (period: string) => void }) {
   const q = periodQuery(period);
-  const { data: eff } = useApi<{ bySpeed: Bucket[]; byTemp: Bucket[] }>(useVinPath(`/api/stats/efficiency?${q}`));
   const { data: routes } = useApi<RouteRow[]>(useVinPath(`/api/routes?${q}`));
   return (
     <>
@@ -76,17 +55,6 @@ function RoutesTab({ period, onPick }: { period: string; onPick: (period: string
         </div>
       )}
 
-      <div className="panels">
-      <section>
-      <h2>{t('Zużycie a średnia prędkość jazdy')}</h2>
-      {eff && (eff.bySpeed.length ? <EffChart data={eff.bySpeed} unit=" km/h" /> : <p className="muted">{t('Za mało danych.')}</p>)}
-
-      </section>
-      <section>
-      <h2>{t('Zużycie a temperatura na zewnątrz')}</h2>
-      {eff && (eff.byTemp.length ? <EffChart data={eff.byTemp} unit="°C" /> : <p className="muted">{t('Za mało danych.')}</p>)}
-      </section>
-      </div>
     </>
   );
 }
@@ -114,6 +82,7 @@ export default function Analysis() {
       <div style={{ marginTop: 14 }}><PeriodFilter value={period} onChange={setPeriod} /></div>
 
       {tab === 'drives' && <RoutesTab period={period} onPick={setPeriod} />}
+      {tab === 'consumption' && <ConsumptionTab period={period} onPick={setPeriod} />}
       {tab === 'idle' && <IdleStats period={period} />}
       {tab === 'charges' && <ChargesChart period={period} onPick={setPeriod} table />}
       {tab === 'other' && <MonthlyStats period={period} />}

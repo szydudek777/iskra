@@ -2,6 +2,21 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.35.0] - 2026-12-19
+
+### Nowe
+- Analiza: nowa zakładka „Zużycie” (druga, zaraz po Jazdach). Działa z tym samym filtrem okresu co pozostałe zakładki, domyślnie „Ten miesiąc”.
+- Liczniki: średnie zużycie w Wh/km z porównaniem do ostatnich 12 miesięcy, zużyta energia (kWh i kWh/100 km), najoszczędniejsza i najmniej oszczędna jazda w okresie (liczą się jazdy od 5 km, kliknięcie otwiera jazdę).
+- Wykres zużycia dzień po dniu (okres do dwóch miesięcy) albo miesiąc po miesiącu. Kolor słupka pokazuje zużycie (zielony oszczędnie, czerwony dużo), wartość jest na słupku, a linia pokazuje średnią temperaturę na zewnątrz. Kliknięcie słupka zawęża okres do tego dnia albo miesiąca.
+- Wykresy „Zużycie a średnia prędkość jazdy” i „Zużycie a temperatura na zewnątrz” przeniesione z zakładki Jazdy do Zużycia. Jazdy pokazują teraz kilometry, koszt i najczęstsze trasy.
+- Publiczne API: nowa trasa `GET /api/v1/stats/consumption` (zakres `history:read`, parametry `period`, `days`, `vin`). Pola: `period`, `from`, `to`, `bucket`, `summary` (`drives`, `distance_km`, `energy_kwh`, `wh_per_km`, `kwh_per_100km`, `avg_outside_temp_c`, `reference_wh_per_km`, `vs_reference_pct`), `best_drive` i `worst_drive` (`id`, `started_at`, `distance_km`, `wh_per_km`), `data` (`start`, `drives`, `distance_km`, `energy_kwh`, `wh_per_km`, `avg_outside_temp_c`), `by_speed` i `by_temp` (`bucket`, `drives`, `distance_km`, `wh_per_km`).
+
+### Poprawki
+- Jazdy: średnia prędkość nie pokazuje już nierealnych wartości (np. 31 602 km/h przy jeździe trwającej 0 minut). Przy jeździe krótszej niż minuta albo prędkości powyżej 250 km/h średnia prędkość jest pusta. Takie jazdy nie zawyżają też wykresu zużycia według prędkości.
+
+### Uwagi
+- Migracja `020_avg_speed_cleanup` uruchamia się sama przy starcie i czyści błędne średnie prędkości w zapisanych jazdach. Wdrożenie: zwykłe git pull i docker compose up -d --build.
+
 ## [0.34.2] - 2026-12-19
 
 ### Poprawki

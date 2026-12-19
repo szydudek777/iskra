@@ -5,7 +5,7 @@ import { pool, query } from './db.js';
 import { snapshot, batterySnapshot, num, parseTopic, cleanVersion, windowsOpen, BATTERY_FIELDS, type VehicleState, type Snapshot } from './lib/telemetry.js';
 import { checkAlerts } from './lib/notify.js';
 import { TripDetector, type DetectorEvent } from './lib/detector.js';
-import { computeDriveStats, type PositionPoint } from './lib/analysis.js';
+import { computeDriveStats, plausibleAvgSpeed, type PositionPoint } from './lib/analysis.js';
 import { chargeGridEnergy } from './lib/costs.js';
 import { findPlace, routeKey, type Place } from './lib/geo.js';
 import { LOCATION_FIELDS, locationAllowed } from './lib/privacy.js';
@@ -287,7 +287,7 @@ export function statsWithoutRoute(
     distance_km: distance,
     energy_kwh: energy !== null && energy >= 0 ? energy : null,
     wh_per_km: energy !== null && energy >= 0 ? (energy * 1000) / distance : null,
-    avg_speed_kmh: hours > 0 ? distance / hours : null,
+    avg_speed_kmh: plausibleAvgSpeed(distance, hours),
   };
 }
 
