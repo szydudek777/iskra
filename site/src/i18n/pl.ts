@@ -16,7 +16,7 @@ const pl = {
   "pos": "Twoje miejsce na statystyki i analizy Tesli",
   "h1a": "Cała historia Twojej Tesli",
   "h1b": "w jednym miejscu.",
-  "sub": "Statystyki i analizy każdej jazdy, każdego ładowania i każdej złotówki, zbierane automatycznie. Po polsku, w przeglądarce, z danymi w UE.",
+  "sub": "Statystyki i analizy każdej jazdy, każdego ładowania i każdej złotówki, zbierane automatycznie. Po polsku, w przeglądarce, bez instalowania.",
   "trialNote": "Bez instalowania aplikacji. Działa na komputerze, tablecie i telefonie.",
   "probK": "Znasz to?",
   "probT1": "Aplikacja w aucie pokazuje teraz.",
@@ -90,15 +90,15 @@ const pl = {
     }
   ],
   "secK": "Bezpieczeństwo",
-  "secT": "Twoje dane w UE",
+  "secT": "Twoje dane pod kontrolą",
   "secMain": {
     "t": "Tylko odczyt. Żadnych komend do auta.",
     "d": "Mileva nie prosi o uprawnienia do sterowania Twoją Teslą, więc nie otworzy drzwi, nie uruchomi ładowania ani klimatyzacji i nie wybudzi auta. Tylko czyta dane i je analizuje. Nawet gdyby ktoś przejął nasz serwer, nie wyśle przez niego komendy do Twojego auta."
   },
   "security": [
     {
-      "t": "Serwer w Unii Europejskiej",
-      "d": "Dane są przechowywane i przetwarzane w UE, zgodnie z RODO."
+      "t": "Dane tylko dla Ciebie",
+      "d": "Każdy widzi wyłącznie swoje auta i ich historię. Eksport i usunięcie konta w każdej chwili."
     },
     {
       "t": "Szyfrowane tokeny",
@@ -170,7 +170,7 @@ const pl = {
   "disc": "Mileva jest niezależną aplikacją i nie jest powiązana z Tesla, Inc. ani przez nią sponsorowana. Tesla jest znakiem towarowym Tesla, Inc.",
   "copy": "© 2026 Mileva",
   "metaTitle": "Mileva – statystyki i analizy dla właścicieli aut Tesla",
-  "metaDesc": "Cała historia Twojej Tesli w jednym miejscu: jazdy, ładowania, koszty w złotówkach i kondycja baterii. Po polsku, w przeglądarce, z danymi w UE. 14 dni za darmo.",
+  "metaDesc": "Cała historia Twojej Tesli w jednym miejscu: jazdy, ładowania, koszty w złotówkach i kondycja baterii. Po polsku, w przeglądarce, bez instalowania. 14 dni za darmo.",
   "skip": "Przejdź do treści",
   "langLabel": "Język",
   "menu": "Menu",

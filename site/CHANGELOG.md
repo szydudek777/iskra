@@ -2,6 +2,12 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.4.1 (20 grudnia 2026)
+
+### Poprawki
+- Usunięte zdania o serwerze w Unii Europejskiej (hasło, sekcja „Bezpieczeństwo”, „Mileva w skrócie”, FAQ, porównanie, opis strony, llms.txt). Obecny serwer stoi poza UE; wrócą po przeniesieniu aplikacji na serwer w UE.
+- Sekcja „Bezpieczeństwo” nazywa się teraz „Twoje dane pod kontrolą”, a kafel o serwerze w UE zastąpił „Dane tylko dla Ciebie”.
+
 ## 0.4.0 (20 grudnia 2026)
 
 ### Nowe
