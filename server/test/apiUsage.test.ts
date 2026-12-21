@@ -84,6 +84,13 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
   });
   afterAll(async () => { await app?.close(); await pool?.end(); fake?.close(); });
 
+  it('pełną historię zmian dostaje tylko administrator', async () => {
+    const get = (cookie: string) => app.inject({ method: 'GET', url: '/api/admin/changelog', headers: { cookie } });
+    expect((await get(adminCookie)).json().markdown).toMatch(/^## \[0\.36\.0\]/m);
+    expect((await get(bobCookie)).statusCode).toBe(403);
+    expect((await get('')).statusCode).toBe(401);
+  });
+
   it('każde wywołanie Fleet API trafia do statystyk z użytkownikiem, rodzajem i wynikiem', async () => {
     const { fleet } = await import('../src/lib/tesla.js');
     await fleet('/api/1/vehicles/VINBOB00000000001/vehicle_data?endpoints=charge_state', { token: 't', userId: bobId });

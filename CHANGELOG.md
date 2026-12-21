@@ -2,6 +2,19 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.37.0] - 2026-12-22
+
+### Nowe
+- Dwie historie zmian. Użytkownicy widzą w „Co nowego” krótką wersję, pisaną prostym językiem i bez spraw technicznych. Wersji bez zmian dla użytkowników (np. 0.36.0) w niej nie ma.
+
+### Administrator
+- „Co nowego” ma przełącznik: „Pełna” (wszystkie wpisy, jak dotąd) i „Dla użytkowników” (dokładnie to, co widzą użytkownicy).
+
+### Uwagi
+- Historia dla użytkowników jest w nowym pliku `CHANGELOG.users.md`. Dotychczasowe wpisy zostały przejrzane i napisane od nowa. Zasady są w CLAUDE.md, a test pilnuje zgodności obu plików.
+- Pełna historia nie jest już wbudowana w publiczne pliki strony. Oddaje ją trasa `/api/admin/changelog`, dostępna tylko dla administratora.
+- Publiczne API bez nowych tras i pól. Wdrożenie: zwykłe git pull i docker compose up -d --build. Bez migracji.
+
 ## [0.36.0] - 2026-12-21
 
 ### Nowe

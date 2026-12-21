@@ -82,7 +82,7 @@ Potrzebujesz VPS z Linuksem, Dockerem (z `docker compose`) i domeny (subdomeny),
 
 ## Wersje i historia zmian
 
-Każda zmiana trafia do [CHANGELOG.md](CHANGELOG.md) jako nowa wersja (np. 0.5.0 dla nowej funkcji, 0.5.1 dla poprawki). Numer wersji jest w `web/package.json` i `server/package.json`, a w aplikacji widać go w menu i w zakładce „Co nowego” (Ustawienia → Wersja aplikacji). Wydania są oznaczane tagami Git `vX.Y.Z`.
+Każda zmiana trafia do [CHANGELOG.md](CHANGELOG.md) (pełna historia, w aplikacji widzi ją administrator), a zmiany widoczne dla użytkowników także do [CHANGELOG.users.md](CHANGELOG.users.md), jako nowa wersja (np. 0.5.0 dla nowej funkcji, 0.5.1 dla poprawki). Numer wersji jest w `web/package.json` i `server/package.json`, a w aplikacji widać go w menu i w zakładce „Co nowego” (Ustawienia → Wersja aplikacji). Wydania są oznaczane tagami Git `vX.Y.Z`.
 
 ## Koszty Fleet API
 

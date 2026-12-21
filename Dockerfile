@@ -4,7 +4,7 @@ WORKDIR /app/web
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
-COPY CHANGELOG.md /app/CHANGELOG.md
+COPY CHANGELOG.users.md /app/CHANGELOG.users.md
 RUN npm run build
 
 # --- backend ---
@@ -24,6 +24,8 @@ COPY --from=server /app/server/dist ./dist
 COPY --from=server /app/server/migrations ./migrations
 COPY --from=server /app/server/package.json ./
 COPY --from=web /app/web/dist /app/web/dist
+# Pełna historia zmian: serwer oddaje ją tylko administratorowi
+COPY CHANGELOG.md /app/CHANGELOG.md
 USER node
 EXPOSE 3000
 CMD ["node", "dist/index.js"]

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { disable as disableTwoFactor } from '../lib/twofactor.js';
@@ -15,6 +16,11 @@ export async function adminRoutes(app: FastifyInstance) {
   app.addHook('onRequest', async (req, reply) => {
     if (!req.user?.is_admin) return reply.code(403).send({ error: 'Tylko dla administratora' });
   });
+
+  // Pełna historia zmian (z uwagami technicznymi); użytkownicy mają osobną, CHANGELOG.users.md, wbudowaną w stronę
+  app.get('/api/admin/changelog', async () => ({
+    markdown: await readFile(new URL('../../../CHANGELOG.md', import.meta.url), 'utf8'),
+  }));
 
   app.get('/api/admin/users', async () => {
     const fx = await usdPln();
