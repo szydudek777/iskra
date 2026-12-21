@@ -2,6 +2,14 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.4.2 (21 grudnia 2026)
+
+### Nowe
+- Stopka podaje, kto prowadzi Milevę: DDK Services Sp. z o.o. z numerem NIP (PL i EN). Te same dane są w danych strukturalnych strony.
+
+### Poprawki
+- Adres kontaktowy to teraz contact@mileva-app.com.
+
 ## 0.4.1 (20 grudnia 2026)
 
 ### Poprawki

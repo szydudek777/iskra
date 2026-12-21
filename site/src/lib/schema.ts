@@ -2,7 +2,7 @@
  * Dane strukturalne schema.org (JSON-LD) dla wyszukiwarek i asystentów AI.
  * Ceny (offers) dopiszemy, gdy cennik przestanie być szkicem.
  */
-import { SITE_URL, APP_URL, API_DOCS_URL } from './config';
+import { API_DOCS_URL, APP_URL, COMPANY, CONTACT_EMAIL, SITE_URL } from './config';
 import { PATHS, type Lang } from './paths';
 import { DEFINITION, FAQ_PL, FAQ_EN } from '../i18n/geo';
 import pl from '../i18n/pl';
@@ -20,6 +20,7 @@ export function baseGraph(lang: Lang) {
       '@type': 'Organization', '@id': ORG_ID, name: 'Mileva', url: SITE_URL,
       logo: abs('/favicon.svg'),
       description: lang === 'pl' ? pl.pos : en.pos,
+      legalName: COMPANY.name, vatID: `PL${COMPANY.taxId}`, email: CONTACT_EMAIL,
     },
     {
       '@type': 'WebSite', '@id': SITE_ID, name: 'Mileva', url: SITE_URL,
