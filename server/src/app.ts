@@ -46,6 +46,15 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   securityHeaders(app, { https: config.publicUrl.startsWith('https') });
   await app.register(cookie);
 
+  // Aplikacja przeniesiona pod nowy adres: stary przekierowuje strony, a API (integracje, otwarte karty) działa na nim dalej
+  const newHost = new URL(config.publicUrl).host;
+  app.addHook('onRequest', async (req, reply) => {
+    if (!config.oldHost || config.oldHost === newHost || req.host !== config.oldHost) return;
+    if (!['GET', 'HEAD'].includes(req.method) || /^\/(api|healthz)(\/|\?|$)/.test(req.url)) return;
+    // Sklejamy tekst, a nie new URL(req.url, …): adres typu //inna-strona.pl nie może zmienić hosta
+    return reply.redirect(`https://${newHost}${req.url}`, 302);
+  });
+
   app.get('/healthz', async () => ({ ok: true }));
   await app.register(authRoutes);
   // Publiczne API dla integracji: klucze API zamiast ciasteczka sesji, własne limity i dokumentacja

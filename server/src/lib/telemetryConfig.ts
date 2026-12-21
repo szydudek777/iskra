@@ -5,7 +5,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { config } from '../config.js';
-import { fleet } from './tesla.js';
+import { query } from '../db.js';
+import { accessToken, fleet } from './tesla.js';
 
 // Interwały w sekundach. Mniej pól i rzadsze odczyty = niższy koszt.
 export const FIELDS: Record<string, number> = {
@@ -48,8 +49,35 @@ export async function configureTelemetry(userId: number, vins: string[]) {
       exp: Math.floor(Date.now() / 1000) + 360 * 24 * 3600, // ważna ok. rok
     },
   };
-  return fleet<{ response?: { updated_vehicles?: number; skipped_vehicles?: Record<string, string[]> } }>(
+  const res = await fleet<{ response?: { updated_vehicles?: number; skipped_vehicles?: Record<string, string[]> } }>(
     '/api/1/vehicles/fleet_telemetry_config', { method: 'POST', body, via: 'proxy', userId });
+  // Nowa konfiguracja przyjęta: poprzednia aplikacja Tesli nie musi już odbierać danych z tych aut
+  const skipped = new Set(Object.values(res.response?.skipped_vehicles ?? {}).flat());
+  if ((res.response?.updated_vehicles ?? 0) > 0) await removePreviousTelemetry(userId, vins.filter((v) => !skipped.has(v)));
+  return res;
+}
+
+const deleteConfig = (vin: string, auth: { userId: number; token?: string }) =>
+  fleet(`/api/1/vehicles/${encodeURIComponent(vin)}/fleet_telemetry_config`, { method: 'DELETE', ...auth });
+
+/**
+ * Po zmianie aplikacji w Tesla Developer: wyłącza w autach telemetrię poprzedniej aplikacji (auto wysyłałoby dane
+ * podwójnie). Gdy wszystkie auta użytkownika są gotowe, usuwa stare tokeny. Nieudane próby wrócą przy następnej synchronizacji.
+ */
+export async function removePreviousTelemetry(userId: number, vins: string[]): Promise<void> {
+  const prev = await query<{ vins_done: string[] }>('SELECT vins_done FROM tesla_accounts_previous WHERE user_id=$1', [userId]);
+  if (!prev.rows[0]) return;
+  for (const vin of vins.filter((v) => !prev.rows[0].vins_done.includes(v))) {
+    try {
+      await deleteConfig(vin, { userId, token: await accessToken(userId, 'tesla_accounts_previous') });
+      await query('UPDATE tesla_accounts_previous SET vins_done = array_append(vins_done, $2) WHERE user_id=$1', [userId, vin]);
+    } catch (e) {
+      console.error('wyłączanie telemetrii poprzedniej aplikacji', vin, (e as Error).message);
+    }
+  }
+  await query(
+    `DELETE FROM tesla_accounts_previous p WHERE p.user_id=$1
+       AND NOT EXISTS (SELECT 1 FROM vehicles v WHERE v.user_id=$1 AND v.vin <> ALL (p.vins_done))`, [userId]);
 }
 
 /** Stan konfiguracji telemetrii w aucie (synced = auto pobrało konfigurację). */
@@ -75,10 +103,11 @@ export async function telemetryStatus(userId: number, vin: string) {
  * na nasz serwer, a my przestajemy płacić za nie Tesli. Błędy (np. wygasły token) nie przerywają usuwania.
  */
 export async function removeTelemetry(userId: number, vins: string[]): Promise<{ removed: number; failed: number }> {
+  await removePreviousTelemetry(userId, vins);
   let removed = 0, failed = 0;
   for (const vin of vins) {
     try {
-      await fleet(`/api/1/vehicles/${encodeURIComponent(vin)}/fleet_telemetry_config`, { method: 'DELETE', userId });
+      await deleteConfig(vin, { userId });
       removed++;
     } catch (e) {
       failed++;

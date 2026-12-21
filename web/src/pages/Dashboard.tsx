@@ -27,7 +27,7 @@ const today = () => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-export default function Dashboard({ teslaConnected }: { teslaConnected: boolean }) {
+export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaConnected: boolean; teslaReconnect?: boolean }) {
   const { vehicles, vehicle } = useVehicle();
   const { data: stats } = useApi<any>(useVinPath('/api/stats/summary?period=30d'));
   const { data: months } = useApi<Month[]>(useVinPath('/api/stats/monthly?months=12'));
@@ -105,6 +105,12 @@ export default function Dashboard({ teslaConnected }: { teslaConnected: boolean 
 
   return (
     <>
+      {teslaReconnect && (
+        <div className="card row between" style={{ marginBottom: 16 }}>
+          <span>{t('Połącz ponownie konto Tesli')}</span>
+          <Link to="/settings"><button>{t('Przejdź do ustawień')}</button></Link>
+        </div>
+      )}
       <header className="dash-head">
         <div>
           <p className="eyebrow">{today()}</p>

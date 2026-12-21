@@ -99,7 +99,9 @@ systemctl restart fail2ban
 
 step "Utwardzenie SSH"
 if [ -s "$HOME_DIR/.ssh/authorized_keys" ]; then
-  cat > /etc/ssh/sshd_config.d/99-iskra.conf <<'SSHD'
+  # 01-: sshd bierze pierwszą napotkaną wartość, a obrazy chmurowe mają 50-cloud-init.conf z włączonym hasłem
+  rm -f /etc/ssh/sshd_config.d/99-iskra.conf
+  cat > /etc/ssh/sshd_config.d/01-iskra.conf <<'SSHD'
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no

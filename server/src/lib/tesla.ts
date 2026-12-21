@@ -39,14 +39,40 @@ async function tokenRequest(body: Record<string, string>, userId: number | null 
   return (await res.json()) as TokenResponse;
 }
 
-async function saveTokens(userId: number, t: TokenResponse) {
+/** tesla_accounts = obecne połączenie; tesla_accounts_previous = tokeny poprzedniej aplikacji Tesli (zob. migracja 021). */
+type TokenTable = 'tesla_accounts' | 'tesla_accounts_previous';
+
+async function updateTokens(table: TokenTable, userId: number, t: TokenResponse) {
   await query(
-    `INSERT INTO tesla_accounts (user_id, access_token, refresh_token, expires_at, updated_at)
-     VALUES ($1, $2, $3, now() + make_interval(secs => $4), now())
-     ON CONFLICT (user_id) DO UPDATE SET access_token=EXCLUDED.access_token, refresh_token=EXCLUDED.refresh_token,
-       expires_at=EXCLUDED.expires_at, updated_at=now()`,
+    `UPDATE ${table} SET access_token=$2, refresh_token=$3, expires_at=now() + make_interval(secs => $4), updated_at=now() WHERE user_id=$1`,
     [userId, seal(t.access_token), seal(t.refresh_token), t.expires_in],
   );
+}
+
+/**
+ * Zapis tokenów po zalogowaniu do Tesli. Gdy poprzednie wydała inna aplikacja (zmienione TESLA_CLIENT_ID),
+ * odkładamy je, żeby po włączeniu nowej telemetrii wyłączyć w autach starą.
+ */
+export async function saveNewTokens(userId: number, t: TokenResponse) {
+  await query(
+    `INSERT INTO tesla_accounts_previous (user_id, client_id, access_token, refresh_token, expires_at, updated_at)
+     SELECT user_id, client_id, access_token, refresh_token, expires_at, updated_at FROM tesla_accounts
+     WHERE user_id=$1 AND client_id IS NOT NULL AND client_id <> $2
+     ON CONFLICT (user_id) DO NOTHING`,
+    [userId, config.tesla.clientId],
+  );
+  await query(
+    `INSERT INTO tesla_accounts (user_id, access_token, refresh_token, expires_at, updated_at, client_id)
+     VALUES ($1, $2, $3, now() + make_interval(secs => $4), now(), $5)
+     ON CONFLICT (user_id) DO UPDATE SET access_token=EXCLUDED.access_token, refresh_token=EXCLUDED.refresh_token,
+       expires_at=EXCLUDED.expires_at, client_id=EXCLUDED.client_id, updated_at=now()`,
+    [userId, seal(t.access_token), seal(t.refresh_token), t.expires_in, config.tesla.clientId],
+  );
+}
+
+/** Przy starcie: tokeny sprzed 0.36.0 nie mają zapisanej aplikacji, a wydała je ta ustawiona obecnie w .env. */
+export async function tagTeslaClient() {
+  if (config.tesla.clientId) await query('UPDATE tesla_accounts SET client_id=$1 WHERE client_id IS NULL', [config.tesla.clientId]);
 }
 
 export async function exchangeCode(userId: number, code: string) {
@@ -58,16 +84,16 @@ export async function exchangeCode(userId: number, code: string) {
     audience: config.tesla.audience,
     redirect_uri: `${config.publicUrl}/auth/tesla/callback`,
   }, userId);
-  await saveTokens(userId, t);
+  await saveNewTokens(userId, t);
 }
 
-/** Token partnera (client_credentials) – potrzebny tylko do rejestracji w regionie. */
+/** Token partnera (client_credentials) – rejestracja w regionie i dane aut według Tesli. Bez zakresów komend. */
 export async function partnerToken(): Promise<string> {
   const t = await tokenRequest({
     grant_type: 'client_credentials',
     client_id: config.tesla.clientId,
     client_secret: config.tesla.clientSecret,
-    scope: 'openid vehicle_device_data vehicle_cmds vehicle_charging_cmds',
+    scope: 'openid vehicle_device_data vehicle_location',
     audience: config.tesla.audience,
   });
   return t.access_token;
@@ -78,27 +104,35 @@ export async function hasTeslaAccount(userId: number): Promise<boolean> {
   return (r.rowCount ?? 0) > 0;
 }
 
+/** Konto połączone jeszcze przez poprzednią aplikację Tesli: działa dalej, ale trzeba je połączyć ponownie. */
+export async function needsReconnect(userId: number): Promise<boolean> {
+  const r = await query('SELECT 1 FROM tesla_accounts WHERE user_id=$1 AND client_id IS NOT NULL AND client_id <> $2', [userId, config.tesla.clientId]);
+  return (r.rowCount ?? 0) > 0;
+}
+
 export async function disconnectTesla(userId: number) {
+  await query('DELETE FROM tesla_accounts_previous WHERE user_id=$1', [userId]);
   await query('DELETE FROM tesla_accounts WHERE user_id=$1', [userId]);
 }
 
 // Odświeżenie tokenu robimy raz naraz dla danego użytkownika (Tesla unieważnia stary refresh token)
-const refreshing = new Map<number, Promise<string>>();
+const refreshing = new Map<string, Promise<string>>();
 
 /** Ważny token dostępu Tesli danego użytkownika (odświeżany, gdy wygasa). */
-export async function accessToken(userId: number): Promise<string> {
-  const r = await query<{ access_token: string; refresh_token: string; expires_at: Date }>('SELECT * FROM tesla_accounts WHERE user_id=$1', [userId]);
+export async function accessToken(userId: number, table: TokenTable = 'tesla_accounts'): Promise<string> {
+  const r = await query<{ access_token: string; refresh_token: string; expires_at: Date; client_id: string | null }>(`SELECT * FROM ${table} WHERE user_id=$1`, [userId]);
   const row = r.rows[0];
   if (!row) throw new Error('Konto Tesli nie jest połączone');
   if (row.expires_at.getTime() - Date.now() > 5 * 60_000) return unseal(row.access_token);
-  let p = refreshing.get(userId);
+  const key = `${table}:${userId}`;
+  let p = refreshing.get(key);
   if (!p) {
     p = (async () => {
-      const t = await tokenRequest({ grant_type: 'refresh_token', client_id: config.tesla.clientId, refresh_token: unseal(row.refresh_token) }, userId);
-      await saveTokens(userId, t);
+      const t = await tokenRequest({ grant_type: 'refresh_token', client_id: row.client_id ?? config.tesla.clientId, refresh_token: unseal(row.refresh_token) }, userId);
+      await updateTokens(table, userId, t);
       return t.access_token;
-    })().finally(() => refreshing.delete(userId));
-    refreshing.set(userId, p);
+    })().finally(() => refreshing.delete(key));
+    refreshing.set(key, p);
   }
   return p;
 }

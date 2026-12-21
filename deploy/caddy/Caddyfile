@@ -5,7 +5,7 @@
 	key_type rsa2048
 }
 
-{$DOMAIN} {
+{$APP_DOMAINS} {
 	# Bez kompresji dla mapy: plik czytany jest fragmentami (Range), a kafelki są już skompresowane
 	@compress not path /maps/*
 	encode @compress gzip

@@ -12,6 +12,8 @@ export const config = {
   mqttTopicBase: opt('MQTT_TOPIC_BASE', 'telemetry'),
   /** Publiczny adres aplikacji, np. https://tesla.example.pl */
   publicUrl: opt('PUBLIC_URL', 'http://localhost:3000'),
+  /** Poprzedni adres aplikacji (host): strony przekierowuje na PUBLIC_URL, API i telemetria działają na nim dalej */
+  oldHost: opt('OLD_HOST', ''),
   /** Pierwsze konto administratora (zakładane raz, gdy w bazie nie ma żadnego użytkownika). Potem loguje się tym e-mailem i hasłem. */
   adminEmail: opt('ADMIN_EMAIL', 'admin'),
   appPassword: opt('APP_PASSWORD', ''),

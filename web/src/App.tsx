@@ -145,7 +145,7 @@ export default function App() {
           </header>
           <main className="main">
             <Routes>
-              <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} />} />
+              <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} />} />
               <Route path="/drives" element={<Drives />} />
               <Route path="/drives/:id" element={<DriveDetail />} />
               <Route path="/battery" element={<Battery />} />

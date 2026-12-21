@@ -2,6 +2,20 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.36.0] - 2026-12-21
+
+### Nowe
+- Mileva może działać pod nowym adresem (docelowo app.mileva-app.com). Strony otwierane pod starym adresem przekierowują na nowy, a publiczne API odpowiada na obu. Pod nowym adresem trzeba się raz zalogować i włączyć powiadomienia.
+- Zmiana aplikacji Mileva w Tesli bez przerwy w danych: dotychczasowe połączenia działają, dopóki nie połączysz konta Tesli ponownie. Na Panelu i w Ustawieniach pojawia się wtedy prośba o ponowne połączenie. Historia jazd i ładowań zostaje.
+
+### Uwagi
+- Nowe zmienne w `.env`: `APP_DOMAIN` (nowy adres aplikacji) i `TESLA_KEY_DOMAIN` (domena zarejestrowana w Tesli). Bez nich nic się nie zmienia. Telemetria aut zostaje pod `DOMAIN`. Kolejność przełączenia: `docs/serwer.md`.
+- Tę wersję trzeba uruchomić raz ze starym `TESLA_CLIENT_ID`, zanim zostanie zmieniony: przy starcie zapisuje, która aplikacja wydała obecne tokeny.
+- Migracja `021_tesla_client` uruchamia się sama. Po włączeniu nowej telemetrii w aucie telemetria starej aplikacji jest w nim wyłączana.
+- Token partnera nie prosi już o uprawnienia do komend.
+- `scripts/vps-bootstrap.sh`: na serwerach z cloud-init logowanie hasłem przez SSH jest teraz faktycznie wyłączane (plik `01-iskra.conf`).
+- Publiczne API bez nowych tras i pól.
+
 ## [0.35.0] - 2026-12-19
 
 ### Nowe

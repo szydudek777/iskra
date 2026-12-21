@@ -98,6 +98,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
             }}>{t('Odłącz')}</button>}
           </div>
         )}
+        {me.teslaReconnect && <p>{t('Mileva ma nową aplikację w Tesli. Kliknij „Połącz ponownie”, a potem przy każdym aucie dodaj klucz i włącz telemetrię. Do tego czasu dane spływają po staremu, a historia zostaje.')}</p>}
         <p className="muted" style={{ fontSize: 13 }}>{t('Logujesz się na stronie Tesli. Aplikacja nie widzi Twojego hasła, dostaje tylko token z wybranymi uprawnieniami.')}</p>
       </div>
 

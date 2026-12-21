@@ -9,7 +9,7 @@ import { exportUserData } from '../lib/export.js';
 import { removeTelemetry } from '../lib/telemetryConfig.js';
 import { dropLocation, forgetVehicles } from '../ingest.js';
 import * as twoFactor from '../lib/twofactor.js';
-import { authorizeUrl, disconnectTesla, exchangeCode, hasTeslaAccount, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
+import { authorizeUrl, disconnectTesla, exchangeCode, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
 import { query } from '../db.js';
 import { config } from '../config.js';
 
@@ -71,6 +71,7 @@ export async function authRoutes(app: FastifyInstance) {
       user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password, twoFactor: u.totp_enabled,
         locationConsent: u.location_consent },
       teslaConnected: await hasTeslaAccount(u.id),
+      teslaReconnect: await needsReconnect(u.id),
       teslaConfigured: !!config.tesla.clientId,
       keyUrl: virtualKeyUrl(),
     };
