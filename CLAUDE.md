@@ -23,7 +23,9 @@ Stabilność v1: wolno dodawać pola i trasy. Nie wolno usuwać ani zmieniać na
 ## Wersje i historia zmian
 
 - Każda zmiana to nowa wersja: druga cyfra dla funkcji (0.20.0), trzecia dla poprawek (0.20.1).
-- Podbij `version` w `server/package.json` i `web/package.json` (oraz w lockfile'ach) i dopisz wpis po polsku na górze `CHANGELOG.md` (sekcje `### Nowe`, `### Poprawki`, `### Uwagi`; „Uwagi” i „Administrator” widzi tylko administrator).
+- Podbij `version` w `server/package.json` i `web/package.json` (oraz w lockfile'ach) i dopisz wpis po polsku na górze `CHANGELOG.md` (sekcje `### Nowe`, `### Poprawki`, `### Administrator`, `### Uwagi`).
+- Są dwie historie zmian. `CHANGELOG.md` jest pełny i widzi go tylko administrator. `CHANGELOG.users.md` widzą użytkownicy w „Co nowego”.
+- Jeśli zmiana jest widoczna dla zwykłego użytkownika, dopisz ją też do `CHANGELOG.users.md` (ta sama wersja i data): krótko, prostym językiem, z korzyścią dla użytkownika. Bez serwera, wdrożenia, migracji, zmiennych, kosztów Fleet API i funkcji administratora. Jeśli zmiana nic użytkownikowi nie daje, wersji tam nie dodawaj.
 - Zmiana publicznego API: wpis w CHANGELOG wymienia nowe trasy i pola v1.
 
 ## Testy
