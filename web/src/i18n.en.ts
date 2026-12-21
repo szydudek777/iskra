@@ -849,6 +849,8 @@ const UI: Record<string, string> = {
   'połączone': 'connected',
   'niepołączone': 'not connected',
   'Połącz ponownie': 'Reconnect',
+  'Mileva ma nową aplikację w Tesli. Kliknij „Połącz ponownie”, a potem przy każdym aucie dodaj klucz i włącz telemetrię. Do tego czasu dane spływają po staremu, a historia zostaje.': 'Mileva has a new app at Tesla. Click “Reconnect”, then add the key and turn on telemetry for each car. Until then your data keeps coming in as before, and your history stays.',
+  'Połącz ponownie konto Tesli': 'Reconnect your Tesla account',
   'Połącz z Teslą': 'Connect to Tesla',
   'Odśwież listę aut': 'Refresh car list',
   'Odłączyć konto Tesli? Auta przestaną wysyłać dane do Milevy do czasu ponownego połączenia i włączenia telemetrii.': 'Disconnect the Tesla account? The cars will stop sending data to Mileva until you reconnect and turn telemetry back on.',

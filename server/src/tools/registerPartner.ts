@@ -3,10 +3,9 @@
  * Wymaga, by klucz publiczny był już dostępny pod
  * https://<domena>/.well-known/appspecific/com.tesla.3p.public-key.pem
  */
-import { config } from '../config.js';
-import { fleet, partnerToken } from '../lib/tesla.js';
+import { fleet, keyDomain, partnerToken } from '../lib/tesla.js';
 
-const domain = new URL(config.publicUrl).hostname;
+const domain = keyDomain();
 const token = await partnerToken();
 const res = await fleet('/api/1/partner_accounts', { method: 'POST', body: { domain }, token });
 console.log('Zarejestrowano:', JSON.stringify(res, null, 2));

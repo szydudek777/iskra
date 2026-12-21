@@ -161,6 +161,20 @@ Odświeżanie danych raz w miesiącu (crontab):
 
 Dalej przejdź do README, od kroku 4: konto i aplikacja na developer.tesla.com, rejestracja w regionie EU, połączenie konta, wirtualny klucz i włączenie telemetrii.
 
+## Nowy adres aplikacji i nowa aplikacja w Tesla Developer
+
+Telemetria aut zostaje pod `DOMAIN`, więc ta domena musi dalej wskazywać na serwer.
+
+1. Rekord A nowej domeny → IP serwera.
+2. Wdróż wersję 0.36.0 lub nowszą **ze starym** `TESLA_CLIENT_ID` (zapisuje, która aplikacja wydała obecne tokeny).
+3. W `.env` ustaw `APP_DOMAIN` na nową domenę i uruchom samo Caddy: `docker compose up -d --no-deps caddy`. Sprawdź `https://NOWA_DOMENA/.well-known/appspecific/com.tesla.3p.public-key.pem`.
+4. W `.env` ustaw `TESLA_KEY_DOMAIN` na nową domenę oraz `TESLA_CLIENT_ID` i `TESLA_CLIENT_SECRET` nowej aplikacji. Zarejestruj ją, zanim przełączysz działającą aplikację:
+   `docker compose run --rm --no-deps app node dist/tools/registerPartner.js`
+5. Dopiero gdy rejestracja się uda: `docker compose up -d`.
+6. Każdy użytkownik: *Ustawienia* → *Połącz ponownie*, potem przy każdym aucie *Dodaj klucz* i *Włącz telemetrię*. Stara telemetria wyłącza się wtedy sama.
+
+Starej aplikacji w Tesla Developer nie usuwaj, dopóki wszyscy nie połączą się ponownie.
+
 ## Aktualizacja aplikacji
 
 ```bash
@@ -174,4 +188,4 @@ cd ~/iskra && git pull && docker compose up -d --build
 | Brak HTTPS / błąd certyfikatu | czy domena wskazuje na IP (`getent hosts`), czy porty 80/443 są otwarte, `docker compose logs caddy` |
 | Telemetria się restartuje | `docker compose logs telemetry`: zwykle brak certyfikatu w `data/caddy/...` (poczekaj na Caddy) |
 | Brak danych z auta | `docker compose logs app telemetry`, czy wirtualny klucz jest dodany, czy auto ma internet |
-| Nie mogę się zalogować przez SSH | zaloguj się przez konsolę w panelu dostawcy VPS i sprawdź `/etc/ssh/sshd_config.d/99-iskra.conf` |
+| Nie mogę się zalogować przez SSH | zaloguj się przez konsolę w panelu dostawcy VPS i sprawdź `/etc/ssh/sshd_config.d/01-iskra.conf` |
