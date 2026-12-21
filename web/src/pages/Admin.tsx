@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useApi } from '../hooks';
 import { fmt, fmtDate, zl } from '../format';
 import ApiUsage from '../components/ApiUsage';
-import { t } from '../i18n';
+import { getLang, LANGS, t, type Lang } from '../i18n';
 
 interface AdminUser {
   id: number; email: string; name: string | null; is_admin: boolean; disabled: boolean; must_change_password: boolean; totp_enabled: boolean;
@@ -43,8 +43,12 @@ export default function Admin({ myId }: { myId: number }) {
 /** Konta: zakładanie, reset hasła, blokada i usuwanie. */
 function Accounts({ myId }: { myId: number }) {
   const { data: users, reload, error } = useApi<AdminUser[]>('/api/admin/users');
+  const { data: mailCfg } = useApi<{ configured: boolean }>('/api/admin/mail');
   const [form, setForm] = useState({ email: '', name: '' });
-  const [secret, setSecret] = useState<{ email: string; password: string; isNew: boolean } | null>(null);
+  const [sendMail, setSendMail] = useState(true);
+  const [mailLang, setMailLang] = useState<Lang>(getLang());
+  const [busy, setBusy] = useState(false);
+  const [secret, setSecret] = useState<{ email: string; password: string; isNew: boolean; mail?: 'sent' | 'failed' | 'off' } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   const run = async (fn: () => Promise<void>) => {
@@ -54,11 +58,13 @@ function Accounts({ myId }: { myId: number }) {
 
   const create = (e: React.FormEvent) => {
     e.preventDefault();
+    setBusy(true);
     run(async () => {
-      const r = await api<{ user: AdminUser; password: string }>('/api/admin/users', { method: 'POST', body: form });
-      setSecret({ email: r.user.email, password: r.password, isNew: true });
+      const r = await api<{ user: AdminUser; password: string; mail: 'sent' | 'failed' | 'off' }>('/api/admin/users',
+        { method: 'POST', body: { ...form, sendMail: !!mailCfg?.configured && sendMail, mailLang } });
+      setSecret({ email: r.user.email, password: r.password, isNew: true, mail: r.mail });
       setForm({ email: '', name: '' });
-    });
+    }).finally(() => setBusy(false));
   };
   const reset = (u: AdminUser) => {
     if (!confirm(t('Ustawić nowe hasło startowe dla {email}? Zostanie wylogowany ze wszystkich urządzeń.', { email: u.email }))) return;
@@ -89,7 +95,9 @@ function Accounts({ myId }: { myId: number }) {
       {secret && (
         <div className="card" style={{ marginBottom: 18 }}>
           <h3 style={{ marginTop: 0 }}>{secret.isNew ? t('Konto założone') : t('Nowe hasło startowe')}</h3>
-          <p className="muted" style={{ fontSize: 13 }}>{t('Przekaż te dane użytkownikowi. Hasło widać tylko teraz; po pierwszym logowaniu użytkownik ustawi własne.')}</p>
+          {secret.mail === 'sent' && <p>{t('Mail z danymi do pierwszego logowania wysłany na {email}.', { email: secret.email })}</p>}
+          {secret.mail === 'failed' && <p className="error">{t('Konto działa, ale maila nie udało się wysłać. Przekaż dane samodzielnie.')}</p>}
+          <p className="muted" style={{ fontSize: 13 }}>{secret.mail === 'sent' ? t('Hasło widać tylko teraz, na wypadek gdyby mail nie dotarł. Po pierwszym logowaniu użytkownik ustawi własne.') : t('Przekaż te dane użytkownikowi. Hasło widać tylko teraz; po pierwszym logowaniu użytkownik ustawi własne.')}</p>
           <div className="row"><span className="muted">{t('Login:')}</span><span className="secret">{secret.email}</span></div>
           <div className="row" style={{ marginTop: 8 }}><span className="muted">{t('Hasło:')}</span><span className="secret">{secret.password}</span></div>
           <div className="row" style={{ marginTop: 12 }}>
@@ -104,8 +112,19 @@ function Accounts({ myId }: { myId: number }) {
         <form className="row" onSubmit={create}>
           <input style={{ maxWidth: 260 }} type="email" placeholder={t('E-mail')} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
           <input style={{ maxWidth: 200 }} placeholder={t('Imię (opcjonalnie)')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <button type="submit">{t('Załóż konto')}</button>
+          <button type="submit" disabled={busy}>{t('Załóż konto')}</button>
         </form>
+        {mailCfg?.configured && (
+          <div className="row" style={{ marginTop: 12 }}>
+            <label className="switch-row"><input type="checkbox" checked={sendMail} onChange={(e) => setSendMail(e.target.checked)} />{t('Wyślij użytkownikowi mail z danymi do pierwszego logowania')}</label>
+            {sendMail && (
+              <select aria-label={t('Język maila')} value={mailLang} onChange={(e) => setMailLang(e.target.value as Lang)}>
+                {LANGS.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+              </select>
+            )}
+          </div>
+        )}
+        {mailCfg && !mailCfg.configured && <p className="muted" style={{ fontSize: 13 }}>{t('Mail powitalny jest wyłączony: na serwerze nie ma ustawionej poczty (SMTP).')}</p>}
         <p className="muted" style={{ fontSize: 13 }}>{t('Aplikacja wygeneruje hasło startowe. Użytkownik sam połączy swoje konto Tesli i doda auta; widzi wyłącznie swoje auta. Koszty Fleet API za jego auta idą na Twoje konto deweloperskie Tesli.')}</p>
       </div>
 

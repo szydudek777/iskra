@@ -2,6 +2,18 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.38.0] - 2026-12-22
+
+### Administrator
+- Mail powitalny: po założeniu konta Mileva może wysłać użytkownikowi adres aplikacji, login i hasło startowe. Przy zakładaniu konta wybierasz, czy wysłać mail i w jakim języku (polski lub angielski).
+- Hasło startowe nadal widać raz na ekranie. Gdy maila nie uda się wysłać, konto i tak powstaje, a aplikacja o tym informuje.
+
+### Uwagi
+- Nowe zmienne w `.env`: `SMTP_HOST`, `SMTP_PORT` (domyślnie 465), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (domyślnie `SMTP_USER`). Bez nich wysyłka jest wyłączona i nic się nie zmienia. Opis: `docs/serwer.md`.
+- Próbny mail bez zakładania konta: `docker compose exec app node dist/tools/testMail.js adres`.
+- Nowa zależność serwera: `nodemailer`. Bez migracji.
+- Publiczne API bez nowych tras i pól: zakładanie kont jest tylko dla administratora.
+
 ## [0.37.0] - 2026-12-22
 
 ### Nowe

@@ -1,6 +1,6 @@
 {
   "name": "iskra-server",
-  "version": "0.37.0",
+  "version": "0.38.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,6 +19,7 @@
     "@fastify/static": "^11.0.0",
     "fastify": "^5.12.9",
     "mqtt": "^5.17.0",
+    "nodemailer": "^10.6.10",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "undici": "^8.14.1",

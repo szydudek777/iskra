@@ -161,6 +161,17 @@ Odświeżanie danych raz w miesiącu (crontab):
 
 Dalej przejdź do README, od kroku 4: konto i aplikacja na developer.tesla.com, rejestracja w regionie EU, połączenie konta, wirtualny klucz i włączenie telemetrii.
 
+## Poczta (mail powitalny)
+
+Opcjonalnie: po założeniu konta aplikacja wysyła użytkownikowi mail z adresem, loginem i hasłem startowym.
+
+1. W ustawieniach konta pocztowego utwórz hasło aplikacji (w Zoho: *Security* → *App Passwords*). Nie używaj zwykłego hasła do skrzynki.
+2. **[VPS]** W `.env` ustaw `SMTP_HOST`, `SMTP_USER` i `SMTP_PASSWORD` (oraz `SMTP_PORT`, jeśli inny niż 465).
+3. Uruchom ponownie aplikację i wyślij próbny mail (nie zakłada konta):
+   `docker compose exec app node dist/tools/testMail.js twoj@adres.pl`
+
+Bez tych ustawień konta zakłada się jak dotąd, a dane przekazujesz użytkownikowi samodzielnie.
+
 ## Nowy adres aplikacji i nowa aplikacja w Tesla Developer
 
 Telemetria aut zostaje pod `DOMAIN`, więc ta domena musi dalej wskazywać na serwer.

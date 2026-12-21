@@ -7,6 +7,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { currentStep, hotp } from '../src/lib/totp.js';
 
 const url = process.env.TEST_DATABASE_URL;
+const smtp = vi.hoisted(() => ({ sendMail: vi.fn() }));
+vi.mock('nodemailer', () => ({ default: { createTransport: () => smtp } }));
 
 describe.skipIf(!url)('wielu użytkowników', () => {
   let app: Awaited<ReturnType<typeof import('../src/app.js')['buildApp']>>;
@@ -32,7 +34,8 @@ describe.skipIf(!url)('wielu użytkowników', () => {
   };
 
   beforeAll(async () => {
-    Object.assign(process.env, { DATABASE_URL: url, SESSION_SECRET: 'test', APP_PASSWORD: '' });
+    Object.assign(process.env, { DATABASE_URL: url, SESSION_SECRET: 'test', APP_PASSWORD: '',
+      PUBLIC_URL: 'https://app.example.com', SMTP_HOST: 'smtp.example.com', SMTP_USER: 'kontakt@example.com', SMTP_PASSWORD: 'x' });
     const db = await import('../src/db.js');
     q = db.query; pool = db.pool;
     await q('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
@@ -160,6 +163,30 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     await call(adminCookie, 'PATCH', `/api/admin/users/${bobId}`, { disabled: true });
     expect((await call(bobCookie, 'GET', '/api/vehicles')).statusCode).toBe(401);
     expect((await app.inject({ method: 'POST', url: '/api/login', payload: { email: 'bob@example.com', password: r.json().password } })).statusCode).toBe(401);
+  });
+
+  it('mail powitalny: dane do pierwszego logowania, a błąd wysyłki nie blokuje założenia konta', async () => {
+    expect((await call(adminCookie, 'GET', '/api/admin/mail')).json()).toEqual({ configured: true });
+    // Bez zgody w formularzu nic nie wychodzi (konto Boba powstało wcześniej)
+    expect(smtp.sendMail).not.toHaveBeenCalled();
+
+    const ok = (await call(adminCookie, 'POST', '/api/admin/users', { email: 'Ela@Example.com', name: 'Ela', sendMail: true, mailLang: 'pl' })).json();
+    expect(ok.mail).toBe('sent');
+    const sent = smtp.sendMail.mock.calls[0][0];
+    expect(sent.to.address).toBe('ela@example.com');
+    expect(sent.from.address).toBe('kontakt@example.com');
+    for (const part of [sent.text, sent.html]) for (const x of ['https://app.example.com', 'ela@example.com', ok.password]) expect(part).toContain(x);
+    await login('ela@example.com', ok.password);
+
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    smtp.sendMail.mockRejectedValueOnce(Object.assign(new Error('odmowa'), { code: 'EAUTH', responseCode: 535 }));
+    const bad = (await call(adminCookie, 'POST', '/api/admin/users', { email: 'jan@example.com', sendMail: true })).json();
+    expect(bad.mail).toBe('failed');
+    expect(log.mock.calls.flat().join()).not.toMatch(new RegExp(`${bad.password}|jan@example.com`));
+    log.mockRestore();
+    await login('jan@example.com', bad.password);
+
+    for (const u of [ok, bad]) await call(adminCookie, 'DELETE', `/api/admin/users/${u.user.id}`);
   });
 
   it('usunięcie konta usuwa auta i historię tylko tego użytkownika', async () => {
@@ -414,7 +441,7 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     await q(`INSERT INTO drives (vin, started_at, ended_at, distance_km) VALUES ('VINORPHAN0000001', now() - interval '1 hour', now(), 3)`);
     await q(`INSERT INTO positions (vin, ts, lat, lon) VALUES ('VINORPHAN0000001', now(), 50.1, 19.9), ('VINGONE000000001', now(), 50.2, 19.8)`);
     await q(`INSERT INTO battery_samples (vin, ts) VALUES ('VINGONE000000001', now())`);
-    await q(`INSERT INTO telemetry_daily (day, vin, signals) VALUES (current_date, 'VINGONE000000001', 5), (current_date, 'bez-wlasciciela', 9)`);
+    await q(`INSERT INTO telemetry_daily (day, vin, signals) VALUES ((now() AT TIME ZONE 'Europe/Warsaw')::date, 'VINGONE000000001', 5), ((now() AT TIME ZONE 'Europe/Warsaw')::date, 'bez-wlasciciela', 9)`);
     await q(`INSERT INTO telemetry_fields_daily (day, vin, field, signals) VALUES (current_date, 'VINGONE000000001', 'Soc', 5)`);
     const kept = (await q(`SELECT count(*)::int AS n FROM positions WHERE vin='VINALICE00000001'`)).rows[0].n;
 

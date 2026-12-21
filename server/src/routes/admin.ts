@@ -8,6 +8,7 @@ import { userVins } from '../lib/access.js';
 import { COST_SQL, parseRange, usageReport } from '../lib/apiUsage.js';
 import { PRICE_USD } from '../lib/pricing.js';
 import { usdPln } from '../lib/fx.js';
+import { mailConfigured, sendWelcome } from '../lib/mail.js';
 import { forgetVehicles } from '../ingest.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
 
@@ -47,8 +48,12 @@ export async function adminRoutes(app: FastifyInstance) {
     return usageReport(from, to);
   });
 
-  // Nowe konto: hasło startowe pokazujemy administratorowi raz; użytkownik zmienia je przy pierwszym logowaniu
-  app.post<{ Body: { email?: string; name?: string; password?: string; isAdmin?: boolean } }>('/api/admin/users', async (req, reply) => {
+  // Czy serwer ma ustawioną pocztę (formularz pokazuje wtedy wysyłkę maila powitalnego)
+  app.get('/api/admin/mail', async () => ({ configured: mailConfigured() }));
+
+  // Nowe konto: hasło startowe pokazujemy administratorowi raz; użytkownik zmienia je przy pierwszym logowaniu.
+  // Na życzenie (sendMail) dane do pierwszego logowania idą też mailem do użytkownika.
+  app.post<{ Body: { email?: string; name?: string; password?: string; isAdmin?: boolean; sendMail?: boolean; mailLang?: string } }>('/api/admin/users', async (req, reply) => {
     const email = normEmail(String(req.body?.email ?? ''));
     if (!validEmail(email)) return reply.code(400).send({ error: 'Podaj poprawny adres e-mail' });
     const given = req.body?.password?.trim();
@@ -57,7 +62,10 @@ export async function adminRoutes(app: FastifyInstance) {
     if (exists.rowCount) return reply.code(409).send({ error: 'Konto z tym adresem już istnieje' });
     const password = given || generatePassword();
     const user = await createUser({ email, name: req.body?.name, password, isAdmin: !!req.body?.isAdmin, mustChange: true });
-    return { user, password };
+    const mail = req.body?.sendMail === true && mailConfigured()
+      ? ((await sendWelcome(user, password, req.body.mailLang === 'en' ? 'en' : 'pl')) ? 'sent' : 'failed')
+      : 'off';
+    return { user, password, mail };
   });
 
   app.patch<{ Params: { id: string }; Body: { name?: string; isAdmin?: boolean; disabled?: boolean } }>('/api/admin/users/:id', async (req, reply) => {
