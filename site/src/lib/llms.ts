@@ -2,7 +2,7 @@
  * Treść /llms.txt (skrót) i /llms-full.txt (pełne FAQ i porównanie) według propozycji llmstxt.org.
  * Budowana z tych samych tekstów co strona (src/i18n/geo.ts), więc się nie rozjeżdża.
  */
-import { SITE_URL, APP_URL, API_DOCS_URL } from './config';
+import { SITE_URL, APP_URL } from './config';
 import { PATHS } from './paths';
 import { COMPARE, DEFINITION, FACTS, FAQ_EN, FAQ_PL } from '../i18n/geo';
 import pl from '../i18n/pl';
@@ -30,7 +30,6 @@ function links() {
 - [Mileva – strona główna (polski)](${abs(PATHS.pl.home)}): funkcje, bezpieczeństwo, jak zacząć, cennik, FAQ
 - [Mileva vs Tessie, TeslaFi, TeslaMate and TezLab](${abs(PATHS.en.compare)}): fair comparison of Tesla statistics apps
 - [Mileva a Tessie, TeslaFi, TeslaMate i TezLab](${abs(PATHS.pl.compare)}): porównanie po polsku
-- [Public API v1 documentation](${API_DOCS_URL}): REST API with OpenAPI 3.1 for integrations (Home Assistant, scripts, spreadsheets)
 - [Web app (sign in / sign up)](${APP_URL})
 
 ## Optional
