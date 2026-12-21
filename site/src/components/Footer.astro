@@ -1,6 +1,6 @@
 ---
 import Logo from './Logo.astro';
-import { API_DOCS_URL, CONTACT_EMAIL } from '../lib/config';
+import { API_DOCS_URL, COMPANY, CONTACT_EMAIL } from '../lib/config';
 import { PATHS, type Lang } from '../lib/paths';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
@@ -8,11 +8,19 @@ interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = lang === 'pl' ? pl : en;
 const hrefs = [PATHS[lang].terms, PATHS[lang].privacy, API_DOCS_URL, `mailto:${CONTACT_EMAIL}`, PATHS[lang].compare];
+const company = [
+  t.operator.replace('{name}', COMPANY.name),
+  COMPANY.address,
+  `${t.taxId}: ${lang === 'pl' ? '' : 'PL'}${COMPANY.taxId}`,
+  COMPANY.krs && `KRS: ${COMPANY.krs}${COMPANY.court ? ` (${COMPANY.court})` : ''}`,
+  COMPANY.capital && `${t.capital}: ${COMPANY.capital}`,
+].filter(Boolean).join(', ');
 ---
 <footer>
   <div class="foot-brand">
     <Logo id="lf" height={16} href={PATHS[lang].home} />
     <p class="pos">{t.pos}</p>
+    <p class="disc">{company}.</p>
     <p class="disc">{t.disc}</p>
   </div>
   <nav class="foot-nav" aria-label={t.footNav}>
