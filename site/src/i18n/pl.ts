@@ -85,8 +85,8 @@ const pl = {
       "d": "Przełączasz się między autami jednym kliknięciem."
     },
     {
-      "t": "Publiczne API",
-      "d": "Dane w Home Assistant, Skrótach na iPhonie i arkuszach."
+      "t": "API na życzenie",
+      "d": "Dane w Home Assistant, Skrótach na iPhonie i arkuszach. Dostęp po kontakcie z nami."
     }
   ],
   "secK": "Bezpieczeństwo",
@@ -132,8 +132,8 @@ const pl = {
   ],
   "apiK": "Dla integracji",
   "apiT": "Twoje dane w Twoich narzędziach",
-  "apiSub": "Publiczne REST API v1 z dokumentacją OpenAPI 3.1. Klucz tylko do odczytu, z zakresami, które wybierasz.",
-  "apiCta": "Dokumentacja API",
+  "apiSub": "REST API v1 tylko do odczytu, z kluczem i zakresami, które wybierasz. Udostępniamy je na życzenie: napisz do nas, a prześlemy dostęp i dokumentację.",
+  "apiCta": "Napisz w sprawie API",
   "priceK": "Cennik",
   "priceT": "Płacisz za auto. Kolejne auta taniej.",
   "priceSub": "Wszystkie funkcje w każdym abonamencie. Pierwsze 14 dni za darmo.",
@@ -147,7 +147,7 @@ const pl = {
   "yearly": "Płatność roczna: [Z]% taniej",
   "incl": [
     "Wszystkie funkcje i aktualizacje",
-    "Eksport danych i API",
+    "Eksport danych, API na życzenie",
     "Rezygnacja w dowolnej chwili",
     "Wsparcie e-mail"
   ],
@@ -159,11 +159,10 @@ const pl = {
   "ctaSub": "14 dni za darmo. Bez instalowania aplikacji.",
   "aboutK": "Mileva w skrócie",
   "aboutT": "Najważniejsze fakty",
-  "faqMore": { "compare": "Zobacz porównanie", "api": "Dokumentacja API", "price": "Przejdź do cennika" },
+  "faqMore": { "compare": "Zobacz porównanie", "api": "Napisz do nas", "price": "Przejdź do cennika" },
   "foot": [
     "Regulamin",
     "Polityka prywatności",
-    "Dokumentacja API",
     "Kontakt",
     "Porównanie z innymi aplikacjami"
   ],

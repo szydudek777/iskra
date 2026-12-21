@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.5.0 (22 grudnia 2026)
+
+### Nowe
+- API udostępniamy na życzenie: strona nie linkuje już do dokumentacji API. Sekcja „Dla integracji”, kafel „API na życzenie”, cennik, FAQ, tabela porównania i opisy dla wyszukiwarek mówią, że dostęp i dokumentację wysyłamy po kontakcie. Przycisk „Napisz w sprawie API” otwiera e-mail z gotowym tematem. Ze stopki zniknął link „Dokumentacja API” (PL i EN).
+
 ## 0.4.3 (21 grudnia 2026)
 
 ### Nowe

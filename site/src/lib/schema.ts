@@ -2,7 +2,7 @@
  * Dane strukturalne schema.org (JSON-LD) dla wyszukiwarek i asystentów AI.
  * Ceny (offers) dopiszemy, gdy cennik przestanie być szkicem.
  */
-import { API_DOCS_URL, APP_URL, COMPANY, CONTACT_EMAIL, SITE_URL } from './config';
+import { APP_URL, COMPANY, CONTACT_EMAIL, SITE_URL } from './config';
 import { PATHS, type Lang } from './paths';
 import { DEFINITION, FAQ_PL, FAQ_EN } from '../i18n/geo';
 import pl from '../i18n/pl';
@@ -44,7 +44,6 @@ export function appNode(lang: Lang) {
     browserRequirements: 'Requires a modern web browser with JavaScript.',
     inLanguage: ['pl', 'en'],
     installUrl: APP_URL,
-    softwareHelp: API_DOCS_URL,
     screenshot: abs('/img/panel.jpg'),
     audience: { '@type': 'Audience', audienceType: lang === 'pl' ? 'Właściciele aut Tesla' : 'Tesla owners', geographicArea: { '@type': 'Place', name: 'Europe' } },
     featureList: [...t.pillars.flatMap((p) => p.p), ...t.extras.map((e) => e.t)],

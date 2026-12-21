@@ -85,8 +85,8 @@ const en = {
       "d": "Switch between cars in one click."
     },
     {
-      "t": "Public API",
-      "d": "Your data in Home Assistant, iPhone Shortcuts and spreadsheets."
+      "t": "API on request",
+      "d": "Your data in Home Assistant, iPhone Shortcuts and spreadsheets. Access after you contact us."
     }
   ],
   "secK": "Security",
@@ -132,8 +132,8 @@ const en = {
   ],
   "apiK": "For integrations",
   "apiT": "Your data in your tools",
-  "apiSub": "A public REST API v1 with OpenAPI 3.1 docs. Read-only keys with the scopes you choose.",
-  "apiCta": "API documentation",
+  "apiSub": "A read-only REST API v1 with keys and scopes you choose. It is available on request: write to us and we will send you access and the documentation.",
+  "apiCta": "Ask about the API",
   "priceK": "Pricing",
   "priceT": "Pay per car. Extra cars cost less.",
   "priceSub": "Every feature in every subscription. The first 14 days are free.",
@@ -147,7 +147,7 @@ const en = {
   "yearly": "Yearly billing: [Z]% less",
   "incl": [
     "Every feature and update",
-    "Data export and API",
+    "Data export, API on request",
     "Cancel at any time",
     "Email support"
   ],
@@ -159,11 +159,10 @@ const en = {
   "ctaSub": "14 days free. No app to install.",
   "aboutK": "Mileva at a glance",
   "aboutT": "Key facts",
-  "faqMore": { "compare": "See the comparison", "api": "API documentation", "price": "Go to pricing" },
+  "faqMore": { "compare": "See the comparison", "api": "Contact us", "price": "Go to pricing" },
   "foot": [
     "Terms",
     "Privacy policy",
-    "API docs",
     "Contact",
     "Comparison with other apps"
   ],

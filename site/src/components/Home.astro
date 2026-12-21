@@ -5,7 +5,7 @@ import Footer from './Footer.astro';
 import Logo from './Logo.astro';
 import AppPanel from './AppPanel.astro';
 import AppPhone from './AppPhone.astro';
-import { APP_URL, API_DOCS_URL } from '../lib/config';
+import { APP_URL, CONTACT_EMAIL } from '../lib/config';
 import { PATHS, type Lang } from '../lib/paths';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
@@ -20,7 +20,8 @@ const pilImg = [
   { src: '/img/postoje.jpg', w: 900, h: 318 },
   { src: '/img/krzywa.jpg', w: 900, h: 633 },
 ];
-const faqHref = { compare: PATHS[lang].compare, api: API_DOCS_URL, price: '#cennik' };
+const apiMail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(lang === 'pl' ? 'Dostęp do API Milevy' : 'Mileva API access')}`;
+const faqHref = { compare: PATHS[lang].compare, api: apiMail, price: '#cennik' };
 const jsonld = [pageNode(lang, PATHS[lang].home, t.metaTitle, t.metaDesc), appNode(lang), faqNode(lang)];
 const n2 = (i: number) => String(i + 1).padStart(2, '0');
 ---
@@ -124,7 +125,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
     <p class="kicker">{t.apiK}</p>
     <h2 id="api-t" class="h2">{t.apiT}</h2>
     <p>{t.apiSub}</p>
-    <a href={API_DOCS_URL}>{t.apiCta} →</a>
+    <a href={apiMail}>{t.apiCta} →</a>
   </div>
   <div class="card code">
 <pre><span class="c">$</span> curl -H "Authorization: Bearer $MILEVA_KEY" \
