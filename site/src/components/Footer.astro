@@ -9,12 +9,10 @@ const { lang } = Astro.props;
 const t = lang === 'pl' ? pl : en;
 const hrefs = [PATHS[lang].terms, PATHS[lang].privacy, API_DOCS_URL, `mailto:${CONTACT_EMAIL}`, PATHS[lang].compare];
 const company = [
-  t.operator.replace('{name}', COMPANY.name),
-  COMPANY.address,
-  `${t.taxId}: ${lang === 'pl' ? '' : 'PL'}${COMPANY.taxId}`,
-  COMPANY.krs && `KRS: ${COMPANY.krs}${COMPANY.court ? ` (${COMPANY.court})` : ''}`,
-  COMPANY.capital && `${t.capital}: ${COMPANY.capital}`,
-].filter(Boolean).join(', ');
+  `${t.operator.replace('{name}', COMPANY.name)}, ${COMPANY.street}, ${COMPANY.postalCode} ${COMPANY.city}${t.companyCountry}`,
+  `${t.taxId}: ${lang === 'pl' ? '' : 'PL'}${COMPANY.taxId}, KRS: ${COMPANY.krs} (${t.court})`,
+  t.capital,
+].join('. ');
 ---
 <footer>
   <div class="foot-brand">

@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.4.3 (21 grudnia 2026)
+
+### Nowe
+- Stopka zawiera pełne dane spółki: adres siedziby, KRS z sądem rejestrowym i kapitał zakładowy (PL i EN).
+
 ## 0.4.2 (21 grudnia 2026)
 
 ### Nowe

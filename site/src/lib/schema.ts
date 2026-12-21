@@ -21,6 +21,7 @@ export function baseGraph(lang: Lang) {
       logo: abs('/favicon.svg'),
       description: lang === 'pl' ? pl.pos : en.pos,
       legalName: COMPANY.name, vatID: `PL${COMPANY.taxId}`, email: CONTACT_EMAIL,
+      address: { '@type': 'PostalAddress', streetAddress: COMPANY.street, postalCode: COMPANY.postalCode, addressLocality: COMPANY.city, addressCountry: 'PL' },
     },
     {
       '@type': 'WebSite', '@id': SITE_ID, name: 'Mileva', url: SITE_URL,
