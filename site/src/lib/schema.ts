@@ -67,6 +67,15 @@ export function pageNode(lang: Lang, path: string, name: string, description: st
   };
 }
 
+/** Artykuł poradnika: tytuł, daty i wydawca. */
+export function articleNode(path: string, headline: string, description: string, published: string, modified: string) {
+  return {
+    '@type': 'Article', '@id': `${abs(path)}#article`, headline, description, inLanguage: 'pl',
+    mainEntityOfPage: abs(path), datePublished: published, dateModified: modified,
+    author: { '@id': ORG_ID }, publisher: { '@id': ORG_ID }, image: abs('/img/panel.jpg'),
+  };
+}
+
 export function breadcrumb(lang: Lang, items: { name: string; path: string }[]) {
   return {
     '@type': 'BreadcrumbList',

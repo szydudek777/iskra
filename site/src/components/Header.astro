@@ -4,7 +4,7 @@ import { APP_URL } from '../lib/config';
 import { PATHS, type Lang, type PageKey } from '../lib/paths';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
-interface Props { lang: Lang; page: PageKey; }
+interface Props { lang: Lang; /** 'guide': poradnik, tylko po polsku; przełącznik EN prowadzi na angielską stronę główną. */ page: PageKey | 'guide'; }
 const { lang, page } = Astro.props;
 const t = lang === 'pl' ? pl : en;
 const home = PATHS[lang].home;
@@ -17,8 +17,8 @@ const ids = ['funkcje', 'bezpieczenstwo', 'jak-zaczac', 'cennik', 'faq'];
   </nav>
   <div class="actions">
     <div class="lang" role="group" aria-label={t.langLabel}>
-      <a href={PATHS.pl[page]} hreflang="pl" lang="pl" aria-current={lang === 'pl' ? 'true' : undefined}>PL</a>
-      <a href={PATHS.en[page]} hreflang="en" lang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+      <a href={page === 'guide' ? Astro.url.pathname : PATHS.pl[page]} hreflang="pl" lang="pl" aria-current={lang === 'pl' ? 'true' : undefined}>PL</a>
+      <a href={PATHS.en[page === 'guide' ? 'home' : page]} hreflang="en" lang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
     </div>
     <a class="login" href={APP_URL}>{t.login}</a>
     <a class="btn white" href={`${page === 'home' ? '' : home}#cennik`}>{t.try}</a>

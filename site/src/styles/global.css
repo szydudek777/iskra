@@ -261,3 +261,51 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 .cmp .card p { margin: 0; color: var(--mut); font-size: 15px; line-height: 1.55; }
 .cmp .cta-row { margin: 64px 0 0; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 @media (max-width: 520px) { .facts { padding: 4px 18px; grid-template-columns: 1fr; } .facts > div { grid-template-columns: 1fr; gap: 4px; } }
+
+/* Cennik bez kwot */
+.price-l .checks.plain { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* Poradnik */
+.guides { padding: 80px 0 0; }
+.guide-cards { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); max-width: 980px; margin: 0 auto; }
+.guide-cards a { padding: 26px; text-decoration: none; display: flex; flex-direction: column; gap: 10px; }
+.guide-cards a:hover { border-color: rgba(143,216,255,.5); }
+.guide-cards h3 { margin: 0; font-size: 21px; line-height: 1.25; } .guide-cards p { margin: 0; color: var(--mut); font-size: 15.5px; line-height: 1.55; }
+.guide-cards span { margin-top: auto; color: var(--accent); font-weight: 600; font-size: 15px; }
+.guide { max-width: 780px; margin: 0 auto; padding: 48px 0 100px; }
+.guide .crumbs { font-size: 14px; color: var(--mut2); } .guide .crumbs a { color: var(--soft); }
+.guide h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.08; margin: 18px 0 14px; text-wrap: balance; }
+.guide .upd { margin: 0 0 28px; font-size: 14px; color: var(--mut2); }
+.guide .intro { font-size: clamp(18px, 2vw, 20px); line-height: 1.6; color: var(--ink); margin: 0 0 20px; }
+.guide h2 { font-size: clamp(24px, 3vw, 31px); line-height: 1.2; margin: 56px 0 14px; }
+.guide h3 { font-size: 19px; margin: 28px 0 8px; }
+.guide > p, .guide li { font-size: 17px; line-height: 1.65; color: var(--mut); }
+.guide > p b, .guide li b { color: var(--ink); }
+.guide > p a, .guide li a, .guide .src a { color: var(--accent); }
+.guide > ul, .guide > ol { padding-left: 22px; } .guide li { margin: 8px 0; }
+.guide .src { font-size: 14px; line-height: 1.6; color: var(--mut2); }
+.guide .guide-cards { margin-top: 32px; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--card); margin: 20px 0 12px; }
+.tbl table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.tbl th, .tbl td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--mut); vertical-align: top; }
+.tbl th { color: var(--soft); font-size: 14px; } .tbl tr:last-child td { border-bottom: 0; } .tbl td:nth-child(2) { white-space: nowrap; color: var(--ink); }
+.bars { margin: 24px 0 14px; padding: 22px 24px; }
+.bars figcaption { font-weight: 600; font-size: 16px; margin-bottom: 16px; }
+.bars dl { margin: 0; display: grid; gap: 14px; }
+.bars dl > div { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: center; }
+.bars dt { font-size: 15px; color: var(--soft); line-height: 1.35; } .bars dt small { display: block; font-size: 13px; color: var(--mut2); }
+.bars dd { margin: 0; display: flex; align-items: center; gap: 12px; }
+.bars .track { flex: 1; } .bars .track i { display: block; height: 14px; border-radius: 0 4px 4px 0; background: #5B8CFF; } .bars .track i.muted { background: #6b7399; }
+.bars dd b { width: 56px; text-align: right; font-variant-numeric: tabular-nums; font-size: 15.5px; }
+.calc { padding: 24px; }
+.calc .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.calc label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--soft); }
+.calc input, .calc select { width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22); background: #0e1333; color: var(--ink); font: 16px var(--body); }
+.calc .res { margin: 22px 0 14px; padding: 18px 20px; border-radius: 16px; background: rgba(91,140,255,.14); display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.calc .res p { margin: 0; } .calc .res span { display: block; font-size: 14px; color: var(--soft); }
+.calc .res b { font-family: var(--display); font-size: 25px; font-variant-numeric: tabular-nums; }
+.calc .src { margin: 0; }
+.guide-cta { margin-top: 64px; padding: 30px; background: linear-gradient(120deg, rgba(110,231,255,.14), rgba(91,140,255,.18), rgba(178,107,255,.18)); }
+.guide-cta h2 { margin: 0 0 10px; font-size: 25px; } .guide-cta p { margin: 0 0 20px; color: var(--soft); font-size: 16px; line-height: 1.6; }
+.guide .more { margin-top: 28px; }
+@media (max-width: 600px) { .bars dl > div { grid-template-columns: 1fr; gap: 6px; } .bars, .calc { padding: 18px; } }

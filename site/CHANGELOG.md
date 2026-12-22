@@ -2,6 +2,18 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.6.0 (22 grudnia 2026)
+
+### Nowe
+- Poradnik po polsku, pod adresem /poradnik/, z dwoma artykułami: „Degradacja baterii Tesli” oraz „Ile kosztuje ładowanie Tesli” z kalkulatorem kosztu 100 km. Każda liczba ma źródło i datę, a przykłady pochodzą z dwóch prawdziwych aut (bez lokalizacji i VIN).
+- Linki do poradnika na stronie głównej (PL), w stopce, w mapie witryny i w llms.txt.
+
+### Poprawki
+- Z cennika i FAQ zniknęły niewypełnione pola (kwoty, rabat roczny, operator płatności). Do startu sprzedaży jest tam „Cenę podamy przed startem sprzedaży” (PL i EN).
+
+### Uwagi
+- Ceny prądu i paliwa w poradniku są w `src/lib/charging.ts`. Trzeba je odświeżać raz w miesiącu.
+
 ## 0.5.0 (22 grudnia 2026)
 
 ### Nowe

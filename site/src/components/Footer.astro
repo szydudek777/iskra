@@ -2,6 +2,7 @@
 import Logo from './Logo.astro';
 import { COMPANY, CONTACT_EMAIL } from '../lib/config';
 import { PATHS, type Lang } from '../lib/paths';
+import { GUIDE_INDEX } from '../lib/guides';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
 interface Props { lang: Lang; }
@@ -23,6 +24,7 @@ const company = [
   </div>
   <nav class="foot-nav" aria-label={t.footNav}>
     {t.foot.map((a, i) => <a href={hrefs[i]}>{a}</a>)}
+    {lang === 'pl' && <a href={GUIDE_INDEX}>Poradnik</a>}
     <span>{t.copy}</span>
   </nav>
 </footer>
