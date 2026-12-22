@@ -20,8 +20,7 @@
 1. Serwis pozwala przeglądać i analizować dane Pojazdów pobierane z API Tesli, w szczególności:
    1. bieżący stan Pojazdu, np. poziom naładowania, zasięg, temperatury, zamki, okna i opony,
    2. historię jazd i ładowań, a za zgodą Użytkownika także trasy i miejsca na mapie,
-   3. statystyki zużycia energii, kosztów i kondycji baterii,
-   4. powiadomienia o zdarzeniach dotyczących Pojazdu.
+   3. statystyki zużycia energii, kosztów i kondycji baterii.
 2. Serwis tylko odczytuje dane. Nie wysyła do Pojazdu poleceń, np. otwarcia drzwi, włączenia klimatyzacji lub rozpoczęcia ładowania.
 3. Na prośbę Użytkownika Usługodawca udostępnia interfejs API do odczytu jego własnych danych. Użytkownik odpowiada za bezpieczne przechowywanie kluczy API i przestrzega limitów podanych w dokumentacji.
 4. Dane w Serwisie mają charakter informacyjny. Pochodzą z systemów Tesli, więc mogą być opóźnione, niepełne lub niedokładne. Koszty, zużycie i kondycja baterii są wyliczane szacunkowo.

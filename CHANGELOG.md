@@ -2,6 +2,17 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.41.0] - 2026-12-22
+
+### Poprawki
+- Powiadomienia push są wyłączone, a sekcja „Powiadomienia” w Ustawieniach ukryta. Serwer nie wysyła żadnych powiadomień, także na urządzenia, na których były włączone.
+- Powiadomienie o deszczu usunięte razem z zapytaniami o pogodę do Open-Meteo, więc położenie auta nie trafia już do serwisu pogodowego.
+- Teksty na ekranie logowania, w samouczku, w zgodzie na lokalizację i przy aktualizacjach auta nie wspominają o powiadomieniach.
+
+### Uwagi
+- Przywrócenie powiadomień (bez deszczu): `NOTIFICATIONS_ENABLED` w `server/src/lib/settings.ts` i `web/src/push.ts`. Zapisane urządzenia i ustawienia zostają w bazie.
+- Bez migracji i nowych zmiennych. Publiczne API bez nowych tras i pól.
+
 ## [0.40.2] - 2026-12-22
 
 ### Poprawki

@@ -20,8 +20,7 @@
 1. The Service lets you view and analyse Vehicle data obtained from the Tesla API, in particular:
    1. the current state of the Vehicle, such as charge level, range, temperatures, locks, windows and tyres,
    2. drive and charging history and, with the User's consent, routes and places on a map,
-   3. statistics on energy use, costs and battery health,
-   4. notifications about events concerning the Vehicle.
+   3. statistics on energy use, costs and battery health.
 2. The Service only reads data. It does not send commands to the Vehicle, such as unlocking doors, switching on climate control or starting charging.
 3. On request, the Provider makes available an API for reading the User's own data. The User is responsible for keeping API keys safe and complies with the limits given in the documentation.
 4. Data in the Service is for information only. It comes from Tesla's systems, so it may be delayed, incomplete or inaccurate. Costs, consumption and battery health are estimates.

@@ -12,12 +12,12 @@ const pl = {
   "try": "Poproś o dostęp",
   "tryLong": "Poproś o dostęp",
   "how": "Jak to działa",
-  "eyebrow": "Dla właścicieli aut Tesla",
+  "eyebrow": "Aplikacja dla właścicieli aut Tesla",
   "pos": "Twoje miejsce na statystyki i analizy Tesli",
   "h1a": "Cała historia Twojej Tesli",
   "h1b": "w jednym miejscu.",
   "sub": "Statystyki i analizy każdej jazdy, każdego ładowania i każdej złotówki, zbierane automatycznie. Po polsku, w przeglądarce, bez instalowania.",
-  "trialNote": "Bez instalowania aplikacji. Działa na komputerze, tablecie i telefonie.",
+  "trialNote": "Niczego nie instalujesz. Działa na komputerze, tablecie i telefonie.",
   "probK": "Znasz to?",
   "probT1": "Aplikacja w aucie pokazuje teraz.",
   "probT2": "Mileva pokazuje wszystko, co było.",
@@ -70,6 +70,12 @@ const pl = {
       ]
     }
   ],
+  "heatK": "Mapa cieplna",
+  "heatT": "Zobacz, gdzie jeździsz najczęściej.",
+  "heatD": "Wszystkie jazdy na jednej mapie. Im częściej jeździsz daną drogą, tym jaśniej świeci: od pojedynczych przejazdów po codzienne trasy.",
+  "heatP": ["Dowolny okres: tydzień, miesiąc albo cały rok", "Okres zawęzisz jednym kliknięciem w wykres", "Mapa z naszego serwera, bez zewnętrznego śledzenia", "Tylko jeśli zgodzisz się na zapis lokalizacji"],
+  "heatAlt": "Mapa cieplna jazd w Milevie: najczęstsze drogi świecą najjaśniej",
+  "heatNote": "Na zrzucie przykładowe jazdy demonstracyjne.",
   "extraK": "Także w Milevie",
   "extras": [
     {
@@ -77,8 +83,8 @@ const pl = {
       "d": "Bateria, zasięg, temperatury i zamki odświeżane z telemetrii."
     },
     {
-      "t": "Powiadomienia",
-      "d": "Koniec ładowania, otwarta szyba, spadek ciśnienia w oponie."
+      "t": "Historia aktualizacji",
+      "d": "Wersje oprogramowania auta z datą instalacji."
     },
     {
       "t": "Kilka aut na jednym koncie",
@@ -175,8 +181,8 @@ const pl = {
   "companyCountry": "",
   "court": "Sąd Rejonowy w Bielsku-Białej, VIII Wydział Gospodarczy KRS",
   "capital": "Kapitał zakładowy: 5000 zł",
-  "metaTitle": "Mileva – statystyki i analizy dla właścicieli aut Tesla",
-  "metaDesc": "Cała historia Twojej Tesli w jednym miejscu: jazdy, ładowania, koszty w złotówkach i kondycja baterii. Po polsku, w przeglądarce, bez instalowania. 14 dni za darmo.",
+  "metaTitle": "Mileva – aplikacja dla właścicieli aut Tesla: jazdy, koszty, bateria",
+  "metaDesc": "Aplikacja z całą historią Twojej Tesli: jazdy, ładowania, koszty w złotówkach i kondycja baterii. Po polsku, w przeglądarce, bez instalowania. 14 dni za darmo.",
   "skip": "Przejdź do treści",
   "langLabel": "Język",
   "menu": "Menu",

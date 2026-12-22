@@ -90,6 +90,20 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
       </div>
     ))}
   </div>
+  <div class="heat">
+    <div class="text">
+      <p class="pk"><b><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 2c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z" fill="currentColor" /></svg></b>{t.heatK}</p>
+      <h3>{t.heatT}</h3>
+      <p>{t.heatD}</p>
+      <ul class="checks">
+        {t.heatP.map((x) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{x}</span></li>)}
+      </ul>
+    </div>
+    <figure class="img">
+      <img src="/img/heatmapa.jpg" width="1600" height="649" alt={t.heatAlt} loading="lazy" />
+      <figcaption>{t.heatNote}</figcaption>
+    </figure>
+  </div>
   <p class="extras-k">{t.extraK}</p>
   <div class="grid cols4">
     {t.extras.map((f) => <div class="card extra"><h3>{f.t}</h3><p>{f.d}</p></div>)}

@@ -6,7 +6,7 @@ import GuideCards from '../../components/GuideCards.astro';
 import { GUIDE_INDEX } from '../../lib/guides';
 import { breadcrumb, pageNode } from '../../lib/schema';
 const title = 'Poradnik dla właścicieli aut Tesla – Mileva';
-const desc = 'Poradnik Milevy dla właścicieli aut Tesla: stan i degradacja baterii oraz koszty ładowania w domu i w trasie. Liczby ze źródłami i datą.';
+const desc = 'Poradnik Milevy dla właścicieli aut Tesla: stan i degradacja baterii koszty ładowania w domu i w trasie oraz wybór aplikacji. Liczby ze źródłami i datą.';
 ---
 <Base lang="pl" title={title} description={desc} alt={{ pl: GUIDE_INDEX }} jsonld={[pageNode('pl', GUIDE_INDEX, title, desc), breadcrumb('pl', [{ name: 'Mileva', path: '/' }, { name: 'Poradnik', path: GUIDE_INDEX }])]}>
 <a class="skip" href="#tresc">Przejdź do treści</a>
@@ -14,7 +14,7 @@ const desc = 'Poradnik Milevy dla właścicieli aut Tesla: stan i degradacja bat
 <Header lang="pl" page="guide" />
 <main id="tresc" class="guide">
   <h1>Poradnik dla właścicieli aut Tesla</h1>
-  <p class="intro">Konkretne odpowiedzi o baterii i kosztach. Każda liczba ma źródło i datę.</p>
+  <p class="intro">Konkretne odpowiedzi o baterii, kosztach i aplikacjach. Każda liczba ma źródło i datę.</p>
   <GuideCards />
 </main>
 <Footer lang="pl" />

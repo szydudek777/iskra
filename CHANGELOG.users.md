@@ -2,6 +2,12 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.41.0] - 2026-12-22
+
+### Poprawki
+- Powiadomienia są na razie wyłączone, a ich sekcja zniknęła z Ustawień.
+- Mileva nie sprawdza już pogody, więc położenie auta nie trafia do serwisu pogodowego.
+
 ## [0.40.2] - 2026-12-22
 
 ### Poprawki

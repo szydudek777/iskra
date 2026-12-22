@@ -18,11 +18,11 @@ Podstawy prawne to art. 6 ust. 1 RODO: lit. a (zgoda), lit. b (umowa), lit. c (o
 | **Sesje:** identyfikatory wylogowanych sesji | Unieważnienie sesji po wylogowaniu | f | Najwyżej 30 dni |
 | **Połączenie z Teslą:** zaszyfrowane klucze dostępu do Konta Tesla (bez hasła) | Pobieranie danych Twoich aut | b | Do odłączenia Konta Tesla lub usunięcia konta |
 | **Auta:** VIN, nazwa, model, wersja i kolor, oprogramowanie, gwarancja, historia serwisowa i specyfikacja | Pokazanie aut i ich szczegółów | b | Do usunięcia danych auta lub konta |
-| **Stan auta:** bateria, zasięg, ładowania, przebieg, jazdy, temperatury, zamki, okna, opony, tryb Sentry, klimatyzacja, łączność | Panel, historia, statystyki, powiadomienia | b | Do usunięcia danych auta lub konta |
-| **Lokalizacja:** pozycje GPS, trasy, miejsca postoju i ładowania, zapisane miejsca (np. Dom) | Mapy, koszty ładowania w miejscach, pozycja na panelu, powiadomienie o deszczu | a | Do usunięcia historii położenia (także przy wycofaniu zgody) lub konta |
-| **Ustawienia:** ceny energii, porównanie z autem spalinowym, powiadomienia | Wyliczanie kosztów, działanie aplikacji | b | Do usunięcia konta |
+| **Stan auta:** bateria, zasięg, ładowania, przebieg, jazdy, temperatury, zamki, okna, opony, tryb Sentry, klimatyzacja, łączność | Panel, historia, statystyki | b | Do usunięcia danych auta lub konta |
+| **Lokalizacja:** pozycje GPS, trasy, miejsca postoju i ładowania, zapisane miejsca (np. Dom) | Mapy, koszty ładowania w miejscach, pozycja na panelu | a | Do usunięcia historii położenia (także przy wycofaniu zgody) lub konta |
+| **Ustawienia:** ceny energii, porównanie z autem spalinowym | Wyliczanie kosztów, działanie aplikacji | b | Do usunięcia konta |
 | **Klucze API:** nazwa, początek i skrót klucza, uprawnienia, data ostatniego użycia | Dostęp Twoich integracji do Twoich danych | b | Do usunięcia konta |
-| **Powiadomienia:** adres subskrypcji i typ przeglądarki, dziennik wysłanych powiadomień | Wysyłanie powiadomień push | b | Subskrypcja: do wyłączenia powiadomień; dziennik: do usunięcia danych auta lub konta |
+| **Powiadomienia** (funkcja obecnie wyłączona, nic nie wysyłamy): adres subskrypcji i typ przeglądarki, ustawienia i dziennik powiadomień z okresu, gdy działała | Możliwość przywrócenia powiadomień na urządzeniach, na których je włączono | f | Do usunięcia konta, a dziennik także do usunięcia danych auta. Na Twoją prośbę usuniemy je wcześniej |
 | **Statystyki zapytań do Tesli:** czas, rodzaj i wynik zapytania, dzienna liczba sygnałów z auta | Kontrola kosztów, które płacimy Tesli, wykrywanie awarii | f | 400 dni; po usunięciu konta bez powiązania z Tobą i z VIN |
 | **Płatności** (od uruchomienia sprzedaży): dane do faktury, historia transakcji, bez danych karty | Rozliczenia i obowiązki podatkowe | b, c | 5 lat od końca roku, w którym minął termin płatności podatku |
 | **Korespondencja:** adres e-mail i treść wiadomości do nas | Odpowiedzi, zakładanie kont, reklamacje, obrona przed roszczeniami | b, f | Do 3 lat od zakończenia sprawy |
@@ -49,14 +49,12 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 | **OVHcloud** (hosting) | Dane przechowywane na serwerze | Podmiot przetwarzający; serwer we Włoszech |
 | **Tesla, Inc.** i jej spółki | Informację, że łączysz auto z Milevą, oraz nasze zapytania o dane auta | Odrębny administrator; UE i USA |
 | **Tesla** (serwer obrazków auta) | Adres IP Twojej przeglądarki i kody wersji auta, bez VIN | Odrębny administrator; UE i USA |
-| **OpenMeteo GmbH** (pogoda) | Położenie auta z dokładnością do ok. 100 m, bez danych konta i VIN; tylko gdy auto stoi z otwartą szybą, a powiadomienie o deszczu jest włączone | Odrębny odbiorca; Szwajcaria |
-| **Apple, Google, Mozilla, Microsoft** (zależnie od przeglądarki) | Zaszyfrowaną treść powiadomienia i adres subskrypcji | Dostawcy powiadomień przeglądarki; m.in. USA |
 | **Zoho** (poczta e-mail) | Adres e-mail i treść korespondencji z nami | Podmiot przetwarzający; centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
 | **Operator płatności** (od uruchomienia sprzedaży) | Dane do płatności | Podamy jego nazwę w tej Polityce przed uruchomieniem sprzedaży |
 
 1. Do 21 grudnia 2026 r. aplikacja działała na serwerze OVHcloud w Singapurze. Kopia danych z tego dnia pozostaje tam wyłącznie na wypadek awarii po przeprowadzce. Usuniemy ją najpóźniej 4 stycznia 2027 r.
 2. Dane możemy przekazać organom państwowym, gdy wymaga tego prawo, oraz naszym doradcom prawnym i księgowym w niezbędnym zakresie.
-3. Gdy dane trafiają poza Europejski Obszar Gospodarczy, podstawą jest decyzja Komisji Europejskiej o odpowiednim poziomie ochrony (Szwajcaria oraz firmy z USA w programie Data Privacy Framework) albo standardowe klauzule umowne. Napisz do nas, jeśli chcesz dostać informacje o tych zabezpieczeniach.
+3. Gdy dane trafiają poza Europejski Obszar Gospodarczy, podstawą jest decyzja Komisji Europejskiej o odpowiednim poziomie ochrony (np. firmy z USA w programie Data Privacy Framework) albo standardowe klauzule umowne. Napisz do nas, jeśli chcesz dostać informacje o tych zabezpieczeniach.
 4. Kursy walut i ceny paliw nasz serwer pobiera bez żadnych danych o Tobie.
 
 ## §5. Pliki cookie i strona mileva-app.com

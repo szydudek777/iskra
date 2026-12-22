@@ -20,7 +20,7 @@ export function AuthScreen({ children }: { children: React.ReactNode }) {
         <ul className="auth-points">
           <li><span />{t('Jazdy, trasy i zużycie na mapie')}</li>
           <li><span />{t('Ładowania i koszty w złotówkach')}</li>
-          <li><span />{t('Stan baterii i powiadomienia')}</li>
+          <li><span />{t('Kondycja baterii i ubytek na postoju')}</li>
         </ul>
       </section>
       <div className="auth-card-wrap">{children}</div>

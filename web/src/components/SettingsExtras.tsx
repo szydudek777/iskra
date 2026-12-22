@@ -134,11 +134,9 @@ export function NotificationsCard() {
         <div style={{ marginTop: 10 }}>
           <label className="switch-row"><input type="checkbox" checked={cfg.unlocked} onChange={(e) => set({ unlocked: e.target.checked })} />{t('Auto stoi niezamknięte dłużej niż')}<input style={{ width: 70, padding: '6px 8px' }} inputMode="numeric" defaultValue={cfg.unlockedMinutes}
               onBlur={(e) => { const n = Number(e.target.value); if (n >= 1 && n <= 240) set({ unlockedMinutes: n }); }} /> min</label>
-          <label className="switch-row"><input type="checkbox" checked={cfg.rain} onChange={(e) => set({ rain: e.target.checked })} />{t('Pada deszcz, a szyby są otwarte')}</label>
           <label className="switch-row"><input type="checkbox" checked={cfg.update} onChange={(e) => set({ update: e.target.checked })} />{t('Dostępna nowa aktualizacja oprogramowania')}</label>
         </div>
       )}
-      <p className="muted" style={{ fontSize: 13 }}>{t('Pogodę sprawdzamy w serwisie Open-Meteo tylko wtedy, gdy auto stoi z otwartymi szybami (wysyłana jest wtedy przybliżona lokalizacja auta).')}</p>
       {log && log.length > 0 && (
         <>
           <h3 style={{ marginTop: 14 }}>{t('Ostatnie powiadomienia')}</h3>

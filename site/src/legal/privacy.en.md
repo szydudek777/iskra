@@ -18,11 +18,11 @@ The legal bases are in Article 6(1) GDPR: (a) consent, (b) contract, (c) legal o
 | **Sessions:** identifiers of signed-out sessions | Invalidating a session after sign-out | f | 30 days at most |
 | **Tesla connection:** encrypted access keys to the Tesla Account (no password) | Obtaining your cars' data | b | Until the Tesla Account is disconnected or the account is deleted |
 | **Cars:** VIN, name, model, version and colour, software, warranty, service history and specification | Showing your cars and their details | b | Until the car's data or the account is deleted |
-| **Car state:** battery, range, charging, mileage, drives, temperatures, locks, windows, tyres, Sentry mode, climate control, connectivity | Dashboard, history, statistics, notifications | b | Until the car's data or the account is deleted |
-| **Location:** GPS positions, routes, parking and charging places, saved places (e.g. Home) | Maps, charging costs by place, position on the dashboard, rain notification | a | Until the location history (also when withdrawing consent) or the account is deleted |
-| **Settings:** energy prices, comparison with a combustion car, notifications | Calculating costs, running the app | b | Until the account is deleted |
+| **Car state:** battery, range, charging, mileage, drives, temperatures, locks, windows, tyres, Sentry mode, climate control, connectivity | Dashboard, history, statistics | b | Until the car's data or the account is deleted |
+| **Location:** GPS positions, routes, parking and charging places, saved places (e.g. Home) | Maps, charging costs by place, position on the dashboard | a | Until the location history (also when withdrawing consent) or the account is deleted |
+| **Settings:** energy prices, comparison with a combustion car | Calculating costs, running the app | b | Until the account is deleted |
 | **API keys:** name, key prefix and hash, permissions, date of last use | Your integrations' access to your data | b | Until the account is deleted |
-| **Notifications:** subscription address and browser type, log of sent notifications | Sending push notifications | b | Subscription: until notifications are turned off; log: until the car's data or the account is deleted |
+| **Notifications** (currently turned off, we send nothing): subscription address and browser type, settings and log of notifications from when the feature worked | Being able to restore notifications on devices where they were turned on | f | Until the account is deleted; the log also until the car's data is deleted. We will delete them earlier at your request |
 | **Statistics of requests to Tesla:** time, type and result of the request, daily number of signals from the car | Controlling the costs we pay Tesla, detecting failures | f | 400 days; after account deletion with no link to you or the VIN |
 | **Payments** (once sales start): invoice details, transaction history, no card details | Settlements and tax obligations | b, c | 5 years from the end of the year in which the tax was due |
 | **Correspondence:** e-mail address and content of messages to us | Replies, creating accounts, complaints, defence against claims | b, f | Up to 3 years after the matter is closed |
@@ -49,14 +49,12 @@ The application, database and backups run on a server in Milan, Italy. We serve 
 | **OVHcloud** (hosting) | Data stored on the server | Processor; server in Italy |
 | **Tesla, Inc.** and its companies | The fact that you connect your car to Mileva and our requests for car data | Separate controller; EU and USA |
 | **Tesla** (car image server) | Your browser's IP address and car version codes, without the VIN | Separate controller; EU and USA |
-| **OpenMeteo GmbH** (weather) | The car's position to within about 100 m, without account data or VIN; only when the car is parked with a window open and the rain notification is on | Separate recipient; Switzerland |
-| **Apple, Google, Mozilla, Microsoft** (depending on the browser) | Encrypted notification content and subscription address | Browser notification providers; USA among others |
 | **Zoho** (e-mail) | E-mail address and content of correspondence with us | Processor; data centre in the EU, remote access by technical support in India possible |
 | **Payment operator** (once sales start) | Payment details | We will name it in this policy before sales start |
 
 1. Until 21 December 2026 the application ran on an OVHcloud server in Singapore. A copy of the data from that day remains there solely in case of a failure after the move. We will delete it by 4 January 2027 at the latest.
 2. We may disclose data to public authorities where the law requires it, and to our legal and accounting advisers to the extent necessary.
-3. When data goes outside the European Economic Area, the basis is a European Commission adequacy decision (Switzerland and US companies in the Data Privacy Framework) or standard contractual clauses. Write to us if you would like information about these safeguards.
+3. When data goes outside the European Economic Area, the basis is a European Commission adequacy decision (e.g. for US companies in the Data Privacy Framework) or standard contractual clauses. Write to us if you would like information about these safeguards.
 4. Our server downloads exchange rates and fuel prices without any data about you.
 
 ## §5. Cookies and the mileva-app.com website

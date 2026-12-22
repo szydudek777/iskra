@@ -47,7 +47,6 @@ export async function featureRoutes(app: FastifyInstance) {
     const b = req.body ?? {};
     const v = {
       unlocked: typeof b.unlocked === 'boolean' ? b.unlocked : cur.unlocked,
-      rain: typeof b.rain === 'boolean' ? b.rain : cur.rain,
       update: typeof b.update === 'boolean' ? b.update : cur.update,
       unlockedMinutes: typeof b.unlockedMinutes === 'number' && b.unlockedMinutes >= 1 && b.unlockedMinutes <= 240 ? Math.round(b.unlockedMinutes) : cur.unlockedMinutes,
     };

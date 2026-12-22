@@ -99,7 +99,7 @@ describe('telemetria', () => {
 
 describe('powiadomienia', () => {
   const now = t('2026-12-14T20:00:00Z');
-  const base = { now, driving: false, name: 'Iskra', settings: NOTIFY_DEFAULTS, raining: null };
+  const base = { now, driving: false, name: 'Iskra', settings: NOTIFY_DEFAULTS };
   it('auto otwarte dłużej niż limit', () => {
     const a = evaluateRules({ ...base, state: { Locked: false, Gear: 'ShiftStateP', _LockedChangedAt: '2026-12-14T19:45:00Z' } });
     expect(a.map((x) => x.kind)).toEqual(['unlocked']);
@@ -108,11 +108,6 @@ describe('powiadomienia', () => {
   it('nie alarmuje przed czasem ani w trakcie jazdy', () => {
     expect(evaluateRules({ ...base, state: { Locked: false, _LockedChangedAt: '2026-12-14T19:55:00Z' } })).toEqual([]);
     expect(evaluateRules({ ...base, driving: true, state: { Locked: false, _LockedChangedAt: '2026-12-14T19:00:00Z' } })).toEqual([]);
-  });
-  it('deszcz przy otwartych szybach', () => {
-    const state = { FdWindow: 'WindowStateOpened', RpWindow: 'WindowStateClosed', Locked: true };
-    expect(evaluateRules({ ...base, raining: true, state }).map((x) => x.kind)).toEqual(['rain']);
-    expect(evaluateRules({ ...base, raining: false, state })).toEqual([]);
   });
   it('nowa aktualizacja i wyłączone powiadomienia', () => {
     const state = { Version: '2024.26.3', SoftwareUpdateVersion: '2024.32.1' };

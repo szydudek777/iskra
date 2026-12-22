@@ -12,12 +12,12 @@ const en = {
   "try": "Request access",
   "tryLong": "Request access",
   "how": "How it works",
-  "eyebrow": "For Tesla owners",
+  "eyebrow": "An app for Tesla owners",
   "pos": "Your place for Tesla statistics and analytics",
   "h1a": "Your Tesla's whole history",
   "h1b": "in one place.",
   "sub": "Statistics and analytics for every drive, every charge and every cent, collected automatically. In your browser, in English or Polish, nothing to install.",
-  "trialNote": "No app to install. Works on desktop, tablet and phone.",
+  "trialNote": "Nothing to install. Works on desktop, tablet and phone.",
   "probK": "Sound familiar?",
   "probT1": "The car's app shows now.",
   "probT2": "Mileva shows everything that came before.",
@@ -70,6 +70,12 @@ const en = {
       ]
     }
   ],
+  "heatK": "Heatmap",
+  "heatT": "See where you drive most.",
+  "heatD": "All your drives on one map. The more often you take a road, the brighter it glows: from one-off trips to your daily routes.",
+  "heatP": ["Any period: a week, a month or a whole year", "Narrow the period with one click on the chart", "Maps served from our own server, no third-party tracking", "Only if you agree to location recording"],
+  "heatAlt": "Drive heatmap in Mileva: the most frequent roads glow brightest",
+  "heatNote": "Screenshot shows sample demo drives.",
   "extraK": "Also in Mileva",
   "extras": [
     {
@@ -77,8 +83,8 @@ const en = {
       "d": "Battery, range, temperatures and locks, refreshed from telemetry."
     },
     {
-      "t": "Notifications",
-      "d": "Charging finished, a window left open, a tyre losing pressure."
+      "t": "Update history",
+      "d": "Your car's software versions with installation dates."
     },
     {
       "t": "Several cars, one account",
@@ -175,7 +181,7 @@ const en = {
   "companyCountry": ", Poland",
   "court": "District Court in Bielsko-Biała, 8th Commercial Division of the National Court Register",
   "capital": "Share capital: PLN 5,000",
-  "metaTitle": "Mileva – statistics and analytics for Tesla owners",
+  "metaTitle": "Mileva – an app for Tesla owners: drives, costs, battery",
   "metaDesc": "Your Tesla's whole history in one place: drives, charging, costs and battery health. In your browser, nothing to install. 14 days free.",
   "skip": "Skip to content",
   "langLabel": "Language",

@@ -48,7 +48,7 @@ export default function Software() {
           </table>
         </div>
       )}
-      <p className="muted" style={{ fontSize: 13 }}>{t('Data instalacji to moment, w którym auto pierwszy raz zgłosiło nową wersję. Powiadomienie o dostępnej aktualizacji włączysz w Ustawieniach.')}</p>
+      <p className="muted" style={{ fontSize: 13 }}>{t('Data instalacji to moment, w którym auto pierwszy raz zgłosiło nową wersję.')}</p>
     </>
   );
 }
