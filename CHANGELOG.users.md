@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.40.2] - 2026-12-22
+
+### Poprawki
+- Sekcja „Moje konto” w Ustawieniach jest czytelniejsza: e-mail i hasło są obok siebie, a weryfikacja dwuetapowa ma osobne miejsce.
+
 ## [0.40.1] - 2026-12-22
 
 ### Poprawki

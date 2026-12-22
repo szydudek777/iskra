@@ -659,3 +659,19 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
   .paint-pick .stack { align-items: flex-end; min-width: 0; max-width: 100%; }
   .paint-pick select { max-width: 100%; }
 }
+
+/* 0.40.2: Ustawienia → Moje konto w dwóch kolumnach */
+.account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.account-grid > section { min-width: 0; padding: 20px; border: 1px solid var(--glass-line); border-radius: 18px; background: rgba(255,255,255,.03); }
+.account-grid > .wide { grid-column: 1 / -1; }
+.account-grid h3 { margin-bottom: 14px; }
+.account-grid > section:not(.wide) .stack-form { max-width: none; }
+.account-grid > section:not(.wide) .stack-form button { align-self: flex-start; }
+.twofa-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.twofa-intro p { flex: 1 1 320px; margin: 0; font-size: 14px; }
+@media (max-width: 700px) {
+  .account-grid { grid-template-columns: 1fr; gap: 0; margin-top: 16px; }
+  .account-grid > section { padding: 18px 0; border: 0; border-top: 1px solid var(--glass-line); border-radius: 0; background: none; }
+  .account-grid > section:last-child { padding-bottom: 0; }
+  .account-grid > section:not(.wide) .stack-form button, .twofa-intro button { align-self: stretch; width: 100%; }
+}

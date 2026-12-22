@@ -42,11 +42,12 @@ export default function TwoFactorCard({ onChange }: { onChange: () => void }) {
     <input inputMode="numeric" autoComplete="one-time-code" placeholder={placeholder} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />
   );
   const cancel = <button type="button" className="ghost" onClick={reset}>{t('Anuluj')}</button>;
-  if (!status) return null;
+  if (!status) return <h3>{t('Weryfikacja dwuetapowa')}</h3>;
 
   return (
     <>
-      <div className="row between" style={{ marginBottom: 8 }}>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <h3 style={{ margin: 0 }}>{t('Weryfikacja dwuetapowa')}</h3>
         <span className={`pill ${status.enabled ? 'on' : 'off'}`} style={{ padding: '4px 10px' }}>{status.enabled ? t('Włączona') : t('Wyłączona')}</span>
         {status.enabled && <span className="muted" style={{ fontSize: 13 }}>{t('Kody zapasowe: {n} z 10', { n: status.backupCodesLeft })}</span>}
       </div>
@@ -64,10 +65,10 @@ export default function TwoFactorCard({ onChange }: { onChange: () => void }) {
       )}
 
       {mode === 'idle' && !status.enabled && (
-        <>
-          <p className="muted" style={{ fontSize: 14 }}>{t('Przy logowaniu oprócz hasła wpiszesz 6-cyfrowy kod z aplikacji na telefonie (Google Authenticator, Microsoft Authenticator, 1Password i inne). Nikt nie zaloguje się samym hasłem.')}</p>
+        <div className="twofa-intro">
+          <p className="muted">{t('Przy logowaniu oprócz hasła wpiszesz 6-cyfrowy kod z aplikacji na telefonie (Google Authenticator, Microsoft Authenticator, 1Password i inne). Nikt nie zaloguje się samym hasłem.')}</p>
           <button onClick={() => setMode('password')}>{t('Włącz weryfikację dwuetapową')}</button>
-        </>
+        </div>
       )}
 
       {mode === 'password' && (
