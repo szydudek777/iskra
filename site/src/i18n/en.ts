@@ -72,9 +72,9 @@ const en = {
   ],
   "heatK": "Heatmap",
   "heatT": "See where you drive most.",
-  "heatD": "All your drives on one map. The more often you take a road, the brighter it glows: from one-off trips to your daily routes.",
+  "heatD": "All your drives on one map. One-off trips are blue, and the more often you take a road, the redder it gets.",
   "heatP": ["Any period: a week, a month or a whole year", "Narrow the period with one click on the chart", "Maps served from our own server, no third-party tracking", "Only if you agree to location recording"],
-  "heatAlt": "Drive heatmap in Mileva: the most frequent roads glow brightest",
+  "heatAlt": "Drive heatmap in Mileva: the most frequent roads are red, rare ones blue",
   "heatNote": "Screenshot shows sample demo drives.",
   "extraK": "Also in Mileva",
   "extras": [
