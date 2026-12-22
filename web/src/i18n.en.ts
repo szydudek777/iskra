@@ -892,6 +892,7 @@ const UI: Record<string, string> = {
   'Prywatność i dane': 'Privacy and data',
   'Zasady przetwarzania danych opisuje polityka prywatności Milevy.': 'How data is processed is described in the Mileva privacy policy.',
   'Moje konto': 'My account',
+  'Moje konto: {name}': 'My account: {name}',
   'Zalogowano jako': 'Signed in as',
   'Logujesz się loginem „': 'You sign in with the login “',
   '”. Ustaw poniżej swój adres e-mail, który będzie loginem.': '”. Set your email address below; it will become your login.',

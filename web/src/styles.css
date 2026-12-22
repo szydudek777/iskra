@@ -57,7 +57,27 @@ input:focus { outline: 2px solid rgba(110,231,255,.5); border-color: transparent
 .sidebar nav a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; color: var(--muted); font-weight: 500; font-size: 14px; transition: background .2s, color .2s; }
 .sidebar nav a:hover { background: rgba(255,255,255,.05); color: var(--text); }
 .sidebar nav a.active { color: #fff; background: linear-gradient(90deg, rgba(91,140,255,.35), rgba(178,107,255,.18)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
-.topbar, .tabbar { display: none; }
+.tabbar { display: none; }
+/* Górny pasek: na komputerze tylko konto po prawej (wybór auta jest w bocznym menu) */
+.topbar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; position: sticky; top: 0; z-index: 1500; padding: calc(10px + var(--safe-t)) 24px 10px;
+  background: rgba(9,13,34,.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,.08); }
+.topbar .brand, .topbar .switcher, .topbar .icon-btn { display: none; }
+/* Kotwice w Ustawieniach zatrzymują się pod przyklejonym paskiem */
+#account, #api-keys { scroll-margin-top: calc(84px + var(--safe-t)); }
+
+/* ---------- Konto w prawym górnym rogu ---------- */
+.account { position: relative; flex: none; margin-left: auto; }
+.account-btn { display: flex; align-items: center; gap: 10px; max-width: 260px; min-height: 44px; padding: 5px 12px 5px 6px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-line); color: var(--text); font-size: 14px; font-weight: 500; box-shadow: none; }
+.account-btn > svg { flex: none; color: var(--muted); }
+.account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--c2), var(--c3)); color: #fff; font-size: 12px; font-weight: 700; }
+.account-menu { position: absolute; z-index: 2000; top: calc(100% + 8px); right: 0; width: max-content; min-width: 240px; max-width: min(320px, calc(100vw - 28px)); padding: 6px;
+  background: #10152f; border: 1px solid var(--glass-line); border-radius: 18px; box-shadow: 0 24px 50px rgba(3,5,20,.6); }
+.account-who { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.08); overflow-wrap: anywhere; }
+.account-who small, .account-who span { color: var(--muted); font-size: 12px; }
+.account-menu a, .account-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; background: transparent; box-shadow: none; color: var(--text); font-size: 14px; font-weight: 500; text-align: left; }
+.account-menu a:hover, .account-menu button:hover { background: rgba(255,255,255,.07); }
+.account-menu .error { margin: 4px 12px 8px; font-size: 13px; }
 .icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-line); color: var(--muted); flex: none; }
 
 /* ---------- Wybór auta ---------- */
@@ -248,11 +268,7 @@ a.brand:focus-visible { outline: 2px solid var(--c1); outline-offset: 4px; }
   .sidebar nav a { flex-direction: column; gap: 4px; font-size: 11px; padding: 10px 6px; width: 68px; text-align: center; }
   .side-admin { width: 100%; align-items: center; }
   .sidebar .nav-section { display: none; }
-  .topbar { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 1500; padding: calc(10px + var(--safe-t)) 24px 10px;
-    background: rgba(9,13,34,.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,.08); }
-  .topbar .brand { display: none; }
-  .topbar .switcher { flex: 0 1 380px; }
-  .topbar .icon-btn { display: none; }
+  .topbar .switcher { display: block; flex: 0 1 380px; }
   .main { padding: 22px 24px 40px; }
   .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .span2 { grid-column: span 2; }
@@ -261,10 +277,12 @@ a.brand:focus-visible { outline: 2px solid var(--c1); outline-offset: 4px; }
 /* ---------- Telefon ---------- */
 @media (max-width: 700px) {
   .sidebar { display: none; }
-  .topbar { padding: calc(8px + var(--safe-t)) 14px 8px; }
+  .topbar { gap: 8px; padding: calc(8px + var(--safe-t)) 14px 8px; }
   .topbar .brand { display: flex; }
   .topbar .switcher { flex: 1; }
   .topbar .icon-btn { display: grid; }
+  .account-btn { padding: 5px; }
+  .account-name, .account-btn > svg { display: none; }
   .main { padding: 16px 14px calc(96px + var(--safe-b)); }
   h1 { font-size: 24px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -598,7 +616,7 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
   .dash-lower.no-map .dash-stats .grid > :nth-child(5):last-child { grid-column: auto; }
   .dash h2 { margin-top: 8px; }
   /* Mapa i wykres miesięczny dociągają do dołu ekranu */
-  .dash-map .map { min-height: max(520px, calc(100vh - 880px)); }
+  .dash-map .map { min-height: max(520px, calc(100vh - 944px)); }
   .dash-stats { display: flex; flex-direction: column; align-self: stretch; }
   .dash-months { flex: 1; }
   .dash-months-chart { flex: 1; min-height: 230px; }
