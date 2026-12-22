@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.40.0] - 2026-12-22
+
+### Nowe
+- Twoje konto jest teraz w prawym górnym rogu. Kliknij inicjały, żeby sprawdzić, kto jest zalogowany, przejść do ustawień konta albo się wylogować.
+
 ## [0.39.0] - 2026-12-22
 
 ### Nowe

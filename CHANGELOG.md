@@ -2,6 +2,16 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.40.0] - 2026-12-22
+
+### Nowe
+- Konto w prawym górnym rogu na każdym ekranie: inicjały i nazwa zalogowanej osoby (na telefonie same inicjały). Po kliknięciu widać nazwę i e-mail, link „Moje konto” oraz przycisk „Wyloguj”.
+- „Moje konto” otwiera Ustawienia od razu na sekcji z e-mailem, hasłem i weryfikacją dwuetapową.
+
+### Uwagi
+- Na komputerze doszedł górny pasek (wcześniej był tylko na telefonie i tablecie). „Wyloguj” w Ustawieniach zostaje.
+- Bez migracji i nowych zmiennych. Publiczne API bez nowych tras i pól.
+
 ## [0.39.0] - 2026-12-22
 
 ### Nowe

@@ -9,6 +9,7 @@ import Logo, { Aurora } from './components/Logo';
 import Wordmark from './components/Wordmark';
 import { TourProvider } from './components/Tour';
 import VehicleSwitcher from './components/VehicleSwitcher';
+import AccountMenu from './components/AccountMenu';
 import Login, { ChangePassword } from './pages/Login';
 import { LocationConsentScreen } from './components/Privacy';
 import Admin from './pages/Admin';
@@ -139,11 +140,12 @@ export default function App() {
         </aside>
 
         <div className="content">
-          {/* Telefon i tablet: górny pasek z wyborem auta */}
+          {/* Górny pasek: konto w prawym rogu na każdym ekranie, wybór auta tylko na telefonie i tablecie */}
           <header className="topbar">
             <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /></Link>
             <VehicleSwitcher />
             <Link to="/settings" data-tour="nav:/settings" className="icon-btn" aria-label={t('Ustawienia')}><Icon name="gear" /></Link>
+            {me.user && <AccountMenu user={me.user} onLogout={refresh} />}
           </header>
           <main className="main">
             <Routes>

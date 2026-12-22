@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { APP_VERSION, USER_RELEASES } from '../changelog';
 import CarPhoto, { PHOTOS, autoLook, carLook, teslaRenders } from '../components/CarPhoto';
 import { api, type Me, type Place } from '../api';
@@ -23,6 +23,10 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
   const { data: cfg } = useApi<{ defaultPricePerKwh: number; defaultFastPricePerKwh: number }>('/api/config');
   const { report } = useTour();
   useEffect(() => { if (places) report('place', 'any', places.length > 0); }, [places, report]);
+  // Link „Moje konto” z górnego paska (/settings#account): przewijamy po wczytaniu list, bo wydłużają stronę nad tą sekcją
+  const { hash, key } = useLocation();
+  const loaded = !!vehicles && !!places;
+  useEffect(() => { if (loaded && hash === '#account') document.getElementById('account')?.scrollIntoView(); }, [loaded, hash, key]);
   const [msg, setMsg] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', coords: '', price: '' });
 
@@ -211,7 +215,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
       <PrivacyCard me={me} onChange={onLogout} onDeleted={onLogout} />
       <p className="muted" style={{ fontSize: 13 }}>{t('Zasady przetwarzania danych opisuje polityka prywatności Milevy.')}</p>
 
-      <h2>{t('Moje konto')}</h2>
+      <h2 id="account">{t('Moje konto')}</h2>
       <div className="card">
         <p style={{ marginTop: 0 }}>{t('Zalogowano jako')}{' '}<b>{me.user?.name ?? me.user?.email}</b>{me.user?.name && <span className="muted"> ({me.user.email})</span>}</p>
         {me.user && !me.user.email.includes('@') && <p className="error" style={{ fontSize: 13 }}>{t('Logujesz się loginem „')}{me.user.email}{t('”. Ustaw poniżej swój adres e-mail, który będzie loginem.')}</p>}
