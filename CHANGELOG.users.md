@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.40.3] - 2026-12-22
+
+### Poprawki
+- Mapa „Gdzie jeździsz” ma nowe kolory: im bardziej czerwona droga, tym częściej tamtędy jeździsz. Rzadkie trasy są niebieskie.
+
 ## [0.40.2] - 2026-12-22
 
 ### Poprawki
