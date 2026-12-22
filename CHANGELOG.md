@@ -13,6 +13,14 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 - Przywrócenie powiadomień (bez deszczu): `NOTIFICATIONS_ENABLED` w `server/src/lib/settings.ts` i `web/src/push.ts`. Zapisane urządzenia i ustawienia zostają w bazie.
 - Bez migracji i nowych zmiennych. Publiczne API bez nowych tras i pól.
 
+## [0.40.3] - 2026-12-22
+
+### Poprawki
+- Analiza → Jazdy: nowe kolory mapy „Gdzie jeździsz”. Rzadkie trasy są niebieskie, częstsze fioletowe i różowe, a najczęstsze czerwone (wcześniej najczęstsze były prawie białe).
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Publiczne API bez nowych tras i pól.
+
 ## [0.40.2] - 2026-12-22
 
 ### Poprawki

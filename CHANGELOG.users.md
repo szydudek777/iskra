@@ -8,6 +8,11 @@ Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przyd
 - Powiadomienia są na razie wyłączone, a ich sekcja zniknęła z Ustawień.
 - Mileva nie sprawdza już pogody, więc położenie auta nie trafia do serwisu pogodowego.
 
+## [0.40.3] - 2026-12-22
+
+### Poprawki
+- Mapa „Gdzie jeździsz” ma nowe kolory: im bardziej czerwona droga, tym częściej tamtędy jeździsz. Rzadkie trasy są niebieskie.
+
 ## [0.40.2] - 2026-12-22
 
 ### Poprawki

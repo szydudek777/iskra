@@ -1,16 +1,20 @@
 import * as L from 'leaflet';
 
-/** Od tylu przejazdów tą samą drogą kolor jest już najjaśniejszy */
+/** Od tylu przejazdów tą samą drogą kolor osiąga koniec skali */
 export const HEAT_TOP = 60;
 
-/** Skala: ciemna czerwień (rzadko) → pomarańcz → prawie biel (często); jasność rośnie na całej długości. */
-const RAMP: [number, number, number][] = [[190, 48, 34], [244, 88, 24], [255, 160, 58], [255, 246, 214]];
-export const HEAT_CSS = `linear-gradient(90deg, ${RAMP.map((c) => `rgb(${c.join(',')})`).join(', ')})`;
+type Rgba = [number, number, number, number];
+/**
+ * Skala (kolor i krycie): niebieski (rzadko) → fiolet → róż → czerwień (często).
+ * Krycie rośnie razem z liczbą przejazdów, więc pojedyncze trasy nie przyćmiewają codziennych.
+ */
+const RAMP: Rgba[] = [[92, 128, 255, 0.6], [168, 92, 240, 0.78], [240, 56, 130, 0.92], [255, 28, 36, 1]];
+export const HEAT_CSS = `linear-gradient(90deg, ${RAMP.map((c) => `rgba(${c.join(',')})`).join(', ')})`;
 
-function rampColor(v: number): [number, number, number] {
+function rampColor(v: number): Rgba {
   const x = Math.max(0, Math.min(1, v)) * (RAMP.length - 1);
   const i = Math.min(Math.floor(x), RAMP.length - 2);
-  return [0, 1, 2].map((k) => RAMP[i][k] + (RAMP[i + 1][k] - RAMP[i][k]) * (x - i)) as [number, number, number];
+  return [0, 1, 2, 3].map((k) => RAMP[i][k] + (RAMP[i + 1][k] - RAMP[i][k]) * (x - i)) as Rgba;
 }
 
 /** Grubość linii w pikselach: na zbliżeniu szersza, bo dokładność GPS to kilka metrów i ślady tej samej drogi się rozchodzą. */
@@ -114,8 +118,8 @@ export class HeatLayer extends Base {
     const lut = new Uint8ClampedArray(256 * 4);
     for (let a = 1; a < 256; a++) {
       const passes = (a / 255) * this.top;
-      const [r, g, bl] = rampColor(Math.log(Math.max(1, passes)) / Math.log(this.top));
-      lut.set([r, g, bl, Math.min(1, passes) * 235], a * 4);
+      const [r, g, bl, alpha] = rampColor(Math.log(Math.max(1, passes)) / Math.log(this.top));
+      lut.set([r, g, bl, Math.min(1, passes) * alpha * 255], a * 4);
     }
     const img = ctx.getImageData(0, 0, w, h), d = img.data;
     for (let i = 3; i < d.length; i += 4) {
