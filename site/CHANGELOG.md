@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.6.1 (22 grudnia 2026)
+
+### Poprawki
+- Poradnik: przykładowe auta to Model 3 i Model Y Long Range AWD, a nie Performance. Poprawione też zużycie WLTP, z którym porównujemy Model 3 (14,3 zamiast 15,8 kWh/100 km).
+
 ## 0.6.0 (22 grudnia 2026)
 
 ### Nowe
