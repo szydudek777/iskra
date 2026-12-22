@@ -2,6 +2,22 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.39.0] - 2026-12-22
+
+### Nowe
+- Samouczek krok po kroku dla nowych użytkowników. Po pierwszym zalogowaniu (konto bez Tesli i bez aut) sam podświetla kolejne elementy aplikacji: Ustawienia, połączenie Tesli, lista aut, klucz, telemetria, miejsca i ceny prądu, a potem zakładki Jazdy, Ładowania, Analiza i Bateria.
+- Samouczek nie blokuje aplikacji: można klikać obok, pominąć krok, zamknąć go i wznowić. Po wykonaniu zadania sam przechodzi dalej, także po powrocie ze strony Tesli.
+- Film „Pierwsze kroki” ma przycisk „Pokaż film w osobnym oknie”. Małe okno zostaje nad aplikacją (obraz w obrazie), więc można oglądać i klikać. W przeglądarkach bez tej funkcji otwiera się zwykłe osobne okno.
+- Ustawienia: nowa sekcja „Pomoc na start” z samouczkiem i filmem (film był wcześniej w sekcji Auta).
+- Panel: gdy auto jest dodane, ale nie wysłało jeszcze żadnych danych, pojawia się podpowiedź z przyciskiem do kroku z kluczem i telemetrią.
+
+### Poprawki
+- Ustawienia na telefonie: wybór wyglądu auta i przycisk „Pobierz wygląd z Tesli” nie wychodzą już poza ekran.
+
+### Uwagi
+- Postęp samouczka jest zapisany w przeglądarce, osobno dla każdego konta. Bez migracji i nowych zmiennych.
+- Publiczne API bez nowych tras i pól.
+
 ## [0.38.0] - 2026-12-22
 
 ### Nowe

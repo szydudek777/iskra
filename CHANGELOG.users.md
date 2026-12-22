@@ -2,6 +2,16 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.39.0] - 2026-12-22
+
+### Nowe
+- Samouczek krok po kroku. Podświetla kolejne miejsca w aplikacji i prowadzi od połączenia Tesli do pierwszych danych. Uruchomisz go w Ustawieniach, w sekcji „Pomoc na start”.
+- Film „Pierwsze kroki” możesz otworzyć w osobnym oknie, oglądać i jednocześnie klikać w aplikacji.
+- Jeśli auto nie wysłało jeszcze danych, Panel podpowie, co sprawdzić.
+
+### Poprawki
+- Ustawienia na telefonie: wybór wyglądu auta mieści się na ekranie.
+
 ## [0.38.0] - 2026-12-22
 
 ### Nowe

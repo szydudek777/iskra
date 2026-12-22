@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { Charge, Drive, Summary } from '../api';
 import { useApi } from '../hooks';
 import { useVehicle, useVinPath, vehicleName } from '../vehicle';
 import GuideVideo from '../components/GuideVideo';
+import { TourButton, useTour } from '../components/Tour';
 import { effColor, gearLabel, fmt, fmtDate, fmtDuration, monthName, place } from '../format';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { MOTION } from '../motion';
@@ -29,6 +30,8 @@ const today = () => {
 
 export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaConnected: boolean; teslaReconnect?: boolean }) {
   const { vehicles, vehicle } = useVehicle();
+  const tour = useTour();
+  const navigate = useNavigate();
   const { data: stats } = useApi<any>(useVinPath('/api/stats/summary?period=30d'));
   const { data: months } = useApi<Month[]>(useVinPath('/api/stats/monthly?months=12'));
   const { data: drives } = useApi<Drive[]>(useVinPath('/api/drives?limit=8'));
@@ -69,7 +72,10 @@ export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaCon
         <p className="muted">
           {teslaConnected ? t('Konto Tesli jest połączone, ale nie widzę jeszcze żadnego auta. Odśwież listę w Ustawieniach.') : t('Połącz konto Tesli w Ustawieniach, żeby zobaczyć swoje auto.')}
         </p>
-        <Link to="/settings"><button>{t('Przejdź do ustawień')}</button></Link>
+        <div className="row">
+          <TourButton />
+          <Link to="/settings"><button className="ghost">{t('Przejdź do ustawień')}</button></Link>
+        </div>
         <h3 style={{ marginTop: 24 }}>{t('Pierwsze kroki z Milevą')}</h3>
         <GuideVideo />
       </div>
@@ -109,6 +115,13 @@ export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaCon
         <div className="card row between" style={{ marginBottom: 16 }}>
           <span>{t('Połącz ponownie konto Tesli')}</span>
           <Link to="/settings"><button>{t('Przejdź do ustawień')}</button></Link>
+        </div>
+      )}
+      {/* Auto dodane, ale bez żadnych danych: zwykle brakuje klucza albo telemetrii (np. po przejściu na telefon) */}
+      {!updated && tour.status !== 'active' && (
+        <div className="card row between" style={{ marginBottom: 16 }}>
+          <span>{t('Auto jest dodane, ale nie wysłało jeszcze danych. Sprawdź, czy ma klucz Milevy i włączoną telemetrię.')}</span>
+          <button type="button" onClick={() => { tour.start('key'); navigate('/settings'); }}>{t('Pokaż krok po kroku')}</button>
         </div>
       )}
       <header className="dash-head">
