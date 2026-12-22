@@ -29,7 +29,8 @@ const jsonld = [
     <p>{ctaD}</p>
     <a class="btn grad" href={accessUrl('pl')}>Poproś o dostęp</a>
   </aside>
-  <p class="more">Czytaj też: {GUIDES.filter((g) => g.path !== meta.path).map((g) => <a href={g.path}>{g.title}</a>)}</p>
+  <p class="more">Czytaj też:</p>
+  <ul class="more-list">{GUIDES.filter((g) => g.path !== meta.path).map((g) => <li><a href={g.path}>{g.title}</a></li>)}</ul>
 </main>
 <Footer lang="pl" />
 </div></div>
