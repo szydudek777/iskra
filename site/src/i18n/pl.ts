@@ -9,8 +9,8 @@ const pl = {
     "FAQ"
   ],
   "login": "Zaloguj się",
-  "try": "Wypróbuj 14 dni",
-  "tryLong": "Wypróbuj 14 dni za darmo",
+  "try": "Poproś o dostęp",
+  "tryLong": "Poproś o dostęp",
   "how": "Jak to działa",
   "eyebrow": "Dla właścicieli aut Tesla",
   "pos": "Twoje miejsce na statystyki i analizy Tesli",
@@ -118,8 +118,8 @@ const pl = {
   "stepT": "Trzy kroki do pierwszej analizy",
   "steps": [
     {
-      "t": "Załóż konto",
-      "d": "E-mail i hasło. Pierwsze 14 dni za darmo."
+      "t": "Poproś o dostęp",
+      "d": "Napisz do nas, a założymy Ci konto. Pierwsze 14 dni za darmo."
     },
     {
       "t": "Połącz konto Tesla",
@@ -142,16 +142,18 @@ const pl = {
   "next": "Każde kolejne",
   "perMonth": "zł / mies.",
   "total": "Razem miesięcznie",
-  "pFirst": "[XX,XX]",
-  "pNext": "[YY,YY]",
-  "yearly": "Płatność roczna: [Z]% taniej",
+  "pFirst": "",
+  "pNext": "",
+  "yearly": "",
   "incl": [
     "Wszystkie funkcje i aktualizacje",
     "Eksport danych, API na życzenie",
     "Rezygnacja w dowolnej chwili",
     "Wsparcie e-mail"
   ],
-  "priceFoot": "Ceny brutto z VAT. Płatności obsługuje [operator płatności].",
+  "priceSoon": "Cenę podamy przed startem sprzedaży.",
+  "priceSoonD": "Będzie to miesięczny abonament za każde auto, z niższą ceną za kolejne.",
+  "priceFoot": "Ceny podamy brutto, z VAT.",
   "faqK": "FAQ",
   "faqT": "Najczęstsze pytania",
   "faq": FAQ_PL,

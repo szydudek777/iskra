@@ -4,6 +4,7 @@
  */
 import { SITE_URL, APP_URL } from './config';
 import { PATHS } from './paths';
+import { GUIDES } from './guides';
 import { COMPARE, DEFINITION, FACTS, FAQ_EN, FAQ_PL } from '../i18n/geo';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
@@ -30,7 +31,8 @@ function links() {
 - [Mileva – strona główna (polski)](${abs(PATHS.pl.home)}): funkcje, bezpieczeństwo, jak zacząć, cennik, FAQ
 - [Mileva vs Tessie, TeslaFi, TeslaMate and TezLab](${abs(PATHS.en.compare)}): fair comparison of Tesla statistics apps
 - [Mileva a Tessie, TeslaFi, TeslaMate i TezLab](${abs(PATHS.pl.compare)}): porównanie po polsku
-- [Web app (sign in / sign up)](${APP_URL})
+${GUIDES.map((g) => `- [${g.title}](${abs(g.path)}): ${g.description}`).join('\n')}
+- [Web app (sign in; new accounts on request by e-mail)](${APP_URL})
 
 ## Optional
 

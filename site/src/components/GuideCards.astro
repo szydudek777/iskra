@@ -1,0 +1,6 @@
+---
+import { GUIDES } from '../lib/guides';
+---
+<div class="grid guide-cards">
+  {GUIDES.map((g) => <a class="card" href={g.path}><h3>{g.title}</h3><p>{g.card}</p><span>Czytaj →</span></a>)}
+</div>

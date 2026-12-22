@@ -21,9 +21,12 @@ Wymaga Node 22.23 lub nowszego.
 
 | Plik | Co zawiera |
 |---|---|
-| `src/i18n/pl.ts`, `src/i18n/en.ts` | Wszystkie teksty strony. Kwoty w cenniku to placeholdery `[XX,XX]` i `[YY,YY]`. |
+| `src/i18n/pl.ts`, `src/i18n/en.ts` | Wszystkie teksty strony. Ceny (`pFirst`, `pNext`) są puste, więc strona pokazuje „Cenę podamy przed startem sprzedaży”. Po wpisaniu kwot (np. `19,90`) wraca kalkulator. |
 | `src/lib/config.ts` | Adres aplikacji (`app.mileva-app.com`), dokumentacji API i e-mail kontaktowy. |
 | `src/lib/brand.ts` | Kształty logo, kopia `web/src/components/brand.ts`. |
+| `src/pages/poradnik/`, `src/lib/guides.ts` | Poradnik (tylko po polsku): artykuły i ich lista (menu, mapa witryny, llms.txt). |
+| `src/lib/charging.ts` | Ceny prądu i paliwa z datami i źródłami do poradnika o kosztach. **Odśwież raz w miesiącu.** |
+| `public/koszt.js` | Kalkulator kosztu ładowania w poradniku. |
 | `src/components/Home.astro` | Strona główna (wspólna dla PL i EN). |
 | `src/styles/global.css` | Wygląd. |
 | `public/img/` | Zrzuty ekranu. Do podmiany na zrzuty z danych demo przed startem. |

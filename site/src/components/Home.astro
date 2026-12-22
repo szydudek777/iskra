@@ -5,7 +5,8 @@ import Footer from './Footer.astro';
 import Logo from './Logo.astro';
 import AppPanel from './AppPanel.astro';
 import AppPhone from './AppPhone.astro';
-import { APP_URL, CONTACT_EMAIL } from '../lib/config';
+import GuideCards from './GuideCards.astro';
+import { APP_URL, CONTACT_EMAIL, accessUrl } from '../lib/config';
 import { PATHS, type Lang } from '../lib/paths';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
@@ -41,7 +42,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
   <h1>{t.h1a}<br /><span class="grad-text">{t.h1b}</span></h1>
   <p class="lead">{t.sub}</p>
   <div class="ctas">
-    <a class="btn grad" href={APP_URL}>{t.tryLong}</a>
+    <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
     <a class="btn ghost" href="#jak-zaczac">{t.how}</a>
   </div>
   <p class="note">{t.trialNote}</p>
@@ -140,7 +141,9 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
 
 <section id="cennik" class="pricing" aria-labelledby="cena">
   <div class="center" style="max-width: 700px; margin-bottom: 44px"><p class="kicker">{t.priceK}</p><h2 id="cena" class="h2">{t.priceT}</h2><p class="sub">{t.priceSub}</p></div>
-  <div class="price-box" data-calc data-first={t.pFirst} data-next={t.pNext} data-unit={t.perMonth}>
+  {/* Dopóki cena nie jest ustalona (puste pFirst), zamiast kalkulatora jest zapowiedź. */}
+  {t.pFirst ? (
+    <div class="price-box" data-calc data-first={t.pFirst} data-next={t.pNext} data-unit={t.perMonth}>
     <div class="price-l">
       <p class="label" id="cars-label">{t.cars}</p>
       <div class="stepper">
@@ -160,9 +163,23 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
       <p class="label">{t.total}</p>
       <p class="total" data-total aria-live="polite">{t.pFirst} {t.perMonth}</p>
       <p class="y">{t.yearly}</p>
-      <a class="btn grad" href={APP_URL}>{t.tryLong}</a>
+      <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
     </div>
   </div>
+  ) : (
+  <div class="price-box">
+    <div class="price-l">
+      <ul class="checks plain">
+        {t.incl.map((a) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{a}</span></li>)}
+      </ul>
+    </div>
+    <div class="price-r">
+      <p class="total">{t.priceSoon}</p>
+      <p class="y">{t.priceSoonD}</p>
+      <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
+    </div>
+  </div>
+  )}
   <p class="fine">{t.priceFoot}</p>
 </section>
 
@@ -172,6 +189,13 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
     {FACTS[lang].map((f) => <div><dt>{f.k}</dt><dd>{f.v}</dd></div>)}
   </dl>
 </section>
+
+{lang === 'pl' && (
+<section class="guides" aria-labelledby="poradnik-t">
+  <div class="center" style="max-width: 760px; margin-bottom: 36px"><p class="kicker">Poradnik</p><h2 id="poradnik-t" class="h2">Dla właścicieli aut Tesla</h2></div>
+  <GuideCards />
+</section>
+)}
 
 <section id="faq" class="faq" aria-labelledby="faq-t">
   <div class="center" style="margin-bottom: 36px"><p class="kicker">{t.faqK}</p><h2 id="faq-t" class="h2">{t.faqT}</h2></div>
@@ -185,7 +209,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
     <Logo id="lc" height={64} iconOnly href={PATHS[lang].home} />
     <h2>{t.ctaT}</h2>
     <p>{t.ctaSub}</p>
-    <a class="btn white" style="font-weight: 700; font-size: 16px; padding: 15px 28px" href={APP_URL}>{t.tryLong}</a>
+    <a class="btn white" style="font-weight: 700; font-size: 16px; padding: 15px 28px" href={accessUrl(lang)}>{t.tryLong}</a>
   </div>
 </section>
 </main>
@@ -194,5 +218,5 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
 </div>
 </div>
 
-<script is:inline src="/calc.js" defer></script>
+{t.pFirst && <script is:inline src="/calc.js" defer></script>}
 </Base>

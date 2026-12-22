@@ -1,0 +1,36 @@
+---
+/** Szablon artykułu poradnika (tylko PL). Treść w <slot />. */
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { accessUrl } from '../lib/config';
+import { GUIDES, GUIDE_INDEX, type GuideMeta } from '../lib/guides';
+import { articleNode, breadcrumb, pageNode } from '../lib/schema';
+interface Props { meta: GuideMeta; ctaT: string; ctaD: string; }
+const { meta, ctaT, ctaD } = Astro.props;
+const date = new Date(meta.updated).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const jsonld = [
+  pageNode('pl', meta.path, meta.metaTitle, meta.description),
+  articleNode(meta.path, meta.title, meta.description, meta.published, meta.updated),
+  breadcrumb('pl', [{ name: 'Mileva', path: '/' }, { name: 'Poradnik', path: GUIDE_INDEX }, { name: meta.title, path: meta.path }]),
+];
+---
+<Base lang="pl" title={meta.metaTitle} description={meta.description} alt={{ pl: meta.path }} jsonld={jsonld} article>
+<a class="skip" href="#tresc">Przejdź do treści</a>
+<div class="page"><div class="glow g1" aria-hidden="true"></div><div class="glow g2" aria-hidden="true"></div><div class="wrap">
+<Header lang="pl" page="guide" />
+<main id="tresc" class="guide">
+  <nav class="crumbs" aria-label="Okruszki"><a href="/">Mileva</a> / <a href={GUIDE_INDEX}>Poradnik</a></nav>
+  <h1>{meta.title}</h1>
+  <p class="upd">Aktualizacja: <time datetime={meta.updated}>{date}</time></p>
+  <slot />
+  <aside class="card guide-cta">
+    <h2>{ctaT}</h2>
+    <p>{ctaD}</p>
+    <a class="btn grad" href={accessUrl('pl')}>Poproś o dostęp</a>
+  </aside>
+  <p class="more">Czytaj też: {GUIDES.filter((g) => g.path !== meta.path).map((g) => <a href={g.path}>{g.title}</a>)}</p>
+</main>
+<Footer lang="pl" />
+</div></div>
+</Base>

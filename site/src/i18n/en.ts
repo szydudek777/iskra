@@ -9,8 +9,8 @@ const en = {
     "FAQ"
   ],
   "login": "Log in",
-  "try": "Try 14 days",
-  "tryLong": "Try it free for 14 days",
+  "try": "Request access",
+  "tryLong": "Request access",
   "how": "How it works",
   "eyebrow": "For Tesla owners",
   "pos": "Your place for Tesla statistics and analytics",
@@ -118,8 +118,8 @@ const en = {
   "stepT": "Three steps to your first analysis",
   "steps": [
     {
-      "t": "Create an account",
-      "d": "Email and password. The first 14 days are free."
+      "t": "Request access",
+      "d": "Write to us and we will create your account. The first 14 days are free."
     },
     {
       "t": "Connect your Tesla account",
@@ -142,16 +142,18 @@ const en = {
   "next": "Each extra car",
   "perMonth": "PLN / month",
   "total": "Total per month",
-  "pFirst": "[XX.XX]",
-  "pNext": "[YY.YY]",
-  "yearly": "Yearly billing: [Z]% less",
+  "pFirst": "",
+  "pNext": "",
+  "yearly": "",
   "incl": [
     "Every feature and update",
     "Data export, API on request",
     "Cancel at any time",
     "Email support"
   ],
-  "priceFoot": "Prices include VAT. Payments are handled by [payment provider].",
+  "priceSoon": "We will announce the price before sales start.",
+  "priceSoonD": "It will be a monthly subscription per car, with a lower price for each extra car.",
+  "priceFoot": "Prices will include VAT.",
   "faqK": "FAQ",
   "faqT": "Frequently asked questions",
   "faq": FAQ_EN,
