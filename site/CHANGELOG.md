@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.9.1 (22 grudnia 2026)
+
+### Poprawki
+- Sekcja „Mapa cieplna”: nowy zrzut w kolorach z aplikacji 0.40.3 (rzadkie drogi niebieskie, najczęstsze czerwone) i opis dopasowany do tych kolorów (PL i EN). Zrzut nadal z przykładowych jazd demonstracyjnych.
+
 ## 0.9.0 (22 grudnia 2026)
 
 ### Nowe
