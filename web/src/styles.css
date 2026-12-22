@@ -603,3 +603,32 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
   .dash-months { flex: 1; }
   .dash-months-chart { flex: 1; min-height: 230px; }
 }
+
+/* 0.39.0: samouczek krok po kroku. Przyciemnienie nie łapie kliknięć, więc aplikacja działa normalnie */
+.tour-shade { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1900; pointer-events: none; }
+.tour-ring { fill: none; stroke: var(--c1); stroke-width: 2.5; animation: tour-pulse 1.8s ease-in-out infinite; }
+@keyframes tour-pulse { 50% { stroke-opacity: .35; } }
+.tour-box { position: fixed; z-index: 1910; width: min(380px, calc(100vw - 24px)); padding: 16px 18px; border-radius: 22px; background: #141a42;
+  border: 1px solid rgba(110,231,255,.35); box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+.tour-box.center { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 24px)); }
+.tour-box.dock { left: 12px; right: 12px; width: auto; bottom: calc(76px + var(--safe-b)); }
+.tour-box.dock-top { left: 12px; right: 12px; width: auto; top: calc(12px + var(--safe-t)); }
+.tour-head { display: flex; align-items: center; justify-content: space-between; }
+.tour-count { font-size: 12px; font-weight: 600; color: var(--c1); }
+.tour-close { background: transparent; box-shadow: none; color: var(--muted); font-size: 24px; line-height: 1; font-weight: 400; padding: 0; width: 44px; margin: -10px -12px -10px 0; }
+.tour-bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; margin: 8px 0 12px; }
+.tour-bar i { display: block; height: 100%; background: var(--grad); transition: width .3s; }
+.tour-box h3 { margin: 0 0 6px; font-size: 18px; color: var(--text); }
+.tour-box p { margin: 0; font-size: 14px; line-height: 1.5; color: #D6D9FF; }
+.tour-box p.tour-ok { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--ok); font-weight: 600; }
+.tour-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.tour-gap { flex: 1; }
+.guide-actions { margin-top: 10px; font-size: 13px; }
+/* Odtwarzacz dla obrazu w obrazie: musi być na stronie, ale go nie widać */
+.guide-pip { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+/* Telefon: lista i przycisk wyglądu auta pod zdjęciem, wcześniej wychodziły poza ekran */
+@media (max-width: 700px) {
+  .paint-pick { flex-direction: column; align-items: flex-end; min-width: 0; }
+  .paint-pick .stack { align-items: flex-end; min-width: 0; max-width: 100%; }
+  .paint-pick select { max-width: 100%; }
+}

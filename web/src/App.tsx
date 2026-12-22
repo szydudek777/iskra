@@ -7,6 +7,7 @@ import { VehicleProvider } from './vehicle';
 import Icon from './components/Icon';
 import Logo, { Aurora } from './components/Logo';
 import Wordmark from './components/Wordmark';
+import { TourProvider } from './components/Tour';
 import VehicleSwitcher from './components/VehicleSwitcher';
 import Login, { ChangePassword } from './pages/Login';
 import { LocationConsentScreen } from './components/Privacy';
@@ -59,7 +60,7 @@ const TAB_MAIN = NAV.filter((n) => n.to !== '/battery');
 const MORE_USER = [NAV.find((n) => n.to === '/battery')!, ...SIDE_EXTRA, { to: '/changelog', label: 'Co nowego', icon: 'sparkle' }];
 
 const navLinks = (items: NavItem[], onClick?: () => void) => items.map((n) => (
-  <NavLink key={n.to} to={n.to} end={!!n.end} onClick={onClick}><Icon name={n.icon} /><span>{t(n.label)}</span></NavLink>
+  <NavLink key={n.to} data-tour={`nav:${n.to}`} to={n.to} end={!!n.end} onClick={onClick}><Icon name={n.icon} /><span>{t(n.label)}</span></NavLink>
 ));
 
 /** Telefon: przycisk „Więcej” w dolnym pasku i arkusz z resztą zakładek; funkcje administratora w osobnej sekcji na dole. */
@@ -77,7 +78,7 @@ function MoreMenu({ isAdmin }: { isAdmin: boolean }) {
   const close = () => setOpen(false);
   return (
     <>
-      <button type="button" className={`tab-more${inMore || open ? ' active' : ''}`} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
+      <button type="button" data-tour="more" className={`tab-more${inMore || open ? ' active' : ''}`} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
         <Icon name="more" /><span>{t('Więcej')}</span>
       </button>
       {/* Arkusz nad dolnym paskiem; pasek zostaje widoczny i „Więcej” zamyka arkusz */}
@@ -115,6 +116,7 @@ export default function App() {
 
   return (
     <VehicleProvider>
+      <TourProvider me={me}>
       <ScrollToTop />
       <Aurora />
       <div className="layout">
@@ -141,7 +143,7 @@ export default function App() {
           <header className="topbar">
             <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /></Link>
             <VehicleSwitcher />
-            <Link to="/settings" className="icon-btn" aria-label={t('Ustawienia')}><Icon name="gear" /></Link>
+            <Link to="/settings" data-tour="nav:/settings" className="icon-btn" aria-label={t('Ustawienia')}><Icon name="gear" /></Link>
           </header>
           <main className="main">
             <Routes>
@@ -168,6 +170,7 @@ export default function App() {
           <MoreMenu isAdmin={isAdmin} />
         </nav>
       </div>
+      </TourProvider>
     </VehicleProvider>
   );
 }

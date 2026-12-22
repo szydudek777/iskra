@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import { fmtDate } from '../format';
 import { t, tServer } from '../i18n';
+import { useTour } from './Tour';
 
 interface Setup {
   keyUrl: string; keyPaired: boolean | null; telemetryReady: boolean; error: string | null;
@@ -17,9 +18,16 @@ export default function VehicleSetup({ vin, keyUrl }: { vin: string; keyUrl: str
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
+  const { report } = useTour();
+
   const check = async () => {
     setBusy(true); setMsg(null);
-    try { setS(await api<Setup>(`/api/vehicles/${vin}/setup`)); } catch (e) { setMsg((e as Error).message); }
+    try {
+      const r = await api<Setup>(`/api/vehicles/${vin}/setup`);
+      setS(r);
+      report('key', vin, r.keyPaired === true);
+      report('telemetry', vin, !!r.telemetry?.configured);
+    } catch (e) { setMsg((e as Error).message); }
     setBusy(false);
   };
   const enable = async () => {
@@ -37,17 +45,17 @@ export default function VehicleSetup({ vin, keyUrl }: { vin: string; keyUrl: str
   const tel = s?.telemetry;
   return (
     <div className="setup-steps">
-      <div className="row">
+      <div className="row" data-tour="key">
         <span>{t('1. Klucz:')}</span>
         {s && <span className={`pill ${s.keyPaired ? 'on' : 'off'}`} style={{ padding: '2px 8px' }}>{s.keyPaired ? t('dodany') : s.keyPaired === false ? t('brak') : t('nieznany')}</span>}
         <a href={s?.keyUrl ?? keyUrl} target="_blank" rel="noreferrer"><button className="ghost" type="button">{t('Dodaj klucz')}</button></a>
       </div>
-      <div className="row">
+      <div className="row" data-tour="telemetry">
         <span>{t('2. Telemetria:')}</span>
         {tel && <span className={`pill ${tel.configured && tel.synced ? 'on' : 'off'}`} style={{ padding: '2px 8px' }}>
           {tel.configured ? (tel.synced ? t('działa') : t('czeka na auto')) : t('wyłączona')}</span>}
         <button type="button" onClick={enable} disabled={busy || (s !== null && !s.telemetryReady)}>{t('Włącz telemetrię')}</button>
-        <button type="button" className="ghost" onClick={check} disabled={busy}>{t('Sprawdź')}</button>
+        <button type="button" className="ghost" data-tour="check" onClick={check} disabled={busy}>{t('Sprawdź')}</button>
       </div>
       {tel?.expiresAt && <span className="muted">{t('Konfiguracja ważna do')}{' '}{fmtDate(tel.expiresAt)}</span>}
       {tel?.errors.length ? <span className="error">{t('Błędy telemetrii:')}{' '}{tel.errors.join('; ')}</span> : null}

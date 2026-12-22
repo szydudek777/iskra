@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { APP_VERSION, USER_RELEASES } from '../changelog';
 import CarPhoto, { PHOTOS, autoLook, carLook, teslaRenders } from '../components/CarPhoto';
 import { api, type Me, type Place } from '../api';
 import VehicleSetup from '../components/VehicleSetup';
 import GuideVideo from '../components/GuideVideo';
+import { TourButton, useTour } from '../components/Tour';
 import TwoFactorCard from '../components/TwoFactorCard';
 import ApiKeysCard from '../components/ApiKeysCard';
 import { PrivacyCard } from '../components/Privacy';
@@ -20,6 +21,8 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
   const { vehicles, vehicle, reload: reloadVehicles } = useVehicle();
   const { data: places, reload: reloadPlaces } = useApi<Place[]>('/api/places');
   const { data: cfg } = useApi<{ defaultPricePerKwh: number; defaultFastPricePerKwh: number }>('/api/config');
+  const { report } = useTour();
+  useEffect(() => { if (places) report('place', 'any', places.length > 0); }, [places, report]);
   const [msg, setMsg] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', coords: '', price: '' });
 
@@ -82,12 +85,24 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
         <LangSwitch />
       </div>
 
+      <h2>{t('Pomoc na start')}</h2>
+      <div className="card">
+        <div className="row between">
+          <p className="muted" style={{ fontSize: 13, margin: 0, flex: 1, minWidth: 200 }}>{t('Samouczek prowadzi po aplikacji krok po kroku: od połączenia Tesli do pierwszych danych.')}</p>
+          <div className="row"><TourButton /></div>
+        </div>
+        <details className="guide-details" style={{ marginBottom: 0 }}>
+          <summary>{t('Obejrzyj film: pierwsze kroki z Milevą (4 min)')}</summary>
+          <GuideVideo compact />
+        </details>
+      </div>
+
       <h2>{t('Konto Tesli')}</h2>
       <div className="card">
         {!me.teslaConfigured ? (
           <p className="muted">{t('Brak danych aplikacji Tesla (TESLA_CLIENT_ID / TESLA_CLIENT_SECRET) w pliku .env na serwerze.')}</p>
         ) : (
-          <div className="row">
+          <div className="row" data-tour="tesla">
             <span className={`pill ${me.teslaConnected ? 'on' : 'off'}`}>{me.teslaConnected ? t('połączone') : t('niepołączone')}</span>
             <a href="/auth/tesla"><button>{me.teslaConnected ? t('Połącz ponownie') : t('Połącz z Teslą')}</button></a>
             {me.teslaConnected && <button className="ghost" onClick={sync}>{t('Odśwież listę aut')}</button>}
@@ -104,7 +119,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
 
       <h2>{t('Auta')}</h2>
       <div className="card">
-        <table className="cards"><thead><tr><th>{t('Nazwa')}</th><th>VIN</th><th>{t('Pojemność nowej baterii (kWh)')}</th><th>{t('Wygląd')}</th></tr></thead><tbody>
+        <table className="cards" data-tour="cars"><thead><tr><th>{t('Nazwa')}</th><th>VIN</th><th>{t('Pojemność nowej baterii (kWh)')}</th><th>{t('Wygląd')}</th></tr></thead><tbody>
           {vehicles?.map((v) => (
             <tr key={v.vin}>
               <td data-label={t('Nazwa')}><input style={{ maxWidth: 220 }} defaultValue={v.name ?? ''} placeholder={t('np. Model 3')} onBlur={(e) => saveName(v.vin, e.target.value)} /></td>
@@ -133,10 +148,6 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
           </div>
         ))}
         <p className="muted" style={{ fontSize: 13 }}>{t('Nowe auto: najpierw na telefonie z aplikacją Tesla otwórz „Dodaj klucz” i zatwierdź klucz Milevy w aucie, potem kliknij „Włącz telemetrię”.')}</p>
-        <details className="guide-details">
-          <summary>{t('Obejrzyj film: pierwsze kroki z Milevą (4 min)')}</summary>
-          <GuideVideo compact />
-        </details>
         <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność nowej baterii służy do liczenia degradacji i szacowania zużycia, gdy auto nie raportuje energii w kWh.')}</p>
       </div>
 
@@ -149,7 +160,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
               <td><button className="ghost" onClick={async () => { await api(`/api/places/${p.id}`, { method: 'DELETE' }); reloadPlaces(); }}>{t('Usuń')}</button></td></tr>
           ))}
         </tbody></table>
-        <form className="row" style={{ marginTop: 12 }} onSubmit={addPlace}>
+        <form className="row" data-tour="places" style={{ marginTop: 12 }} onSubmit={addPlace}>
           <input style={{ maxWidth: 160 }} placeholder={t('Nazwa, np. Dom')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <input style={{ maxWidth: 220 }} placeholder="52.2297, 21.0122" value={form.coords} onChange={(e) => setForm({ ...form, coords: e.target.value })} />
           <input style={{ maxWidth: 130 }} placeholder={t('zł/kWh')} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
