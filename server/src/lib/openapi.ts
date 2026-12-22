@@ -56,7 +56,7 @@ export function buildOpenApi(routes: DocRoute[], serverUrl: string) {
     const responses: Record<string, unknown> = {
       200: ok
         ? { description: 'OK', content: { 'application/json': { schema: ok } } }
-        : { description: 'Strumień zdarzeń', content: { [r.schema.produces?.[0] ?? 'application/json']: { schema: { type: 'string' } } } },
+        : { description: r.schema.produces?.[0] === 'application/pdf' ? 'Plik PDF' : 'Strumień zdarzeń', content: { [r.schema.produces?.[0] ?? 'application/json']: { schema: { type: 'string' } } } },
     };
     for (const [code, description] of Object.entries(ERRORS)) {
       if (code === '403' && !r.scope) continue;

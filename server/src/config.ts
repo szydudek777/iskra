@@ -30,7 +30,8 @@ export const config = {
     audience: opt('TESLA_AUDIENCE', 'https://fleet-api.prd.eu.vn.cloud.tesla.com'),
     /**
      * Zakresy logowania do Tesli. Mileva tylko czyta dane, więc nie prosi o vehicle_cmds ani vehicle_charging_cmds:
-     * nawet przejęty serwer nie wyśle wtedy komendy do auta. Zgodę na komendy dodamy razem z funkcjami sterowania.
+     * nawet przejęty serwer nie wyśle wtedy komendy do auta. Wyjątek: vehicle_charging_cmds dla osób, które same
+     * włączą historię Superchargerów (zob. CHARGING_SCOPE w lib/tesla.ts); Tesla nie daje jej z węższym zakresem.
      */
     scopes: opt('TESLA_SCOPES', 'openid offline_access vehicle_device_data vehicle_location'),
     /** vehicle-command proxy (podpisuje konfigurację telemetrii i komendy) */

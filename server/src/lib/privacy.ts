@@ -42,6 +42,7 @@ export async function deleteLocationHistory(userId: number) {
     await client.query(
       `UPDATE drives SET start_lat=NULL, start_lon=NULL, end_lat=NULL, end_lon=NULL, route_key=NULL WHERE vin = ANY($1::text[])`, [vins]);
     await client.query('UPDATE charges SET lat=NULL, lon=NULL WHERE vin = ANY($1::text[])', [vins]);
+    await client.query('UPDATE supercharger_sessions SET site=NULL WHERE vin = ANY($1::text[])', [vins]);
     await client.query(`UPDATE vehicle_state SET state = state - 'Location' - 'GpsHeading' WHERE vin = ANY($1::text[])`, [vins]);
     await client.query('DELETE FROM places WHERE user_id=$1', [userId]);
     await client.query('COMMIT');

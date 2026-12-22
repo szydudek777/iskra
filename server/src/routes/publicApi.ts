@@ -12,6 +12,7 @@ import { downsample, findPlace, type Place } from '../lib/geo.js';
 import { monthlyStats } from '../lib/monthly.js';
 import { chargeSummary } from '../lib/chargeSummary.js';
 import { chargeSeries } from '../lib/chargeSeries.js';
+import { COST_SOURCE_SQL, listSuperchargers, superchargerAccess, superchargerInvoice } from '../lib/superchargers.js';
 import { driveSeries } from '../lib/driveSeries.js';
 import { driveHeatmap } from '../lib/heatmap.js';
 import { efficiencyReport } from '../lib/efficiency.js';
@@ -345,7 +346,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   // --- Ładowania ---
   const CHARGE_COLS = `c.id, c.vin, c.started_at, c.ended_at, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min,
     c.lat, c.lon, c.start_soc, c.end_soc, c.start_range_km, c.end_range_km, c.energy_added_kwh, c.max_power_kw, c.fast_charger,
-    c.cost_pln, c.cost_manual, c.start_energy_kwh, c.end_energy_kwh`;
+    c.cost_pln, c.cost_manual, c.start_energy_kwh, c.end_energy_kwh, ${COST_SOURCE_SQL} AS cost_source`;
   const charge = (c: Record<string, any>, pl: Place[], withLoc: boolean) => {
     const battery = c.start_energy_kwh !== null && c.end_energy_kwh !== null && c.ended_at ? Number(c.end_energy_kwh) - Number(c.start_energy_kwh) : null;
     const eff = chargeEfficiency(c.energy_added_kwh, battery);
@@ -354,7 +355,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       location: withLoc ? point(c.lat, c.lon, pl) : null,
       start_soc: n(c.start_soc), end_soc: n(c.end_soc), start_range_km: n(c.start_range_km), end_range_km: n(c.end_range_km),
       energy_added_kwh: n(c.energy_added_kwh), battery_added_kwh: eff !== null ? battery : null, efficiency_pct: eff,
-      max_power_kw: n(c.max_power_kw), fast_charger: c.fast_charger, cost_pln: n(c.cost_pln), cost_manual: !!c.cost_manual,
+      max_power_kw: n(c.max_power_kw), fast_charger: c.fast_charger, cost_pln: n(c.cost_pln), cost_manual: !!c.cost_manual, cost_source: c.cost_source,
     };
   };
 
@@ -403,6 +404,41 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
         module_temp_min_c: n(s.module_temp_min), module_temp_max_c: n(s.module_temp_max),
       })),
     };
+  });
+
+  app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/superchargers`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Historia Superchargerów', tags: ['Historia'],
+      description: 'Ładowania na Superchargerach z konta Tesli: energia, opłaty i faktury z ostatnich N dni albo z okresu kalendarzowego (parametr period). '
+        + 'Są tu też sesje sprzed dodania auta do Milevy. Lista jest pusta, dopóki właściciel nie połączy historii na stronie Ładowania. Nazwa miejsca tylko z zakresem location:read.',
+      querystring: { type: 'object', properties: {
+        vin: S.vinQuery, days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' }, period: S.periodQuery,
+      } },
+      response: res(S.Superchargers),
+    },
+  }, async (req) => {
+    const [access, l] = await Promise.all([superchargerAccess(req.user.id), listSuperchargers(ownVin(req, req.query.vin), await periodOf(req.query))]);
+    return {
+      ...l, access_granted: access.granted, last_sync_at: access.lastSyncAt,
+      data: hasLoc(req) ? l.data : l.data.map((s) => ({ ...s, site: null, country: null })),
+    };
+  });
+
+  // Na fakturze jest adres Superchargera, więc potrzebny jest zakres położenia
+  app.get<{ Params: { id: number; invoice: string } }>(`/superchargers/:id/invoices/:invoice`, {
+    config: { scope: 'location:read' },
+    schema: {
+      summary: 'Faktura za Supercharger (PDF)', tags: ['Historia'], produces: ['application/pdf'],
+      description: 'Plik PDF pobierany z konta Tesli. Identyfikatory są w polach id oraz invoices[].id listy /superchargers. Najwyżej 40 faktur na godzinę na konto. '
+        + 'Kod 502 oznacza, że Tesla nie wydała faktury.',
+      params: { type: 'object', required: ['id', 'invoice'], properties: {
+        id: { type: 'integer', description: 'Identyfikator sesji' }, invoice: { type: 'string', maxLength: 200, description: 'Identyfikator faktury' },
+      } },
+    },
+  }, async (req, reply) => {
+    const { pdf, fileName } = await superchargerInvoice(req.user.id, req.vins, req.params.id, req.params.invoice);
+    return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${fileName}"`).send(pdf);
   });
 
   // --- Statystyki ---

@@ -50,7 +50,7 @@ export function renderDocs(doc: Doc, base: string, limits: Limits): string {
     const params = (o.op.parameters ?? []) as Record<string, any>[];
     const ok = o.op.responses?.[200]?.content;
     const json = ok?.['application/json']?.schema;
-    const examplePath = o.path.replace('{vin}', 'LRW3E7FS0RC000000').replace('{id}', '123');
+    const examplePath = o.path.replace('{vin}', 'LRW3E7FS0RC000000').replace('{id}', '123').replace('{invoice}', 'e32ec779-78ee-490c-bce6-000000000000');
     return `<section class="ep" id="${anchor(o)}">
       <h3><span class="m">${o.method.toUpperCase()}</span> <code>/api/v1${esc(o.path.replace('/api/v1', ''))}</code></h3>
       <p class="sum"><strong>${esc(o.op.summary)}</strong>${o.op['x-scope'] ? ` <span class="scope">${esc(o.op['x-scope'])}</span>` : ''}</p>

@@ -7,6 +7,7 @@ import { fmt, fmtDate, fmtDuration, place } from '../format';
 import Stat from '../components/Stat';
 import ChargeCurves from '../components/ChargeCurves';
 import ChargesChart from '../components/ChargesChart';
+import Superchargers from '../components/Superchargers';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
 import { periodQuery, rangeLabel } from '../periods';
 import { plural, t } from '../i18n';
@@ -31,6 +32,7 @@ function CostCell({ c, onSaved }: { c: Charge; onSaved: () => void }) {
     return (
       <span className="edit-cost">
         {fmt(c.cost_pln, 2, 'zł')}{c.cost_manual && <span className="muted" title={t('wpisane ręcznie')} style={{ fontSize: 11 }}>{t('ręcznie')}</span>}
+        {c.cost_source === 'tesla' && <span className="muted" title={t('kwota z rachunku Tesli')} style={{ fontSize: 11 }}>Tesla</span>}
         <button type="button" className="ghost" title={t('Zmień koszt')} aria-label={t('Zmień koszt')} onClick={(e) => { e.stopPropagation(); setVal(c.cost_pln != null ? String(Number(c.cost_pln).toFixed(2)) : ''); setEdit(true); }}>✎</button>
       </span>
     );
@@ -78,7 +80,7 @@ export default function Charges() {
       )}
       <ChargesChart period={period} onPick={setPeriod} />
 
-      <p className="muted" style={{ fontSize: 13, marginTop: -8 }}>{t('Koszt ładowania poza znanymi miejscami (np. Supercharger, ładowarki publiczne) wpisz ręcznie ołówkiem przy kwocie.')}</p>
+      <p className="muted" style={{ fontSize: 13, marginTop: -8 }}>{t('Koszt ładowania poza znanymi miejscami (np. na ładowarkach publicznych) wpisz ręcznie ołówkiem przy kwocie. Koszty Superchargerów mogą wpisywać się same z konta Tesli, zobacz sekcję na dole strony.')}</p>
 
       <ChargeCurves />
 
@@ -105,6 +107,8 @@ export default function Charges() {
           </table>
         </div>
       )}
+
+      <Superchargers period={period} onSynced={() => { reload(); reloadSum(); }} />
     </>
   );
 }

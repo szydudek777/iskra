@@ -2,6 +2,12 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.41.0] - 2026-12-22
+
+### Nowe
+- Historia Superchargerów z fakturami. Na dole strony Ładowania połącz ją z kontem Tesli, a zobaczysz prawdziwe kwoty z rachunków zamiast szacunku i pobierzesz faktury PDF. Pojawią się też ładowania sprzed dodania auta do Milevy.
+- Koszt ładowania na Superchargerze wpisuje się sam. Kwoty wpisane ręcznie zostają bez zmian.
+
 ## [0.40.2] - 2026-12-22
 
 ### Poprawki

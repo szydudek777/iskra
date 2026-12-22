@@ -72,6 +72,7 @@ export function endpointGroup(kind: string, endpoint: string): string {
   if (kind === 'command' || kind === 'wake') return 'commands';
   if (/\/dx\/vehicles\/options$|\/vehicle_data$/.test(endpoint)) return 'look';
   if (/\/specs$|\/warranty\/details$|\/service_data$|\/service_history(\/[^/]+)?$|\/recent_alerts$|\/release_notes$|\/vehicle_data_cached$/.test(endpoint)) return 'details';
+  if (/\/dx\/charging\//.test(endpoint)) return 'charging';
   if (/fleet_status$|fleet_telemetry_(config|errors)$/.test(endpoint)) return 'setup';
   if (/\/api\/1\/vehicles$/.test(endpoint)) return 'vehicles';
   return 'other';

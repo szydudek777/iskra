@@ -93,7 +93,7 @@ const pl = {
   "secT": "Twoje dane pod kontrolą",
   "secMain": {
     "t": "Tylko odczyt. Żadnych komend do auta.",
-    "d": "Mileva nie prosi o uprawnienia do sterowania Twoją Teslą, więc nie otworzy drzwi, nie uruchomi ładowania ani klimatyzacji i nie wybudzi auta. Tylko czyta dane i je analizuje. Nawet gdyby ktoś przejął nasz serwer, nie wyśle przez niego komendy do Twojego auta."
+    "d": "Mileva tylko czyta dane i je analizuje. Nie prosi o uprawnienia do drzwi, klimatyzacji ani wybudzania auta. Jedyny wyjątek jest dobrowolny: historię Superchargerów z fakturami Tesla udostępnia razem z uprawnieniem do zarządzania ładowaniem. Włączasz ją osobno, a Mileva i tak tylko odczytuje rachunki."
   },
   "security": [
     {

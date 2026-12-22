@@ -124,6 +124,28 @@ export const Charge = obj({
   fast_charger: bool('Szybka ładowarka DC'),
   cost_pln: num('Koszt, zł'),
   cost_manual: { type: 'boolean', description: 'Czy koszt wpisano ręcznie' },
+  cost_source: str('Skąd jest koszt: tesla (rachunek z Superchargera), manual (wpisany ręcznie), estimate (energia × cena za kWh)'),
+});
+
+export const Supercharger = obj({
+  id: { type: 'integer', description: 'Identyfikator sesji w Milevie' },
+  vin: { type: 'string', description: 'VIN auta' },
+  charge_id: int('Ładowanie w Milevie połączone z tą sesją (null, gdy Mileva go nie zapisała, np. sprzed dodania auta)'),
+  started_at: time('Początek ładowania'),
+  ended_at: time('Koniec ładowania'),
+  site: str('Nazwa Superchargera (wymaga zakresu location:read, inaczej null)'),
+  country: str('Kod kraju, np. PL (wymaga zakresu location:read, inaczej null)'),
+  energy_kwh: num('Energia z rachunku, kWh'),
+  currency: str('Waluta rachunku, np. PLN albo EUR'),
+  charging_cost: num('Opłata za energię, w walucie rachunku'),
+  other_cost: num('Pozostałe opłaty (np. za postój po naładowaniu), w walucie rachunku'),
+  total_cost: num('Razem do zapłaty, w walucie rachunku'),
+  price_per_kwh: num('Cena energii za kWh, w walucie rachunku'),
+  cost_pln: num('Razem, zł (dla innych walut średni kurs NBP z dnia ładowania)'),
+  invoices: {
+    type: 'array', description: 'Faktury do tej sesji',
+    items: obj({ id: { type: 'string', description: 'Identyfikator faktury do pobrania PDF' }, file_name: str('Nazwa pliku w Tesli') }),
+  },
 });
 
 export const ChargeSample = obj({
@@ -190,6 +212,17 @@ export const ChargeSummary = obj({
   km_equivalent: num('Ile km da naładowana energia przy średnim zużyciu, km'),
   fuel_cost_pln: num('Ile kosztowałoby tyle km autem spalinowym, zł'),
   saved_pln: num('Oszczędność względem auta spalinowego, zł'),
+});
+
+export const Superchargers = obj({
+  ...rangeFields,
+  access_granted: { type: 'boolean', description: 'Czy właściciel połączył historię Superchargerów z kontem Tesli (strona Ładowania)' },
+  last_sync_at: time('Ostatnie udane pobranie historii z Tesli'),
+  sessions: { type: 'integer', description: 'Liczba sesji w okresie' },
+  energy_kwh: { type: 'number', description: 'Energia razem, kWh' },
+  cost_pln: { type: 'number', description: 'Koszt razem, zł' },
+  other_cost_pln: { type: 'number', description: 'W tym opłaty inne niż za energię, zł' },
+  data: { type: 'array', items: Supercharger, description: 'Sesje od najnowszej' },
 });
 
 export const ChargeSeries = obj({
