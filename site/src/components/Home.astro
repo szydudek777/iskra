@@ -6,7 +6,7 @@ import Logo from './Logo.astro';
 import AppPanel from './AppPanel.astro';
 import AppPhone from './AppPhone.astro';
 import GuideCards from './GuideCards.astro';
-import { APP_URL, CONTACT_EMAIL } from '../lib/config';
+import { APP_URL, CONTACT_EMAIL, accessUrl } from '../lib/config';
 import { PATHS, type Lang } from '../lib/paths';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
@@ -42,7 +42,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
   <h1>{t.h1a}<br /><span class="grad-text">{t.h1b}</span></h1>
   <p class="lead">{t.sub}</p>
   <div class="ctas">
-    <a class="btn grad" href={APP_URL}>{t.tryLong}</a>
+    <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
     <a class="btn ghost" href="#jak-zaczac">{t.how}</a>
   </div>
   <p class="note">{t.trialNote}</p>
@@ -163,7 +163,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
       <p class="label">{t.total}</p>
       <p class="total" data-total aria-live="polite">{t.pFirst} {t.perMonth}</p>
       <p class="y">{t.yearly}</p>
-      <a class="btn grad" href={APP_URL}>{t.tryLong}</a>
+      <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
     </div>
   </div>
   ) : (
@@ -176,7 +176,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
     <div class="price-r">
       <p class="total">{t.priceSoon}</p>
       <p class="y">{t.priceSoonD}</p>
-      <a class="btn grad" href={APP_URL}>{t.tryLong}</a>
+      <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
     </div>
   </div>
   )}
@@ -209,7 +209,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
     <Logo id="lc" height={64} iconOnly href={PATHS[lang].home} />
     <h2>{t.ctaT}</h2>
     <p>{t.ctaSub}</p>
-    <a class="btn white" style="font-weight: 700; font-size: 16px; padding: 15px 28px" href={APP_URL}>{t.tryLong}</a>
+    <a class="btn white" style="font-weight: 700; font-size: 16px; padding: 15px 28px" href={accessUrl(lang)}>{t.tryLong}</a>
   </div>
 </section>
 </main>

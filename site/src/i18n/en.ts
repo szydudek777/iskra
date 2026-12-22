@@ -9,8 +9,8 @@ const en = {
     "FAQ"
   ],
   "login": "Log in",
-  "try": "Try 14 days",
-  "tryLong": "Try it free for 14 days",
+  "try": "Request access",
+  "tryLong": "Request access",
   "how": "How it works",
   "eyebrow": "For Tesla owners",
   "pos": "Your place for Tesla statistics and analytics",
@@ -118,8 +118,8 @@ const en = {
   "stepT": "Three steps to your first analysis",
   "steps": [
     {
-      "t": "Create an account",
-      "d": "Email and password. The first 14 days are free."
+      "t": "Request access",
+      "d": "Write to us and we will create your account. The first 14 days are free."
     },
     {
       "t": "Connect your Tesla account",

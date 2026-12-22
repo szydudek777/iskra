@@ -3,7 +3,7 @@
 import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
-import { APP_URL } from '../lib/config';
+import { accessUrl } from '../lib/config';
 import { PATHS, type Lang } from '../lib/paths';
 import { COMPARE, DEFINITION } from '../i18n/geo';
 import { appNode, breadcrumb, pageNode } from '../lib/schema';
@@ -57,7 +57,7 @@ const jsonld = [
 
   <h2 class="h2 center">{c.ctaT}</h2>
   <div class="cta-row" style="margin-top: 0">
-    <a class="btn grad" href={APP_URL}>{t.tryLong}</a>
+    <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
     <a class="btn ghost" href={`${PATHS[lang].home}#faq`}>{t.faqT}</a>
   </div>
 </main>

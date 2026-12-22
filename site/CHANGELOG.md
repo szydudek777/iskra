@@ -11,6 +11,8 @@ Strona ma własną numerację wersji, niezależną od aplikacji.
 ### Poprawki
 - Z cennika i FAQ zniknęły niewypełnione pola (kwoty, rabat roczny, operator płatności). Do startu sprzedaży jest tam „Cenę podamy przed startem sprzedaży” (PL i EN).
 
+- Główne przyciski to teraz „Poproś o dostęp” i otwierają e-mail do contact@mileva-app.com (PL i EN), bo konta zakłada na razie administrator. Wcześniej prowadziły do logowania.
+
 ### Uwagi
 - Ceny prądu i paliwa w poradniku są w `src/lib/charging.ts`. Trzeba je odświeżać raz w miesiącu.
 

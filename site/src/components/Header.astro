@@ -1,6 +1,6 @@
 ---
 import Logo from './Logo.astro';
-import { APP_URL } from '../lib/config';
+import { APP_URL, accessUrl } from '../lib/config';
 import { PATHS, type Lang, type PageKey } from '../lib/paths';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
@@ -21,6 +21,6 @@ const ids = ['funkcje', 'bezpieczenstwo', 'jak-zaczac', 'cennik', 'faq'];
       <a href={PATHS.en[page === 'guide' ? 'home' : page]} hreflang="en" lang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
     </div>
     <a class="login" href={APP_URL}>{t.login}</a>
-    <a class="btn white" href={`${page === 'home' ? '' : home}#cennik`}>{t.try}</a>
+    <a class="btn white" href={accessUrl(lang)}>{t.try}</a>
   </div>
 </header>

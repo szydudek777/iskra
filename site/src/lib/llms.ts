@@ -32,7 +32,7 @@ function links() {
 - [Mileva vs Tessie, TeslaFi, TeslaMate and TezLab](${abs(PATHS.en.compare)}): fair comparison of Tesla statistics apps
 - [Mileva a Tessie, TeslaFi, TeslaMate i TezLab](${abs(PATHS.pl.compare)}): porównanie po polsku
 ${GUIDES.map((g) => `- [${g.title}](${abs(g.path)}): ${g.description}`).join('\n')}
-- [Web app (sign in / sign up)](${APP_URL})
+- [Web app (sign in; new accounts on request by e-mail)](${APP_URL})
 
 ## Optional
 
