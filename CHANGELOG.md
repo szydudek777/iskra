@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.40.3] - 2026-12-22
+
+### Poprawki
+- Analiza → Jazdy: nowe kolory mapy „Gdzie jeździsz”. Rzadkie trasy są niebieskie, częstsze fioletowe i różowe, a najczęstsze czerwone (wcześniej najczęstsze były prawie białe).
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Publiczne API bez nowych tras i pól.
+
 ## [0.40.2] - 2026-12-22
 
 ### Poprawki
