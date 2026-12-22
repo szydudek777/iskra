@@ -57,16 +57,18 @@ input:focus { outline: 2px solid rgba(110,231,255,.5); border-color: transparent
 .sidebar nav a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; color: var(--muted); font-weight: 500; font-size: 14px; transition: background .2s, color .2s; }
 .sidebar nav a:hover { background: rgba(255,255,255,.05); color: var(--text); }
 .sidebar nav a.active { color: #fff; background: linear-gradient(90deg, rgba(91,140,255,.35), rgba(178,107,255,.18)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
-.tabbar { display: none; }
-/* Górny pasek: na komputerze tylko konto po prawej (wybór auta jest w bocznym menu) */
-.topbar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; position: sticky; top: 0; z-index: 1500; padding: calc(10px + var(--safe-t)) 24px 10px;
-  background: rgba(9,13,34,.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,.08); }
-.topbar .brand, .topbar .switcher, .topbar .icon-btn { display: none; }
-/* Kotwice w Ustawieniach zatrzymują się pod przyklejonym paskiem */
-#account, #api-keys { scroll-margin-top: calc(84px + var(--safe-t)); }
+.topbar, .tabbar { display: none; }
+#account, #api-keys { scroll-margin-top: 24px; }
 
 /* ---------- Konto w prawym górnym rogu ---------- */
 .account { position: relative; flex: none; margin-left: auto; }
+/* Komputer: konto stoi obok tytułu strony i nie zajmuje osobnego wiersza. Jako float odsuwa przyciski z nagłówka w lewo;
+   ujemny margines sprawia, że nie zwęża niczego poniżej tytułu */
+.main > .account { float: right; z-index: 1500; height: 44px; margin: -4px 0 -10px 16px; }
+/* Wąskie okno na komputerze: same inicjały, żeby plakietki obok tytułu nie spadały do drugiego wiersza */
+@media (max-width: 1220px) { .main .account-btn { padding: 5px; } .main .account-name, .main .account-btn > svg { display: none; } }
+.main > .account:has(+ .card) { margin-bottom: 16px; }
+.main > .account + .card { clear: right; }
 .account-btn { display: flex; align-items: center; gap: 10px; max-width: 260px; min-height: 44px; padding: 5px 12px 5px 6px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-line); color: var(--text); font-size: 14px; font-weight: 500; box-shadow: none; }
 .account-btn > svg { flex: none; color: var(--muted); }
 .account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -268,7 +270,14 @@ a.brand:focus-visible { outline: 2px solid var(--c1); outline-offset: 4px; }
   .sidebar nav a { flex-direction: column; gap: 4px; font-size: 11px; padding: 10px 6px; width: 68px; text-align: center; }
   .side-admin { width: 100%; align-items: center; }
   .sidebar .nav-section { display: none; }
-  .topbar .switcher { display: block; flex: 0 1 380px; }
+  .topbar { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 1500; padding: calc(10px + var(--safe-t)) 24px 10px;
+    background: rgba(9,13,34,.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,.08); }
+  .topbar .brand { display: none; }
+  .topbar .switcher { flex: 0 1 380px; }
+  .topbar .icon-btn { display: none; }
+  .main > .account { display: none; }
+  /* Kotwice w Ustawieniach zatrzymują się pod przyklejonym paskiem */
+  #account, #api-keys { scroll-margin-top: calc(84px + var(--safe-t)); }
   .main { padding: 22px 24px 40px; }
   .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .span2 { grid-column: span 2; }
@@ -616,7 +625,7 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
   .dash-lower.no-map .dash-stats .grid > :nth-child(5):last-child { grid-column: auto; }
   .dash h2 { margin-top: 8px; }
   /* Mapa i wykres miesięczny dociągają do dołu ekranu */
-  .dash-map .map { min-height: max(520px, calc(100vh - 944px)); }
+  .dash-map .map { min-height: max(520px, calc(100vh - 880px)); }
   .dash-stats { display: flex; flex-direction: column; align-self: stretch; }
   .dash-months { flex: 1; }
   .dash-months-chart { flex: 1; min-height: 230px; }

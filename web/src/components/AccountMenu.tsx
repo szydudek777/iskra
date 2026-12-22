@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api, type Me } from '../api';
 import { t } from '../i18n';
@@ -17,6 +17,7 @@ export default function AccountMenu({ user, onLogout }: { user: NonNullable<Me['
   const [error, setError] = useState('');
   const ref = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
   const { key } = useLocation();
   useEffect(() => { setOpen(false); }, [key]);
   useEffect(() => {
@@ -38,14 +39,14 @@ export default function AccountMenu({ user, onLogout }: { user: NonNullable<Me['
   const label = user.name || user.email;
   return (
     <div className="account" ref={ref}>
-      <button ref={btn} type="button" className="account-btn" aria-expanded={open} aria-controls="account-menu"
+      <button ref={btn} type="button" className="account-btn" aria-expanded={open} aria-controls={menuId}
         aria-label={t('Moje konto: {name}', { name: label })} title={label} onClick={() => setOpen((o) => !o)}>
         <span className="avatar" aria-hidden>{initials(label)}</span>
         <span className="account-name">{label}</span>
         <Icon name="chevron" size={16} />
       </button>
       {open && (
-        <div className="account-menu" id="account-menu">
+        <div className="account-menu" id={menuId}>
           <div className="account-who">
             <small>{t('Zalogowano jako')}</small>
             <b>{label}</b>
