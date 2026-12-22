@@ -13,6 +13,7 @@ import { monthlyStats } from '../lib/monthly.js';
 import { chargeSummary } from '../lib/chargeSummary.js';
 import { chargeSeries } from '../lib/chargeSeries.js';
 import { driveSeries } from '../lib/driveSeries.js';
+import { driveHeatmap } from '../lib/heatmap.js';
 import { efficiencyReport } from '../lib/efficiency.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
 import { RateLimiter } from '../lib/rateLimit.js';
@@ -481,6 +482,20 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       response: res(S.DriveSeries),
     },
   }, async (req) => driveSeries(req.user.id, ownVin(req, req.query.vin), await periodOf(req.query)));
+
+  // Sama trasa to położenie, więc bez location:read nie ma czego oddać
+  app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/drives/heatmap`, {
+    config: { scope: 'location:read' },
+    schema: {
+      summary: 'Mapa przejazdów (heatmapa)', tags: ['Statystyki'],
+      description: 'Ślady GPS wszystkich zakończonych jazd z wybranego okresu, uproszczone do narysowania na jednej mapie. Im więcej śladów w jednym miejscu, tym częściej tamtędy jeździsz. '
+        + 'Dla długich okresów trasy są bardziej uproszczone (pole accuracy_m). Dokładny przebieg jednej jazdy daje /drives/{id}. To samo co mapa w Analiza → Jazdy.',
+      querystring: { type: 'object', properties: {
+        vin: S.vinQuery, days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' }, period: S.periodQuery,
+      } },
+      response: res(S.DriveHeatmap),
+    },
+  }, async (req) => driveHeatmap(ownVin(req, req.query.vin), await periodOf(req.query)));
 
   app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/charges/series`, {
     config: { scope: 'history:read' },

@@ -21,6 +21,7 @@ import { isPeriod, periodBounds, resolvePeriod, warsawToday } from '../lib/perio
 import { bucketFor } from '../lib/chargeSeries.js';
 import { groupIdleByMonth } from '../lib/idle.js';
 import { driveSeries } from '../lib/driveSeries.js';
+import { driveHeatmap } from '../lib/heatmap.js';
 import { efficiencyReport } from '../lib/efficiency.js';
 
 const periodSql = (p?: string) => {
@@ -262,6 +263,12 @@ export async function apiRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { vin?: string; days?: string; period?: string } }>('/api/drives/series', async (req) => {
     const days = Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 3650);
     return driveSeries(req.user.id, scope(req, req.query.vin), await resolvePeriod(req.query.period, days));
+  });
+
+  // Analiza → Jazdy: mapa „Gdzie jeździsz” (ślady wszystkich jazd z okresu)
+  app.get<{ Querystring: { vin?: string; days?: string; period?: string } }>('/api/drives/heatmap', async (req) => {
+    const days = Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 3650);
+    return driveHeatmap(scope(req, req.query.vin), await resolvePeriod(req.query.period, days));
   });
 
   // Analiza → Zużycie: liczniki, przebieg zużycia w okresie, zużycie według prędkości i temperatury

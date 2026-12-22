@@ -2,6 +2,17 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.38.0] - 2026-12-22
+
+### Nowe
+- Analiza → Jazdy: mapa „Gdzie jeździsz”. Wszystkie przejazdy z wybranego okresu są na jednej mapie, a drogi, którymi jeździsz częściej, świecą jaśniej (jak heatmapa w Stravie). Działa z tym samym filtrem okresu co reszta zakładki, domyślnie „Ten miesiąc”.
+- Pod mapą jest liczba jazd, skala kolorów i informacja, ile jazd nie ma zapisanej trasy.
+- Publiczne API: nowa trasa `GET /api/v1/drives/heatmap` (zakres `location:read`, parametry `period`, `days`, `vin`). Pola: `period`, `from`, `to`, `drives`, `max_passes`, `accuracy_m`, `tracks` (`drive_id`, `started_at`, `lines`).
+
+### Uwagi
+- Trasy są upraszczane na serwerze (dokładność od 6 m, przy bardzo długich okresach mniejsza). Po utracie sygnału GPS na ponad 2 km linia jest przerywana.
+- Bez migracji i nowych zmiennych.
+
 ## [0.37.0] - 2026-12-22
 
 ### Nowe

@@ -2,6 +2,12 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.38.0] - 2026-12-22
+
+### Nowe
+- Analiza → Jazdy: mapa „Gdzie jeździsz”. Zobaczysz na niej wszystkie przejazdy z wybranego okresu. Im jaśniejsza droga, tym częściej tamtędy jeździsz.
+- Publiczne API: mapa przejazdów. Opis znajdziesz w dokumentacji API.
+
 ## [0.37.0] - 2026-12-22
 
 ### Nowe

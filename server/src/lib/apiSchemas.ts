@@ -225,6 +225,24 @@ export const DriveSeries = obj({
   },
 });
 
+export const DriveHeatmap = obj({
+  ...rangeFields,
+  drives: { type: 'integer', description: 'Liczba zakończonych jazd w okresie (także tych bez śladu GPS)' },
+  max_passes: { type: 'integer', description: 'Ile jazd przeszło przez najczęściej odwiedzane miejsce (kratka ok. 150 m)' },
+  accuracy_m: { type: 'integer', description: 'Dokładność uproszczenia tras, m' },
+  tracks: {
+    type: 'array', description: 'Ślady jazd, od najstarszej; jazdy bez zapisanego śladu są pominięte',
+    items: obj({
+      drive_id: { type: 'integer', description: 'Identyfikator jazdy (GET /api/v1/drives/{id})' },
+      started_at: { type: 'string', format: 'date-time', description: 'Początek jazdy' },
+      lines: {
+        type: 'array', description: 'Odcinki śladu (kilka, gdy po drodze zginął sygnał GPS)',
+        items: { type: 'array', description: 'Kolejne punkty odcinka', items: { type: 'array', description: 'Punkt: [szerokość, długość] (WGS84)', items: { type: 'number' } } },
+      },
+    }),
+  },
+});
+
 const DriveRef = (d: string) => obj({
   id: { type: 'integer', description: 'Identyfikator jazdy (GET /api/v1/drives/{id})' },
   started_at: { type: 'string', format: 'date-time', description: 'Początek jazdy' },

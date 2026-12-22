@@ -22,7 +22,7 @@ const pathEl = (e: { target: { getElement?: () => Element | undefined } }) => e.
 
 export interface Seg { path: [number, number][]; wh_per_km: number | null; avg_speed_kmh: number | null; from_km: number; to_km: number }
 
-function Fit({ bounds }: { bounds: LatLngBoundsExpression | null }) {
+export function Fit({ bounds }: { bounds: LatLngBoundsExpression | null }) {
   const map = useMap();
   // Dopasuj widok tylko, gdy zmienią się współrzędne (nie przy każdym odświeżeniu stanu na żywo)
   const key = JSON.stringify(bounds);
@@ -38,7 +38,7 @@ function Fit({ bounds }: { bounds: LatLngBoundsExpression | null }) {
 export const MAP_URL = '/maps/mileva.pmtiles';
 const ATTR = '<a href="https://protomaps.com" target="_blank" rel="noreferrer">Protomaps</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
-function BaseLayer() {
+export function BaseLayer() {
   const map = useMap();
   useEffect(() => {
     // Styl Zorza (granatowy); nazwy miejsc w języku interfejsu, a gdy ich brak – nazwa lokalna
