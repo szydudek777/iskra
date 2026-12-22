@@ -305,6 +305,16 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 .calc .res p { margin: 0; } .calc .res span { display: block; font-size: 14px; color: var(--soft); }
 .calc .res b { font-family: var(--display); font-size: 25px; font-variant-numeric: tabular-nums; }
 .calc .src { margin: 0; }
+/* Tabela aplikacji: cztery kolumny, nazwa jako nagłówek wiersza */
+.tbl.apps td:nth-child(2) { white-space: normal; color: var(--mut); } .tbl.apps tbody th { color: var(--ink); font-size: 15.5px; white-space: nowrap; }
+.tbl.apps tr:last-child th { border-bottom: 0; } .tbl.apps a { color: var(--accent); }
+@media (max-width: 640px) {
+  .tbl.apps thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tbl.apps table, .tbl.apps tbody, .tbl.apps tr, .tbl.apps tbody th, .tbl.apps td { display: block; }
+  .tbl.apps tr { padding: 14px 16px; border-bottom: 1px solid var(--line); } .tbl.apps tr:last-child { border-bottom: 0; }
+  .tbl.apps tbody th, .tbl.apps td { padding: 2px 0; border: 0; }
+  .tbl.apps td[data-l]::before { content: attr(data-l) ": "; color: var(--mut2); }
+}
 .guide-cta { margin-top: 64px; padding: 30px; background: linear-gradient(120deg, rgba(110,231,255,.14), rgba(91,140,255,.18), rgba(178,107,255,.18)); }
 .guide-cta h2 { margin: 0 0 10px; font-size: 25px; } .guide-cta p { margin: 0 0 20px; color: var(--soft); font-size: 16px; line-height: 1.6; }
 .guide .more { margin-top: 28px; }

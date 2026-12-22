@@ -2,6 +2,16 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.7.0 (22 grudnia 2026)
+
+### Nowe
+- Poradnik „Aplikacje dla właścicieli Tesli: która do czego”: tabela ośmiu aplikacji, sterowanie autem, statystyki, planowanie tras i na co uważać przed połączeniem konta.
+- Strona główna mówi wprost, że Mileva to aplikacja: tytuł i opis dla Google oraz tekst nad nagłówkiem (PL i EN).
+
+### Poprawki
+- Porównanie: Tessie ma polski interfejs, a TeslaFi także aplikacje na iOS i Androida.
+- Poradnik: odnośniki „Czytaj też” są w osobnych wierszach.
+
 ## 0.6.1 (22 grudnia 2026)
 
 ### Poprawki

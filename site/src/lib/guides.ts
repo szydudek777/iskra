@@ -17,4 +17,12 @@ export const COST: GuideMeta = {
   card: 'Koszt 100 km i ładowania do pełna w domu i w trasie. Z kalkulatorem.',
   published: '2026-12-22', updated: '2026-12-22',
 };
-export const GUIDES: GuideMeta[] = [BATTERY, COST];
+export const APPS: GuideMeta = {
+  path: '/poradnik/aplikacje-dla-wlascicieli-tesli/',
+  title: 'Aplikacje dla właścicieli Tesli: która do czego',
+  metaTitle: 'Najlepsze aplikacje dla właścicieli Tesli: która do czego (2026)',
+  description: 'Aplikacja do zarządzania samochodem Tesla, do statystyk, kosztów i planowania tras. Porównanie: aplikacja Tesli, Tessie, Niko, Stats, TeslaFi, TeslaMate, ABRP i Mileva.',
+  card: 'Do sterowania autem, statystyk, kosztów i planowania tras. Z tabelą porównawczą.',
+  published: '2026-12-22', updated: '2026-12-22',
+};
+export const GUIDES: GuideMeta[] = [BATTERY, COST, APPS];
