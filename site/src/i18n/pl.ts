@@ -70,6 +70,12 @@ const pl = {
       ]
     }
   ],
+  "heatK": "Mapa cieplna",
+  "heatT": "Zobacz, gdzie jeździsz najczęściej.",
+  "heatD": "Wszystkie jazdy na jednej mapie. Im częściej jeździsz daną drogą, tym jaśniej świeci: od pojedynczych przejazdów po codzienne trasy.",
+  "heatP": ["Dowolny okres: tydzień, miesiąc albo cały rok", "Okres zawęzisz jednym kliknięciem w wykres", "Mapa z naszego serwera, bez zewnętrznego śledzenia", "Tylko jeśli zgodzisz się na zapis lokalizacji"],
+  "heatAlt": "Mapa cieplna jazd w Milevie: najczęstsze drogi świecą najjaśniej",
+  "heatNote": "Na zrzucie przykładowe jazdy demonstracyjne.",
   "extraK": "Także w Milevie",
   "extras": [
     {
