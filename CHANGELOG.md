@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.40.2] - 2026-12-22
+
+### Poprawki
+- Ustawienia → Moje konto: zmiana e-maila i hasła stoją obok siebie w dwóch kolumnach, weryfikacja dwuetapowa ma pod nimi osobne pole na całą szerokość, a „Wyloguj” jest u góry przy nazwie konta. Na telefonie jedna kolumna z liniami między częściami.
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Publiczne API bez nowych tras i pól.
+
 ## [0.40.1] - 2026-12-22
 
 ### Poprawki

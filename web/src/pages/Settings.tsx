@@ -217,16 +217,23 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
 
       <h2 id="account">{t('Moje konto')}</h2>
       <div className="card">
-        <p style={{ marginTop: 0 }}>{t('Zalogowano jako')}{' '}<b>{me.user?.name ?? me.user?.email}</b>{me.user?.name && <span className="muted"> ({me.user.email})</span>}</p>
-        {me.user && !me.user.email.includes('@') && <p className="error" style={{ fontSize: 13 }}>{t('Logujesz się loginem „')}{me.user.email}{t('”. Ustaw poniżej swój adres e-mail, który będzie loginem.')}</p>}
-        <h3>{t('E-mail (login)')}</h3>
-        <ChangeEmail current={me.user?.email ?? ''} onDone={onLogout} />
-        <h3>{t('Zmiana hasła')}</h3>
-        <ChangePassword onDone={() => undefined} />
-        <h3 style={{ marginTop: 18 }}>{t('Weryfikacja dwuetapowa')}</h3>
-        <TwoFactorCard onChange={() => undefined} />
-        <div className="row" style={{ marginTop: 16 }}>
+        <div className="row between">
+          <p style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{t('Zalogowano jako')}{' '}<b>{me.user?.name ?? me.user?.email}</b>{me.user?.name && <span className="muted"> ({me.user.email})</span>}</p>
           <button className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onLogout(); }}>{t('Wyloguj')}</button>
+        </div>
+        {me.user && !me.user.email.includes('@') && <p className="error" style={{ fontSize: 13 }}>{t('Logujesz się loginem „')}{me.user.email}{t('”. Ustaw poniżej swój adres e-mail, który będzie loginem.')}</p>}
+        <div className="account-grid">
+          <section>
+            <h3>{t('E-mail (login)')}</h3>
+            <ChangeEmail current={me.user?.email ?? ''} onDone={onLogout} />
+          </section>
+          <section>
+            <h3>{t('Zmiana hasła')}</h3>
+            <ChangePassword onDone={() => undefined} />
+          </section>
+          <section className="wide">
+            <TwoFactorCard onChange={() => undefined} />
+          </section>
         </div>
       </div>
     </>
