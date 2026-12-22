@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.8.0 (22 grudnia 2026)
+
+### Nowe
+- Na stronie głównej nowa sekcja „Mapa cieplna” o mapie „Gdzie jeździsz” z aplikacji (od wersji 0.38.0): opis, cztery punkty i duży zrzut. Zrzut pokazuje przykładowe jazdy demonstracyjne, nie prawdziwe trasy (PL i EN).
+
 ## 0.7.0 (22 grudnia 2026)
 
 ### Nowe
