@@ -32,6 +32,8 @@ function links() {
 - [Mileva vs Tessie, TeslaFi, TeslaMate and TezLab](${abs(PATHS.en.compare)}): fair comparison of Tesla statistics apps
 - [Mileva a Tessie, TeslaFi, TeslaMate i TezLab](${abs(PATHS.pl.compare)}): porównanie po polsku
 ${GUIDES.map((g) => `- [${g.title}](${abs(g.path)}): ${g.description}`).join('\n')}
+- [Terms of service](${abs(PATHS.en.terms)}) / [Regulamin](${abs(PATHS.pl.terms)})
+- [Privacy policy](${abs(PATHS.en.privacy)}) / [Polityka prywatności](${abs(PATHS.pl.privacy)})
 - [Web app (sign in; new accounts on request by e-mail)](${APP_URL})
 
 ## Optional

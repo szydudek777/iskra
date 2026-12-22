@@ -182,7 +182,11 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDraft": "This document is being prepared. The full text will be published before sales start.",
+  "legalDate": "Applies from 23 December 2026.",
+  "legalDesc": {
+    "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
+    "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."
+  },
   "back": "Back to the home page",
   "nfT": "Page not found",
   "nfD": "The address may have changed. Go back to Mileva's home page.",

@@ -182,7 +182,11 @@ const pl = {
   "menu": "Menu",
   "close": "Zamknij",
   "footNav": "Stopka",
-  "legalDraft": "Dokument w przygotowaniu. Pełna treść pojawi się przed startem sprzedaży.",
+  "legalDate": "Obowiązuje od 23 grudnia 2026 r.",
+  "legalDesc": {
+    "terms": "Zasady korzystania z Milevy: konto, połączenie z Teslą, opłaty, odstąpienie od umowy i reklamacje.",
+    "privacy": "Jakie dane zbiera Mileva, po co, jak długo, gdzie są przechowywane i jakie masz prawa."
+  },
   "back": "Wróć na stronę główną",
   "nfT": "Nie ma takiej strony",
   "nfD": "Adres mógł się zmienić. Wróć na stronę główną Milevy.",

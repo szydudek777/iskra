@@ -3,7 +3,7 @@
 Statyczna strona w [Astro](https://astro.build), osobna od aplikacji. Projekt: wariant „Zorza”, teksty według dokumentu „Mileva – Lean Canvas i plan przekazu”.
 
 - `/` po polsku, `/en/` po angielsku (przełącznik PL/EN w nagłówku).
-- `/regulamin/`, `/polityka-prywatnosci/`, `/en/terms/`, `/en/privacy/`: na razie zapowiedzi, pełne teksty dojdą przed startem sprzedaży.
+- `/regulamin/`, `/polityka-prywatnosci/`, `/en/terms/`, `/en/privacy/`: regulamin i polityka prywatności. Treść jest w `src/legal/`, osobno po polsku i po angielsku. Każdą zmianę wprowadź w obu językach i popraw datę obowiązywania (na końcu dokumentu i `legalDate` w `src/i18n/`).
 - Fonty są w paczce strony (Fontsource), bez Google Fonts. Strona nie ma analityki ani ciasteczek.
 
 ## Praca lokalnie
