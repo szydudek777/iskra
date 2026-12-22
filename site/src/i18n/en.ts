@@ -72,9 +72,9 @@ const en = {
   ],
   "heatK": "Heatmap",
   "heatT": "See where you drive most.",
-  "heatD": "All your drives on one map. The more often you take a road, the brighter it glows: from one-off trips to your daily routes.",
+  "heatD": "All your drives on one map. One-off trips are blue, and the more often you take a road, the redder it gets.",
   "heatP": ["Any period: a week, a month or a whole year", "Narrow the period with one click on the chart", "Maps served from our own server, no third-party tracking", "Only if you agree to location recording"],
-  "heatAlt": "Drive heatmap in Mileva: the most frequent roads glow brightest",
+  "heatAlt": "Drive heatmap in Mileva: the most frequent roads are red, rare ones blue",
   "heatNote": "Screenshot shows sample demo drives.",
   "extraK": "Also in Mileva",
   "extras": [
@@ -83,8 +83,8 @@ const en = {
       "d": "Battery, range, temperatures and locks, refreshed from telemetry."
     },
     {
-      "t": "Notifications",
-      "d": "Charging finished, a window left open, a tyre losing pressure."
+      "t": "Update history",
+      "d": "Your car's software versions with installation dates."
     },
     {
       "t": "Several cars, one account",
@@ -188,7 +188,11 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDraft": "This document is being prepared. The full text will be published before sales start.",
+  "legalDate": "Applies from 23 December 2026.",
+  "legalDesc": {
+    "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
+    "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."
+  },
   "back": "Back to the home page",
   "nfT": "Page not found",
   "nfD": "The address may have changed. Go back to Mileva's home page.",

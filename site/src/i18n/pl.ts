@@ -72,9 +72,9 @@ const pl = {
   ],
   "heatK": "Mapa cieplna",
   "heatT": "Zobacz, gdzie jeździsz najczęściej.",
-  "heatD": "Wszystkie jazdy na jednej mapie. Im częściej jeździsz daną drogą, tym jaśniej świeci: od pojedynczych przejazdów po codzienne trasy.",
+  "heatD": "Wszystkie jazdy na jednej mapie. Pojedyncze przejazdy są niebieskie, a im częściej jeździsz daną drogą, tym bardziej robi się czerwona.",
   "heatP": ["Dowolny okres: tydzień, miesiąc albo cały rok", "Okres zawęzisz jednym kliknięciem w wykres", "Mapa z naszego serwera, bez zewnętrznego śledzenia", "Tylko jeśli zgodzisz się na zapis lokalizacji"],
-  "heatAlt": "Mapa cieplna jazd w Milevie: najczęstsze drogi świecą najjaśniej",
+  "heatAlt": "Mapa cieplna jazd w Milevie: najczęstsze drogi są czerwone, rzadkie niebieskie",
   "heatNote": "Na zrzucie przykładowe jazdy demonstracyjne.",
   "extraK": "Także w Milevie",
   "extras": [
@@ -83,8 +83,8 @@ const pl = {
       "d": "Bateria, zasięg, temperatury i zamki odświeżane z telemetrii."
     },
     {
-      "t": "Powiadomienia",
-      "d": "Koniec ładowania, otwarta szyba, spadek ciśnienia w oponie."
+      "t": "Historia aktualizacji",
+      "d": "Wersje oprogramowania auta z datą instalacji."
     },
     {
       "t": "Kilka aut na jednym koncie",
@@ -188,7 +188,11 @@ const pl = {
   "menu": "Menu",
   "close": "Zamknij",
   "footNav": "Stopka",
-  "legalDraft": "Dokument w przygotowaniu. Pełna treść pojawi się przed startem sprzedaży.",
+  "legalDate": "Obowiązuje od 23 grudnia 2026 r.",
+  "legalDesc": {
+    "terms": "Zasady korzystania z Milevy: konto, połączenie z Teslą, opłaty, odstąpienie od umowy i reklamacje.",
+    "privacy": "Jakie dane zbiera Mileva, po co, jak długo, gdzie są przechowywane i jakie masz prawa."
+  },
   "back": "Wróć na stronę główną",
   "nfT": "Nie ma takiej strony",
   "nfD": "Adres mógł się zmienić. Wróć na stronę główną Milevy.",

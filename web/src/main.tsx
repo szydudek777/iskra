@@ -8,12 +8,12 @@ import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import './styles.css';
 import App from './App';
-import { registerSW } from './push';
+import { NOTIFICATIONS_ENABLED, registerSW } from './push';
 import { LangProvider } from './i18n';
 import { t } from './i18n';
 
 // Service worker do powiadomień push
-registerSW();
+if (NOTIFICATIONS_ENABLED) registerSW();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

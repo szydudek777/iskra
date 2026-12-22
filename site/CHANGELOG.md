@@ -2,6 +2,23 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.9.1 (22 grudnia 2026)
+
+### Poprawki
+- Sekcja „Mapa cieplna”: nowy zrzut w kolorach z aplikacji 0.40.3 (rzadkie drogi niebieskie, najczęstsze czerwone) i opis dopasowany do tych kolorów (PL i EN). Zrzut nadal z przykładowych jazd demonstracyjnych.
+
+## 0.9.0 (22 grudnia 2026)
+
+### Nowe
+- Pełny regulamin (/regulamin/, /en/terms/) i polityka prywatności (/polityka-prywatnosci/, /en/privacy/) zamiast zapowiedzi „Dokument w przygotowaniu”. Obie strony są w mapie witryny i w llms.txt.
+
+### Poprawki
+- Kafel „Powiadomienia” na stronie głównej zastąpiła „Historia aktualizacji”, bo powiadomienia są w aplikacji wyłączone od wersji 0.41.0 (PL i EN).
+
+### Uwagi
+- Przed startem sprzedaży trzeba uzupełnić w polityce nazwę operatora płatności.
+- Polityka zapowiada usunięcie kopii danych ze starego serwera w Singapurze najpóźniej 4 stycznia 2027 r.
+
 ## 0.8.0 (22 grudnia 2026)
 
 ### Nowe

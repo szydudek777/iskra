@@ -1,6 +1,9 @@
 import { api } from './api';
 import { t } from './i18n';
 
+/** Powiadomienia są wyłączone i ukryte od 0.41.0. Drugi przełącznik: NOTIFICATIONS_ENABLED w server/src/lib/settings.ts. */
+export const NOTIFICATIONS_ENABLED: boolean = false;
+
 /** Web Push w przeglądarce: rejestracja service workera i subskrypcja powiadomień. */
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 

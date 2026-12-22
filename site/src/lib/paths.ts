@@ -5,5 +5,5 @@ export const PATHS = {
 } as const;
 export type Lang = keyof typeof PATHS;
 export type PageKey = keyof (typeof PATHS)['pl'];
-/** Strony do mapy witryny (sitemap.xml) i llms.txt. Regulamin i polityka mają noindex, dopóki są zapowiedzią. */
-export const INDEXED: PageKey[] = ['home', 'compare'];
+/** Strony do mapy witryny (sitemap.xml) i llms.txt. */
+export const INDEXED: PageKey[] = ['home', 'compare', 'terms', 'privacy'];

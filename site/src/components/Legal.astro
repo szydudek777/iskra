@@ -1,22 +1,37 @@
 ---
-/** Strona dokumentu prawnego. Na razie zapowiedź: pełne teksty powstają w osobnych szkicach (regulamin, polityka prywatności). */
+/** Regulamin i polityka prywatności. Treść w src/legal/*.md, osobny plik dla każdego języka: zmiany wprowadzaj w obu. */
 import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import { PATHS, type Lang } from '../lib/paths';
+import { breadcrumb, pageNode } from '../lib/schema';
+import { Content as TermsPl } from '../legal/regulamin.pl.md';
+import { Content as TermsEn } from '../legal/terms.en.md';
+import { Content as PrivacyPl } from '../legal/polityka-prywatnosci.pl.md';
+import { Content as PrivacyEn } from '../legal/privacy.en.md';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
 interface Props { lang: Lang; page: 'terms' | 'privacy'; }
 const { lang, page } = Astro.props;
 const t = lang === 'pl' ? pl : en;
 const title = page === 'terms' ? t.foot[0] : t.foot[1];
+const Content = { terms: { pl: TermsPl, en: TermsEn }, privacy: { pl: PrivacyPl, en: PrivacyEn } }[page][lang];
+const path = PATHS[lang][page];
+const metaTitle = `${title} – Mileva`;
+const description = t.legalDesc[page];
+const jsonld = [
+  pageNode(lang, path, metaTitle, description),
+  breadcrumb(lang, [{ name: 'Mileva', path: PATHS[lang].home }, { name: title, path }]),
+];
 ---
-<Base lang={lang} title={`${title} – Mileva`} description={t.legalDraft} alt={{ pl: PATHS.pl[page], en: PATHS.en[page] }} noindex>
+<Base lang={lang} title={metaTitle} description={description} alt={{ pl: PATHS.pl[page], en: PATHS.en[page] }} jsonld={jsonld}>
+<a class="skip" href="#tresc">{t.skip}</a>
 <div class="page"><div class="glow g1" aria-hidden="true"></div><div class="wrap">
 <Header lang={lang} page={page} />
-<main class="doc">
+<main id="tresc" class="doc legal">
   <h1>{title}</h1>
-  <p>{t.legalDraft}</p>
+  <p class="upd">{t.legalDate}</p>
+  <Content />
   <p><a class="back" href={PATHS[lang].home}>← {t.back}</a></p>
 </main>
 <Footer lang={lang} />

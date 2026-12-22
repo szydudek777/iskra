@@ -41,7 +41,13 @@ export interface FuelSettings {
 export const FUEL_DEFAULTS: FuelSettings = { source: 'auto', country: 'PL', fuelType: 'petrol', lPer100km: 8, pricePerL: 6.0 };
 export const getFuel = (userId: number) => getUserSetting(userId, 'fuel', FUEL_DEFAULTS);
 
+/**
+ * Powiadomienia push są wyłączone od 0.41.0: serwer niczego nie wysyła, a Ustawienia nie pokazują tej sekcji.
+ * Żeby je przywrócić, zmień na true tutaj i w web/src/push.ts, przywróć teksty o powiadomieniach i wpisy w polityce prywatności (site/src/legal).
+ */
+export const NOTIFICATIONS_ENABLED: boolean = false;
+
 /** Które powiadomienia wysyłać. */
-export interface NotifySettings { unlocked: boolean; unlockedMinutes: number; rain: boolean; update: boolean }
-export const NOTIFY_DEFAULTS: NotifySettings = { unlocked: true, unlockedMinutes: 10, rain: true, update: true };
+export interface NotifySettings { unlocked: boolean; unlockedMinutes: number; update: boolean }
+export const NOTIFY_DEFAULTS: NotifySettings = { unlocked: true, unlockedMinutes: 10, update: true };
 export const getNotify = (userId: number) => getUserSetting(userId, 'notifications', NOTIFY_DEFAULTS);

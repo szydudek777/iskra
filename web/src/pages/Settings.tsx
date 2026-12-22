@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { NOTIFICATIONS_ENABLED } from '../push';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { APP_VERSION, USER_RELEASES } from '../changelog';
 import CarPhoto, { PHOTOS, autoLook, carLook, teslaRenders } from '../components/CarPhoto';
@@ -176,8 +177,12 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
       <h2>{t('Porównanie z autem spalinowym')}</h2>
       <FuelSettingsCard />
 
-      <h2>{t('Powiadomienia')}</h2>
-      <NotificationsCard />
+      {NOTIFICATIONS_ENABLED && (
+        <>
+          <h2>{t('Powiadomienia')}</h2>
+          <NotificationsCard />
+        </>
+      )}
 
       {me.user?.isAdmin && (
         <>

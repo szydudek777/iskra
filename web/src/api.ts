@@ -69,7 +69,7 @@ export interface FuelSettings {
   sourceName?: string; lastFetch?: { at: string; ok: boolean; newestWeek: string | null } | null;
 }
 export interface FuelPriceMonth { country: string; month: string; fuel: 'petrol' | 'diesel'; eurPerL: number; plnPerL: number; eurPln: number; weeks: number }
-export interface NotifySettings { unlocked: boolean; unlockedMinutes: number; rain: boolean; update: boolean }
+export interface NotifySettings { unlocked: boolean; unlockedMinutes: number; update: boolean }
 
 export interface Place { id: number; name: string; lat: number; lon: number; radius_m: number; price_per_kwh: number | null }
 
