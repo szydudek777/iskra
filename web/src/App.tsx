@@ -140,7 +140,7 @@ export default function App() {
         </aside>
 
         <div className="content">
-          {/* Górny pasek: konto w prawym rogu na każdym ekranie, wybór auta tylko na telefonie i tablecie */}
+          {/* Telefon i tablet: górny pasek z wyborem auta i kontem */}
           <header className="topbar">
             <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /></Link>
             <VehicleSwitcher />
@@ -148,6 +148,8 @@ export default function App() {
             {me.user && <AccountMenu user={me.user} onLogout={refresh} />}
           </header>
           <main className="main">
+            {/* Komputer: konto w prawym rogu na wysokości tytułu strony, bez osobnego paska */}
+            {me.user && <AccountMenu user={me.user} onLogout={refresh} />}
             <Routes>
               <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} />} />
               <Route path="/drives" element={<Drives />} />

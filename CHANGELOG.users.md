@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.40.1] - 2026-12-22
+
+### Poprawki
+- Na komputerze konto jest obok tytułu strony i nie przesuwa już treści w dół.
+
 ## [0.40.0] - 2026-12-22
 
 ### Nowe
