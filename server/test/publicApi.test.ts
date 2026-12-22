@@ -222,6 +222,31 @@ describe.skipIf(!url)('publiczne API v1', () => {
     expect(bat.json().soc).toBe(80);
   });
 
+  it('mapa przejazdów: ślady jazd z okresu, tylko z location:read i tylko własne', async () => {
+    // Dwie jazdy tą samą drogą, trzecia bez śladu; punkt sprzed jazdy nie należy do żadnej
+    const from = '2024-03-01T00:00:00Z';
+    const at = (min: number) => new Date(Date.parse(from) + min * 60_000);
+    const ids: number[] = [];
+    for (const start of [600, 1200, 1800]) {
+      ids.push(Number((await q(`INSERT INTO drives (vin, started_at, ended_at, distance_km) VALUES ($1,$2,$3,5) RETURNING id`, [VIN, at(start), at(start + 10)])).rows[0].id));
+      if (start === 1800) continue;
+      for (let i = 0; i <= 10; i++) await q('INSERT INTO positions (vin, ts, lat, lon) VALUES ($1,$2,$3,$4)', [VIN, at(start + i), 52.2 + i * 0.004, 21]);
+    }
+    await q('INSERT INTO positions (vin, ts, lat, lon) VALUES ($1,$2,50,19)', [VIN, at(300)]);
+    const r = await get(fullKey, '/api/v1/drives/heatmap?period=2024-03');
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ period: '2024-03', drives: 3, max_passes: 2, accuracy_m: 6 });
+    expect(r.json().tracks.map((x: { drive_id: number }) => x.drive_id)).toEqual(ids.slice(0, 2));
+    expect(r.json().tracks[0].lines).toEqual([[[52.2, 21], [52.24, 21]]]);
+    // Ta sama odpowiedź w aplikacji
+    const inner = await app.inject({ url: '/api/drives/heatmap?period=2024-03', headers: { cookie } });
+    expect(inner.json()).toEqual(r.json());
+    expect((await get(fullKey, '/api/v1/drives/heatmap?period=2024-04')).json()).toMatchObject({ drives: 0, max_passes: 0, tracks: [] });
+    expect((await get(basicKey, '/api/v1/drives/heatmap')).json().error.code).toBe('insufficient_scope');
+    expect((await get(otherKey, '/api/v1/drives/heatmap?period=2024-03')).json().tracks).toEqual([]);
+    expect((await get(otherKey, `/api/v1/drives/heatmap?vin=${VIN}`)).statusCode).toBe(404);
+  });
+
   it('ceny paliwa: koszt jazdy po średniej z miesiąca, zapisane miesiące się nie zmieniają', async () => {
     const fp = await import('../src/lib/fuelPrices.js');
     const m = (back: number) => { const d = new Date(); d.setUTCDate(15); d.setUTCMonth(d.getUTCMonth() - back); return fp.monthKey(d); };

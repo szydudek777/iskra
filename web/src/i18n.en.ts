@@ -964,6 +964,13 @@ const UI: Record<string, string> = {
   'Ładowania miesiąc po miesiącu': 'Charging month by month',
   'Kliknij słupek, żeby zobaczyć ładowania z tego dnia.': 'Click a bar to see the charges from that day.',
   'Dzień': 'Day',
+  // Mapa przejazdów (0.38.0)
+  'Gdzie jeździsz': 'Where you drive',
+  'Nie udało się wczytać mapy przejazdów.': 'Could not load the drives map.',
+  'Brak zapisanych tras w wybranym okresie.': 'No recorded routes in the selected period.',
+  'Na mapie': 'On the map',
+  'bez zapisanej trasy: {n}': 'without a recorded route: {n}',
+  '1 przejazd': '1 pass',
   // Analiza: filtr okresu we wszystkich zakładkach (0.34.0)
   'Kilometry i koszt jazdy dzień po dniu': 'Distance and driving cost day by day',
   'Kilometry i koszt jazdy miesiąc po miesiącu': 'Distance and driving cost month by month',

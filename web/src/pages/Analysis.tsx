@@ -7,6 +7,7 @@ import MonthlyStats from '../components/MonthlyStats';
 import IdleStats from '../components/IdleStats';
 import ChargesChart from '../components/ChargesChart';
 import DrivesChart from '../components/DrivesChart';
+import DrivesHeatmap from '../components/DrivesHeatmap';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
 import { t } from '../i18n';
 import ConsumptionTab from '../components/ConsumptionTab';
@@ -31,6 +32,8 @@ function RoutesTab({ period, onPick }: { period: string; onPick: (period: string
   return (
     <>
       <DrivesChart period={period} onPick={onPick} />
+
+      <DrivesHeatmap period={period} />
 
       <h2>{t('Najczęstsze trasy')}</h2>
       {routes && !routes.length && <p className="muted">{t('Brak tras przejechanych co najmniej dwa razy w wybranym okresie. Dodaj miejsca (dom, praca) w Ustawieniach, żeby lepiej je grupować.')}</p>}
