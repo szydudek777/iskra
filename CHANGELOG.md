@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.42.2] - 2026-12-23
+
+### Poprawki
+- Objaśnienia pod wykresami w Baterii (4 wykresy) i w Aktywności (oś czasu i 2 wykresy): co wykres oznacza i skąd są dane. Po polsku i angielsku.
+
+### Uwagi
+- Zmiana tylko w interfejsie: bez migracji i nowych zmiennych w `.env`. Publiczne API bez nowych tras i pól.
+
 ## [0.42.1] - 2026-12-23
 
 ### Poprawki

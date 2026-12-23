@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.42.2] - 2026-12-23
+
+### Poprawki
+- Pod każdym wykresem w Baterii i Aktywności jest krótkie objaśnienie: co pokazuje i skąd są dane.
+
 ## [0.42.1] - 2026-12-23
 
 ### Poprawki

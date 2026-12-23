@@ -3,6 +3,7 @@ import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineCh
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate } from '../format';
+import ChartInfo from '../components/ChartInfo';
 import Stat from '../components/Stat';
 import { locale, t } from '../i18n';
 
@@ -122,6 +123,9 @@ export default function Battery() {
               </LineChart>
             </ResponsiveContainer>
           </div>
+          <ChartInfo
+            meaning={t('Ile energii mieści bateria naładowana do 100%. Powolny spadek z miesiącami to normalne starzenie. Wahania z dnia na dzień to zwykle dokładność pomiaru, więc patrz na trend, nie na pojedynczy dzień.')}
+            source={t('Pojemność podaje komputer baterii w aucie (BMS). Gdy auto jej nie wysyła, Mileva szacuje ją z energii i poziomu naładowania, tylko powyżej 50%. Wykres pokazuje najwyższą wartość z każdego dnia.')} />
 
           </section>
           <section>
@@ -139,6 +143,9 @@ export default function Battery() {
               </ComposedChart>
             </ResponsiveContainer>
           </div>
+          <ChartInfo
+            meaning={t('Pas to najniższa i najwyższa temperatura wewnątrz baterii danego dnia, a linia to średnia temperatura na zewnątrz. Zimna bateria wolniej się ładuje i słabiej odzyskuje energię przy hamowaniu. Podczas jazdy i szybkiego ładowania bateria się nagrzewa.')}
+            source={t('Czujniki w modułach baterii i czujnik temperatury zewnętrznej auta. Mileva zapisuje odczyt najwyżej co 10 minut, gdy auto przesyła dane.')} />
 
           </section>
           <section>
@@ -156,6 +163,9 @@ export default function Battery() {
               </LineChart>
             </ResponsiveContainer>
           </div>
+          <ChartInfo
+            meaning={t('Różnica między najwyższym i najniższym napięciem ogniw. Im mniejsza, tym równiej pracuje bateria. Podczas jazdy i ładowania chwilowo rośnie, dlatego maksimum bywa dużo wyższe od średniej. Uwagę zwraca dopiero średnia, która rośnie przez wiele tygodni.')}
+            source={t('Napięcia ogniw podaje komputer baterii w aucie (BMS), a różnicę liczy Mileva. Linie to średnia i największa wartość z odczytów danego dnia.')} />
 
           </section>
           <section>
@@ -174,6 +184,9 @@ export default function Battery() {
               </BarChart>
             </ResponsiveContainer>
           </div>
+          <ChartInfo
+            meaning={t('Ile energii trafiło do baterii każdego dnia: z ładowania wolnego (AC, np. w domu), z szybkiego (DC, np. Supercharger) i z hamowania (rekuperacja). Energia z rekuperacji wraca do baterii podczas jazdy, więc nic nie kosztuje.')}
+            source={t('Liczniki energii w aucie, które rosną przez całe jego życie. Mileva odejmuje stan z poprzedniego dnia z danymi, a AC to całe ładowanie minus DC. Po dniach bez danych energia z przerwy trafia do pierwszego dnia po niej.')} />
           </section>
           </div>
         </>
