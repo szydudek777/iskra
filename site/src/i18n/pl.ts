@@ -204,7 +204,7 @@ const pl = {
   "altPhone": "Mileva w przeglądarce telefonu",
   "altPil": [
     "Historia jazd w Milevie",
-    "Ubytek baterii na postoju w Milevie",
+    "Kilometry i koszt jazdy dzień po dniu w Milevie",
     "Krzywa ładowania DC w Milevie"
   ],
   "minus": "Jedno auto mniej",

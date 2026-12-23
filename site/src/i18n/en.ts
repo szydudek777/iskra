@@ -204,7 +204,7 @@ const en = {
   "altPhone": "Mileva in a phone browser",
   "altPil": [
     "Drive history in Mileva",
-    "Idle battery drain in Mileva",
+    "Distance and driving cost day by day in Mileva",
     "DC charging curve in Mileva"
   ],
   "minus": "One car fewer",

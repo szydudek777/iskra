@@ -18,10 +18,11 @@ const { lang } = Astro.props;
 const t = lang === 'pl' ? pl : en;
 /** Kotwice na podstronie „Funkcje” dla kolejnych filarów */
 const pilMore = ['jazdy', 'koszty', 'bateria'];
+/** Zrzuty przy filarach: dane demonstracyjne, osobno dla PL i EN */
 const pilImg = [
-  { src: '/img/jazdy.jpg', w: 900, h: 482 },
-  { src: '/img/postoje.jpg', w: 900, h: 318 },
-  { src: '/img/krzywa.jpg', w: 900, h: 633 },
+  { src: `/img/filary/${lang}/jazdy.jpg`, w: 900, h: 546 },
+  { src: `/img/filary/${lang}/koszty.jpg`, w: 900, h: 359 },
+  { src: `/img/filary/${lang}/krzywa.jpg`, w: 900, h: 523 },
 ];
 const apiMail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(lang === 'pl' ? 'Dostęp do API Milevy' : 'Mileva API access')}`;
 const faqHref = { compare: PATHS[lang].compare, api: apiMail, price: '#cennik' };
