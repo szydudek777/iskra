@@ -142,11 +142,17 @@ Kopie trafiają do `~/iskra/backups` (14 ostatnich). Raz na jakiś czas warto je
 
 ## 6a. Mapa (Protomaps)
 
-Podkład mapy to jeden plik `data/maps/mileva.pmtiles` na serwerze (dane OpenStreetMap w stylu Protomaps). Caddy serwuje go pod `/maps/`, więc przeglądarka nie łączy się z żadnym zewnętrznym serwerem map. Bez tego pliku trasy i pozycja auta nadal się rysują, ale na pustym tle.
+Podkład mapy to dwa pliki w `data/maps/` na serwerze (dane OpenStreetMap w stylu Protomaps):
+
+- `mileva-swiat.pmtiles`: przegląd całego świata, tylko małe zbliżenia. Dzięki niemu oddalona mapa jest pełna także na szerokim ekranie. Gdy go nie ma, mapa działa, ale poza wybranym obszarem jest pusta.
+- `mileva.pmtiles`: wszystkie szczegóły wybranego obszaru (domyślnie Polska).
+
+Caddy serwuje je pod `/maps/`, więc przeglądarka nie łączy się z żadnym zewnętrznym serwerem map. Bez tych plików trasy i pozycja auta nadal się rysują, ale na pustym tle.
 
 ```bash
-./scripts/maps.sh --dry-run    # pokaże rozmiar pliku i wolne miejsce, niczego nie pobiera
-./scripts/maps.sh              # pobiera mapę (Polska z marginesem, ok. kilka GB)
+./scripts/maps.sh --dry-run    # pokaże rozmiar plików i wolne miejsce, niczego nie pobiera
+./scripts/maps.sh              # pobiera mapę (przegląd świata i Polska z marginesem, ok. kilka GB)
+MAP_ONLY=swiat ./scripts/maps.sh   # tylko przegląd świata, bez pobierania szczegółów od nowa
 ```
 
 Inny obszar: `MAP_BBOX=sasiedzi ./scripts/maps.sh` (Polska i kraje sąsiednie) albo `MAP_BBOX=europa`, lub własny prostokąt `MAP_BBOX="lon1,lat1,lon2,lat2"`. `MAP_MAXZOOM=14` zmniejsza plik mniej więcej o połowę kosztem szczegółów ulic. Nowy plik zastępuje stary dopiero po pełnym pobraniu, więc nie trzeba restartować kontenerów.

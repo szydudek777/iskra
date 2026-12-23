@@ -1,6 +1,6 @@
 {
   "name": "iskra-web",
-  "version": "0.42.0",
+  "version": "0.42.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,6 +14,7 @@
     "@fontsource/space-grotesk": "^5.3.1",
     "@protomaps/basemaps": "^5.7.2",
     "leaflet": "^1.9.4",
+    "pmtiles": "^3.2.1",
     "protomaps-leaflet": "^5.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import type * as L from 'leaflet';
 import type { LatLngBoundsExpression, LatLngExpression } from 'leaflet';
 import { leafletLayer } from 'protomaps-leaflet';
+import { LayeredPMTiles } from '../mapSource';
 import { zorzaRules } from '../mapStyle';
 import { getLang } from '../i18n';
 import { effColor, fmt } from '../format';
@@ -31,18 +32,19 @@ export function Fit({ bounds }: { bounds: LatLngBoundsExpression | null }) {
 }
 
 /**
- * Podkład mapy: wektorowe kafelki Protomaps (dane OpenStreetMap) z pliku PMTiles na naszym serwerze.
- * Przeglądarka pobiera fragmenty pliku z tej samej domeny (Caddy, /maps/), więc położenie auta
- * nie trafia do żadnego zewnętrznego serwera kafelków. Plik przygotowuje scripts/maps.sh.
+ * Podkład mapy: wektorowe kafelki Protomaps (dane OpenStreetMap) z plików PMTiles na naszym serwerze.
+ * Przeglądarka pobiera fragmenty plików z tej samej domeny (Caddy, /maps/), więc położenie auta
+ * nie trafia do żadnego zewnętrznego serwera kafelków. Pliki przygotowuje scripts/maps.sh.
  */
 export const MAP_URL = '/maps/mileva.pmtiles';
+export const MAP_OVERVIEW_URL = '/maps/mileva-swiat.pmtiles';
 const ATTR = '<a href="https://protomaps.com" target="_blank" rel="noreferrer">Protomaps</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
 export function BaseLayer() {
   const map = useMap();
   useEffect(() => {
     // Styl Zorza (granatowy); nazwy miejsc w języku interfejsu, a gdy ich brak – nazwa lokalna
-    const layer = leafletLayer({ url: MAP_URL, ...zorzaRules(getLang()), attribution: ATTR, maxDataZoom: 15 }) as unknown as L.Layer;
+    const layer = leafletLayer({ url: new LayeredPMTiles(MAP_URL, MAP_OVERVIEW_URL), ...zorzaRules(getLang()), attribution: ATTR, maxDataZoom: 15 }) as unknown as L.Layer;
     layer.addTo(map);
     return () => { layer.remove(); };
   }, [map]);
