@@ -161,6 +161,23 @@ Odświeżanie danych raz w miesiącu (crontab):
 
 Dalej przejdź do README, od kroku 4: konto i aplikacja na developer.tesla.com, rejestracja w regionie EU, połączenie konta, wirtualny klucz i włączenie telemetrii.
 
+## Poczta (rejestracja i „Nie pamiętam hasła”)
+
+Bez poczty obie funkcje są ukryte, a konta zakłada się jak dotąd w panelu administratora.
+
+1. Przygotuj dane SMTP usługi do wysyłki maili (hasło aplikacji albo klucz SMTP, nie zwykłe hasło do skrzynki). Nowego nadawcę dopisz do istniejącego rekordu SPF domeny i dodaj jego DKIM; nie twórz drugiego rekordu SPF.
+2. **[VPS]** W `.env` ustaw `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` i `SMTP_FROM` (oraz `SMTP_PORT`, jeśli inny niż 465).
+3. Uruchom ponownie aplikację i wyślij próbny mail (nie zakłada konta, link w nim nie działa):
+   `docker compose exec app node dist/tools/testMail.js twoj@adres.pl`
+
+„Nie pamiętam hasła” działa od razu po ustawieniu poczty. Rejestrację włącza administrator: *Użytkownicy → Konta → Rejestracja*. Zanim ją otworzysz:
+
+- firmowe konto Tesli i docelowy adres aplikacji (inaczej klienci będą musieli łączyć Teslę ponownie),
+- limit opłat w Tesla Developer z zapasem: po jego przekroczeniu Tesla usuwa konfigurację telemetrii z aut i sama jej nie przywraca,
+- §3 regulaminu i polityka prywatności (`site/src/legal/`): samodzielne zakładanie konta i dostawca poczty,
+- strona produktu: `accessUrl` w `site/src/lib/config.ts` na `${APP_URL}/signup` i teksty przycisków,
+- film „Pierwsze kroki”: bez fragmentów o haśle startowym.
+
 ## Nowy adres aplikacji i nowa aplikacja w Tesla Developer
 
 Telemetria aut zostaje pod `DOMAIN`, więc ta domena musi dalej wskazywać na serwer.
