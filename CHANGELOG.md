@@ -2,6 +2,24 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.42.0] - 2026-12-23
+
+### Nowe
+- Samodzielna rejestracja: klient podaje e-mail i akceptuje regulamin, dostaje mail z linkiem, sam ustawia hasło i jest od razu zalogowany. Domyślnie wyłączona.
+- „Nie pamiętam hasła” na ekranie logowania: mail z linkiem do ustawienia nowego hasła. Po zmianie inne urządzenia są wylogowane, a na adres konta idzie informacja. Weryfikacja dwuetapowa nadal obowiązuje.
+- Maile po polsku i angielsku, zależnie od języka ekranu. W żadnym nie ma hasła.
+
+### Administrator
+- Użytkownicy → Konta: nowa sekcja „Rejestracja” z włącznikiem, limitem nowych kont na dobę (domyślnie 10) i liczbą kont z ostatnich 24 godzin.
+
+### Uwagi
+- Linki są jednorazowe: do rejestracji działają 24 godziny, do nowego hasła godzinę. W bazie jest tylko skrót tokenu, a wygasłe wpisy są kasowane raz na dobę. Konto powstaje dopiero po ustawieniu hasła.
+- Nowe zmienne w `.env`: `SMTP_HOST`, `SMTP_PORT` (domyślnie 465), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (domyślnie `SMTP_USER`). Bez nich rejestracja i „Nie pamiętam hasła” są wyłączone i ukryte. Opis i lista rzeczy do zrobienia przed otwarciem rejestracji: `docs/serwer.md`.
+- Próbny mail: `docker compose exec app node dist/tools/testMail.js adres`.
+- Po ustawieniu poczty dopisz „Nie pamiętam hasła” do `CHANGELOG.users.md`; do tego czasu użytkownicy nic nowego nie widzą.
+- Migracja 022. Nowa zależność serwera: `nodemailer`.
+- Publiczne API bez nowych tras i pól: zakładanie konta i hasła nie są dostępne dla kluczy API.
+
 ## [0.41.0] - 2026-12-22
 
 ### Poprawki

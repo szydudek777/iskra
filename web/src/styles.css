@@ -456,6 +456,10 @@ select.chip { min-height: 0; padding: 7px 12px; border-radius: 999px; font-size:
   transform: translateX(-100%); animation: swipe 3.5s ease-in-out infinite 1s; }
 @keyframes swipe { 40%, 100% { transform: translateX(100%); } }
 .auth-note { font-size: 13px; margin: 0; text-align: center; }
+.auth-link { font-size: 14px; text-align: center; }
+.auth-terms { align-items: flex-start; font-size: 14px; line-height: 1.45; padding: 0; }
+.auth-terms input { flex: none; margin: 0; }
+.auth-terms a, .auth-note a { color: var(--c1); text-decoration: underline; }
 @media (max-width: 860px) {
   .auth { grid-template-columns: 1fr; align-content: center; gap: 26px; padding: 28px 20px calc(28px + var(--safe-b)); }
   .auth-hero { text-align: center; }

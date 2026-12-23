@@ -8,6 +8,8 @@ import { userVins } from '../lib/access.js';
 import { COST_SQL, parseRange, usageReport } from '../lib/apiUsage.js';
 import { PRICE_USD } from '../lib/pricing.js';
 import { usdPln } from '../lib/fx.js';
+import { mailConfigured } from '../lib/mail.js';
+import { getSignup, recentSignups, setSignup } from '../lib/signup.js';
 import { forgetVehicles } from '../ingest.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
 
@@ -45,6 +47,19 @@ export async function adminRoutes(app: FastifyInstance) {
     const { from, to } = parseRange(req.query.from, req.query.to);
     if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > 400) return reply.code(400).send({ error: 'Okres może mieć najwyżej 400 dni' });
     return usageReport(from, to);
+  });
+
+  // Samodzielna rejestracja: włącznik, dzienny limit i stan poczty
+  const signupState = async () => ({ ...(await getSignup()), mailConfigured: mailConfigured(), recent: await recentSignups() });
+  app.get('/api/admin/signup', signupState);
+  app.put<{ Body: { open?: boolean; dailyLimit?: number } }>('/api/admin/signup', async (req, reply) => {
+    const { open, dailyLimit } = req.body ?? {};
+    if (typeof open !== 'boolean' || !Number.isInteger(dailyLimit) || dailyLimit! < 1 || dailyLimit! > 1000) {
+      return reply.code(400).send({ error: 'Limit musi być liczbą od 1 do 1000' });
+    }
+    if (open && !mailConfigured()) return reply.code(409).send({ error: 'Najpierw ustaw pocztę (SMTP) na serwerze' });
+    await setSignup({ open, dailyLimit: dailyLimit! });
+    return signupState();
   });
 
   // Nowe konto: hasło startowe pokazujemy administratorowi raz; użytkownik zmienia je przy pierwszym logowaniu

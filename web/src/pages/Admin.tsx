@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useApi } from '../hooks';
@@ -36,6 +36,48 @@ export default function Admin({ myId }: { myId: number }) {
         ))}
       </div>
       {tab === '/admin/api' ? <ApiUsage /> : <Accounts myId={myId} />}
+    </>
+  );
+}
+
+interface SignupState { open: boolean; dailyLimit: number; mailConfigured: boolean; recent: number }
+
+/** Samodzielna rejestracja: włącznik i dzienny limit nowych kont. */
+function SignupCard() {
+  const { data, reload } = useApi<SignupState>('/api/admin/signup');
+  const [limit, setLimit] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (data) setLimit(String(data.dailyLimit)); }, [data?.dailyLimit]);
+  if (!data) return null;
+  const save = async (open: boolean, dailyLimit: number) => {
+    setError(null);
+    try { await api('/api/admin/signup', { method: 'PUT', body: { open, dailyLimit } }); } catch (e) { setError((e as Error).message); }
+    reload();
+  };
+  const toggle = () => {
+    if (!data.open && !confirm(t('Otworzyć rejestrację? Od teraz każdy będzie mógł założyć konto, a koszty Fleet API za nowe auta idą na Twoje konto.'))) return;
+    save(!data.open, data.dailyLimit);
+  };
+  return (
+    <>
+      <h2>{t('Rejestracja')}</h2>
+      <div className="card">
+        <label className="switch-row">
+          <input type="checkbox" checked={data.open} disabled={!data.open && !data.mailConfigured} onChange={toggle} />
+          {t('Klienci mogą sami zakładać konta')}
+        </label>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); save(data.open, Number(limit)); }}>
+          <label className="row" style={{ gap: 10 }}>{t('Najwięcej nowych kont na dobę')}
+            <input type="number" min={1} max={1000} style={{ width: 90 }} value={limit} onChange={(e) => setLimit(e.target.value)} required />
+          </label>
+          {limit !== String(data.dailyLimit) && <button type="submit">{t('Zapisz')}</button>}
+          <span className="muted" style={{ fontSize: 13 }}>{t('W ostatnich 24 godzinach: {n}', { n: data.recent })}</span>
+        </form>
+        {error && <p className="error">{error}</p>}
+        <p className="muted" style={{ fontSize: 13 }}>{data.mailConfigured
+          ? t('Klient podaje e-mail, dostaje link i sam ustawia hasło. Adres formularza: {url}', { url: `${location.origin}/signup` })
+          : t('Na serwerze nie ma ustawionej poczty (SMTP). Bez niej rejestracja i „Nie pamiętam hasła” są wyłączone.')}</p>
+      </div>
     </>
   );
 }
@@ -108,6 +150,8 @@ function Accounts({ myId }: { myId: number }) {
         </form>
         <p className="muted" style={{ fontSize: 13 }}>{t('Aplikacja wygeneruje hasło startowe. Użytkownik sam połączy swoje konto Tesli i doda auta; widzi wyłącznie swoje auta. Koszty Fleet API za jego auta idą na Twoje konto deweloperskie Tesli.')}</p>
       </div>
+
+      <SignupCard />
 
       <h2>{t('Konta')}</h2>
       <div className="card">

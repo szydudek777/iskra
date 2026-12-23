@@ -68,6 +68,8 @@ export async function createUser(u: { email: string; name?: string | null; passw
 
 /** Nowe hasło; epoka sesji rośnie, więc inne zalogowane urządzenia zostają wylogowane. */
 export async function setPassword(id: number, password: string, mustChange: boolean): Promise<User> {
+  // Wysłane wcześniej linki „Nie pamiętam hasła” przestają działać
+  await query('DELETE FROM account_links WHERE user_id=$1', [id]);
   return (await query<User>(
     `UPDATE users SET password_hash=$2, must_change_password=$3, session_epoch=session_epoch+1 WHERE id=$1 RETURNING ${COLS}`,
     [id, await hashPassword(password), mustChange])).rows[0];
