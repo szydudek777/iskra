@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.42.1] - 2026-12-23
+
+### Poprawki
+- Mapa na szerokich monitorach jest pełna: po oddaleniu widać ląd, granice i drogi także po bokach.
+
 ## [0.41.0] - 2026-12-22
 
 ### Poprawki

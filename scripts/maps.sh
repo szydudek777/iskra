@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Pobiera podkład mapy (Protomaps, dane OpenStreetMap) do data/maps/mileva.pmtiles.
-# Caddy serwuje ten plik pod /maps/, więc przeglądarka nie łączy się z żadnym zewnętrznym serwerem map.
+# Pobiera podkład mapy (Protomaps, dane OpenStreetMap):
+#   data/maps/mileva-swiat.pmtiles  przegląd całego świata, tylko małe zbliżenia (mapa oddalona, szerokie ekrany)
+#   data/maps/mileva.pmtiles        szczegóły wybranego obszaru
+# Caddy serwuje te pliki pod /maps/, więc przeglądarka nie łączy się z żadnym zewnętrznym serwerem map.
 #
 # Użycie:
 #   scripts/maps.sh                 # Polska z marginesem (domyślnie)
-#   scripts/maps.sh --dry-run       # tylko pokaż, ile zajmie plik
+#   scripts/maps.sh --dry-run       # tylko pokaż, ile zajmą pliki
 #   MAP_BBOX=europa scripts/maps.sh # inny obszar: polska | sasiedzi | europa | "lon1,lat1,lon2,lat2"
+#   MAP_ONLY=swiat scripts/maps.sh  # tylko plik przeglądowy, bez pobierania szczegółów od nowa
 #   MAP_MAXZOOM=14 scripts/maps.sh  # mniej szczegółów = mniejszy plik (każdy poziom ~2x)
 #
 # Aktualizacja (np. raz w miesiącu, cron):  0 4 1 * * /home/UZYTKOWNIK/iskra/scripts/maps.sh >> /home/UZYTKOWNIK/iskra/data/maps/maps.log 2>&1
@@ -20,6 +23,9 @@ case "${MAP_BBOX:-polska}" in
   *)       BBOX="$MAP_BBOX" ;;
 esac
 MAXZOOM="${MAP_MAXZOOM:-15}"
+OVERVIEW_MAXZOOM="${MAP_OVERVIEW_MAXZOOM:-7}"
+ONLY="${MAP_ONLY:-}"
+case "$ONLY" in ""|swiat) ;; *) echo "MAP_ONLY może mieć tylko wartość: swiat" >&2; exit 1 ;; esac
 DRY=""; [ "${1:-}" = "--dry-run" ] && DRY="--dry-run"
 
 mkdir -p data/maps bin
@@ -45,13 +51,24 @@ for i in $(seq 0 9); do
 done
 [ -n "$SRC" ] || { echo "Nie znaleziono kompilacji Protomaps z ostatnich 10 dni" >&2; exit 1; }
 
-echo "$(date '+%F %T') źródło: $SRC, obszar: $BBOX, zoom do $MAXZOOM"
-if [ -n "$DRY" ]; then
-  bin/pmtiles extract "$SRC" data/maps/test.pmtiles --bbox="$BBOX" --maxzoom="$MAXZOOM" --dry-run
-  df -h data/maps | tail -1
-  exit 0
+echo "$(date '+%F %T') źródło: $SRC"
+# extract PLIK opcje... : pobiera do pliku .new i podmienia dopiero gotowy
+extract() {
+  local out="data/maps/$1"; shift
+  if [ -n "$DRY" ]; then
+    bin/pmtiles extract "$SRC" data/maps/test.pmtiles "$@" --dry-run
+    return
+  fi
+  bin/pmtiles extract "$SRC" "$out.new" "$@" --download-threads=4
+  chmod 644 "$out.new"
+  mv -f "$out.new" "$out"
+  echo "$(date '+%F %T') gotowe: $out ($(du -h "$out" | cut -f1))"
+}
+
+echo "Przegląd: cały świat, zoom do $OVERVIEW_MAXZOOM"
+extract mileva-swiat.pmtiles --maxzoom="$OVERVIEW_MAXZOOM"
+if [ "$ONLY" != "swiat" ]; then
+  echo "Szczegóły: obszar $BBOX, zoom do $MAXZOOM"
+  extract mileva.pmtiles --bbox="$BBOX" --maxzoom="$MAXZOOM"
 fi
-bin/pmtiles extract "$SRC" data/maps/mileva.pmtiles.new --bbox="$BBOX" --maxzoom="$MAXZOOM" --download-threads=4
-chmod 644 data/maps/mileva.pmtiles.new
-mv -f data/maps/mileva.pmtiles.new data/maps/mileva.pmtiles
-echo "$(date '+%F %T') gotowe: data/maps/mileva.pmtiles ($(du -h data/maps/mileva.pmtiles | cut -f1))"
+if [ -n "$DRY" ]; then df -h data/maps | tail -1; fi
