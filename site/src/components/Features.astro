@@ -1,0 +1,86 @@
+---
+/** Podstrona „Funkcje” (PL i EN): opis każdej części aplikacji ze zrzutami ekranu. Teksty: src/i18n/features.ts. */
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { accessUrl } from '../lib/config';
+import { PATHS, type Lang } from '../lib/paths';
+import { FEATURES } from '../i18n/features';
+import { appNode, breadcrumb, pageNode } from '../lib/schema';
+import pl from '../i18n/pl';
+import en from '../i18n/en';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = lang === 'pl' ? pl : en;
+const f = FEATURES[lang];
+const path = PATHS[lang].features;
+const img = (file: string) => `/img/funkcje/${lang}/${file}`;
+const n2 = (i: number) => String(i + 1).padStart(2, '0');
+const jsonld = [
+  pageNode(lang, path, f.metaTitle, f.metaDesc),
+  appNode(lang),
+  breadcrumb(lang, [{ name: 'Mileva', path: PATHS[lang].home }, { name: f.navLabel, path }]),
+];
+const check = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+---
+<Base lang={lang} title={f.metaTitle} description={f.metaDesc} alt={{ pl: PATHS.pl.features, en: PATHS.en.features }} jsonld={jsonld}>
+<a class="skip" href="#tresc">{t.skip}</a>
+<div class="page"><div class="glow g1" aria-hidden="true"></div><div class="glow g2" aria-hidden="true"></div><div class="wrap">
+<Header lang={lang} page="features" />
+<main id="tresc" class="feat">
+  <div class="center">
+    <p class="kicker">{f.kicker}</p>
+    <h1>{f.title}</h1>
+    <p class="lead">{f.lead}</p>
+  </div>
+
+  <nav class="feat-toc" aria-label={f.tocLabel}>
+    {f.features.map((x) => <a href={`#${x.id}`}>{x.nav}</a>)}
+    <a href={`#${f.phone.id}`}>{f.phone.nav}</a>
+  </nav>
+  <p class="feat-demo">{f.demoNote}</p>
+
+  <div class="pillar-list feat-list">
+    {f.features.map((x, i) => (
+      <section id={x.id} class="pillar" aria-labelledby={`${x.id}-t`}>
+        <div class="text">
+          <p class="pk"><b>{n2(i)}</b>{x.k}</p>
+          <h2 id={`${x.id}-t`}>{x.t}</h2>
+          <p>{x.d}</p>
+          <ul class="checks">
+            {x.p.map((y) => <li><Fragment set:html={check} /><span>{y}</span></li>)}
+          </ul>
+        </div>
+        <a class="img" href={img(x.img)}><img src={img(x.img)} width="1600" height="1000" alt={x.alt} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" /></a>
+      </section>
+    ))}
+  </div>
+
+  <section id={f.phone.id} class="feat-phone" aria-labelledby="telefon-t">
+    <div class="text center">
+      <p class="pk"><b>{n2(f.features.length)}</b>{f.phone.k}</p>
+      <h2 id="telefon-t">{f.phone.t}</h2>
+      <p>{f.phone.d}</p>
+    </div>
+    <div class="phones">
+      {['dash', 'drives', 'battery'].map((k, i) => <div class="ph"><img src={img(`telefon-${k}.jpg`)} width="585" height="1266" alt={f.phone.alts[i]} loading="lazy" decoding="async" /></div>)}
+    </div>
+  </section>
+
+  <p class="extras-k">{f.moreK}</p>
+  <div class="grid cols4">
+    {f.more.map((m) => <div class="card extra"><h3>{m.t}</h3><p>{m.d}</p></div>)}
+  </div>
+
+  <div class="card guide-cta feat-cta">
+    <h2>{f.ctaT}</h2>
+    <p>{f.ctaD}</p>
+    <div class="cta-row">
+      <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
+      <a class="btn ghost" href={PATHS[lang].compare}>{f.compare}</a>
+    </div>
+  </div>
+</main>
+<Footer lang={lang} />
+</div></div>
+</Base>

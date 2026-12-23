@@ -70,6 +70,9 @@ const en = {
       ]
     }
   ],
+  "pilMore": ["More about drives and routes","More about costs","More about the battery"],
+  "heatMore": "More about the heatmap",
+  "allFeatures": "See all features with screenshots",
   "heatK": "Heatmap",
   "heatT": "See where you drive most.",
   "heatD": "All your drives on one map. One-off trips are blue, and the more often you take a road, the redder it gets.",
@@ -169,6 +172,7 @@ const en = {
   "aboutT": "Key facts",
   "faqMore": { "compare": "See the comparison", "api": "Contact us", "price": "Go to pricing" },
   "foot": [
+    "Features",
     "Terms",
     "Privacy policy",
     "Contact",

@@ -16,6 +16,8 @@ import { appNode, faqNode, pageNode } from '../lib/schema';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = lang === 'pl' ? pl : en;
+/** Kotwice na podstronie „Funkcje” dla kolejnych filarów */
+const pilMore = ['jazdy', 'koszty', 'bateria'];
 const pilImg = [
   { src: '/img/jazdy.jpg', w: 900, h: 482 },
   { src: '/img/postoje.jpg', w: 900, h: 318 },
@@ -85,6 +87,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
           <ul class="checks">
             {p.p.map((x) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{x}</span></li>)}
           </ul>
+          <a class="more" href={`${PATHS[lang].features}#${pilMore[i]}`}>{t.pilMore[i]} →</a>
         </div>
         <div class="img"><img src={pilImg[i].src} width={pilImg[i].w} height={pilImg[i].h} alt={t.altPil[i]} loading="lazy" /></div>
       </div>
@@ -98,6 +101,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
       <ul class="checks">
         {t.heatP.map((x) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{x}</span></li>)}
       </ul>
+      <a class="more" href={`${PATHS[lang].features}#mapa-cieplna`}>{t.heatMore} →</a>
     </div>
     <figure class="img">
       <img src="/img/heatmapa.jpg" width="1600" height="694" alt={t.heatAlt} loading="lazy" />
@@ -108,6 +112,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
   <div class="grid cols4">
     {t.extras.map((f) => <div class="card extra"><h3>{f.t}</h3><p>{f.d}</p></div>)}
   </div>
+  <p class="extras-more"><a href={PATHS[lang].features}>{t.allFeatures} →</a></p>
 </section>
 
 <section id="bezpieczenstwo" class="security" aria-labelledby="bezp">
