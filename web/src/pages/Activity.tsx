@@ -5,6 +5,7 @@ import { MOTION } from '../motion';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate, fmtDuration } from '../format';
+import ChartInfo from '../components/ChartInfo';
 import Stat from '../components/Stat';
 import { locale, plural, t } from '../i18n';
 
@@ -90,6 +91,9 @@ export default function Activity() {
               <span><i style={{ background: '#8E7BFF' }} />{t('jazda')}</span><span><i style={{ background: '#4BE3A0' }} />{t('ładowanie')}</span>
             </div>
           </div>
+          <ChartInfo
+            meaning={t('Górny pasek pokazuje, kiedy auto było online, a kiedy uśpione. Uśpione auto zużywa najmniej energii na postoju. Dolny pasek pokazuje jazdy i ładowania. Kliknij jazdę, żeby zobaczyć jej szczegóły.')}
+            source={t('Górny pasek powstaje z momentów, w których auto łączy się z Milevą i rozłącza. Brak zasięgu, np. w garażu podziemnym, też wygląda jak sen. Jazdy i ładowania Mileva rozpoznaje z danych wysyłanych przez auto.')} />
 
           {series.length > 0 && (
             <>
@@ -111,6 +115,9 @@ export default function Activity() {
                   </LineChart>
                 </ResponsiveContainer>
               </div>
+              <ChartInfo
+                meaning={t('Zielona linia to poziom naładowania: spada podczas jazdy i postoju, rośnie podczas ładowania. Pozostałe linie to temperatura baterii i powietrza na zewnątrz (skala po prawej).')}
+                source={t('Odczyty wysyłane przez auto, najwyżej co 10 minut, a poziom naładowania podczas jazdy częściej. Temperatura baterii to środek między najchłodniejszym i najcieplejszym miejscem. Gdy auto śpi, nie ma odczytów i linia łączy sąsiednie punkty.')} />
               </section>
               <section>
               <h2>{t('Prąd i napięcie pakietu')}</h2>
@@ -128,6 +135,9 @@ export default function Activity() {
                   </LineChart>
                 </ResponsiveContainer>
               </div>
+              <ChartInfo
+                meaning={t('Prąd pokazuje, jak mocno bateria pracuje: blisko zera na postoju, a przy jeździe i ładowaniu ma przeciwne znaki. Napięcie rośnie wraz z naładowaniem i chwilowo spada przy mocnym przyspieszaniu.')}
+                source={t('Pomiar w aucie na głównym przyłączu baterii. Mileva zapisuje go najwyżej co 10 minut, a w dłuższych okresach uśrednia, więc krótkich skoków, np. przy przyspieszaniu, zwykle tu nie widać.')} />
               </section>
               </div>
             </>

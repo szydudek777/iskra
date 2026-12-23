@@ -205,6 +205,9 @@ tr.click:hover td { background: rgba(255,255,255,.04); }
 .route-anim { animation: dash 1.2s ease-out both; }
 
 .chart { height: 280px; padding: 16px 8px 8px 0; }
+.chart-info { margin: 10px 4px 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.chart-info p { margin: 0 0 6px; }
+.chart-info b { color: var(--text); font-weight: 600; }
 .recharts-default-tooltip { background: rgba(16,21,52,.95) !important; border: 1px solid var(--glass-line) !important; border-radius: 12px; }
 .error { color: var(--bad); }
 .login { position: relative; z-index: 1; max-width: 380px; margin: 18vh auto; display: flex; flex-direction: column; gap: 14px; }
