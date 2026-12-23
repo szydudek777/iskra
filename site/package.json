@@ -1,6 +1,6 @@
 {
   "name": "mileva-site",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "type": "module",
   "description": "Strona produktu Mileva (mileva-app.com)",
