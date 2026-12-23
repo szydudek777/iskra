@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.9.2 (23 grudnia 2026)
+
+### Poprawki
+- Poradnik o aplikacjach: opis dla Google i pierwszy akapit mówią, co pokazuje Mileva, a nie tylko co robi aplikacja Tesli.
+
 ## 0.9.1 (22 grudnia 2026)
 
 ### Poprawki
