@@ -54,7 +54,7 @@ export default function DriveDetail() {
       <div className="split">
       <section className="split-map">
       <h2>{t('Trasa (kolor = zużycie energii)')}</h2>
-      <RouteMap points={points} segments={segments} />
+      <RouteMap points={points} segments={segments} playback={points} />
 
       </section>
       <section>
