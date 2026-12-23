@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.9.3 (23 grudnia 2026)
+
+### Poprawki
+- Poradnik o aplikacjach porównuje tylko znane marki: usunięta mało znana aplikacja Niko.
+
 ## 0.9.2 (23 grudnia 2026)
 
 ### Poprawki
