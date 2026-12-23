@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.43.0] - 2026-12-23
+
+### Nowe
+- Odtwarzanie przejazdu: otwórz jazdę i naciśnij przycisk odtwarzania pod mapą, a autko przejedzie całą trasę. Po drodze widzisz godzinę, prędkość i baterię, a suwakiem przeskoczysz w dowolne miejsce.
+
 ## [0.42.2] - 2026-12-23
 
 ### Poprawki

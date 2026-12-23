@@ -2,6 +2,16 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.43.0] - 2026-12-23
+
+### Nowe
+- Odtwarzanie przejazdu: w szczegółach jazdy pod mapą jest przycisk odtwarzania, a po trasie jedzie autko obrócone w kierunku jazdy. Widać godzinę, prędkość i baterię w danym momencie. Suwak przenosi w dowolne miejsce trasy, tempo zmienia się między 0,5×, 1×, 2× i 4×.
+- Tempo autka odpowiada prawdziwej prędkości na trasie. Cały przejazd trwa od 15 do 75 sekund (w tempie 1×), a dłuższe postoje są skrócone.
+- Po przybliżeniu mapa jedzie za autem, dopóki nie przesunie się jej ręcznie.
+
+### Uwagi
+- Zmiana tylko w interfejsie, na punktach trasy, które już były zapisywane: bez migracji i nowych zmiennych w `.env`. Publiczne API bez nowych tras i pól.
+
 ## [0.42.2] - 2026-12-23
 
 ### Poprawki
