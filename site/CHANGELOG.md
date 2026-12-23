@@ -2,6 +2,18 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.10.0 (23 grudnia 2026)
+
+### Nowe
+- Podstrona „Funkcje” (/funkcje/, po angielsku /en/features/): 12 części aplikacji po kolei (Panel, Jazdy, Trasa, Mapa cieplna, Koszty, Zużycie, Ładowania, Krzywa ładowania, Bateria, Bateria w czasie, Aktywność, Oprogramowanie), każda z opisem i zrzutem ekranu, plus aplikacja na telefonie i lista pozostałych funkcji. Na górze spis funkcji z linkami do sekcji.
+- „Funkcje” w górnym menu prowadzą teraz na nową podstronę; na telefonie ta pozycja menu jest widoczna, pozostałe jak dotąd schowane.
+- Linki do podstrony ze strony głównej (przy każdym z trzech filarów, przy mapie cieplnej i pod listą „Także w Milevie”) oraz w stopce.
+- Podstrona w sitemap.xml i llms.txt.
+- Nowe zrzuty przy trzech filarach na stronie głównej (jazdy, koszty dzień po dniu, krzywa ładowania), osobne dla wersji polskiej i angielskiej, z danymi demo zamiast prawdziwych.
+
+### Uwagi
+- Zrzuty ekranu pochodzą z lokalnej kopii aplikacji (0.42.2) z wymyślonymi danymi: fikcyjne auta i trasy po Warszawie, bez danych prawdziwych użytkowników.
+
 ## 0.9.3 (23 grudnia 2026)
 
 ### Poprawki

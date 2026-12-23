@@ -70,6 +70,9 @@ const pl = {
       ]
     }
   ],
+  "pilMore": ["Więcej o jazdach i trasach","Więcej o kosztach","Więcej o baterii"],
+  "heatMore": "Więcej o mapie cieplnej",
+  "allFeatures": "Zobacz wszystkie funkcje ze zrzutami ekranu",
   "heatK": "Mapa cieplna",
   "heatT": "Zobacz, gdzie jeździsz najczęściej.",
   "heatD": "Wszystkie jazdy na jednej mapie. Pojedyncze przejazdy są niebieskie, a im częściej jeździsz daną drogą, tym bardziej robi się czerwona.",
@@ -169,6 +172,7 @@ const pl = {
   "aboutT": "Najważniejsze fakty",
   "faqMore": { "compare": "Zobacz porównanie", "api": "Napisz do nas", "price": "Przejdź do cennika" },
   "foot": [
+    "Funkcje",
     "Regulamin",
     "Polityka prywatności",
     "Kontakt",
@@ -200,7 +204,7 @@ const pl = {
   "altPhone": "Mileva w przeglądarce telefonu",
   "altPil": [
     "Historia jazd w Milevie",
-    "Ubytek baterii na postoju w Milevie",
+    "Kilometry i koszt jazdy dzień po dniu w Milevie",
     "Krzywa ładowania DC w Milevie"
   ],
   "minus": "Jedno auto mniej",

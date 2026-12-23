@@ -8,12 +8,15 @@ interface Props { lang: Lang; /** 'guide': poradnik, tylko po polsku; przełącz
 const { lang, page } = Astro.props;
 const t = lang === 'pl' ? pl : en;
 const home = PATHS[lang].home;
+/** Pierwsza pozycja („Funkcje”) prowadzi na podstronę funkcji, pozostałe do sekcji strony głównej. */
 const ids = ['funkcje', 'bezpieczenstwo', 'jak-zaczac', 'cennik', 'faq'];
 ---
 <header class="top">
   <Logo id="lh" href={home} />
   <nav class="nav" aria-label={t.menu}>
-    {t.nav.map((n, i) => <a href={`${page === 'home' ? '' : home}#${ids[i]}`}>{n}</a>)}
+    {t.nav.map((n, i) => i === 0
+      ? <a href={PATHS[lang].features} aria-current={page === 'features' ? 'page' : undefined}>{n}</a>
+      : <a href={`${page === 'home' ? '' : home}#${ids[i]}`}>{n}</a>)}
   </nav>
   <div class="actions">
     <div class="lang" role="group" aria-label={t.langLabel}>

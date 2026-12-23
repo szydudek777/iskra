@@ -189,7 +189,8 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 @media (min-width: 701px) { .legal td:first-child { min-width: 210px; } }
 .legal th { color: var(--soft); } .legal tbody tr:last-child td { border-bottom: 0; }
 
-@media (max-width: 900px) { .nav, .login { display: none; } }
+@media (max-width: 900px) { .login { display: none; } .nav a:not(:first-child) { display: none; } }
+.nav a[aria-current="page"] { color: #fff; }
 @media (max-width: 1180px) { .phone { right: 10px; bottom: -36px; } }
 @media (max-width: 700px) { .browser { display: none; } .phone { position: relative; right: auto; bottom: auto; width: min(320px, 82%); margin: 0 auto; } }
 @media (max-width: 520px) { .top .btn.white { display: none; } }
@@ -340,3 +341,31 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 .guide-cta h2 { margin: 0 0 10px; font-size: 25px; } .guide-cta p { margin: 0 0 20px; color: var(--soft); font-size: 16px; line-height: 1.6; }
 .guide .more { margin-top: 28px; }
 @media (max-width: 600px) { .bars dl > div { grid-template-columns: 1fr; gap: 6px; } .bars, .calc { padding: 18px; } }
+
+/* Podstrona „Funkcje” */
+.feat { padding: 64px 0 40px; }
+.feat h1 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.08; margin: 0 0 18px; text-wrap: balance; }
+.feat .lead { max-width: 720px; margin: 0 auto; }
+.feat-toc { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 36px auto 0; max-width: 980px; }
+.feat-toc a { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--soft); font-size: 14px; text-decoration: none; }
+.feat-toc a:hover { border-color: rgba(143,216,255,.5); color: #fff; }
+.feat-demo { margin: 16px 0 72px; text-align: center; font-size: 13.5px; color: var(--mut2); }
+.feat-list { gap: 110px; }
+.feat-list .pillar { scroll-margin-top: 24px; }
+.feat-list .pillar .img { flex: 1.9 1 520px; }
+.feat-list h2 { margin: 0 0 12px; font-size: clamp(26px, 3vw, 34px); line-height: 1.15; font-weight: 700; }
+.feat-phone { margin-top: 120px; scroll-margin-top: 24px; }
+.feat-phone .text { max-width: 680px; }
+.feat-phone .pk { justify-content: center; }
+.feat-phone h2 { margin: 0 0 12px; font-size: clamp(26px, 3vw, 34px); line-height: 1.15; }
+.feat-phone .text > p { margin: 0 0 40px; font-size: 17px; line-height: 1.6; color: var(--mut); }
+.phones { display: flex; justify-content: center; gap: clamp(12px, 3vw, 36px); }
+.phones .ph { flex: 0 1 280px; padding: 7px; border-radius: 34px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 30px 90px rgba(120,80,255,.18); }
+.phones img { display: block; width: 100%; height: auto; border-radius: 28px; }
+@media (max-width: 700px) { .phones { overflow-x: auto; justify-content: flex-start; scroll-snap-type: x mandatory; padding-bottom: 8px; } .phones .ph { flex: 0 0 72%; scroll-snap-align: center; } .feat-list { gap: 80px; } }
+.feat-cta { margin-top: 96px; text-align: center; }
+.feat-cta .cta-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.pillar .more, .heat .more { display: inline-block; margin-top: 18px; color: var(--accent); font-weight: 600; font-size: 15px; text-decoration: none; }
+.pillar .more:hover, .heat .more:hover { text-decoration: underline; }
+.extras-more { margin: 22px 0 0; text-align: center; } .extras-more a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.feat-list .pillar a.img { display: block; }

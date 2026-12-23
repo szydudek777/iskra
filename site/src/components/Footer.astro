@@ -8,7 +8,7 @@ import en from '../i18n/en';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = lang === 'pl' ? pl : en;
-const hrefs = [PATHS[lang].terms, PATHS[lang].privacy, `mailto:${CONTACT_EMAIL}`, PATHS[lang].compare];
+const hrefs = [PATHS[lang].features, PATHS[lang].terms, PATHS[lang].privacy, `mailto:${CONTACT_EMAIL}`, PATHS[lang].compare];
 const company = [
   `${t.operator.replace('{name}', COMPANY.name)}, ${COMPANY.street}, ${COMPANY.postalCode} ${COMPANY.city}${t.companyCountry}`,
   `${t.taxId}: ${lang === 'pl' ? '' : 'PL'}${COMPANY.taxId}, KRS: ${COMPANY.krs} (${t.court})`,
