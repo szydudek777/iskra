@@ -69,6 +69,8 @@ describe.skipIf(!url)('zmiana aplikacji Tesli i adresu', () => {
     expect(await lib.needsReconnect(userId)).toBe(true);
     expect(await lib.accessToken(userId)).toBe('dostep-stara');
     expect(await lib.needsReconnect(userId)).toBe(true);
+    // Proxy podpisuje już kluczem nowej aplikacji, więc przed ponownym połączeniem nie wysyłamy konfiguracji
+    await expect(tel.configureTelemetry(userId, ['VIN1'])).rejects.toThrow('połącz ponownie');
   });
 
   it('po ponownym połączeniu stara telemetria znika dopiero, gdy nowa jest włączona', async () => {

@@ -58,6 +58,7 @@ const SERVER: Record<string, string> = {
   'Nieprawidłowa subskrypcja': 'Invalid subscription',
   'Konto Tesli nie jest połączone': 'The Tesla account is not connected',
   'Brak aut do skonfigurowania': 'No cars to configure',
+  'Najpierw połącz ponownie konto Tesli w Ustawieniach': 'Reconnect your Tesla account in Settings first',
   'Na serwerze brak TELEMETRY_HOSTNAME lub TELEMETRY_CA_FILE': 'TELEMETRY_HOSTNAME or TELEMETRY_CA_FILE is missing on the server',
   'Not Found': 'Not found',
   // Błędy pobierania danych z Tesli

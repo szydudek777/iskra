@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { config } from '../config.js';
 import { query } from '../db.js';
-import { accessToken, fleet } from './tesla.js';
+import { accessToken, fleet, needsReconnect } from './tesla.js';
 
 // Interwały w sekundach. Mniej pól i rzadsze odczyty = niższy koszt.
 export const FIELDS: Record<string, number> = {
@@ -38,6 +38,8 @@ export function telemetryReady(): boolean {
 export async function configureTelemetry(userId: number, vins: string[]) {
   if (!vins.length) throw new Error('Brak aut do skonfigurowania');
   if (!telemetryReady()) throw new Error('Na serwerze brak TELEMETRY_HOSTNAME lub TELEMETRY_CA_FILE');
+  // Proxy podpisuje kluczem obecnej aplikacji Tesli, więc token poprzedniej by nie zadziałał
+  if (await needsReconnect(userId)) throw new Error('Najpierw połącz ponownie konto Tesli w Ustawieniach');
   const body = {
     vins,
     config: {
