@@ -65,7 +65,7 @@ docker run --rm hello-world
 
 Jeśli oba polecenia działają, możesz zamknąć sesję roota. Od teraz loguj się jako `szymon`.
 
-> Docker sam otwiera porty kontenerów, z pominięciem ufw. W `docker-compose.yml` wystawione są tylko 80, 443 i 4443, a baza i MQTT nie są dostępne z zewnątrz. Nie dodawaj innych `ports:` bez potrzeby.
+> Docker sam otwiera porty kontenerów, z pominięciem ufw. W `docker-compose.yml` wystawione są tylko 80, 443 i 4443 (oraz 8443, gdy działa `telemetry-app`), a baza i MQTT nie są dostępne z zewnątrz. Nie dodawaj innych `ports:` bez potrzeby.
 
 ## 3. Domena
 
@@ -186,7 +186,7 @@ Bez poczty obie funkcje są ukryte, a konta zakłada się jak dotąd w panelu ad
 
 ## Nowy adres aplikacji i nowa aplikacja w Tesla Developer
 
-Telemetria aut zostaje pod `DOMAIN`, więc ta domena musi dalej wskazywać na serwer.
+Tesla wymaga, żeby auta wysyłały dane na domenę zarejestrowaną dla aplikacji („hostname domain does not match with partner account”). Dlatego nowa domena dostaje drugi odbiornik telemetrii (`telemetry-app`, port 8443), a stary pod `DOMAIN` działa dla aut, które nie są jeszcze przełączone. Stara domena musi do tego czasu wskazywać na serwer.
 
 1. Rekord A nowej domeny → IP serwera.
 2. Wdróż wersję 0.36.0 lub nowszą **ze starym** `TESLA_CLIENT_ID` (zapisuje, która aplikacja wydała obecne tokeny).
@@ -201,8 +201,15 @@ Telemetria aut zostaje pod `DOMAIN`, więc ta domena musi dalej wskazywać na se
 4. W `.env` ustaw `APP_DOMAIN` na nową domenę oraz `TESLA_KEY_DIR=./keys/app` i uruchom samo Caddy: `docker compose up -d --no-deps caddy`. Sprawdź `https://NOWA_DOMENA/.well-known/appspecific/com.tesla.3p.public-key.pem`: ma być nowy klucz, a pod starą domeną nadal stary.
 5. W `.env` ustaw `TESLA_KEY_DOMAIN` na nową domenę oraz `TESLA_CLIENT_ID` i `TESLA_CLIENT_SECRET` nowej aplikacji. Zarejestruj ją, zanim przełączysz działającą aplikację:
    `docker compose run --rm --no-deps app node dist/tools/registerPartner.js`
-6. Dopiero gdy rejestracja się uda: `docker compose up -d` (odtwarza aplikację i `tesla-proxy`, które od tej chwili podpisuje nowym kluczem).
-7. Każdy użytkownik: *Ustawienia* → *Połącz ponownie*, potem przy każdym aucie *Dodaj klucz* i *Włącz telemetrię*. Stara telemetria wyłącza się wtedy sama.
+6. Włącz drugi odbiornik telemetrii (certyfikat ma już Caddy z kroku 4). W `.env` ustaw `TELEMETRY_HOSTNAME` na nową domenę, `TELEMETRY_PORT=8443` i `COMPOSE_PROFILES=telemetry-app`, potem:
+
+   ```bash
+   ./scripts/setup.sh                          # tworzy data/telemetry/config-app.json, kluczy nie zmienia
+   docker compose up -d --no-deps telemetry-app
+   ```
+   Dopisz `telemetry-app` do cotygodniowego restartu w cronie: `docker compose restart telemetry telemetry-app`.
+7. Dopiero gdy rejestracja się uda: `docker compose up -d` (odtwarza aplikację i `tesla-proxy`, które od tej chwili podpisuje nowym kluczem).
+8. Każdy użytkownik: *Ustawienia* → *Połącz ponownie*, potem przy każdym aucie *Dodaj klucz* i *Włącz telemetrię*. Stara telemetria wyłącza się wtedy sama.
 
 Starej aplikacji w Tesla Developer nie usuwaj, dopóki wszyscy nie połączą się ponownie.
 

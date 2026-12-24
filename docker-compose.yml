@@ -43,8 +43,9 @@ services:
       PUBLIC_URL: https://${APP_DOMAIN:-${DOMAIN}}
       OLD_HOST: ${DOMAIN}
       TESLA_KEY_DOMAIN: ${TESLA_KEY_DOMAIN:-${DOMAIN}}
-      TELEMETRY_HOSTNAME: ${DOMAIN}
-      TELEMETRY_PORT: "4443"
+      # Tesla wymaga, żeby adres telemetrii był w domenie zarejestrowanej dla aplikacji (TESLA_KEY_DOMAIN)
+      TELEMETRY_HOSTNAME: ${TELEMETRY_HOSTNAME:-${DOMAIN}}
+      TELEMETRY_PORT: ${TELEMETRY_PORT:-4443}
       TELEMETRY_CA_FILE: /config/telemetry-ca.pem
       TESLA_PROXY_URL: https://tesla-proxy:4443
       TESLA_PROXY_CA_FILE: /config/proxy/tls-cert.pem
@@ -85,6 +86,24 @@ services:
     volumes:
       - ./data/telemetry/config.json:/etc/fleet-telemetry/config.json:ro
       - ./data/caddy/caddy/certificates/acme-v02.api.letsencrypt.org-directory/${DOMAIN}:/certs:ro
+    depends_on: [mosquitto, caddy]
+
+  # Drugi odbiornik telemetrii, pod APP_DOMAIN: auta połączone przez nową aplikację Tesli (certyfikat musi pasować do adresu).
+  # Włączany w .env: COMPOSE_PROFILES=telemetry-app (zob. docs/serwer.md). Poprzedni działa dalej dla aut jeszcze nieprzełączonych.
+  telemetry-app:
+    image: tesla/fleet-telemetry:v0.10.2
+    profiles: ["telemetry-app"]
+    restart: unless-stopped
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["/fleet-telemetry", "-config=/etc/fleet-telemetry/config.json"]
+    ports: ["${TELEMETRY_PORT:-8443}:4443"]
+    environment:
+      SUPPRESS_TLS_HANDSHAKE_ERROR_LOGGING: "true"
+    volumes:
+      - ./data/telemetry/config-app.json:/etc/fleet-telemetry/config.json:ro
+      - ./data/caddy/caddy/certificates/acme-v02.api.letsencrypt.org-directory/${APP_DOMAIN:-brak-app-domain}:/certs:ro
     depends_on: [mosquitto, caddy]
 
   # Proxy Tesli podpisujące konfigurację telemetrii (a w v2 komendy) kluczem prywatnym aplikacji.

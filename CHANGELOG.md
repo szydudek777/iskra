@@ -2,6 +2,15 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.44.2] - 2026-12-24
+
+### Poprawki
+- „Włącz telemetrię” działa z nową aplikacją w Tesli. Tesla wymaga, żeby auta wysyłały dane na zarejestrowaną domenę, więc pod app.mileva-app.com działa drugi odbiornik telemetrii (port 8443). Auta jeszcze nieprzełączone wysyłają dane na poprzedni adres.
+
+### Uwagi
+- Nowe zmienne w `.env`: `TELEMETRY_HOSTNAME`, `TELEMETRY_PORT` i `COMPOSE_PROFILES=telemetry-app`. Bez nich nic się nie zmienia. Kolejność: `docs/serwer.md`.
+- Bez migracji. Publiczne API bez nowych tras i pól.
+
 ## [0.44.1] - 2026-12-24
 
 ### Poprawki
