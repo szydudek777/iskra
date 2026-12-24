@@ -119,7 +119,7 @@ export function renderDocs(doc: Doc, base: string, limits: Limits): string {
   </ol>
   ${pre(`export MILEVA_KEY="mlv_…"
 curl -H "Authorization: Bearer $MILEVA_KEY" ${v1}/vehicles`, 'bash')}
-  <p>Adres bazowy: <code>${esc(v1)}</code>. Wszystkie odpowiedzi to JSON w UTF-8. Opis maszynowy (OpenAPI 3.1) do zaimportowania w Postmanie, Insomni albo generatorze klientów: <a href="/api/v1/openapi.json"><code>/api/v1/openapi.json</code></a>.</p>
+  <p>Adres bazowy: <code>${esc(v1)}</code>. Wszystkie odpowiedzi to JSON w UTF-8. Opis maszynowy (OpenAPI 3.1) do zaimportowania w Postmanie, Insomni albo generatorze klientów: <a href="/api/v1/openapi.json"><code>/api/v1/openapi.json</code></a>. Plik otworzysz w przeglądarce po zalogowaniu do Milevy, a narzędzia pobiorą go z dowolnym kluczem API w nagłówku <code>Authorization</code>.</p>
 
   <h2 id="auth">Klucze i zakresy</h2>
   <p>Każdy użytkownik tworzy własne klucze i widzi przez nie wyłącznie swoje auta. Klucz działa do unieważnienia albo do wybranej daty ważności (30, 90 lub 365 dni). Do utworzenia klucza trzeba podać hasło do konta. Mileva przechowuje tylko skrót klucza, więc zgubionego klucza nie da się odzyskać: unieważnij go i utwórz nowy. Klucz przestaje działać także po zablokowaniu albo usunięciu konta.</p>

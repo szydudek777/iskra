@@ -13,7 +13,10 @@ describe('dokumentacja API v1', () => {
     const app = await buildApp({ logger: false });
     await app.ready();
     const registeredRoutes = app.v1Routes;
-    const doc = (await app.inject({ url: '/api/v1/openapi.json' })).json();
+    const { documented } = await import('../src/routes/publicApi.js');
+    const { buildOpenApi } = await import('../src/lib/openapi.js');
+    const { renderDocs } = await import('../src/lib/apiDocs.js');
+    const doc = buildOpenApi(documented(registeredRoutes), 'https://mileva.test') as { paths: Record<string, Record<string, unknown>> };
     const undocumented: string[] = [];
     for (const r of registeredRoutes) {
       if (r.url === '/api/v1/openapi.json' || r.url === '/api/docs' || r.url === '/api/v1/*') continue;
@@ -27,10 +30,20 @@ describe('dokumentacja API v1', () => {
     }
     expect(undocumented).toEqual([]);
     expect(registeredRoutes.length).toBeGreaterThan(8);
-    const html = await app.inject({ url: '/api/docs' });
-    expect(html.statusCode).toBe(200);
-    expect(html.headers['content-type']).toContain('text/html');
-    for (const r of registeredRoutes.filter((x) => x.schema?.summary)) expect(html.body).toContain(r.schema!.summary);
+    const html = renderDocs(doc as never, 'https://mileva.test', { perMinute: 60, streams: 3, failedPerMinute: 20 });
+    for (const r of registeredRoutes.filter((x) => x.schema?.summary)) expect(html).toContain(r.schema!.summary);
+    await app.close();
+  });
+
+  it('bez logowania: strona odsyła do logowania, a openapi.json daje 401', async () => {
+    const { buildApp } = await import('../src/app.js');
+    const app = await buildApp({ logger: false });
+    const page = await app.inject({ url: '/api/docs' });
+    expect(page.statusCode).toBe(302);
+    expect(page.headers.location).toBe('/?next=/api/docs');
+    const spec = await app.inject({ url: '/api/v1/openapi.json' });
+    expect(spec.statusCode).toBe(401);
+    expect(spec.body).not.toContain('paths');
     await app.close();
   });
 });
@@ -122,6 +135,21 @@ describe.skipIf(!url)('publiczne API v1', () => {
     await q(`DELETE FROM api_keys WHERE prefix='evk_xxxxxxxx'`);
     const ola = await login('ola@example.com', 'haslo-oli-123');
     otherKey = (await newKey(ola, { name: 'Ola', scopes: ['vehicles:read', 'history:read', 'location:read'], current: 'haslo-oli-123' })).json().key;
+  });
+
+  it('dokumentację widzi zalogowany, a openapi.json także klucz API', async () => {
+    const page = await app.inject({ url: '/api/docs', headers: { cookie } });
+    expect(page.statusCode).toBe(200);
+    expect(page.headers['content-type']).toContain('text/html');
+    expect(page.headers['cache-control']).toContain('no-store');
+    expect((await app.inject({ url: '/api/v1/openapi.json', headers: { cookie } })).json().paths).toHaveProperty('/api/v1/vehicles');
+    expect((await get(basicKey, '/api/v1/openapi.json')).statusCode).toBe(200);
+    expect((await get('mlv_zly-klucz-zly-klucz-zly', '/api/v1/openapi.json', { cookie })).statusCode).toBe(401);
+    // Hasło startowe trzeba najpierw zmienić
+    await q(`UPDATE users SET must_change_password=true WHERE email='ala@example.com'`);
+    expect((await app.inject({ url: '/api/docs', headers: { cookie } })).statusCode).toBe(302);
+    expect((await app.inject({ url: '/api/v1/openapi.json', headers: { cookie } })).statusCode).toBe(401);
+    await q(`UPDATE users SET must_change_password=false WHERE email='ala@example.com'`);
   });
 
   it('klucz czyta auta, a lokalizacja wymaga location:read', async () => {
