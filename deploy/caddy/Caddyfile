@@ -10,10 +10,15 @@
 	@compress not path /maps/*
 	encode @compress gzip
 
-	# Klucz publiczny aplikacji – Tesla pobiera go przy rejestracji i parowaniu klucza z autem
+	# Klucz publiczny aplikacji – Tesla pobiera go przy rejestracji i parowaniu klucza z autem.
+	# Nowa domena (APP_DOMAIN) podaje klucz nowej aplikacji Tesli, a stara nadal klucz poprzedniej.
+	map {host} {tesla_public_key} {
+		{$APP_KEY_HOST:app.invalid} /app/public-key.pem
+		default /public-key.pem
+	}
 	handle /.well-known/appspecific/com.tesla.3p.public-key.pem {
 		root * /srv/tesla
-		rewrite * /public-key.pem
+		rewrite * {tesla_public_key}
 		file_server
 	}
 

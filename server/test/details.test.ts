@@ -8,6 +8,7 @@ vi.hoisted(() => { process.env.DATABASE_URL ??= process.env.TEST_DATABASE_URL ??
 
 const calls: string[] = [];
 vi.mock('../src/lib/tesla.js', () => ({
+  SPECS_SCOPE: 'openid vehicle_specs',
   partnerToken: vi.fn(async () => 'partner-token'),
   fleet: vi.fn(async (path: string, init: { token?: string }) => {
     calls.push(`${path}${init.token ? ' [partner]' : ''}`);
@@ -98,6 +99,13 @@ describe('parsery odpowiedzi Tesli', () => {
     // „Odśwież”: wszystko starsze niż 10 minut, ale specyfikacja najwyżej raz na dobę
     rows.set('specs', row('specs', 2)[1]);
     expect(dueSources(new Map(rows), '2026.38.1', true, now)).not.toContain('specs');
+  });
+  it('odmowa specyfikacji dla poprzedniej aplikacji Tesli nie blokuje nowej', () => {
+    const now = Date.now();
+    const odmowa = (key: string | null) => new Map([['specs', { source: 'specs', data: null, ok: false, error: 'Brak uprawnień do tych danych -> 403', key, fetched_at: new Date(now - 3_600_000) }]]);
+    expect(dueSources(odmowa(null), null, false, now, 'nowa')).toContain('specs');
+    expect(dueSources(odmowa('stara'), null, false, now, 'nowa')).toContain('specs');
+    expect(dueSources(odmowa('nowa'), null, false, now, 'nowa')).not.toContain('specs');
   });
   it('koszt: specyfikacja 0,10 USD tylko za udany wynik, grupa „Szczegóły auta”', () => {
     expect(requestPrice('data', '/api/1/vehicles/{vin}/specs', 200)).toBe(0.1);

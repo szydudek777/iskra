@@ -2,6 +2,18 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.44.1] - 2026-12-24
+
+### Poprawki
+- Szczegóły auta: „Specyfikacja i stan baterii według Tesli” prosi teraz Teslę o właściwy zakres (`vehicle_specs`). Dotąd Tesla odrzucała to zapytanie (403). Po zmianie aplikacji w Tesli Mileva próbuje od razu, bez czekania tygodnia po poprzedniej odmowie.
+- Nowa aplikacja w Tesli może mieć własną parę kluczy, bo Tesla nie przyjmuje klucza używanego już przez inną aplikację. Nowy adres podaje nowy klucz, a stary adres nadal poprzedni.
+- Włączenie telemetrii przed ponownym połączeniem konta Tesli pokazuje jasny komunikat, co zrobić najpierw.
+
+### Uwagi
+- Działa dopiero, gdy w Tesla Developer zaznaczony jest zakres „Vehicle Specs”. Użytkownicy nie muszą dawać dodatkowej zgody. Udane pobranie kosztuje 0,10 USD (raz na 30 dni dla auta, ręczne odświeżenie najwyżej raz na dobę).
+- Nowa zmienna w `.env`: `TESLA_KEY_DIR` (katalog z parą kluczy nowej aplikacji, np. `./keys/app`). Bez niej nic się nie zmienia. Kolejność przełączenia: `docs/serwer.md`.
+- Bez migracji. Publiczne API bez nowych tras i pól.
+
 ## [0.44.0] - 2026-12-24
 
 ### Administrator

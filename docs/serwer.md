@@ -190,11 +190,19 @@ Telemetria aut zostaje pod `DOMAIN`, więc ta domena musi dalej wskazywać na se
 
 1. Rekord A nowej domeny → IP serwera.
 2. Wdróż wersję 0.36.0 lub nowszą **ze starym** `TESLA_CLIENT_ID` (zapisuje, która aplikacja wydała obecne tokeny).
-3. W `.env` ustaw `APP_DOMAIN` na nową domenę i uruchom samo Caddy: `docker compose up -d --no-deps caddy`. Sprawdź `https://NOWA_DOMENA/.well-known/appspecific/com.tesla.3p.public-key.pem`.
-4. W `.env` ustaw `TESLA_KEY_DOMAIN` na nową domenę oraz `TESLA_CLIENT_ID` i `TESLA_CLIENT_SECRET` nowej aplikacji. Zarejestruj ją, zanim przełączysz działającą aplikację:
+3. Nowa aplikacja potrzebuje własnej pary kluczy (z kluczem poprzedniej Tesla odmawia: „Public key hash has already been taken”). Starej pary w `keys/` nie ruszaj:
+
+   ```bash
+   mkdir -p keys/app
+   openssl ecparam -name prime256v1 -genkey -noout -out keys/app/private-key.pem
+   openssl ec -in keys/app/private-key.pem -pubout -out keys/app/public-key.pem
+   chmod 755 keys/app && chmod 644 keys/app/*.pem
+   ```
+4. W `.env` ustaw `APP_DOMAIN` na nową domenę oraz `TESLA_KEY_DIR=./keys/app` i uruchom samo Caddy: `docker compose up -d --no-deps caddy`. Sprawdź `https://NOWA_DOMENA/.well-known/appspecific/com.tesla.3p.public-key.pem`: ma być nowy klucz, a pod starą domeną nadal stary.
+5. W `.env` ustaw `TESLA_KEY_DOMAIN` na nową domenę oraz `TESLA_CLIENT_ID` i `TESLA_CLIENT_SECRET` nowej aplikacji. Zarejestruj ją, zanim przełączysz działającą aplikację:
    `docker compose run --rm --no-deps app node dist/tools/registerPartner.js`
-5. Dopiero gdy rejestracja się uda: `docker compose up -d`.
-6. Każdy użytkownik: *Ustawienia* → *Połącz ponownie*, potem przy każdym aucie *Dodaj klucz* i *Włącz telemetrię*. Stara telemetria wyłącza się wtedy sama.
+6. Dopiero gdy rejestracja się uda: `docker compose up -d` (odtwarza aplikację i `tesla-proxy`, które od tej chwili podpisuje nowym kluczem).
+7. Każdy użytkownik: *Ustawienia* → *Połącz ponownie*, potem przy każdym aucie *Dodaj klucz* i *Włącz telemetrię*. Stara telemetria wyłącza się wtedy sama.
 
 Starej aplikacji w Tesla Developer nie usuwaj, dopóki wszyscy nie połączą się ponownie.
 

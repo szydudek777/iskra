@@ -7,11 +7,14 @@ services:
     environment:
       # Aplikacja odpowiada pod DOMAIN i (jeśli ustawiona) APP_DOMAIN; każda domena ma własny certyfikat
       APP_DOMAINS: ${DOMAIN}${APP_DOMAIN:+, ${APP_DOMAIN}}
+      # Pod tym hostem Caddy podaje klucz publiczny z TESLA_KEY_DIR, pod pozostałymi ten z keys/
+      APP_KEY_HOST: ${APP_DOMAIN:-app.invalid}
       ACME_EMAIL: ${ACME_EMAIL}
       SITE_DOMAINS: ${SITE_DOMAINS:-http://localhost}
     volumes:
       - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./keys/public-key.pem:/srv/tesla/public-key.pem:ro
+      - ${TESLA_KEY_DIR:-./keys}/public-key.pem:/srv/tesla/app/public-key.pem:ro
       - ./data/caddy:/data
       - ./data/maps:/srv/maps:ro
       - ./data/site:/srv/site:ro
@@ -85,6 +88,7 @@ services:
     depends_on: [mosquitto, caddy]
 
   # Proxy Tesli podpisujące konfigurację telemetrii (a w v2 komendy) kluczem prywatnym aplikacji.
+  # Każda aplikacja w Tesla Developer musi mieć własną parę kluczy (TESLA_KEY_DIR, domyślnie keys/).
   tesla-proxy:
     image: tesla/vehicle-command:0.4.1
     restart: unless-stopped
@@ -92,4 +96,4 @@ services:
     volumes:
       - ./keys/proxy/tls-key.pem:/config/tls-key.pem:ro
       - ./keys/proxy/tls-cert.pem:/config/tls-cert.pem:ro
-      - ./keys/private-key.pem:/config/fleet-key.pem:ro
+      - ${TESLA_KEY_DIR:-./keys}/private-key.pem:/config/fleet-key.pem:ro

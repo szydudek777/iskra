@@ -87,13 +87,16 @@ export async function exchangeCode(userId: number, code: string) {
   await saveNewTokens(userId, t);
 }
 
+/** Zakres specyfikacji auta: działa tylko z tokenem partnera i musi być zaznaczony dla aplikacji („Vehicle Specs”) w Tesla Developer. */
+export const SPECS_SCOPE = 'openid vehicle_specs';
+
 /** Token partnera (client_credentials) – rejestracja w regionie i dane aut według Tesli. Bez zakresów komend. */
-export async function partnerToken(): Promise<string> {
+export async function partnerToken(scope = 'openid vehicle_device_data vehicle_location'): Promise<string> {
   const t = await tokenRequest({
     grant_type: 'client_credentials',
     client_id: config.tesla.clientId,
     client_secret: config.tesla.clientSecret,
-    scope: 'openid vehicle_device_data vehicle_location',
+    scope,
     audience: config.tesla.audience,
   });
   return t.access_token;
