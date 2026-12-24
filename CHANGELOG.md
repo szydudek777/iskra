@@ -2,6 +2,15 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.44.1] - 2026-12-24
+
+### Poprawki
+- Szczegóły auta: „Specyfikacja i stan baterii według Tesli” prosi teraz Teslę o właściwy zakres (`vehicle_specs`). Dotąd Tesla odrzucała to zapytanie (403). Po zmianie aplikacji w Tesli Mileva próbuje od razu, bez czekania tygodnia po poprzedniej odmowie.
+
+### Uwagi
+- Działa dopiero, gdy w Tesla Developer zaznaczony jest zakres „Vehicle Specs”. Użytkownicy nie muszą dawać dodatkowej zgody. Udane pobranie kosztuje 0,10 USD (raz na 30 dni dla auta, ręczne odświeżenie najwyżej raz na dobę).
+- Bez migracji i nowych zmiennych w `.env`. Publiczne API bez nowych tras i pól.
+
 ## [0.44.0] - 2026-12-24
 
 ### Administrator

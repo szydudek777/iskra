@@ -94,6 +94,11 @@ describe.skipIf(!url)('zmiana aplikacji Tesli i adresu', () => {
     calls.length = 0;
     await lib.partnerToken();
     expect(new URLSearchParams(calls[0].body).get('scope')).not.toMatch(/cmds/);
+    // Specyfikacja auta ma osobny token, żeby brak tego zakresu nie zablokował rejestracji aplikacji
+    expect(new URLSearchParams(calls[0].body).get('scope')).not.toMatch(/vehicle_specs/);
+    calls.length = 0;
+    await lib.partnerToken(lib.SPECS_SCOPE);
+    expect(new URLSearchParams(calls[0].body).get('scope')).toBe('openid vehicle_specs');
   });
 
   it('stary adres przekierowuje strony, a API odpowiada na nim dalej', async () => {
