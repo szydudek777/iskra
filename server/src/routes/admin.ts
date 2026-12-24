@@ -6,8 +6,7 @@ import { removeTelemetry } from '../lib/telemetryConfig.js';
 import { hasTeslaAccount } from '../lib/tesla.js';
 import { userVins } from '../lib/access.js';
 import { COST_SQL, monthBill, monthDataDays, parseRange, usageReport } from '../lib/apiUsage.js';
-import { PRICE_USD } from '../lib/pricing.js';
-import { usdPln } from '../lib/fx.js';
+import { PRICE_PLN } from '../lib/pricing.js';
 import { mailConfigured } from '../lib/mail.js';
 import { getSignup, recentSignups, setSignup } from '../lib/signup.js';
 import { forgetVehicles } from '../ingest.js';
@@ -25,8 +24,7 @@ export async function adminRoutes(app: FastifyInstance) {
   }));
 
   app.get('/api/admin/users', async () => {
-    const fx = await usdPln();
-    const rows = (await query<{ api_cost_month_usd: number }>(
+    const rows = (await query<{ api_cost_month_pln: number }>(
     `SELECT u.id, u.email, u.name, u.is_admin, u.disabled, u.must_change_password, u.totp_enabled, u.created_at, u.last_login_at,
             EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_connected,
             (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id) AS api_calls,
@@ -35,11 +33,11 @@ export async function adminRoutes(app: FastifyInstance) {
             (SELECT ${COST_SQL} FROM api_calls a WHERE a.user_id = u.id
                AND a.ts >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw')
             + coalesce((SELECT sum(t.signals) FROM telemetry_daily t WHERE t.user_id = u.id
-               AND t.day >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw')::date), 0)::float8 * ${PRICE_USD.signal} AS api_cost_month_usd,
+               AND t.day >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw')::date), 0)::float8 * ${PRICE_PLN.signal} AS api_cost_month_pln,
             coalesce((SELECT json_agg(json_build_object('vin', v.vin, 'name', v.name, 'online', s.online, 'updated_at', s.updated_at) ORDER BY v.created_at)
                       FROM vehicles v LEFT JOIN vehicle_state s USING (vin) WHERE v.user_id = u.id), '[]') AS vehicles
      FROM users u ORDER BY u.created_at`)).rows;
-    return rows.map((r) => ({ ...r, api_cost_month_pln: Math.round(r.api_cost_month_usd * fx.rate * 100) / 100 }));
+    return rows.map((r) => ({ ...r, api_cost_month_pln: Math.round(r.api_cost_month_pln * 100) / 100 }));
   });
 
   // Z ilu dni bieżącego miesiąca są dane do kosztu przy kontach

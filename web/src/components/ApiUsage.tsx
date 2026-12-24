@@ -15,8 +15,6 @@ interface UsageReport {
   endpoints: { method: string; endpoint: string; kind: string; calls: number; errors: number; avg_ms: number | null; cost: number }[];
   groups: { key: string; label: string; signals: number; requests: number; cost: number; fields: { field: string; signals: number; cost: number }[] }[];
   month: MonthBill;
-  /** Kurs USD→PLN (średni NBP); koszty z serwera są w dolarach */
-  fx: { rate: number; date: string; source: string };
 }
 
 const pct = (part: number, all: number) => (all > 0 ? `${fmt((part / all) * 100, 0)}%` : '–');
@@ -58,8 +56,6 @@ export default function ApiUsage() {
   const chart = useMemo(() => (data?.days ?? []).map((d) => ({ label: dayLabel(d.day), calls: d.calls, errors: d.errors, signals: d.signals })), [data]);
   const tot = data?.totals;
   const nDays = data?.days.length || 1;
-  // Koszty przychodzą w dolarach (cennik Tesli); pokazujemy je w złotych po kursie NBP
-  const usd = (v: number) => zl(v * (data?.fx.rate ?? 0));
 
   return (
     <>
@@ -79,8 +75,8 @@ export default function ApiUsage() {
               sub={t('średnio {avg} dziennie · dane {data} · komendy {cmd} · wybudzenia {wake}', { avg: fmt(tot.calls / nDays, tot.calls / nDays < 10 ? 1 : 0), data: fmt(tot.data), cmd: fmt(tot.command), wake: fmt(tot.wake) })} />
             <Stat label={t('Błędy')} value={fmt(tot.errors)} sub={tot.calls ? t('{p}% zapytań', { p: fmt((tot.errors / tot.calls) * 100, 1) }) : t('brak zapytań')} />
             <Stat label={t('Sygnały telemetrii')} value={fmt(tot.signals)} sub={t('średnio {avg} dziennie', { avg: fmt(tot.signals / nDays) })} />
-            <Stat label={t('Szacowany koszt przed zniżką')} value={usd(tot.cost.total)}
-              sub={t('telemetria {tel} · dane {data} · komendy {cmd} · wybudzenia {wake}', { tel: usd(tot.cost.signals), data: usd(tot.cost.data), cmd: usd(tot.cost.command), wake: usd(tot.cost.wake) })} />
+            <Stat label={t('Szacowany koszt przed zniżką')} value={zl(tot.cost.total)}
+              sub={t('telemetria {tel} · dane {data} · komendy {cmd} · wybudzenia {wake}', { tel: zl(tot.cost.signals), data: zl(tot.cost.data), cmd: zl(tot.cost.command), wake: zl(tot.cost.wake) })} />
           </div>
 
           {tot.calls + tot.signals > 0 && (
@@ -117,7 +113,7 @@ export default function ApiUsage() {
                       </td>
                       <td data-label={t('Telemetria')}>{g.signals ? <>{fmt(g.signals)} <span className="muted" style={{ fontSize: 13 }}>{t('sygnałów')}</span></> : <span className="muted">—</span>}</td>
                       <td data-label={t('Zapytania')}>{g.requests ? fmt(g.requests) : <span className="muted">—</span>}</td>
-                      <td data-label={t('Koszt')}><b>{usd(g.cost)}</b></td>
+                      <td data-label={t('Koszt')}><b>{zl(g.cost)}</b></td>
                       <td data-label={t('Udział')} className="muted">{pct(g.cost, tot.cost.total)}</td>
                     </tr>
                   ))}
@@ -144,7 +140,7 @@ export default function ApiUsage() {
                     </td>
                     <td data-label={t('Błędy')} className={u.errors ? 'error' : 'muted'}>{fmt(u.errors)}</td>
                     <td data-label={t('Telemetria')}>{fmt(u.signals)} <span className="muted" style={{ fontSize: 13 }}>{t('sygnałów')}</span></td>
-                    <td data-label={t('Koszt')}><b>{usd(u.cost)}</b> <span className="muted" style={{ fontSize: 13 }}>· {pct(u.cost, tot.cost.total)}</span></td>
+                    <td data-label={t('Koszt')}><b>{zl(u.cost)}</b> <span className="muted" style={{ fontSize: 13 }}>· {pct(u.cost, tot.cost.total)}</span></td>
                     <td data-label={t('Ostatnie')} className="muted">{fmtDate(u.last_call)}</td>
                   </tr>
                 ))}
@@ -163,7 +159,7 @@ export default function ApiUsage() {
                       <td data-label={t('Rodzaj')} className="muted">{KIND[e.kind] ? t(KIND[e.kind]) : e.kind}</td>
                       <td data-label={t('Zapytania')}>{fmt(e.calls)}</td>
                       <td data-label={t('Błędy')} className={e.errors ? 'error' : 'muted'}>{fmt(e.errors)}</td>
-                      <td data-label={t('Koszt')}>{usd(e.cost)}</td>
+                      <td data-label={t('Koszt')}>{zl(e.cost)}</td>
                       <td data-label={t('Średni czas')} className="muted">{fmt(e.avg_ms, 0, 'ms')}</td>
                     </tr>
                   ))}
@@ -171,7 +167,7 @@ export default function ApiUsage() {
               </div>
             </>
           )}
-          <p className="muted" style={{ fontSize: 13 }}>{t('Liczymy każde zapytanie Milevy do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto. Koszt to szacunek według cennika Tesli: sygnały telemetrii $1 za 150 000, zapytania o dane $1 za 500, komendy $1 za 1000, wybudzenia $1 za 50. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje co miesiąc 40 zł zniżki od całego konta deweloperskiego.')}{' '}{t('Kwoty w złotych po kursie {kind}{date}: 1 USD = {rate} zł.', { kind: data.fx.source === 'nbp' ? t('średnim NBP') : data.fx.source === 'stały' ? t('ustawionym na serwerze') : t('zapasowym NBP'), date: data.fx.date ? ` ${t('z')} ${data.fx.date}` : '', rate: fmt(data.fx.rate, 4) })}{' '}{t('Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli. Zapytania usuniętych kont zostają w sumach jako „Usunięte konta”. Historia jest przechowywana przez 400 dni.')}</p>
+          <p className="muted" style={{ fontSize: 13 }}>{t('Liczymy każde zapytanie Milevy do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto. Koszt to szacunek według cennika Tesli: 4,02 zł za 150 000 sygnałów telemetrii, 500 zapytań o dane, 1000 komend albo 50 wybudzeń, a specyfikacja auta 0,40 zł. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje co miesiąc 40 zł zniżki od całego konta deweloperskiego.')}{' '}{t('Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli. Zapytania usuniętych kont zostają w sumach jako „Usunięte konta”. Historia jest przechowywana przez 400 dni.')}</p>
         </>
       )}
     </>

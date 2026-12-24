@@ -1,6 +1,5 @@
 import { query } from '../db.js';
-import { endpointGroup, fieldGroup, GROUPS, MONTHLY_DISCOUNT_PLN, PRICE_USD } from './pricing.js';
-import { usdPln, type UsdPln } from './fx.js';
+import { endpointGroup, fieldGroup, GROUPS, MONTHLY_DISCOUNT_PLN, PRICE_PLN } from './pricing.js';
 
 /**
  * Statystyki zapytań do Tesli dla panelu administratora:
@@ -120,7 +119,7 @@ export async function monthDataDays(now = new Date()): Promise<{ days: number; e
 export interface UsageReport {
   from: string; to: string;
   totals: { calls: number; errors: number; data: number; command: number; wake: number; auth: number; partner: number; signals: number;
-    /** Szacowany koszt w dolarach według cennika Tesli */
+    /** Szacowany koszt w złotych według cennika Tesli */
     cost: { data: number; command: number; wake: number; signals: number; total: number } };
   days: { day: string; calls: number; errors: number; signals: number; cost: number }[];
   users: { user_id: number | null; email: string | null; name: string | null; calls: number; errors: number; data: number; command: number; wake: number; auth: number; signals: number; last_call: string | null; cost: number }[];
@@ -129,9 +128,7 @@ export interface UsageReport {
   groups: { key: string; label: string; signals: number; requests: number; cost: number; fields: { field: string; signals: number; cost: number }[] }[];
   /** Bieżący miesiąc kalendarzowy: koszt do dziś i po miesięcznej zniżce Tesli */
   month: MonthBill;
-  prices: typeof PRICE_USD;
-  /** Kurs do przeliczenia kosztów na złote */
-  fx: UsdPln;
+  prices: typeof PRICE_PLN;
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -153,9 +150,9 @@ const KIND_SUMS = `count(*)::int AS calls,
   count(*) FILTER (WHERE kind='auth')::int AS auth`;
 
 /** Koszt zapytań w SQL: płatne są zapytania z kodem poniżej 500 (bez błędu sieci). */
-/** Specyfikacja auta (/specs) kosztuje 0,10 USD, ale tylko za udany wynik (kod 200). */
-const PRICE_CASE = `CASE WHEN kind = 'data' AND endpoint LIKE '%/specs' THEN CASE WHEN status = 200 THEN ${PRICE_USD.specs} ELSE 0 END
-  WHEN status < 500 THEN CASE kind WHEN 'data' THEN ${PRICE_USD.data} WHEN 'command' THEN ${PRICE_USD.command} WHEN 'wake' THEN ${PRICE_USD.wake} ELSE 0 END ELSE 0 END`;
+/** Specyfikacja auta (/specs) kosztuje 0,40 zł, ale tylko za udany wynik (kod 200). */
+const PRICE_CASE = `CASE WHEN kind = 'data' AND endpoint LIKE '%/specs' THEN CASE WHEN status = 200 THEN ${PRICE_PLN.specs} ELSE 0 END
+  WHEN status < 500 THEN CASE kind WHEN 'data' THEN ${PRICE_PLN.data} WHEN 'command' THEN ${PRICE_PLN.command} WHEN 'wake' THEN ${PRICE_PLN.wake} ELSE 0 END ELSE 0 END`;
 export const COST_SQL = `coalesce(sum(${PRICE_CASE}), 0)::float8`;
 const kindCostSql = (kind: string) => `coalesce(sum(${PRICE_CASE}) FILTER (WHERE kind='${kind}'), 0)::float8`;
 const billedSql = (kind: string) => `count(*) FILTER (WHERE kind='${kind}' AND status < 500)::int`;
@@ -168,14 +165,13 @@ export interface MonthBill { month: string; cost_pln: number; discount_pln: numb
 export async function monthBill(now = new Date()): Promise<MonthBill> {
   const today = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
   const p = [`${today.slice(0, 7)}-01`, today];
-  const [calls, sig, fx] = await Promise.all([
+  const [calls, sig] = await Promise.all([
     query<{ cost: number }>(
       `SELECT ${COST_SQL} AS cost FROM api_calls
        WHERE ts >= ($1::date::timestamp AT TIME ZONE 'Europe/Warsaw') AND ts < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Warsaw')`, p),
     query<{ signals: number | null }>('SELECT sum(signals)::float8 AS signals FROM telemetry_daily WHERE day BETWEEN $1 AND $2', p),
-    usdPln(),
   ]);
-  const cost = round((calls.rows[0].cost + Number(sig.rows[0]?.signals ?? 0) * PRICE_USD.signal) * fx.rate, 4);
+  const cost = round(calls.rows[0].cost + Number(sig.rows[0]?.signals ?? 0) * PRICE_PLN.signal, 4);
   return {
     month: today.slice(0, 7), cost_pln: cost, discount_pln: MONTHLY_DISCOUNT_PLN,
     discount_left_pln: round(Math.max(0, MONTHLY_DISCOUNT_PLN - cost), 4), due_pln: round(Math.max(0, cost - MONTHLY_DISCOUNT_PLN), 4),
@@ -186,7 +182,7 @@ export async function usageReport(from: string, to: string, today = new Date()):
   // Granice okresu w czasie polskim
   const range = `ts >= ($1::date::timestamp AT TIME ZONE 'Europe/Warsaw') AND ts < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Warsaw')`;
   const p = [from, to];
-  const sig = PRICE_USD.signal;
+  const sig = PRICE_PLN.signal;
 
   const [tot, sigTot, days, users, endpoints, epGroups, fields, month] = await Promise.all([
     query(`SELECT ${KIND_SUMS}, count(*) FILTER (WHERE kind='partner')::int AS partner,
@@ -231,7 +227,7 @@ export async function usageReport(from: string, to: string, today = new Date()):
   const t = tot.rows[0];
   const signals = Number(sigTot.rows[0]?.signals ?? 0);
   const cost = {
-    data: round(t.c_data), command: round(t.b_command * PRICE_USD.command), wake: round(t.b_wake * PRICE_USD.wake),
+    data: round(t.c_data), command: round(t.b_command * PRICE_PLN.command), wake: round(t.b_wake * PRICE_PLN.wake),
     signals: round(signals * sig), total: 0,
   };
   cost.total = round(cost.data + cost.command + cost.wake + cost.signals);
@@ -256,7 +252,6 @@ export async function usageReport(from: string, to: string, today = new Date()):
     .map((g) => ({ ...g, cost: round(g.cost), fields: g.fields.sort((a, b) => b.signals - a.signals) }))
     .sort((a, b) => b.cost - a.cost);
 
-  const fx = await usdPln();
 
   return {
     from, to,
@@ -266,7 +261,6 @@ export async function usageReport(from: string, to: string, today = new Date()):
     endpoints: endpoints.rows.map((e) => ({ ...e, cost: round(e.cost) })) as UsageReport['endpoints'],
     groups: groupList,
     month,
-    prices: PRICE_USD,
-    fx,
+    prices: PRICE_PLN,
   };
 }
