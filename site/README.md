@@ -52,4 +52,4 @@ Każda zmiana strony po `git pull`: tylko krok 3 (Caddy serwuje nowe pliki od ra
 3. Custom domain: `mileva-app.com` (i `www.mileva-app.com` z przekierowaniem).
 4. Aplikacja zostaje na serwerze VPS pod `app.mileva-app.com`: rekord A w DNS na IP serwera i nowa domena w Caddy.
 
-Uwaga: domena aplikacji jest zarejestrowana w Tesli (klucz publiczny, klucz wirtualny w autach, telemetria). Przeniesienie aplikacji z `tesla.ddk-software.com` na `app.mileva-app.com` wymaga ponownej rejestracji domeny w Tesli i ponownego dodania klucza w każdym aucie, więc najlepiej zrobić to przed pierwszymi klientami.
+Uwaga: domena aplikacji (`app.mileva-app.com`) jest zarejestrowana w Tesli (klucz publiczny, klucz wirtualny w autach). Jej zmiana wymaga nowej rejestracji i ponownego dodania klucza w każdym aucie (zob. `docs/serwer.md`). Telemetria aut nadal idzie przez `tesla.ddk-software.com`, więc ta domena też musi działać.

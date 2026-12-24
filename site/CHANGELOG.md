@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.10.1 (24 grudnia 2026)
+
+### Poprawki
+- „Zaloguj się” i przykład zapytania API prowadzą pod nowy adres aplikacji: app.mileva-app.com.
+
 ## 0.10.0 (23 grudnia 2026)
 
 ### Nowe
