@@ -113,7 +113,7 @@ describe('parsery odpowiedzi Tesli', () => {
     expect(dueSources(odmowa('nowa'), null, false, now, 'nowa')).not.toContain('specs');
   });
   it('koszt: specyfikacja 0,10 USD tylko za udany wynik, grupa „Szczegóły auta”', () => {
-    expect(requestPrice('data', '/api/1/vehicles/{vin}/specs', 200)).toBe(0.1);
+    expect(requestPrice('data', '/api/1/vehicles/{vin}/specs', 200)).toBeCloseTo(0.402, 6);
     expect(requestPrice('data', '/api/1/vehicles/{vin}/specs', 404)).toBe(0);
     expect(endpointGroup('data', '/api/1/dx/warranty/details')).toBe('details');
     expect(endpointGroup('data', '/api/1/vehicles/{vin}/service_history/SV1')).toBe('details');

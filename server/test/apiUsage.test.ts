@@ -67,7 +67,7 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
       res.end('{"response":[]}');
     });
     await new Promise<void>((r) => fake.listen(0, '127.0.0.1', () => r()));
-    Object.assign(process.env, { DATABASE_URL: url, SESSION_SECRET: 'test', APP_PASSWORD: '', USD_PLN_RATE: '4' });
+    Object.assign(process.env, { DATABASE_URL: url, SESSION_SECRET: 'test', APP_PASSWORD: '' });
     (await import('../src/config.js')).config.tesla.apiBase = `http://127.0.0.1:${(fake.address() as AddressInfo).port}`;
     const db = await import('../src/db.js');
     q = db.query; pool = db.pool;
@@ -131,17 +131,20 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
     expect(rep.users.some((u: { user_id: number | null }) => u.user_id === null)).toBe(false);
     expect(rep.endpoints[0]).toMatchObject({ calls: expect.any(Number) });
 
-    // Koszt według cennika Tesli: dane $1/500 (także odpowiedź 408), wybudzenie $1/50, sygnały $1/150 000, token bez opłaty
-    const signalsCost = 42 / 150_000;
-    expect(rep.totals.cost.data).toBeCloseTo(0.004, 6);
-    expect(rep.totals.cost.wake).toBeCloseTo(0.02, 6);
+    // Koszt według cennika Tesli: 4,02 zł za 500 danych (także odpowiedź 408), 50 wybudzeń albo 150 000 sygnałów, token bez opłaty
+    const signalsCost = (42 / 150_000) * 4.02;
+    expect(rep.totals.cost.data).toBeCloseTo(0.01608, 6);
+    expect(rep.totals.cost.wake).toBeCloseTo(0.0804, 6);
     expect(rep.totals.cost.signals).toBeCloseTo(signalsCost, 6);
-    expect(rep.totals.cost.total).toBeCloseTo(0.024 + signalsCost, 6);
-    expect(bob.cost).toBeCloseTo(0.024 + signalsCost, 6);
+    expect(rep.totals.cost.total).toBeCloseTo(0.09648 + signalsCost, 6);
+    expect(bob.cost).toBeCloseTo(0.09648 + signalsCost, 6);
     expect(rep.users.find((u: { user_id: number }) => u.user_id === adminId).cost).toBe(0);
-    expect(rep.days.at(-1).cost).toBeCloseTo(0.024 + signalsCost, 6);
-    expect(rep.month).toMatchObject({ discount: 10, net: 0 });
-    expect(rep.month.cost).toBeCloseTo(0.024 + signalsCost, 6);
+    expect(rep.days.at(-1).cost).toBeCloseTo(0.09648 + signalsCost, 6);
+    // Rachunek za miesiąc w złotych: koszt mieści się w zniżce Tesli 40 zł
+    const monthPln = 0.09648 + signalsCost;
+    expect(rep.month).toMatchObject({ discount_pln: 40, due_pln: 0 });
+    expect(rep.month.cost_pln).toBeCloseTo(monthPln, 4);
+    expect(rep.month.discount_left_pln).toBeCloseTo(40 - monthPln, 4);
 
     // Rodzaje danych Iskry: pola telemetrii i zapytania przypisane do funkcji
     const group = (k: string) => rep.groups.find((g: { key: string }) => g.key === k);
@@ -150,15 +153,27 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
     expect(group('battery')).toMatchObject({ signals: 2 });
     expect(group('vehicles')).toMatchObject({ requests: 1 });
     expect(group('look')).toMatchObject({ requests: 1 });
-    expect(group('commands').cost).toBeCloseTo(0.02, 6);
+    expect(group('commands').cost).toBeCloseTo(0.0804, 6);
     expect(rep.groups[0].key).toBe('commands');
 
     // Lista kont: suma zapytań od początku (z wpisem sprzed 90 dni) i z ostatnich 30 dni
     const users = (await app.inject({ method: 'GET', url: '/api/admin/users', headers: { cookie: adminCookie } })).json();
     expect(users.find((u: { id: number }) => u.id === bobId)).toMatchObject({ api_calls: 4, api_calls_month: 3 });
-    // Koszt bieżącego miesiąca w złotych (kurs ustawiony na 4 zł): wpis sprzed 90 dni się nie liczy
-    expect(users.find((u: { id: number }) => u.id === bobId).api_cost_month_pln).toBeCloseTo(Math.round((0.024 + signalsCost) * 4 * 100) / 100, 2);
-    expect(rep.fx).toMatchObject({ rate: 4, source: 'stały' });
+    // Koszt bieżącego miesiąca w złotych: wpis sprzed 90 dni się nie liczy
+    expect(users.find((u: { id: number }) => u.id === bobId).api_cost_month_pln).toBeCloseTo(Math.round((0.09648 + signalsCost) * 100) / 100, 2);
+  });
+
+  it('rachunek za miesiąc: ponad 40 zł zniżki zostaje do zapłaty, tylko dla administratora', async () => {
+    const get = (cookie: string) => app.inject({ method: 'GET', url: '/api/admin/month-bill', headers: { cookie } });
+    const before = (await get(adminCookie)).json();
+    // 1,8 mln sygnałów = 48,24 zł
+    await q(`INSERT INTO telemetry_daily (vin, user_id, day, signals) VALUES ('VINRACHUNEK000001', $1, (now() AT TIME ZONE 'Europe/Warsaw')::date, 1800000)`, [bobId]);
+    const bill = (await get(adminCookie)).json();
+    expect(bill.cost_pln).toBeCloseTo(before.cost_pln + 48.24, 3);
+    expect(bill.due_pln).toBeCloseTo(before.cost_pln + 8.24, 3);
+    expect(bill).toMatchObject({ discount_pln: 40, discount_left_pln: 0 });
+    await q(`DELETE FROM telemetry_daily WHERE vin='VINRACHUNEK000001'`);
+    expect((await get(bobCookie)).statusCode).toBe(403);
   });
 
   it('licznik dni z danymi w miesiącu: czas polski, bez powtórzeń i bez wpisów spoza kont', async () => {
