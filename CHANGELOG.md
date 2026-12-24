@@ -2,6 +2,15 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.44.3] - 2026-12-24
+
+### Poprawki
+- Szczegóły auta: karta „Bateria według Tesli” pokazuje kondycję i pojemność podane przez Teslę. Tesla przysyła je jako tekst z jednostką („99.3%”, „81.7kWh”), a Mileva czytała tylko same liczby i pisała, że oceny jeszcze nie ma.
+
+### Uwagi
+- Dane pobrane wcześniej pokażą się od razu, bez nowego płatnego zapytania.
+- Bez migracji. Publiczne API bez nowych tras i pól; istniejące pola stanu baterii według Tesli przestają być puste, gdy Tesla podała ocenę.
+
 ## [0.44.2] - 2026-12-24
 
 ### Poprawki

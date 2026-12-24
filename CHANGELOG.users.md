@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.44.3] - 2026-12-24
+
+### Poprawki
+- W szczegółach auta zobaczysz kondycję i pojemność baterii według samej Tesli, obok wyliczeń Milevy.
+
 ## [0.43.0] - 2026-12-23
 
 ### Nowe
