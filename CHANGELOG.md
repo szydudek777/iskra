@@ -2,6 +2,15 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.45.1] - 2026-12-24
+
+### Poprawki
+- Szczegóły ładowania: wykres „Poziom baterii w czasie” jest teraz pierwszy (był na samym dole) i ma na osi godziny zegarowe zamiast minut od startu. Widać, o której auto się ładowało i jak przybywało baterii.
+- „Moc w czasie” ma tę samą oś z godzinami, a po najechaniu oba wykresy pokazują datę i godzinę.
+
+### Uwagi
+- Bez migracji. Publiczne API bez nowych tras i pól: `GET /api/v1/charges/{id}` podaje już czas (`ts`) i poziom baterii (`soc`) każdej próbki.
+
 ## [0.45.0] - 2026-12-24
 
 ### Administrator

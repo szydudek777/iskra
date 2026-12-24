@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.45.1] - 2026-12-24
+
+### Poprawki
+- Po kliknięciu ładowania od razu widzisz wykres, jak przybywało baterii, z godzinami na osi. Łatwo sprawdzisz, o której auto się ładowało.
+
 ## [0.44.3] - 2026-12-24
 
 ### Poprawki

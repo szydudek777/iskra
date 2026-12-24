@@ -5,6 +5,7 @@ import type { ChargeCurve } from '../api';
 import { useApi } from '../hooks';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
 import Stat from '../components/Stat';
+import { clockTicks, fmtClock } from '../clock';
 import { t, tServer } from '../i18n';
 
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
@@ -23,6 +24,14 @@ export default function ChargeDetail() {
   const typ = typical.bins.map((b) => ({ soc: Math.min(100, b.soc + 2.5), typical: b.power_kw }));
   const mine = bins.map((b) => ({ soc: b.soc + 0.5, mine: b.power_kw }));
   const span = s.minutes_10_80 !== null ? { l: t('Czas 10 → 80%'), v: s.minutes_10_80 } : s.minutes_20_80 !== null ? { l: t('Czas 20 → 80%'), v: s.minutes_20_80 } : null;
+
+  // Oś czasu z godzinami zegarowymi, wspólna dla wykresów baterii i mocy w czasie
+  const timed = points.map((p) => ({ ...p, at: new Date(p.ts).getTime() }));
+  const clockAxis = {
+    ...axis, dataKey: 'at', type: 'number' as const, domain: ['dataMin', 'dataMax'], tickFormatter: fmtClock,
+    ticks: timed.length ? clockTicks(timed[0].at, timed[timed.length - 1].at) : [],
+  };
+  const clockLabel = (v: unknown) => fmtDate(new Date(Number(v)).toISOString());
 
   return (
     <>
@@ -60,6 +69,19 @@ export default function ChargeDetail() {
             </div>
           )}
 
+          <h2>{t('Poziom baterii w czasie')}</h2>
+          <div className="card chart">
+            <ResponsiveContainer>
+              <AreaChart data={timed}>
+                <CartesianGrid stroke="rgba(255,255,255,.08)" />
+                <XAxis {...clockAxis} />
+                <YAxis {...axis} unit="%" domain={[0, 100]} ticks={[0, 20, 40, 60, 80, 100]} />
+                <Tooltip {...tip} labelFormatter={clockLabel} formatter={(v) => `${fmt(Number(v), 0)}%`} />
+                <Area isAnimationActive={MOTION} type="linear" dataKey="soc" name={t('Bateria')} stroke="#4BE3A0" fill="#4BE3A033" strokeWidth={2} connectNulls />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+
           <h2>{t('Moc względem poziomu baterii')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
@@ -82,26 +104,13 @@ export default function ChargeDetail() {
           <h2>{t('Moc w czasie')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
-              <AreaChart data={points}>
+              <AreaChart data={timed}>
                 <CartesianGrid stroke="rgba(255,255,255,.08)" />
-                <XAxis dataKey="min" type="number" domain={[0, 'dataMax']} {...axis} tickFormatter={(v) => `${Math.round(v)} min`} />
+                <XAxis {...clockAxis} />
                 <YAxis {...axis} unit=" kW" />
-                <Tooltip {...tip} labelFormatter={(v) => `${fmt(Number(v), 1)} min`} formatter={(v) => `${fmt(Number(v), 1)} kW`} />
+                <Tooltip {...tip} labelFormatter={clockLabel} formatter={(v) => `${fmt(Number(v), 1)} kW`} />
                 <Area isAnimationActive={MOTION} type="monotone" dataKey="power_kw" name={t('Moc')} stroke={CURVE_COLORS.mine} fill="#6EE7FF33" strokeWidth={2} />
               </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          <h2>{t('Poziom baterii w czasie')}</h2>
-          <div className="card chart">
-            <ResponsiveContainer>
-              <LineChart data={points}>
-                <CartesianGrid stroke="rgba(255,255,255,.08)" />
-                <XAxis dataKey="min" type="number" domain={[0, 'dataMax']} {...axis} tickFormatter={(v) => `${Math.round(v)} min`} />
-                <YAxis {...axis} unit="%" domain={[0, 100]} />
-                <Tooltip {...tip} labelFormatter={(v) => `${fmt(Number(v), 1)} min`} formatter={(v) => `${fmt(Number(v), 0)}%`} />
-                <Line isAnimationActive={MOTION} type="stepAfter" dataKey="soc" name={t('Bateria')} stroke="#4BE3A0" strokeWidth={2} dot={false} connectNulls />
-              </LineChart>
             </ResponsiveContainer>
           </div>
         </>
