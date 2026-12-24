@@ -68,6 +68,11 @@ describe('parsery odpowiedzi Tesli', () => {
     expect(parseSpecs({ batterySoH: 92.5 })?.battery_soh_pct).toBe(92.5);
     expect(parseSpecs({ response: { batterySoH: null } })?.battery_soh_pct).toBeNull();
   });
+  it('specyfikacja: liczby jako tekst z jednostką', () => {
+    expect(parseSpecs({ response: { batteryCapacityKwh: '81.7kWh', batterySoH: '99.3%' } })).toMatchObject({ battery_capacity_kwh: 81.7, battery_soh_pct: 99.3 });
+    expect(parseSpecs({ batteryCapacityKwh: '75,5 kWh', batterySoH: '0.93' })).toMatchObject({ battery_capacity_kwh: 75.5, battery_soh_pct: 93 });
+    expect(parseSpecs({ batteryCapacityKwh: 'N/A', batterySoH: '' })).toMatchObject({ battery_capacity_kwh: null, battery_soh_pct: null });
+  });
   it('komunikat błędu: specyfikacja z 403 ma własny opis, reszta bez kodu HTTP', () => {
     expect(sourceError('specs', 'Brak uprawnień do tych danych -> 403')).toBe('Tesla nie udostępnia tych danych naszej aplikacji');
     expect(sourceError('warranty', 'Brak uprawnień do tych danych -> 403')).toBe('Brak uprawnień do tych danych');

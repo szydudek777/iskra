@@ -128,12 +128,20 @@ export interface SpecsInfo {
   items: { label: string; value: string }[];
 }
 
+/** Liczba podana też jako tekst z jednostką: Tesla przysyła tu "99.3%" i "81.7kWh". */
+const numWithUnit = (v: unknown): number | null => {
+  if (typeof v !== 'string') return num(v);
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*(?:%|kwh)?\s*$/i.exec(v);
+  return m ? Number(m[1]!.replace(',', '.')) : null;
+};
+
 export function parseSpecs(data: unknown): SpecsInfo | null {
   const u = unwrap(data);
   if (!isObj(u)) return null;
-  let soh = num(pick(u, 'batterySoH', 'battery_soh'));
-  // Tesla może podać stan baterii jako ułamek (0,93) albo procent (93)
-  if (soh !== null && soh <= 1.5) soh = soh * 100;
+  const rawSoh = pick(u, 'batterySoH', 'battery_soh');
+  let soh = numWithUnit(rawSoh);
+  // Tesla może podać stan baterii jako ułamek (0,93) albo procent (93, "93%")
+  if (soh !== null && soh <= 1.5 && !(typeof rawSoh === 'string' && rawSoh.includes('%'))) soh = soh * 100;
   const items: SpecsInfo['items'] = [];
   const walk = (o: Obj, prefix: string, depth: number) => {
     for (const [k, v] of Object.entries(o)) {
@@ -148,7 +156,7 @@ export function parseSpecs(data: unknown): SpecsInfo | null {
   };
   walk(u, '', 0);
   return {
-    battery_capacity_kwh: num(pick(u, 'batteryCapacityKwh', 'battery_capacity_kwh')),
+    battery_capacity_kwh: numWithUnit(pick(u, 'batteryCapacityKwh', 'battery_capacity_kwh')),
     battery_soh_pct: soh,
     battery_soh_at: isoDate(pick(u, 'batterySoHTimestamp', 'battery_soh_timestamp')),
     items: items.slice(0, 60),
