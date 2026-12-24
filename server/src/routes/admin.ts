@@ -5,7 +5,7 @@ import { disable as disableTwoFactor } from '../lib/twofactor.js';
 import { removeTelemetry } from '../lib/telemetryConfig.js';
 import { hasTeslaAccount } from '../lib/tesla.js';
 import { userVins } from '../lib/access.js';
-import { COST_SQL, monthDataDays, parseRange, usageReport } from '../lib/apiUsage.js';
+import { COST_SQL, monthBill, monthDataDays, parseRange, usageReport } from '../lib/apiUsage.js';
 import { PRICE_USD } from '../lib/pricing.js';
 import { usdPln } from '../lib/fx.js';
 import { mailConfigured } from '../lib/mail.js';
@@ -44,6 +44,9 @@ export async function adminRoutes(app: FastifyInstance) {
 
   // Z ilu dni bieżącego miesiąca są dane do kosztu przy kontach
   app.get('/api/admin/month-days', async () => monthDataDays());
+
+  // Koszt wszystkich kont w bieżącym miesiącu po odjęciu miesięcznej zniżki Tesli
+  app.get('/api/admin/month-bill', async () => monthBill());
 
   // Statystyki zapytań do Tesli za okres (daty w czasie polskim, od–do włącznie)
   app.get<{ Querystring: { from?: string; to?: string } }>('/api/admin/api-usage', async (req, reply) => {

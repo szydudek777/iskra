@@ -1,5 +1,5 @@
 import { query } from '../db.js';
-import { endpointGroup, fieldGroup, GROUPS, MONTHLY_DISCOUNT_USD, PRICE_USD } from './pricing.js';
+import { endpointGroup, fieldGroup, GROUPS, MONTHLY_DISCOUNT_PLN, PRICE_USD } from './pricing.js';
 import { usdPln, type UsdPln } from './fx.js';
 
 /**
@@ -127,8 +127,8 @@ export interface UsageReport {
   endpoints: { method: string; endpoint: string; kind: ApiKind; calls: number; errors: number; avg_ms: number | null; cost: number }[];
   /** Koszt według rodzaju danych w Iskrze (telemetria + zapytania) */
   groups: { key: string; label: string; signals: number; requests: number; cost: number; fields: { field: string; signals: number; cost: number }[] }[];
-  /** Bieżący miesiąc kalendarzowy: koszt do dziś i po miesięcznym rabacie Tesli */
-  month: { month: string; cost: number; discount: number; net: number };
+  /** Bieżący miesiąc kalendarzowy: koszt do dziś i po miesięcznej zniżce Tesli */
+  month: MonthBill;
   prices: typeof PRICE_USD;
   /** Kurs do przeliczenia kosztów na złote */
   fx: UsdPln;
@@ -162,16 +162,33 @@ const billedSql = (kind: string) => `count(*) FILTER (WHERE kind='${kind}' AND s
 
 const round = (v: number, d = 6) => Math.round(v * 10 ** d) / 10 ** d;
 
+export interface MonthBill { month: string; cost_pln: number; discount_pln: number; discount_left_pln: number; due_pln: number }
+
+/** Rachunek za bieżący miesiąc (czas polski) w złotych: koszt wszystkich kont, zniżka Tesli, ile z niej zostało i ile jest do zapłaty. */
+export async function monthBill(now = new Date()): Promise<MonthBill> {
+  const today = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
+  const p = [`${today.slice(0, 7)}-01`, today];
+  const [calls, sig, fx] = await Promise.all([
+    query<{ cost: number }>(
+      `SELECT ${COST_SQL} AS cost FROM api_calls
+       WHERE ts >= ($1::date::timestamp AT TIME ZONE 'Europe/Warsaw') AND ts < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Warsaw')`, p),
+    query<{ signals: number | null }>('SELECT sum(signals)::float8 AS signals FROM telemetry_daily WHERE day BETWEEN $1 AND $2', p),
+    usdPln(),
+  ]);
+  const cost = round((calls.rows[0].cost + Number(sig.rows[0]?.signals ?? 0) * PRICE_USD.signal) * fx.rate, 4);
+  return {
+    month: today.slice(0, 7), cost_pln: cost, discount_pln: MONTHLY_DISCOUNT_PLN,
+    discount_left_pln: round(Math.max(0, MONTHLY_DISCOUNT_PLN - cost), 4), due_pln: round(Math.max(0, cost - MONTHLY_DISCOUNT_PLN), 4),
+  };
+}
+
 export async function usageReport(from: string, to: string, today = new Date()): Promise<UsageReport> {
   // Granice okresu w czasie polskim
   const range = `ts >= ($1::date::timestamp AT TIME ZONE 'Europe/Warsaw') AND ts < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Warsaw')`;
   const p = [from, to];
   const sig = PRICE_USD.signal;
 
-  const todayIso = today.toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
-  const monthFrom = `${todayIso.slice(0, 7)}-01`;
-
-  const [tot, sigTot, days, users, endpoints, epGroups, fields, monthCalls, monthSig] = await Promise.all([
+  const [tot, sigTot, days, users, endpoints, epGroups, fields, month] = await Promise.all([
     query(`SELECT ${KIND_SUMS}, count(*) FILTER (WHERE kind='partner')::int AS partner,
              ${billedSql('data')} AS b_data, ${billedSql('command')} AS b_command, ${billedSql('wake')} AS b_wake,
              ${kindCostSql('data')} AS c_data
@@ -208,8 +225,7 @@ export async function usageReport(from: string, to: string, today = new Date()):
        FROM api_calls WHERE ${range} AND kind IN ('data','command','wake') GROUP BY 1,2`, p),
     query<{ field: string; signals: number }>(
       'SELECT field, sum(signals)::float8 AS signals FROM telemetry_fields_daily WHERE day BETWEEN $1 AND $2 GROUP BY 1', p),
-    query<{ cost: number }>(`SELECT ${COST_SQL} AS cost FROM api_calls WHERE ${range}`, [monthFrom, todayIso]),
-    query<{ signals: number | null }>('SELECT sum(signals)::float8 AS signals FROM telemetry_daily WHERE day BETWEEN $1 AND $2', [monthFrom, todayIso]),
+    monthBill(today),
   ]);
 
   const t = tot.rows[0];
@@ -241,7 +257,6 @@ export async function usageReport(from: string, to: string, today = new Date()):
     .sort((a, b) => b.cost - a.cost);
 
   const fx = await usdPln();
-  const monthCost = round(monthCalls.rows[0].cost + Number(monthSig.rows[0]?.signals ?? 0) * sig);
 
   return {
     from, to,
@@ -250,7 +265,7 @@ export async function usageReport(from: string, to: string, today = new Date()):
     users: users.rows.map((u) => ({ ...u, cost: round(u.cost) })) as UsageReport['users'],
     endpoints: endpoints.rows.map((e) => ({ ...e, cost: round(e.cost) })) as UsageReport['endpoints'],
     groups: groupList,
-    month: { month: monthFrom.slice(0, 7), cost: monthCost, discount: MONTHLY_DISCOUNT_USD, net: round(Math.max(0, monthCost - MONTHLY_DISCOUNT_USD)) },
+    month,
     prices: PRICE_USD,
     fx,
   };

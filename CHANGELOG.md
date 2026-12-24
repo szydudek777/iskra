@@ -2,6 +2,17 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.45.0] - 2026-12-24
+
+### Administrator
+- Panel Użytkownicy: nad listą kont i na górze „Zapytań do Tesli” jest pasek „Darmowe 40 zł od Tesli w tym miesiącu” z kwotą wykorzystaną, pozostałą i do zapłaty. Dotąd zniżka była tylko drobnym drukiem przy jednym kafelku w „Zapytania do Tesli”, który pasek zastępuje.
+- Zniżka to równo 40 zł, tak jak w rozliczeniu Tesli, a nie 10 USD po kursie NBP (ok. 41,50 zł).
+- „Szacowany koszt” ma dopisek, że to kwota przed zniżką.
+
+### Uwagi
+- Koszt przy pojedynczym koncie jest nadal przed zniżką, bo Tesla odejmuje ją od sumy.
+- Bez migracji. Publiczne API bez nowych tras i pól (to dane administratora).
+
 ## [0.44.3] - 2026-12-24
 
 ### Poprawki

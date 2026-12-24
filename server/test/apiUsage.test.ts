@@ -140,8 +140,11 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
     expect(bob.cost).toBeCloseTo(0.024 + signalsCost, 6);
     expect(rep.users.find((u: { user_id: number }) => u.user_id === adminId).cost).toBe(0);
     expect(rep.days.at(-1).cost).toBeCloseTo(0.024 + signalsCost, 6);
-    expect(rep.month).toMatchObject({ discount: 10, net: 0 });
-    expect(rep.month.cost).toBeCloseTo(0.024 + signalsCost, 6);
+    // Rachunek za miesiąc w złotych (kurs 4 zł): koszt mieści się w zniżce Tesli 40 zł
+    const monthPln = (0.024 + signalsCost) * 4;
+    expect(rep.month).toMatchObject({ discount_pln: 40, due_pln: 0 });
+    expect(rep.month.cost_pln).toBeCloseTo(monthPln, 4);
+    expect(rep.month.discount_left_pln).toBeCloseTo(40 - monthPln, 4);
 
     // Rodzaje danych Iskry: pola telemetrii i zapytania przypisane do funkcji
     const group = (k: string) => rep.groups.find((g: { key: string }) => g.key === k);
@@ -159,6 +162,19 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
     // Koszt bieżącego miesiąca w złotych (kurs ustawiony na 4 zł): wpis sprzed 90 dni się nie liczy
     expect(users.find((u: { id: number }) => u.id === bobId).api_cost_month_pln).toBeCloseTo(Math.round((0.024 + signalsCost) * 4 * 100) / 100, 2);
     expect(rep.fx).toMatchObject({ rate: 4, source: 'stały' });
+  });
+
+  it('rachunek za miesiąc: ponad 40 zł zniżki zostaje do zapłaty, tylko dla administratora', async () => {
+    const get = (cookie: string) => app.inject({ method: 'GET', url: '/api/admin/month-bill', headers: { cookie } });
+    const before = (await get(adminCookie)).json();
+    // 1,8 mln sygnałów = 12 USD = 48 zł przy kursie 4 zł
+    await q(`INSERT INTO telemetry_daily (vin, user_id, day, signals) VALUES ('VINRACHUNEK000001', $1, (now() AT TIME ZONE 'Europe/Warsaw')::date, 1800000)`, [bobId]);
+    const bill = (await get(adminCookie)).json();
+    expect(bill.cost_pln).toBeCloseTo(before.cost_pln + 48, 3);
+    expect(bill.due_pln).toBeCloseTo(before.cost_pln + 8, 3);
+    expect(bill).toMatchObject({ discount_pln: 40, discount_left_pln: 0 });
+    await q(`DELETE FROM telemetry_daily WHERE vin='VINRACHUNEK000001'`);
+    expect((await get(bobCookie)).statusCode).toBe(403);
   });
 
   it('licznik dni z danymi w miesiącu: czas polski, bez powtórzeń i bez wpisów spoza kont', async () => {

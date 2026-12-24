@@ -16,8 +16,8 @@ export const PRICE_USD = {
 /** Zapytania o specyfikację liczone osobno (płatne tylko z kodem 200). */
 export const SPECS_ENDPOINT_RE = /\/specs$/;
 
-/** Rabat miesięczny na konto deweloperskie. */
-export const MONTHLY_DISCOUNT_USD = 10;
+/** Miesięczna zniżka Tesli na konto deweloperskie. Rozliczenia firmowe Tesla prowadzi w złotych: równo 40 zł, bez kursu. */
+export const MONTHLY_DISCOUNT_PLN = 40;
 
 /** Tesla nalicza opłatę za każde zapytanie z kodem poniżej 500. */
 export const billable = (status: number | null) => status !== null && status < 500;

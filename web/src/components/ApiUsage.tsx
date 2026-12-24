@@ -3,6 +3,7 @@ import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, T
 import { useApi } from '../hooks';
 import { fmt, fmtDate, zl } from '../format';
 import Stat from './Stat';
+import TeslaBill, { type MonthBill } from './TeslaBill';
 import { locale, t, tServer } from '../i18n';
 
 interface UsageReport {
@@ -13,7 +14,7 @@ interface UsageReport {
   users: { user_id: number | null; email: string | null; name: string | null; calls: number; errors: number; data: number; command: number; wake: number; auth: number; signals: number; last_call: string | null; cost: number }[];
   endpoints: { method: string; endpoint: string; kind: string; calls: number; errors: number; avg_ms: number | null; cost: number }[];
   groups: { key: string; label: string; signals: number; requests: number; cost: number; fields: { field: string; signals: number; cost: number }[] }[];
-  month: { month: string; cost: number; discount: number; net: number };
+  month: MonthBill;
   /** Kurs USD→PLN (średni NBP); koszty z serwera są w dolarach */
   fx: { rate: number; date: string; source: string };
 }
@@ -62,6 +63,7 @@ export default function ApiUsage() {
 
   return (
     <>
+      {data && <TeslaBill bill={data.month} />}
       <h2>{t('Okres')}</h2>
       <div className="filters card">
         <div className="chips">{PRESETS.map((p) => <button key={p.key} type="button" className={`chip ${preset === p.key ? 'active' : ''}`} onClick={() => pick(p)}>{t(p.label)}</button>)}</div>
@@ -77,10 +79,8 @@ export default function ApiUsage() {
               sub={t('średnio {avg} dziennie · dane {data} · komendy {cmd} · wybudzenia {wake}', { avg: fmt(tot.calls / nDays, tot.calls / nDays < 10 ? 1 : 0), data: fmt(tot.data), cmd: fmt(tot.command), wake: fmt(tot.wake) })} />
             <Stat label={t('Błędy')} value={fmt(tot.errors)} sub={tot.calls ? t('{p}% zapytań', { p: fmt((tot.errors / tot.calls) * 100, 1) }) : t('brak zapytań')} />
             <Stat label={t('Sygnały telemetrii')} value={fmt(tot.signals)} sub={t('średnio {avg} dziennie', { avg: fmt(tot.signals / nDays) })} />
-            <Stat label={t('Szacowany koszt')} value={usd(tot.cost.total)}
+            <Stat label={t('Szacowany koszt przed zniżką')} value={usd(tot.cost.total)}
               sub={t('telemetria {tel} · dane {data} · komendy {cmd} · wybudzenia {wake}', { tel: usd(tot.cost.signals), data: usd(tot.cost.data), cmd: usd(tot.cost.command), wake: usd(tot.cost.wake) })} />
-            <Stat label={t('Do zapłaty za {m}', { m: data.month.month })} value={usd(data.month.net)}
-              sub={t('koszt {cost} minus rabat Tesli {disc} miesięcznie', { cost: usd(data.month.cost), disc: usd(data.month.discount) })} />
           </div>
 
           {tot.calls + tot.signals > 0 && (
@@ -171,7 +171,7 @@ export default function ApiUsage() {
               </div>
             </>
           )}
-          <p className="muted" style={{ fontSize: 13 }}>{t('Liczymy każde zapytanie Milevy do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto. Koszt to szacunek według cennika Tesli: sygnały telemetrii $1 za 150 000, zapytania o dane $1 za 500, komendy $1 za 1000, wybudzenia $1 za 50. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje $10 rabatu miesięcznie od całego konta deweloperskiego.')}{' '}{t('Kwoty w złotych po kursie {kind}{date}: 1 USD = {rate} zł.', { kind: data.fx.source === 'nbp' ? t('średnim NBP') : data.fx.source === 'stały' ? t('ustawionym na serwerze') : t('zapasowym NBP'), date: data.fx.date ? ` ${t('z')} ${data.fx.date}` : '', rate: fmt(data.fx.rate, 4) })}{' '}{t('Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli. Zapytania usuniętych kont zostają w sumach jako „Usunięte konta”. Historia jest przechowywana przez 400 dni.')}</p>
+          <p className="muted" style={{ fontSize: 13 }}>{t('Liczymy każde zapytanie Milevy do Fleet API Tesli (od wersji 0.16.0) i każdy sygnał telemetrii wysłany przez auto. Koszt to szacunek według cennika Tesli: sygnały telemetrii $1 za 150 000, zapytania o dane $1 za 500, komendy $1 za 1000, wybudzenia $1 za 50. Płatne są zapytania zakończone kodem poniżej 500; odświeżeń tokenów nie ma w cenniku. Tesla odejmuje co miesiąc 40 zł zniżki od całego konta deweloperskiego.')}{' '}{t('Kwoty w złotych po kursie {kind}{date}: 1 USD = {rate} zł.', { kind: data.fx.source === 'nbp' ? t('średnim NBP') : data.fx.source === 'stały' ? t('ustawionym na serwerze') : t('zapasowym NBP'), date: data.fx.date ? ` ${t('z')} ${data.fx.date}` : '', rate: fmt(data.fx.rate, 4) })}{' '}{t('Dokładną kwotę pokazuje rozliczenie w panelu dewelopera Tesli. Zapytania usuniętych kont zostają w sumach jako „Usunięte konta”. Historia jest przechowywana przez 400 dni.')}</p>
         </>
       )}
     </>
