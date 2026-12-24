@@ -186,6 +186,7 @@ h3 { margin: 0; font-size: 15px; font-weight: 600; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 13px 10px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 14px; }
 th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.th-count { margin-left: 8px; padding: 2px 8px; font-size: 11px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 td { white-space: nowrap; }
 td.wrap { white-space: normal; min-width: 180px; }

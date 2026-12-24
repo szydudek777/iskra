@@ -99,6 +99,22 @@ export async function pruneApiCalls(days = 400) {
   await query(`DELETE FROM telemetry_fields_daily WHERE day < (now() AT TIME ZONE 'Europe/Warsaw')::date - $1::int`, [days]);
 }
 
+/**
+ * Z ilu dni bieżącego miesiąca (czas polski) są dane do kosztu na liście kont:
+ * dzień liczy się, gdy jest z niego zapytanie albo sygnał telemetrii dowolnego konta z listy.
+ */
+export async function monthDataDays(now = new Date()): Promise<{ days: number; elapsed: number }> {
+  const today = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
+  const { rows } = await query<{ days: number }>(
+    `SELECT count(*)::int AS days FROM (
+       SELECT (ts AT TIME ZONE 'Europe/Warsaw')::date AS day FROM api_calls
+       WHERE user_id IS NOT NULL AND ts >= ($1::date::timestamp AT TIME ZONE 'Europe/Warsaw') AND ts < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Warsaw')
+       UNION
+       SELECT day FROM telemetry_daily WHERE user_id IS NOT NULL AND signals > 0 AND day BETWEEN $1::date AND $2::date
+     ) d`, [`${today.slice(0, 7)}-01`, today]);
+  return { days: rows[0].days, elapsed: Number(today.slice(8)) };
+}
+
 // --- Raport dla panelu administratora ---
 
 export interface UsageReport {

@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.44.0] - 2026-12-24
+
+### Administrator
+- Lista kont: obok nagłówka „Koszt w tym miesiącu” jest licznik dni, z których są dane w bieżącym miesiącu (np. „8 dni”). Dzień się liczy, gdy jest z niego choć jedno zapytanie do Tesli albo sygnał telemetrii któregokolwiek konta. Po najechaniu widać też, ile dni miesiąca już minęło. Na telefonie licznik jest przy etykiecie kosztu.
+
+### Uwagi
+- Bez migracji i nowych zmiennych w `.env`. Publiczne API bez nowych tras i pól: to dane tylko dla administratora (wewnętrzna trasa `/api/admin/month-days`).
+
 ## [0.43.0] - 2026-12-23
 
 ### Nowe

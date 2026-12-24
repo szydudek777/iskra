@@ -161,6 +161,33 @@ describe.skipIf(!url)('statystyki w panelu administratora', () => {
     expect(rep.fx).toMatchObject({ rate: 4, source: 'stały' });
   });
 
+  it('licznik dni z danymi w miesiącu: czas polski, bez powtórzeń i bez wpisów spoza kont', async () => {
+    const { monthDataDays } = await import('../src/lib/apiUsage.js');
+    const call = (ts: string, userId: number | null) =>
+      q(`INSERT INTO api_calls (ts, user_id, kind, method, endpoint, status) VALUES ($1, $2, 'data', 'GET', '/test/dni', 200)`, [ts, userId]);
+    const signals = (day: string, userId: number | null, n: number) =>
+      q(`INSERT INTO telemetry_daily (day, vin, user_id, signals) VALUES ($1, 'VINDNI', $2, $3)`, [day, userId, n]);
+    const at = new Date('2020-03-10T12:00:00Z');
+    expect(await monthDataDays(at)).toEqual({ days: 0, elapsed: 10 });
+    await call('2020-02-29T22:30:00Z', bobId); // jeszcze 29 lutego w Polsce
+    await call('2020-02-29T23:30:00Z', bobId); // już 1 marca w Polsce
+    await call('2020-03-05T10:00:00Z', bobId);
+    await call('2020-03-05T11:00:00Z', adminId);
+    await call('2020-03-06T10:00:00Z', null);
+    await call('2020-03-11T10:00:00Z', bobId); // po „dzisiaj”
+    await signals('2020-03-05', bobId, 3);
+    await signals('2020-03-07', bobId, 3);
+    await signals('2020-03-08', bobId, 0);
+    await signals('2020-03-09', null, 3);
+    expect(await monthDataDays(at)).toEqual({ days: 3, elapsed: 10 });
+    await q(`DELETE FROM api_calls WHERE endpoint = '/test/dni'`);
+    await q(`DELETE FROM telemetry_daily WHERE vin = 'VINDNI'`);
+
+    const get = (cookie: string) => app.inject({ method: 'GET', url: '/api/admin/month-days', headers: { cookie } });
+    expect((await get(adminCookie)).json()).toMatchObject({ days: 1 });
+    expect((await get(bobCookie)).statusCode).toBe(403);
+  });
+
   it('okres z parametrów i limit długości', async () => {
     const r = await app.inject({ method: 'GET', url: '/api/admin/api-usage?from=2020-01-01&to=2020-01-02', headers: { cookie: adminCookie } });
     expect(r.json().totals.calls).toBe(0);

@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useApi } from '../hooks';
 import { fmt, fmtDate, zl } from '../format';
 import ApiUsage from '../components/ApiUsage';
-import { t } from '../i18n';
+import { plural, t } from '../i18n';
 
 interface AdminUser {
   id: number; email: string; name: string | null; is_admin: boolean; disabled: boolean; must_change_password: boolean; totp_enabled: boolean;
@@ -85,6 +85,8 @@ function SignupCard() {
 /** Konta: zakładanie, reset hasła, blokada i usuwanie. */
 function Accounts({ myId }: { myId: number }) {
   const { data: users, reload, error } = useApi<AdminUser[]>('/api/admin/users');
+  const { data: month } = useApi<{ days: number; elapsed: number }>('/api/admin/month-days');
+  const monthDays = month && `${month.days} ${plural(month.days, ['dzień', 'dni', 'dni'], ['day', 'days'])}`;
   const [form, setForm] = useState({ email: '', name: '' });
   const [secret, setSecret] = useState<{ email: string; password: string; isNew: boolean } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -155,7 +157,7 @@ function Accounts({ myId }: { myId: number }) {
 
       <h2>{t('Konta')}</h2>
       <div className="card">
-        <table className="cards"><thead><tr><th>{t('Użytkownik')}</th><th>Tesla</th><th>{t('Auta')}</th><th>{t('Zapytania API')}</th><th>{t('Koszt w tym miesiącu')}</th><th>{t('Ostatnie logowanie')}</th><th /></tr></thead><tbody>
+        <table className="cards"><thead><tr><th>{t('Użytkownik')}</th><th>Tesla</th><th>{t('Auta')}</th><th>{t('Zapytania API')}</th><th>{t('Koszt w tym miesiącu')}{month && <span className="pill th-count" title={t('Dni z danymi w tym miesiącu: {n} z {m}, które już minęły (razem z dzisiejszym)', { n: month.days, m: month.elapsed })}>{monthDays}</span>}</th><th>{t('Ostatnie logowanie')}</th><th /></tr></thead><tbody>
           {users?.map((u) => (
             <tr key={u.id}>
               <td className="title">
@@ -172,7 +174,7 @@ function Accounts({ myId }: { myId: number }) {
                 <b>{fmt(u.api_calls)}</b>
                 <div className="muted" style={{ fontSize: 13 }}>{t('w tym miesiącu:')}{' '}{fmt(u.api_calls_month)}</div>
               </td>
-              <td data-label={t('Koszt w tym miesiącu')} title={t('Szacowany koszt Fleet API (zapytania i telemetria) od początku bieżącego miesiąca')}>
+              <td data-label={t('Koszt w tym miesiącu') + (monthDays ? ` (${monthDays})` : '')} title={t('Szacowany koszt Fleet API (zapytania i telemetria) od początku bieżącego miesiąca')}>
                 <b>{zl(u.api_cost_month_pln)}</b>
               </td>
               <td data-label={t('Logowanie')} className="muted">{u.last_login_at ? fmtDate(u.last_login_at) : t('nigdy')}</td>
