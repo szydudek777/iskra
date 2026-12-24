@@ -71,7 +71,7 @@ export async function chargeCurveRoutes(app: FastifyInstance) {
       charge: { ...ch, place: ch.lat != null && ch.lon != null ? findPlace(places, ch.lat, ch.lon)?.name ?? null : null },
       source,
       points: downsample(samples, 600).map((s) => ({
-        min: Math.round(((s.ts.getTime() - t0) / 60_000) * 10) / 10, soc: s.soc, power_kw: s.powerKw, temp: s.moduleTempMax ?? s.moduleTempMin ?? null,
+        ts: s.ts, min: Math.round(((s.ts.getTime() - t0) / 60_000) * 10) / 10, soc: s.soc, power_kw: s.powerKw, temp: s.moduleTempMax ?? s.moduleTempMin ?? null,
       })),
       bins: curveBins(samples),
       stats,

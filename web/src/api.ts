@@ -84,7 +84,7 @@ export interface ChargeCurve {
   charge: Charge;
   /** detailed = próbki co ok. 20 s; battery = przybliżenie z próbek baterii co 10 min; none = brak danych */
   source: 'detailed' | 'battery' | 'none';
-  points: { min: number; soc: number | null; power_kw: number | null; temp: number | null }[];
+  points: { ts: string; min: number; soc: number | null; power_kw: number | null; temp: number | null }[];
   bins: CurveBin[];
   stats: CurveStats;
   typical: { sessions: number; bins: CurveBin[] };
