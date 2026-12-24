@@ -42,6 +42,12 @@ chmod 644 keys/*.pem keys/proxy/*.pem
 # 4. Konfiguracja fleet-telemetry z nazwą domeny
 sed "s/__DOMAIN__/${DOMAIN}/g" deploy/telemetry/config.template.json > data/telemetry/config.json
 echo "✓ Konfiguracja telemetrii: data/telemetry/config.json"
+# Drugi odbiornik (APP_DOMAIN) potrzebuje własnej nazwy klienta MQTT, inaczej oba rozłączałyby się nawzajem
+if [ -n "${APP_DOMAIN:-}" ]; then
+  sed -e "s/__DOMAIN__/${APP_DOMAIN}/g" -e 's/"client_id": "fleet-telemetry"/"client_id": "fleet-telemetry-app"/' \
+    deploy/telemetry/config.template.json > data/telemetry/config-app.json
+  echo "✓ Konfiguracja telemetrii dla ${APP_DOMAIN}: data/telemetry/config-app.json"
+fi
 echo
 echo "Klucz publiczny będzie dostępny pod:"
 echo "  https://${DOMAIN}/.well-known/appspecific/com.tesla.3p.public-key.pem"

@@ -1,6 +1,6 @@
 # Publiczne API (v1)
 
-Pełna, zawsze aktualna dokumentacja jest w aplikacji: **`/api/docs`** (np. https://tesla.ddk-software.com/api/docs), a opis maszynowy OpenAPI 3.1 pod **`/api/v1/openapi.json`**. Obie strony generują się ze schematów tras, więc nie trzeba ich ręcznie uzupełniać.
+Pełna, zawsze aktualna dokumentacja jest w aplikacji: **`/api/docs`** (np. https://app.mileva-app.com/api/docs), a opis maszynowy OpenAPI 3.1 pod **`/api/v1/openapi.json`**. Obie strony generują się ze schematów tras, więc nie trzeba ich ręcznie uzupełniać.
 
 W skrócie:
 - Klucz tworzy każdy użytkownik w **Ustawienia → Klucze API** i wysyła go w nagłówku `Authorization: Bearer mlv_…`.

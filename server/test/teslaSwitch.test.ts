@@ -21,6 +21,7 @@ describe.skipIf(!url)('zmiana aplikacji Tesli i adresu', () => {
   let tel: typeof import('../src/lib/telemetryConfig.js');
   let userId = 0;
   let failDelete = false;
+  let telemetryHost = '';
   const calls: { method: string; url: string; auth?: string; body: string }[] = [];
 
   beforeAll(async () => {
@@ -35,6 +36,7 @@ describe.skipIf(!url)('zmiana aplikacji Tesli i adresu', () => {
           return res.end(JSON.stringify({ access_token: `dostep-${client}`, refresh_token: `odswiez-${client}`, expires_in: 28800 }));
         }
         if (req.method === 'DELETE' && failDelete) { res.statusCode = 500; return res.end('{}'); }
+        if (req.method === 'GET') return res.end(JSON.stringify({ response: { synced: true, config: { hostname: telemetryHost } } }));
         res.end(JSON.stringify({ response: { updated_vehicles: 1 } }));
       });
     });
@@ -90,6 +92,14 @@ describe.skipIf(!url)('zmiana aplikacji Tesli i adresu', () => {
     calls.length = 0;
     await tel.configureTelemetry(userId, ['VIN1']);
     expect(calls.map((c) => c.method)).toEqual(['POST']);
+  });
+
+  it('auto na poprzednim adresie telemetrii jest pokazywane jako włączone, na obcym nie', async () => {
+    config.telemetry.hostname = 'nowy.example.pl';
+    for (const [host, on] of [['nowy.example.pl', true], ['stary.example.pl', true], ['obcy.example.com', false]] as const) {
+      telemetryHost = host;
+      expect((await tel.telemetryStatus(userId, 'VIN1')).configured).toBe(on);
+    }
   });
 
   it('token partnera nie prosi o uprawnienia do komend', async () => {

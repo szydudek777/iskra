@@ -92,7 +92,8 @@ export async function telemetryStatus(userId: number, vin: string) {
   ]);
   const c = cfg.response;
   return {
-    configured: !!c?.config && c.config.hostname === config.telemetry.hostname,
+    // Auta jeszcze na poprzedniej aplikacji Tesli wysyłają dane na poprzedni adres (OLD_HOST) i to też działa
+    configured: !!c?.config?.hostname && [config.telemetry.hostname, config.oldHost].includes(c.config.hostname),
     synced: c?.synced ?? null,
     keyPaired: c?.key_paired ?? null,
     expiresAt: c?.config?.exp ? new Date(c.config.exp * 1000).toISOString() : null,
