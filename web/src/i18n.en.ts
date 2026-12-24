@@ -532,6 +532,7 @@ const UI: Record<string, string> = {
   'Auta': 'Cars',
   'Zapytania API': 'API requests',
   'Koszt w tym miesiącu': 'Cost this month',
+  'Dni z danymi w tym miesiącu: {n} z {m}, które już minęły (razem z dzisiejszym)': 'Days with data this month: {n} of {m} so far (including today)',
   'Ostatnie logowanie': 'Last sign-in',
   'Weryfikacja dwuetapowa włączona': 'Two-step verification on',
   'zablokowane': 'blocked',
