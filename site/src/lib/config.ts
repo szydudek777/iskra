@@ -21,3 +21,5 @@ export const COMPANY = {
   krs: '0001084516',
 };
 export const SITE_URL = 'https://mileva-app.com';
+/** Identyfikator pomiaru Google Analytics 4. Skrypt Google ładuje się dopiero po zgodzie (public/zgoda.js). */
+export const GA_ID = 'G-HQBGHFQNQM';

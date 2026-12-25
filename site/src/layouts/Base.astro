@@ -4,6 +4,7 @@ import '@fontsource-variable/inter';
 import '@fontsource/jetbrains-mono/400.css';
 import '../styles/global.css';
 import { SITE_URL } from '../lib/config';
+import Consent from '../components/Consent.astro';
 import { baseGraph, ldJson } from '../lib/schema';
 
 interface Props { lang: 'pl' | 'en'; title: string; description: string; /** Adresy wersji językowych; strony tylko po polsku (poradnik) nie mają en. */ alt: { pl: string; en?: string }; noindex?: boolean; article?: boolean; jsonld?: unknown[]; }
@@ -36,5 +37,6 @@ const canonical = new URL(alt[lang] ?? alt.pl, SITE_URL).href;
 </head>
 <body>
   <slot />
+  <Consent lang={lang} />
 </body>
 </html>

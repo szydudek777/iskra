@@ -2,6 +2,17 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.13.0 (25 grudnia 2026)
+
+### Nowe
+- Google Analytics 4 na stronie, dopiero po zgodzie odwiedzającego. Pytanie pojawia się na dole strony (PL i EN), a wybór można zmienić przyciskiem „Ustawienia cookie” w stopce.
+- Wysłanie formularza „Poproś o dostęp” liczy się w Analytics jako zdarzenie `generate_lead`, bez treści formularza.
+- Polityka prywatności (PL i EN): statystyki strony, Google jako odbiorca i pliki cookie Google Analytics.
+
+### Uwagi
+- Wymaga nowego Caddyfile (domeny Google w CSP): najpierw przeładowanie Caddy, potem strona.
+- Funkcje reklamowe Google są wyłączone, a ciasteczka nie trafiają do app.mileva-app.com.
+
 ## 0.12.0 (25 grudnia 2026)
 
 ### Nowe

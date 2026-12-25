@@ -25,6 +25,7 @@ const company = [
   <nav class="foot-nav" aria-label={t.footNav}>
     {t.foot.map((a, i) => <a href={hrefs[i]}>{a}</a>)}
     {lang === 'pl' && <a href={GUIDE_INDEX}>Poradnik</a>}
+    <button type="button" data-consent-open hidden>{lang === 'pl' ? 'Ustawienia cookie' : 'Cookie settings'}</button>
     <span>{t.copy}</span>
   </nav>
 </footer>
