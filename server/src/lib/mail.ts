@@ -6,7 +6,10 @@ import { config } from '../config.js';
  * a razem z nią rejestracja i „Nie pamiętam hasła”.
  */
 export type MailLang = 'pl' | 'en';
-export interface MailContent { subject: string; text: string; html: string }
+export interface MailContent { subject: string; text: string; html?: string; replyTo?: { name: string; address: string } }
+
+/** Nasza skrzynka: tu przychodzą prośby o dostęp ze strony produktu. */
+export const CONTACT_EMAIL = 'contact@mileva-app.com';
 
 /** Spółka prowadząca Milevę (stopka wiadomości, te same dane co na stronie produktu). */
 const COMPANY = {

@@ -155,7 +155,7 @@ export const FEATURES: Record<Lang, FeaturesText> = {
       { t: 'Tylko odczyt', d: 'Mileva nie wysyła do auta żadnych komend. Tylko czyta dane i je analizuje.' },
     ],
     ctaT: 'Chcesz zobaczyć swoją Teslę w Milevie?',
-    ctaD: 'Napisz do nas, a przygotujemy dla Ciebie konto.',
+    ctaD: 'Wypełnij krótki formularz, a przygotujemy dla Ciebie konto.',
     compare: 'Porównanie z innymi aplikacjami',
   },
   en: {
@@ -276,7 +276,7 @@ export const FEATURES: Record<Lang, FeaturesText> = {
       { t: 'Read-only', d: 'Mileva never sends commands to the car. It only reads data and analyses it.' },
     ],
     ctaT: 'Want to see your Tesla in Mileva?',
-    ctaD: 'Write to us and we will set up an account for you.',
+    ctaD: 'Fill in a short form and we will set up an account for you.',
     compare: 'Comparison with other apps',
   },
 };

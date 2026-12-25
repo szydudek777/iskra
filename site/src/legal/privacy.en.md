@@ -26,7 +26,7 @@ The legal bases are in Article 6(1) GDPR: (a) consent, (b) contract, (c) legal o
 | **Notifications** (currently turned off, we send nothing): subscription address and browser type, settings and log of notifications from when the feature worked | Being able to restore notifications on devices where they were turned on | f | Until the account is deleted; the log also until the car's data is deleted. We will delete them earlier at your request |
 | **Statistics of requests to Tesla:** time, type and result of the request, daily number of signals from the car | Controlling the costs we pay Tesla, detecting failures | f | 400 days; after account deletion with no link to you or the VIN |
 | **Payments** (once sales start): invoice details, transaction history, no card details | Settlements and tax obligations | b, c | 5 years from the end of the year in which the tax was due |
-| **Correspondence:** e-mail address and content of messages to us | Replies, creating accounts, complaints, defence against claims | b, f | Up to 3 years after the matter is closed |
+| **Correspondence:** e-mail address and content of messages to us, including those from the “Request access” form (name and message are optional) | Replies, creating accounts, complaints, defence against claims | b, f | Up to 3 years after the matter is closed |
 | **Technical logs:** IP address, time, requested address without parameters, errors | Security and fixing failures | f | Application logs are erased when the application is updated; others until removed during server work, no longer than needed for this purpose |
 | **Database backups** | Restoring data after a failure | f | 14 days |
 
@@ -50,7 +50,7 @@ The application, database and backups run on a server in Milan, Italy. We serve 
 | **OVHcloud** (hosting) | Data stored on the server | Processor; server in Italy |
 | **Tesla, Inc.** and its companies | The fact that you connect your car to Mileva and our requests for car data | Separate controller; EU and USA |
 | **Tesla** (car image server) | Your browser's IP address and car version codes, without the VIN | Separate controller; EU and USA |
-| **Zoho** (e-mail) | E-mail address and content of correspondence with us | Processor; data centre in the EU, remote access by technical support in India possible |
+| **Zoho** (e-mail and sending messages from the application) | E-mail address and content of correspondence with us, requests from the website form and messages sent by Mileva, e.g. with a link to set a new password | Processor; data centre in the EU, remote access by technical support in India possible |
 | **Payment operator** (once sales start) | Payment details | We will name it in this policy before sales start |
 
 1. Until 21 December 2026 the application ran on an OVHcloud server in Singapore. A copy of the data from that day remains there solely in case of a failure after the move. We will delete it by 4 January 2027 at the latest.

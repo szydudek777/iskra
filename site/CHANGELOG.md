@@ -2,6 +2,17 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.12.0 (25 grudnia 2026)
+
+### Nowe
+- „Poproś o dostęp” prowadzi do formularza (`/dostep/`, `/en/access/`) zamiast otwierać program pocztowy. Pola: e-mail oraz nieobowiązkowe imię i wiadomość. Gdy wysyłka się nie uda, strona podaje adres contact@mileva-app.com.
+
+### Zmiany
+- Polityka prywatności (PL i EN): formularz oraz Zoho jako dostawca wysyłki wiadomości z aplikacji.
+
+### Uwagi
+- Wymaga aplikacji 0.51.0 i nowego Caddyfile: najpierw one, potem strona.
+
 ## 0.11.0 (25 grudnia 2026)
 
 ### Nowe
