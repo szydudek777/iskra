@@ -23,6 +23,7 @@ Dane pochodzą z oficjalnego **Tesla Fleet API** i **Fleet Telemetry**. Auto sam
 - **Panel**: mapa zasięgu, ciśnienie w oponach i wersja oprogramowania z oczekującą aktualizacją.
 - **Prognoza baterii**: ile lat i kilometrów zostało do 1500 cykli.
 - **Aktywność**: oś czasu i wykresy baterii dla dowolnego okresu; **Oprogramowanie**: historia aktualizacji.
+- **Powiadomienia mailowe**: auto stoi otwarte, niska bateria, koniec ładowania, nowa aktualizacja. Każdy włącza je w Ustawieniach; wymagają podłączonej poczty (`SMTP_*`).
 - **Powiadomienia push** (Web Push): wyłączone i ukryte od 0.41.0 (`NOTIFICATIONS_ENABLED`).
 - **Publiczne API (v1)** dla integracji: klucze API w Ustawieniach, dokumentacja pod `/api/docs`, OpenAPI pod `/api/v1/openapi.json` (więcej w [docs/api.md](docs/api.md)).
 

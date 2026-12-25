@@ -21,6 +21,7 @@ import { isPeriod, resolvePeriod } from '../lib/period.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
 import { listImports } from '../lib/tessieImport.js';
+import { listNotifications } from '../lib/mailAlerts.js';
 import { avgPricePerKwh } from '../lib/stats.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
 import { buildOpenApi, type DocRoute } from '../lib/openapi.js';
@@ -465,6 +466,19 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       querystring: { type: 'object', properties: { vin: S.vinQuery } }, response: res(S.list(S.Import, 'Importy')),
     },
   }, async (req) => ({ data: await listImports(ownVin(req, req.query.vin)) }));
+
+  // --- Powiadomienia ---
+  app.get<{ Querystring: { vin?: string; limit: number } }>(`/notifications`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Wysłane powiadomienia', tags: ['Historia'],
+      description: 'Powiadomienia o autach wysłane do użytkownika, od najnowszego. Co ma być wysyłane, użytkownik wybiera w Ustawieniach.',
+      querystring: { type: 'object', properties: {
+        vin: S.vinQuery, limit: { type: 'integer', minimum: 1, maximum: 200, default: 50, description: 'Ile pozycji zwrócić (1–200)' },
+      } },
+      response: res(S.list(S.Notification, 'Powiadomienia')),
+    },
+  }, async (req) => ({ data: await listNotifications(ownVin(req, req.query.vin), req.query.limit) }));
 
   // --- Statystyki ---
   app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/stats/summary`, {

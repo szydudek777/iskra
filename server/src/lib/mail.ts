@@ -80,7 +80,20 @@ const TEMPLATES: Record<MailLang, Record<MailKind, Template>> = {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function mailContent(kind: MailKind, lang: MailLang, url: string): MailContent {
-  const m = TEMPLATES[lang][kind];
+  return render(lang, TEMPLATES[lang][kind], url);
+}
+
+/** Powiadomienie o aucie (mailAlerts.ts): przycisk otwiera Milevę, a stopka mówi, gdzie je wyłączyć. */
+export function alertMail(lang: MailLang, title: string, body: string, publicUrl: string): MailContent {
+  const settings = `${publicUrl}/settings#notifications`;
+  return render(lang, {
+    subject: title, intro: body, button: lang === 'pl' ? 'Otwórz Milevę' : 'Open Mileva',
+    note: lang === 'pl' ? `Dostajesz tę wiadomość, bo masz włączone powiadomienia mailowe. Wyłączysz je w Ustawieniach: ${settings}`
+      : `You are getting this message because e-mail notifications are on. Turn them off in Settings: ${settings}`,
+  }, publicUrl);
+}
+
+function render(lang: MailLang, m: Template, url: string): MailContent {
   const hello = lang === 'pl' ? 'Cześć,' : 'Hi,';
   const text = [hello, '', m.intro, '', ...(m.button ? [`${m.button}: ${url}`, ''] : []), m.note, '', 'Mileva', COMPANY[lang]].join('\n');
   const html = `<!doctype html>

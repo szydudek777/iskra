@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.52.0] - 2026-12-25
+
+### Nowe
+- Powiadomienia mailowe o aucie. Napiszemy, gdy auto stoi otwarte, bateria jest niska, ładowanie się skończyło albo jest nowa aktualizacja. Włączysz je w Ustawieniach → Powiadomienia mailowe.
+
 ## [0.50.0] - 2026-12-25
 
 ### Nowe

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { api, type FuelPriceMonth, type FuelSettings, type NotifySettings } from '../api';
+import { api, type FuelPriceMonth, type FuelSettings, type MailAlertSettings, type NotifySettings } from '../api';
 import { useApi } from '../hooks';
 import { currentSubscription, pushSupported, subscribePush, unsubscribePush } from '../push';
 import { fmt, fmtDate, monthName } from '../format';
-import { locale, t, tServer } from '../i18n';
+import { getLang, locale, t, tServer } from '../i18n';
 
 /** Kraje z Biuletynu Naftowego KE (EU = średnia Unii); kolejność jak na liście w Ustawieniach. */
 const FUEL_COUNTRIES = ['PL', 'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT',
@@ -96,7 +96,7 @@ export function FuelSettingsCard() {
   );
 }
 
-interface LogRow { id: number; kind: string; title: string; body: string; sent_at: string }
+interface LogRow { id: number; kind: string; channel: 'mail' | 'push'; title: string; body: string; sent_at: string }
 
 /** Powiadomienia push: włączenie na tym urządzeniu, wybór rodzajów i ostatnio wysłane. */
 export function NotificationsCard() {
@@ -146,5 +146,73 @@ export function NotificationsCard() {
         </>
       )}
     </div>
+  );
+}
+
+/** Powiadomienia mailowe o aucie: wybór rodzajów, próbny mail i ostatnio wysłane. Bez poczty na serwerze sekcji nie ma. */
+export function MailAlertsSection() {
+  const { data, reload } = useApi<MailAlertSettings>('/api/settings/mail-alerts');
+  const { data: log } = useApi<LogRow[]>('/api/notifications');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = async (patch: Partial<MailAlertSettings>) => {
+    try {
+      await api('/api/settings/mail-alerts', { method: 'PUT', body: { ...patch, lang: getLang() } });
+      setMsg(t('Zapisano'));
+    } catch (e) { setMsg(tServer((e as Error).message)); }
+    reload();
+  };
+  // Maile idą w języku aplikacji: po jego zmianie zapisujemy nowy
+  useEffect(() => {
+    if (data?.available && data.lang !== getLang()) api('/api/settings/mail-alerts', { method: 'PUT', body: { lang: getLang() } }).catch(() => undefined);
+  }, [data]);
+  // Link z maila (/settings#notifications): sekcja pojawia się dopiero po wczytaniu ustawień
+  const shown = !!data?.available;
+  useEffect(() => { if (shown && window.location.hash === '#notifications') document.getElementById('notifications')?.scrollIntoView(); }, [shown]);
+  const test = async () => {
+    setBusy(true); setMsg(null);
+    try { await api('/api/settings/mail-alerts/test', { method: 'POST' }); setMsg(t('Wysłano. Sprawdź skrzynkę, także spam.')); }
+    catch (e) { setMsg(tServer((e as Error).message)); }
+    setBusy(false);
+  };
+  if (!data?.available) return null;
+  const off = !data.email;
+  const num = (key: 'unlockedMinutes' | 'lowBatteryPct', min: number, max: number, label: string) => (
+    <input key={data[key]} style={{ width: 64, padding: '6px 8px' }} inputMode="numeric" aria-label={label} defaultValue={data[key]} disabled={off}
+      onBlur={(e) => {
+        const n = Number(e.target.value);
+        if (n === data[key]) return;
+        if (n >= min && n <= max) set({ [key]: n });
+        else { e.target.value = String(data[key]); setMsg(t('Podaj liczbę od {a} do {b}.', { a: min, b: max })); }
+      }} />
+  );
+  const box = (key: 'unlocked' | 'charged' | 'lowBattery' | 'update') => (
+    <input type="checkbox" checked={data[key]} disabled={off} onChange={(e) => set({ [key]: e.target.checked })} />
+  );
+  const mails = log?.filter((l) => l.channel === 'mail').slice(0, 8) ?? [];
+  return (
+    <>
+      <h2 id="notifications">{t('Powiadomienia mailowe')}</h2>
+      <div className="card">
+        {off ? <p className="error" style={{ fontSize: 13, marginTop: 0 }}>{t('Najpierw ustaw swój adres e-mail w sekcji „Moje konto”')}</p>
+          : <p className="muted" style={{ fontSize: 13, marginTop: 0, overflowWrap: 'anywhere' }}>{t('Wybierz, o czym mamy pisać na {e}.', { e: data.email! })}</p>}
+        <div className="switch-row"><label className="switch-row" style={{ padding: 0 }}>{box('unlocked')}{t('Auto stoi otwarte dłużej niż')}</label>{num('unlockedMinutes', 1, 240, t('Minuty'))} min</div>
+        <div className="switch-row"><label className="switch-row" style={{ padding: 0 }}>{box('lowBattery')}{t('Auto stoi, a bateria ma mniej niż')}</label>{num('lowBatteryPct', 5, 50, t('Procent baterii'))} %</div>
+        <label className="switch-row">{box('charged')}{t('Ładowanie się zakończyło')}</label>
+        <label className="switch-row">{box('update')}{t('Jest nowa aktualizacja oprogramowania auta')}</label>
+        <div className="row" style={{ marginTop: 8 }}>
+          <button className="ghost" onClick={test} disabled={off || busy}>{t('Wyślij próbny mail')}</button>
+          {msg && <span className="muted" style={{ fontSize: 13 }} role="status">{msg}</span>}
+        </div>
+        {mails.length > 0 && (
+          <details style={{ marginTop: 12 }}>
+            <summary className="muted" style={{ fontSize: 13, cursor: 'pointer' }}>{t('Ostatnio wysłane')}</summary>
+            <ul style={{ paddingLeft: 18, margin: '8px 0 0', fontSize: 13 }}>
+              {mails.map((l) => <li key={l.id}><span className="muted">{fmtDate(l.sent_at)}</span> · <b>{l.title}</b> {l.body}</li>)}
+            </ul>
+          </details>
+        )}
+      </div>
+    </>
   );
 }

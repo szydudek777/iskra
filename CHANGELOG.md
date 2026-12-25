@@ -2,6 +2,21 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.52.0] - 2026-12-25
+
+### Nowe
+- Powiadomienia mailowe o aucie: Ustawienia → Powiadomienia mailowe. Do wyboru: auto stoi otwarte dłużej niż N minut, bateria na postoju spadła poniżej N%, ładowanie się zakończyło, jest nowa aktualizacja oprogramowania. Domyślnie wszystkie są wyłączone, każdy włącza je sam.
+- Maile są w języku aplikacji (polski albo angielski), idą na adres konta i nie zawierają lokalizacji. Jest przycisk „Wyślij próbny mail” i lista ostatnio wysłanych.
+- Publiczne API: nowa trasa `GET /api/v1/notifications` (zakres `history:read`) z polami `id`, `vin`, `kind`, `channel`, `title`, `body`, `sent_at`.
+
+### Administrator
+- Sekcja jest widoczna tylko z podłączoną pocztą. O tym samym zdarzeniu idzie jeden mail, najwyżej 20 na dobę na konto. Nieudaną wysyłkę serwer ponawia przez godzinę, najwyżej 5 razy.
+- Powiadomienia push w przeglądarce nadal są wyłączone (`NOTIFICATIONS_ENABLED`).
+
+### Uwagi
+- Migracja `027_mail_alerts.sql` (nowe kolumny w `notifications_log`). Bez nowych zmiennych i bez zmian w telemetrii aut.
+- Razem z aplikacją trzeba wdrożyć stronę 0.13.1 (polityka prywatności).
+
 ## [0.51.1] - 2026-12-25
 
 ### Poprawki
