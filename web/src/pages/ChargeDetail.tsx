@@ -39,7 +39,7 @@ export default function ChargeDetail() {
       <p><Link to="/charges" className="muted">{t('← Ładowania')}</Link></p>
       <h1>{t('Krzywa ładowania')}</h1>
       <p className="muted">
-        {place(c.place, c.lat, c.lon)}{fast && <span className="pill" style={{ marginLeft: 6 }}>DC</span>} · {fmtDate(c.started_at)} – {fmtDate(c.ended_at)}
+        {place(c.place, c.lat, c.lon, c.address)}{fast && <span className="pill" style={{ marginLeft: 6 }}>DC</span>} · {fmtDate(c.started_at)} – {fmtDate(c.ended_at)}
       </p>
 
       {superchargers.map((x) => (
@@ -57,7 +57,7 @@ export default function ChargeDetail() {
       ))}
 
       {source === 'none' && (
-        <div className="card">{t('Dla tego ładowania nie ma danych do krzywej. Mileva zapisuje krzywą każdego ładowania od wersji 0.14.0, więc zobaczysz ją przy następnym ładowaniu.')}</div>
+        <div className="card">{c.import_id ? t('To ładowanie pochodzi z importu z Tessie. Plik nie zawiera krzywej ładowania.') : t('Dla tego ładowania nie ma danych do krzywej. Mileva zapisuje krzywą każdego ładowania od wersji 0.14.0, więc zobaczysz ją przy następnym ładowaniu.')}</div>
       )}
       {source === 'battery' && (
         <p className="muted" style={{ fontSize: 13 }}>{t('To ładowanie odbyło się przed wersją 0.14.0, więc krzywa jest przybliżona z odczytów baterii co ok. 10 minut. Nowe ładowania mają odczyt co 20 sekund.')}</p>

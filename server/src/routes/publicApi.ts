@@ -19,6 +19,7 @@ import { efficiencyReport } from '../lib/efficiency.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
+import { listImports } from '../lib/tessieImport.js';
 import { avgPricePerKwh } from '../lib/stats.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
 import { buildOpenApi, type DocRoute } from '../lib/openapi.js';
@@ -81,9 +82,9 @@ function vehicleState(row: { state?: VehicleState | null; online?: boolean | nul
   };
 }
 
-const point = (lat: unknown, lon: unknown, places: Place[]) => {
+const point = (lat: unknown, lon: unknown, places: Place[], address: string | null) => {
   const la = n(lat), lo = n(lon);
-  return la === null || lo === null ? null : { lat: la, lon: lo, place: findPlace(places, la, lo)?.name ?? null };
+  return la === null || lo === null ? null : { lat: la, lon: lo, place: findPlace(places, la, lo)?.name ?? null, address };
 };
 
 /** Kursor stronicowania: czas rozpoczęcia i id ostatniej pozycji (base64url). */
@@ -281,17 +282,19 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   // --- Jazdy ---
   const DRIVE_COLS = `d.id, d.vin, d.started_at, d.ended_at, EXTRACT(EPOCH FROM (d.ended_at - d.started_at))/60 AS duration_min,
     d.distance_km, d.energy_kwh, d.wh_per_km, d.avg_speed_kmh, d.max_speed_kmh, d.avg_outside_temp, d.start_soc, d.end_soc,
-    d.start_odometer, d.end_odometer, d.start_lat, d.start_lon, d.end_lat, d.end_lon`;
+    d.start_odometer, d.end_odometer, d.start_lat, d.start_lon, d.end_lat, d.end_lon,
+    d.start_address, d.end_address, d.tag, d.import_id`;
   const drive = (d: Record<string, any>, pl: Place[], withLoc: boolean, price: number, fuel: FuelPricer) => ({
     id: Number(d.id), vin: d.vin, started_at: d.started_at, ended_at: d.ended_at, duration_min: n(d.duration_min),
     distance_km: n(d.distance_km), energy_kwh: n(d.energy_kwh), wh_per_km: n(d.wh_per_km), avg_speed_kmh: n(d.avg_speed_kmh),
     max_speed_kmh: n(d.max_speed_kmh), avg_outside_temp_c: n(d.avg_outside_temp), start_soc: n(d.start_soc), end_soc: n(d.end_soc),
     start_odometer_km: n(d.start_odometer), end_odometer_km: n(d.end_odometer),
-    start: withLoc ? point(d.start_lat, d.start_lon, pl) : null,
-    end: withLoc ? point(d.end_lat, d.end_lon, pl) : null,
+    start: withLoc ? point(d.start_lat, d.start_lon, pl, d.start_address) : null,
+    end: withLoc ? point(d.end_lat, d.end_lon, pl, d.end_address) : null,
     cost_pln: d.energy_kwh !== null ? Number(d.energy_kwh) * price : null,
     fuel_cost_pln: fuel.cost(d.distance_km, d.started_at),
     fuel_price_pln_per_l: fuel.at(d.started_at).pricePerL,
+    tag: d.tag, import_id: n(d.import_id),
   });
 
   app.get<{ Querystring: { vin?: string; from?: string; to?: string; limit: number; cursor?: string } }>(`/drives`, {
@@ -346,16 +349,17 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   // --- Ładowania ---
   const CHARGE_COLS = `c.id, c.vin, c.started_at, c.ended_at, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min,
     c.lat, c.lon, c.start_soc, c.end_soc, c.start_range_km, c.end_range_km, c.energy_added_kwh, c.max_power_kw, c.fast_charger,
-    c.cost_pln, c.cost_manual, c.start_energy_kwh, c.end_energy_kwh, ${COST_SOURCE_SQL} AS cost_source`;
+    c.cost_pln, c.cost_manual, c.start_energy_kwh, c.end_energy_kwh, c.address, c.import_id, ${COST_SOURCE_SQL} AS cost_source`;
   const charge = (c: Record<string, any>, pl: Place[], withLoc: boolean) => {
     const battery = c.start_energy_kwh !== null && c.end_energy_kwh !== null && c.ended_at ? Number(c.end_energy_kwh) - Number(c.start_energy_kwh) : null;
     const eff = chargeEfficiency(c.energy_added_kwh, battery);
     return {
       id: Number(c.id), vin: c.vin, started_at: c.started_at, ended_at: c.ended_at, duration_min: n(c.duration_min),
-      location: withLoc ? point(c.lat, c.lon, pl) : null,
+      location: withLoc ? point(c.lat, c.lon, pl, c.address) : null,
       start_soc: n(c.start_soc), end_soc: n(c.end_soc), start_range_km: n(c.start_range_km), end_range_km: n(c.end_range_km),
       energy_added_kwh: n(c.energy_added_kwh), battery_added_kwh: eff !== null ? battery : null, efficiency_pct: eff,
       max_power_kw: n(c.max_power_kw), fast_charger: c.fast_charger, cost_pln: n(c.cost_pln), cost_manual: !!c.cost_manual, cost_source: c.cost_source,
+      import_id: n(c.import_id),
     };
   };
 
@@ -440,6 +444,16 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     const { pdf, fileName } = await superchargerInvoice(req.user.id, req.vins, req.params.id, req.params.invoice);
     return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${fileName}"`).send(pdf);
   });
+
+  // --- Importy historii (np. z Tessie) ---
+  app.get<{ Querystring: { vin?: string } }>(`/imports`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Importy historii', tags: ['Historia'],
+      description: 'Pliki z historią wczytane z innych aplikacji (np. Tessie), od najnowszego. Pole import_id w jazdach i ładowaniach wskazuje import, z którego pochodzą.',
+      querystring: { type: 'object', properties: { vin: S.vinQuery } }, response: res(S.list(S.Import, 'Importy')),
+    },
+  }, async (req) => ({ data: await listImports(ownVin(req, req.query.vin)) }));
 
   // --- Statystyki ---
   app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/stats/summary`, {

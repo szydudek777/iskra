@@ -137,7 +137,8 @@ export async function apiRoutes(app: FastifyInstance) {
            AND ($5::real IS NULL OR d.distance_km >= $5) AND ($6::real IS NULL OR d.distance_km <= $6)
            AND ($7::timestamptz IS NULL OR d.started_at >= $7) AND ($8::timestamptz IS NULL OR d.started_at < $8)
        ) x
-       WHERE ($9::text IS NULL OR x.start_place ILIKE '%' || $9 || '%' OR x.end_place ILIKE '%' || $9 || '%')
+       WHERE ($9::text IS NULL OR x.start_place ILIKE '%' || $9 || '%' OR x.end_place ILIKE '%' || $9 || '%'
+         OR x.start_address ILIKE '%' || $9 || '%' OR x.end_address ILIKE '%' || $9 || '%')
        ORDER BY ${order} LIMIT $3`,
       [vins, req.query.before ?? null, limit, route_key ?? null,
         numOrNull(req.query.min_km), numOrNull(req.query.max_km), dateOrNull(req.query.from), dateOrNull(req.query.to),

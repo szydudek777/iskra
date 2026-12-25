@@ -19,6 +19,24 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 - Migracja `025_superchargers.sql`: tabela `supercharger_sessions` i trzy kolumny w `tesla_accounts`. Faktur PDF nie zapisujemy na serwerze. Bez zgody na lokalizację nazwa Superchargera nie jest zapisywana.
 - Bez nowych zmiennych.
 
+## [0.46.0] - 2026-12-25
+
+### Nowe
+- Ustawienia → „Import historii z Tessie”: wczytanie jazd i ładowań z plików CSV wyeksportowanych z Tessie (kilometry albo mile). Podgląd pokazuje, ile pozycji się zaimportuje, ile już jest w Milevie i których wierszy nie da się odczytać. Nic nie zapisuje się przed kliknięciem „Importuj”, a każdy import można cofnąć.
+- Pozycje, które Mileva już zapisała, są pomijane (pokrycie w czasie co najmniej w połowie krótszej z nich), także przy ponownym wczytaniu pliku.
+- Plik nie zawiera strefy czasowej ani VIN, więc wybiera się je przed importem. Koszty ładowań: kwoty z pliku (w złotych) albo wyliczone z cen Milevy.
+- Zaimportowane jazdy mają adresy i etykiety z Tessie. Filtr „Miejsce” w Jazdach szuka też po adresie.
+
+### Poprawki
+- Daty z innego roku niż bieżący pokazują rok.
+- Lista jazd informuje, że pokazuje najwyżej 500 pozycji naraz.
+
+### Uwagi
+- Migracja `023_imports.sql`: tabela `imports` oraz kolumny `import_id`, `start_address`, `end_address`, `tag` w jazdach i `import_id`, `address` w ładowaniach.
+- Pliki nie zawierają przebiegu tras, krzywych ładowania ani postojów. Historia z importu nie wchodzi do prognozy baterii ani do liczników „Od dodania do Milevy”.
+- Bez zgody na lokalizację adresy i współrzędne z pliku są pomijane, a „usuń historię położenia” kasuje też adresy.
+- Publiczne API: nowa trasa `GET /api/v1/imports`; nowe pola `tag` i `import_id` w jazdach, `import_id` w ładowaniach oraz `address` w położeniu startu, celu i ładowania. Import plików przez API nie jest dostępny, bo klucze są tylko do odczytu.
+
 ## [0.45.1] - 2026-12-24
 
 ### Poprawki
