@@ -151,7 +151,7 @@ export function syncSuperchargers(userId: number): Promise<void> {
 
 async function doSync(userId: number) {
   const acc = (await query<{ charging_synced_at: Date | null; location_consent: boolean | null }>(
-    'SELECT a.charging_synced_at, u.location_consent FROM tesla_accounts a JOIN users u ON u.id = a.user_id WHERE a.user_id=$1', [userId])).rows[0];
+    'SELECT a.charging_synced_at, u.location_consent FROM tesla_accounts a JOIN users u ON u.id = a.user_id WHERE a.user_id=$1 AND a.charging_consent_at IS NOT NULL', [userId])).rows[0];
   if (!acc) return;
   const vins = await userVins(userId);
   const own = new Set(vins);
@@ -192,11 +192,11 @@ async function doSync(userId: number) {
 
 /** Czy użytkownik dał Milevie dostęp do historii ładowań i kiedy była ostatnio pobrana. */
 export async function superchargerAccess(userId: number) {
-  const r = (await query<{ access_token: string; charging_synced_at: Date | null; charging_error: string | null }>(
-    'SELECT access_token, charging_synced_at, charging_error FROM tesla_accounts WHERE user_id=$1', [userId])).rows[0];
+  const r = (await query<{ access_token: string; charging_synced_at: Date | null; charging_error: string | null; charging_consent_at: Date | null }>(
+    'SELECT access_token, charging_synced_at, charging_error, charging_consent_at FROM tesla_accounts WHERE user_id=$1', [userId])).rows[0];
   // Token bez czytelnej listy zakresów: rozstrzyga odpowiedź Tesli (charging_error)
   const scopes = r ? tokenScopes(r.access_token) : null;
-  const granted = !!r && r.charging_error !== 'scope' && (scopes ? scopes.includes(CHARGING_SCOPE) : r.charging_synced_at !== null);
+  const granted = !!r && r.charging_consent_at !== null && r.charging_error !== 'scope' && (scopes ? scopes.includes(CHARGING_SCOPE) : r.charging_synced_at !== null);
   return {
     teslaConnected: !!r, granted, syncing: running.has(userId),
     lastSyncAt: r?.charging_synced_at ?? null, error: granted ? r!.charging_error : null,
@@ -262,7 +262,7 @@ export async function superchargerInvoice(userId: number, vins: string[], id: nu
 export async function dueUsers(): Promise<number[]> {
   const rows = (await query<{ user_id: number; access_token: string }>(
     `SELECT a.user_id, a.access_token FROM tesla_accounts a
-     WHERE coalesce(a.charging_error, '') NOT IN ('scope', 'business') AND (
+     WHERE a.charging_consent_at IS NOT NULL AND coalesce(a.charging_error, '') NOT IN ('scope', 'business') AND (
        a.charging_checked_at IS NULL OR a.charging_checked_at < now() - interval '7 days'
        OR (a.charging_error = 'tesla' AND a.charging_checked_at < now() - interval '6 hours')
        OR EXISTS (SELECT 1 FROM charges c JOIN vehicles v USING (vin) WHERE v.user_id = a.user_id AND c.fast_charger
