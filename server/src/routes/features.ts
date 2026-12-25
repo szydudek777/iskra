@@ -80,7 +80,10 @@ export async function featureRoutes(app: FastifyInstance) {
     const vin = scope(req, req.query.vin);
     const drives = (await query<RecDrive>(
       `SELECT id, started_at, ended_at, distance_km, start_soc, end_soc FROM drives
-       WHERE vin = ANY($1::text[]) AND ended_at IS NOT NULL ORDER BY started_at`, [vin])).rows;
+       WHERE vin = ANY($1::text[]) AND ended_at IS NOT NULL
+         -- Zaimportowane jazdy bez ładowań z tego czasu dałyby fałszywy rekord „bez ładowania”
+         AND (import_id IS NULL OR started_at >= (SELECT min(c.started_at) FROM charges c WHERE c.vin = drives.vin AND c.import_id IS NOT NULL))
+       ORDER BY started_at`, [vin])).rows;
     const charges = (await query<RecCharge>(
       // Ładowania z minimum energii – krótkie podłączenia bez prądu nie przerywają odcinka
       `SELECT started_at FROM charges WHERE vin = ANY($1::text[]) AND coalesce(energy_added_kwh, 1) >= 0.5`, [vin])).rows;

@@ -7,6 +7,12 @@ Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przyd
 ### Nowe
 - Sprzedajesz auto? W zakładce Bateria pobierzesz raport baterii w PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Raport nie zawiera lokalizacji ani pełnego numeru VIN.
 
+## [0.46.0] - 2026-12-25
+
+### Nowe
+- Przenosisz się z Tessie? W Ustawieniach wczytasz stamtąd swoje jazdy i ładowania z plików CSV. Najpierw zobaczysz podgląd, to, co już masz w Milevie, się nie zdubluje, a każdy import możesz cofnąć.
+- Jazdy szukasz też po adresie, jeśli pochodzą z importu.
+
 ## [0.45.1] - 2026-12-24
 
 ### Poprawki

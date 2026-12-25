@@ -32,8 +32,8 @@ export default function DriveDetail() {
   return (
     <>
       <p><Link to="/drives" className="muted">{t('← Jazdy')}</Link></p>
-      <h1>{place(d.start_place, d.start_lat, d.start_lon)} → {place(d.end_place, d.end_lat, d.end_lon)}</h1>
-      <p className="muted">{fmtDate(d.started_at)} – {fmtDate(d.ended_at)}</p>
+      <h1>{place(d.start_place, d.start_lat, d.start_lon, d.start_address)} → {place(d.end_place, d.end_lat, d.end_lon, d.end_address)}</h1>
+      <p className="muted">{fmtDate(d.started_at)} – {fmtDate(d.ended_at)}{d.tag && <span className="pill" style={{ marginLeft: 8, padding: '4px 10px' }}>{d.tag}</span>}</p>
       <div className="grid">
         <Stat label={t('Dystans')} value={fmt(d.distance_km, 1, 'km')} sub={fmtDuration(d.duration_min)} />
         <Stat label={t('Zużycie')} value={fmt(d.wh_per_km, 0, 'Wh/km')} sub={fmt(d.energy_kwh, 2, 'kWh')} />
@@ -51,6 +51,9 @@ export default function DriveDetail() {
         </div>
       )}
 
+      {d.import_id && points.length < 2 ? (
+        <div className="card muted" style={{ marginTop: 14 }}>{t('Ta jazda pochodzi z importu z Tessie. Plik nie zawiera przebiegu trasy, dlatego nie ma mapy ani wykresów.')}</div>
+      ) : (
       <div className="split">
       <section className="split-map">
       <h2>{t('Trasa (kolor = zużycie energii)')}</h2>
@@ -87,6 +90,7 @@ export default function DriveDetail() {
       </div>
       </section>
       </div>
+      )}
     </>
   );
 }

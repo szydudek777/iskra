@@ -121,11 +121,12 @@ export async function buildBatteryDoc(userId: number, vin: string): Promise<Batt
     prev.dc = end.dc ?? prev.dc;
   }
 
+  // Tylko ładowania zapisane przez Milevę: plik CSV z importu właściciel mógłby zmienić
   const HABIT_DAYS = 90;
   const ch = (await query<{ charges: number; dc: number; energy: number | null; s0: number | null; s1: number | null; full: number }>(
     `SELECT count(*)::int AS charges, (count(*) FILTER (WHERE fast_charger))::int AS dc, sum(energy_added_kwh)::float8 AS energy,
             avg(start_soc)::float8 AS s0, avg(end_soc)::float8 AS s1, (count(*) FILTER (WHERE end_soc >= 99))::int AS full
-     FROM charges WHERE vin=$1 AND ended_at IS NOT NULL AND started_at > now() - make_interval(days => $2)`, [vin, HABIT_DAYS])).rows[0]!;
+     FROM charges WHERE vin=$1 AND import_id IS NULL AND ended_at IS NOT NULL AND started_at > now() - make_interval(days => $2)`, [vin, HABIT_DAYS])).rows[0]!;
 
   // Bieżąca pojemność i zasięg: mediana ostatnich 7 dni z danymi, żeby nie zależały od jednego odczytu
   const recent = history.slice(-7);

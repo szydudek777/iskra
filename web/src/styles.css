@@ -701,3 +701,13 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
 .report-card { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-top: 16px; }
 .report-card > div { flex: 1 1 320px; }
 .report-card p { margin: 6px 0 0; font-size: 13px; max-width: 70ch; }
+
+/* Import historii z Tessie (Ustawienia) */
+.import-sample { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.import-sample li { padding: 8px 0; border-top: 1px solid var(--glass-line); overflow-wrap: anywhere; }
+.import-costs { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+.import-costs legend { font-weight: 600; padding: 0; }
+.import-costs input[type=radio] { width: 20px; height: 20px; flex: none; accent-color: #8E7BFF; }
+.import-row { gap: 12px; padding: 10px 0; border-top: 1px solid var(--glass-line); }
+.import-row button { flex: none; }
+.import-card section h3 { margin: 24px 0 12px; }

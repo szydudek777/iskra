@@ -28,6 +28,7 @@ export const Endpoint = obj({
   lat: { type: 'number', description: 'Szerokość geograficzna' },
   lon: { type: 'number', description: 'Długość geograficzna' },
   place: str('Nazwa zapisanego miejsca (np. Dom), jeśli punkt leży w jego promieniu'),
+  address: str('Adres z zaimportowanej historii (np. z Tessie), inaczej null'),
 }, 'Położenie (wymaga zakresu location:read, inaczej null)', true);
 
 export const VehicleState = obj({
@@ -95,6 +96,8 @@ export const Drive = obj({
   cost_pln: num('Szacowany koszt prądu, zł (średnia cena z ładowań)'),
   fuel_cost_pln: num('Ile kosztowałby ten dystans autem spalinowym, zł (spalanie z Ustawień, cena paliwa z miesiąca jazdy)'),
   fuel_price_pln_per_l: num('Cena paliwa użyta do porównania, zł/l (średnia z miesiąca jazdy w wybranym kraju albo cena wpisana w Ustawieniach)'),
+  tag: str('Etykieta jazdy z zaimportowanej historii (np. Work), inaczej null'),
+  import_id: int('Import, z którego pochodzi jazda (lista w /imports); null = jazda zapisana przez Milevę'),
 });
 
 export const DrivePoint = obj({
@@ -125,7 +128,20 @@ export const Charge = obj({
   max_power_kw: num('Moc maksymalna, kW'),
   fast_charger: bool('Szybka ładowarka DC'),
   cost_pln: num('Koszt, zł'),
-  cost_manual: { type: 'boolean', description: 'Czy koszt wpisano ręcznie' },
+  cost_manual: { type: 'boolean', description: 'Czy koszt wpisano ręcznie albo pochodzi z importu' },
+  import_id: int('Import, z którego pochodzi ładowanie (lista w /imports); null = ładowanie zapisane przez Milevę'),
+});
+
+export const Import = obj({
+  id: { type: 'integer', description: 'Identyfikator importu' },
+  vin: { type: 'string', description: 'VIN auta' },
+  source: { type: 'string', description: 'Aplikacja, z której pochodzi plik: tessie' },
+  kind: { type: 'string', enum: ['drives', 'charges'], description: 'Co zaimportowano: drives (jazdy) albo charges (ładowania)' },
+  file_name: str('Nazwa wczytanego pliku'),
+  rows: { type: 'integer', description: 'Ile pozycji zapisano' },
+  first_at: time('Początek najstarszej pozycji'),
+  last_at: time('Początek najnowszej pozycji'),
+  created_at: time('Kiedy wykonano import'),
 });
 
 export const ChargeSample = obj({

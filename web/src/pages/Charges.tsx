@@ -92,7 +92,7 @@ export default function Charges() {
               {data.map((c) => (
                 <tr key={c.id} className="click" title={t('Pokaż krzywą ładowania')} onClick={() => nav(`/charges/${c.id}`)}>
                   <td className="title">{fmtDate(c.started_at)}{!c.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>{t('trwa')}</span>}</td>
-                  <td data-label={t('Miejsce')} className="wrap">{place(c.place, c.lat, c.lon)}{c.fast_charger && <span className="pill" style={{ marginLeft: 6 }}>DC</span>}</td>
+                  <td data-label={t('Miejsce')} className="wrap">{place(c.place, c.lat, c.lon, c.address)}{c.fast_charger && <span className="pill" style={{ marginLeft: 6 }}>DC</span>}</td>
                   <td data-label={t('Bateria')}>{fmt(c.start_soc, 0, '%')} → {fmt(c.end_soc, 0, '%')}</td>
                   <td data-label={t('Dodana energia')}>{fmt(c.energy_added_kwh, 1, 'kWh')}</td>
                   <td data-label={t('+ zasięg')}>{fmt(c.range_added_km, 0, 'km')}</td>

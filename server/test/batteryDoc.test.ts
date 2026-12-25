@@ -85,6 +85,10 @@ describe.skipIf(!url)('raport baterii: dostęp i treść', () => {
     for (const [ago, kwh] of [[40, 60], [39, 60], [1, 58], [0, 58]]) {
       await db.query(`INSERT INTO battery_samples (vin, ts, soc, nominal_full_kwh, ideal_range_km) VALUES ($1, now() - make_interval(days => $2), 80, $3, 320)`, [VIN, ago, kwh]);
     }
+    // Jedno ładowanie zapisane przez Milevę i jedno z importu, które nie może wejść do raportu
+    const imp = (await db.query(`INSERT INTO imports (user_id, vin, source, kind, rows) VALUES ($1, $2, 'tessie', 'charges', 1) RETURNING id`, [a.id, VIN])).rows[0].id;
+    await db.query(`INSERT INTO charges (vin, started_at, ended_at, start_soc, end_soc, energy_added_kwh, import_id) VALUES
+      ($1, now() - interval '2 days', now() - interval '47 hours', 40, 80, 24, NULL), ($1, now() - interval '5 days', now() - interval '119 hours', 10, 100, 54, $2)`, [VIN, imp]);
     app = await (await import('../src/app.js')).buildApp({ logger: false });
     const login = async (email: string, password: string) => {
       const h = (await app.inject({ method: 'POST', url: '/api/login', payload: { email, password } })).headers['set-cookie'];
@@ -112,6 +116,7 @@ describe.skipIf(!url)('raport baterii: dostęp i treść', () => {
     expect(d.vehicle.vin_last6).toBe('000301');
     expect(d.trend).toMatchObject({ days: 41, start_full_kwh: 60, end_full_kwh: 58, change_kwh: -2 });
     expect(d.battery.cycles).toBe(100);
+    expect(d.charging).toMatchObject({ charges: 1, energy_added_kwh: 24, full_charges: 0 });
     expect(d.history).toHaveLength(4);
     for (const secret of [VIN, 'Auto Ali', 'atitude', '52.2']) expect(r.body).not.toContain(secret);
   });

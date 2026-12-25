@@ -9,6 +9,7 @@ import GuideVideo from '../components/GuideVideo';
 import { TourButton, useTour } from '../components/Tour';
 import TwoFactorCard from '../components/TwoFactorCard';
 import ApiKeysCard from '../components/ApiKeysCard';
+import ImportCard from '../components/ImportCard';
 import { PrivacyCard } from '../components/Privacy';
 import { ChangeEmail, ChangePassword } from './Login';
 import { useVehicle } from '../vehicle';
@@ -173,6 +174,9 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
           <button type="submit">{t('Dodaj')}</button>
         </form>
       </div>
+
+      <h2 id="import">{t('Import historii z Tessie')}</h2>
+      <ImportCard />
 
       <h2>{t('Porównanie z autem spalinowym')}</h2>
       <FuelSettingsCard />

@@ -70,6 +70,7 @@ export interface Drive {
   start_soc: number | null; end_soc: number | null; duration_min: number | null;
   route_key: string | null; start_place?: string | null; end_place?: string | null;
   cost_pln?: number | null; fuel_cost_pln?: number | null;
+  /** Z importu historii (np. Tessie) */ import_id?: number | null; start_address?: string | null; end_address?: string | null; tag?: string | null;
 }
 
 export interface Charge {
@@ -79,6 +80,7 @@ export interface Charge {
   duration_min: number | null; place: string | null; cost_manual?: boolean;
   battery_added_kwh?: number | null; efficiency_pct?: number | null; range_added_km?: number | null;
   km_equivalent?: number | null; fuel_cost_pln?: number | null;
+  /** Z importu historii (np. Tessie) */ import_id?: number | null; address?: string | null;
 }
 
 export interface FuelSettings {

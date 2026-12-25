@@ -8,11 +8,30 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 - Bateria: przycisk „Pobierz PDF” tworzy dwustronicowy raport baterii dla kupującego auto, po polsku albo angielsku (według języka aplikacji). Jest w nim pojemność i zasięg przy 100%, wykres i zmiana w okresie pomiarów, kondycja według Tesli, cykle, gwarancja na baterię, nawyki ładowania i tabela miesięcy.
 - Raport zawiera tylko wartości podane przez auto albo Teslę. Pojemności nowej baterii wpisanej w Ustawieniach w nim nie ma, bo sprzedający mógłby nią zawyżyć kondycję. Bez lokalizacji i nazwy auta, a z VIN tylko 6 ostatnich znaków.
 - Zmianę pojemności raport podaje od 28 dni pomiarów (pierwszy tydzień wobec ostatniego), a tempo na miesiąc od 90 dni.
+- Nawyki ładowania liczymy bez ładowań z importu (Tessie), bo plik CSV można zmienić.
 
 ### Uwagi
 - Publiczne API: nowa trasa `GET /api/v1/vehicles/{vin}/battery/report` (zakres `vehicles:read`) z polami `generated_at`, `vehicle`, `battery`, `trend`, `lifetime`, `charging`, `warranty`, `months`, `history`.
 - Raport korzysta z tej samej pamięci podręcznej co „Szczegóły auta”: specyfikacja z kondycją (0,40 zł) jest pobierana z Tesli najwyżej raz na 30 dni.
 - Raport powstaje na żądanie i nie jest zapisywany na serwerze. Bez migracji. Nowa zależność serwera: `pdfkit`; kroje pisma (licencja OFL) są w `server/assets/fonts`.
+
+## [0.46.0] - 2026-12-25
+
+### Nowe
+- Ustawienia → „Import historii z Tessie”: wczytanie jazd i ładowań z plików CSV wyeksportowanych z Tessie (kilometry albo mile). Podgląd pokazuje, ile pozycji się zaimportuje, ile już jest w Milevie i których wierszy nie da się odczytać. Nic nie zapisuje się przed kliknięciem „Importuj”, a każdy import można cofnąć.
+- Pozycje, które Mileva już zapisała, są pomijane (pokrycie w czasie co najmniej w połowie krótszej z nich), także przy ponownym wczytaniu pliku.
+- Plik nie zawiera strefy czasowej ani VIN, więc wybiera się je przed importem. Koszty ładowań: kwoty z pliku (w złotych) albo wyliczone z cen Milevy.
+- Zaimportowane jazdy mają adresy i etykiety z Tessie. Filtr „Miejsce” w Jazdach szuka też po adresie.
+
+### Poprawki
+- Daty z innego roku niż bieżący pokazują rok.
+- Lista jazd informuje, że pokazuje najwyżej 500 pozycji naraz.
+
+### Uwagi
+- Migracja `023_imports.sql`: tabela `imports` oraz kolumny `import_id`, `start_address`, `end_address`, `tag` w jazdach i `import_id`, `address` w ładowaniach.
+- Pliki nie zawierają przebiegu tras, krzywych ładowania ani postojów. Historia z importu nie wchodzi do prognozy baterii ani do liczników „Od dodania do Milevy”.
+- Bez zgody na lokalizację adresy i współrzędne z pliku są pomijane, a „usuń historię położenia” kasuje też adresy.
+- Publiczne API: nowa trasa `GET /api/v1/imports`; nowe pola `tag` i `import_id` w jazdach, `import_id` w ładowaniach oraz `address` w położeniu startu, celu i ładowania. Import plików przez API nie jest dostępny, bo klucze są tylko do odczytu.
 
 ## [0.45.1] - 2026-12-24
 
