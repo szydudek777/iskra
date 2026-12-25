@@ -2,7 +2,7 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
-## [0.46.0] - 2026-12-25
+## [0.48.0] - 2026-12-25
 
 ### Nowe
 - Ładowania: sekcja „Superchargery” z historią z konta Tesli: miejsce, energia, cena za kWh, kwota, opłaty dodatkowe (np. za postój) i faktury PDF do pobrania. Są tu też ładowania sprzed dodania auta do Milevy. Działa z filtrem okresu na górze strony.
@@ -16,7 +16,7 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 - Zapytania do Tesli: godzinę po szybkim ładowaniu, potem raz na dobę (do 5 dni), dopóki brakuje rachunku albo faktury, i kontrolnie raz w tygodniu. Każde 50 ładowań i każda faktura to jedno zapytanie (ok. 0,8 gr). W statystykach są w grupie „Ładowanie”.
 
 ### Uwagi
-- Migracja `023_superchargers.sql`: tabela `supercharger_sessions` i trzy kolumny w `tesla_accounts`. Faktur PDF nie zapisujemy na serwerze. Bez zgody na lokalizację nazwa Superchargera nie jest zapisywana.
+- Migracja `025_superchargers.sql`: tabela `supercharger_sessions` i trzy kolumny w `tesla_accounts`. Faktur PDF nie zapisujemy na serwerze. Bez zgody na lokalizację nazwa Superchargera nie jest zapisywana.
 - Bez nowych zmiennych.
 
 ## [0.45.1] - 2026-12-24

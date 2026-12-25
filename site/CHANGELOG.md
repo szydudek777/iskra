@@ -5,7 +5,7 @@ Strona ma własną numerację wersji, niezależną od aplikacji.
 ## 0.10.3 (25 grudnia 2026)
 
 ### Nowe
-- Polityka prywatności, sekcja o bezpieczeństwie, FAQ i porównanie opisują dobrowolną historię Superchargerów z fakturami (aplikacja 0.46.0): jakie dane zapisujemy i dlaczego Tesla prosi wtedy o uprawnienie do zarządzania ładowaniem.
+- Polityka prywatności, sekcja o bezpieczeństwie, FAQ i porównanie opisują dobrowolną historię Superchargerów z fakturami (aplikacja 0.48.0): jakie dane zapisujemy i dlaczego Tesla prosi wtedy o uprawnienie do zarządzania ładowaniem.
 
 ## 0.10.2 (25 grudnia 2026)
 
