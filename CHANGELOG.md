@@ -2,6 +2,16 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.53.2] - 2026-12-25
+
+### Poprawki
+- Dioda i procent baterii przy nazwie auta w menu zmieniają się na żywo. Dotąd pokazywały stan z chwili otwarcia strony, więc dioda zostawała szara, gdy auto połączyło się później, mimo napisu „Telemetria na żywo” na Panelu.
+- Dioda auta online jest zielona (wcześniej błękitna), w menu i na Panelu.
+- Podgląd na żywo (`/api/live`) jest jeden dla całej aplikacji, a po zerwaniu połączenia strona pobiera bieżący stan aut.
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Publiczne API bez zmian.
+
 ## [0.53.1] - 2026-12-25
 
 ### Poprawki

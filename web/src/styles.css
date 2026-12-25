@@ -104,7 +104,7 @@ input:focus { outline: 2px solid rgba(110,231,255,.5); border-color: transparent
 .switcher-menu li:hover, .switcher-menu li.active { background: rgba(255,255,255,.07); }
 @keyframes glow { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: #535a86; flex: none; }
-.dot.on { background: var(--c1); box-shadow: 0 0 12px var(--c1); animation: glow 2s infinite; }
+.dot.on { background: var(--ok); box-shadow: 0 0 12px var(--ok); animation: glow 2s infinite; }
 
 /* ---------- Treść ---------- */
 h1 { font-family: var(--display); font-weight: 600; font-size: 30px; letter-spacing: -.02em; margin: 0 0 6px; }
@@ -126,6 +126,7 @@ h3 { margin: 0; font-size: 15px; font-weight: 600; }
 .muted { color: var(--muted); }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); font-size: 13px; }
 .pill.on { color: var(--c1); }
+.pill.on:has(.dot) { color: var(--ok); }
 .pill.off { color: var(--bad); }
 .link { color: #C9CFFF; }
 .link:hover { color: #fff; }
