@@ -29,6 +29,7 @@ The legal bases are in Article 6(1) GDPR: (a) consent, (b) contract, (c) legal o
 | **Correspondence:** e-mail address and content of messages to us, including those from the “Request access” form (name and message are optional) | Replies, creating accounts, complaints, defence against claims | b, f | Up to 3 years after the matter is closed |
 | **Technical logs:** IP address, time, requested address without parameters, errors | Security and fixing failures | f | Application logs are erased when the application is updated; others until removed during server work, no longer than needed for this purpose |
 | **Database backups** | Restoring data after a failure | f | 14 days |
+| **Statistics of the mileva-app.com website** (only with your consent): random identifier from a cookie, pages visited, clicks and the fact that a form was sent (without its content), traffic source, type of device and browser, approximate location (country, city) | Checking which content is useful and how visitors find us | a | 14 months at most |
 
 Providing an e-mail address and connecting a Tesla Account is voluntary, but Mileva cannot work without them. We do not collect recordings from the car's cameras. We do not make decisions about you based solely on automated processing that would have legal or similarly significant effects.
 
@@ -52,6 +53,7 @@ The application, database and backups run on a server in Milan, Italy. We serve 
 | **Tesla** (car image server) | Your browser's IP address and car version codes, without the VIN | Separate controller; EU and USA |
 | **Zoho** (e-mail and sending messages from the application) | E-mail address and content of correspondence with us, requests from the website form and messages sent by Mileva, e.g. with a link to set a new password | Processor; data centre in the EU, remote access by technical support in India possible |
 | **Payment operator** (once sales start) | Payment details | We will name it in this policy before sales start |
+| **Google Ireland Limited** (Google Analytics on mileva-app.com, only with your consent) | The website visit statistics described in §2 and your browser's IP address, without account or car data | Processor; EU and USA |
 
 1. Until 21 December 2026 the application ran on an OVHcloud server in Singapore. A copy of the data from that day remains there solely in case of a failure after the move. We will delete it by 4 January 2027 at the latest.
 2. We may disclose data to public authorities where the law requires it, and to our legal and accounting advisers to the extent necessary.
@@ -60,7 +62,9 @@ The application, database and backups run on a server in Milan, Italy. We serve 
 
 ## §5. Cookies and the mileva-app.com website
 
-The mileva-app.com website uses no cookies, analytics, advertising or external fonts and scripts. The application uses only cookies that are necessary for it to work, so we do not ask for cookie consent.
+The mileva-app.com website uses Google Analytics only with your consent. Until you agree, the Google script does not load and we send nothing to Google. You can withdraw consent at any time with the “Cookie settings” button in the footer, and we will then also delete the Google Analytics cookies. Google's advertising features are turned off. We will ask for your choice again after 180 days.
+
+The application uses only cookies that are necessary for it to work and does not contain Google Analytics, so it does not ask for cookie consent.
 
 | Name or place | What it is for | How long |
 | --- | --- | --- |
@@ -69,6 +73,8 @@ The mileva-app.com website uses no cookies, analytics, advertising or external f
 | **Trusted device cookie** | Skips the code on a device you mark as trusted | 30 days |
 | **Tesla connection cookie** | Protects linking the Tesla Account against forgery | 10 minutes |
 | **Browser storage** | Remembers language, selected car, tutorial progress and time of last activity (for automatic sign-out) | Until you clear browser data |
+| **`_ga` and `_ga_…`** (website, only with consent) | Google Analytics: tell visitors and visits apart | 180 days from the last visit or until consent is withdrawn |
+| **Browser storage on the website** | Remembers your choice about Google Analytics | Until you change your choice or clear browser data; we ask again after 180 days |
 
 ## §6. Your rights
 
@@ -83,4 +89,4 @@ The mileva-app.com website uses no cookies, analytics, advertising or external f
 1. We protect data with measures including an encrypted connection, storing passwords and API keys only as hashes, encrypting Tesla Account access keys, two-step sign-in, lockout after repeated failed attempts, automatic sign-out and separation of users' data.
 2. If a personal data breach is likely to result in a high risk to your rights, we will inform you without undue delay.
 3. We may change this policy, for example when we add a feature or a provider. We will announce material changes by e-mail at least 14 days in advance. Any new use of data that requires consent will start only after you give it.
-4. This version applies from 25 December 2026.
+4. This version applies from 9 January 2027.

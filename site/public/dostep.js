@@ -23,6 +23,8 @@ for (const f of document.querySelectorAll('[data-access]')) {
         f.hidden = true;
         done.hidden = false;
         done.focus();
+        // Dla statystyk (zgoda.js): sam fakt wysłania, nigdy treść formularza
+        document.dispatchEvent(new Event('mileva:dostep'));
       } else fail(r.status === 429 ? 'limit' : r.status === 400 ? 'invalid' : 'fail');
     } catch { fail('fail'); }
     btn.disabled = false;

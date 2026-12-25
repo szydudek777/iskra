@@ -29,6 +29,7 @@ Podstawy prawne to art. 6 ust. 1 RODO: lit. a (zgoda), lit. b (umowa), lit. c (o
 | **Korespondencja:** adres e-mail i treść wiadomości do nas, także z formularza „Poproś o dostęp” (imię i wiadomość są nieobowiązkowe) | Odpowiedzi, zakładanie kont, reklamacje, obrona przed roszczeniami | b, f | Do 3 lat od zakończenia sprawy |
 | **Logi techniczne:** adres IP, czas, wywołany adres bez parametrów, błędy | Bezpieczeństwo i usuwanie awarii | f | Logi aplikacji kasujemy przy jej aktualizacji; pozostałe do usunięcia przy pracach na serwerze, nie dłużej, niż są potrzebne do tego celu |
 | **Kopie zapasowe bazy** | Odtworzenie danych po awarii | f | 14 dni |
+| **Statystyki strony mileva-app.com** (tylko za Twoją zgodą): losowy identyfikator z pliku cookie, odwiedzone podstrony, kliknięcia i fakt wysłania formularza (bez jego treści), źródło wejścia, rodzaj urządzenia i przeglądarki, przybliżona lokalizacja (kraj, miasto) | Sprawdzenie, które treści są przydatne i skąd trafiają do nas odwiedzający | a | Najwyżej 14 miesięcy |
 
 Podanie e-maila i połączenie Konta Tesla jest dobrowolne, ale bez nich Mileva nie może działać. Nie zbieramy nagrań z kamer auta. Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym przetwarzaniu, które wywoływałyby skutki prawne lub podobnie istotne.
 
@@ -52,6 +53,7 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 | **Tesla** (serwer obrazków auta) | Adres IP Twojej przeglądarki i kody wersji auta, bez VIN | Odrębny administrator; UE i USA |
 | **Zoho** (poczta e-mail i wysyłka wiadomości z aplikacji) | Adres e-mail i treść korespondencji z nami, zgłoszeń z formularza na stronie oraz wiadomości wysyłanych przez Milevę, np. z linkiem do nowego hasła | Podmiot przetwarzający; centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
 | **Operator płatności** (od uruchomienia sprzedaży) | Dane do płatności | Podamy jego nazwę w tej Polityce przed uruchomieniem sprzedaży |
+| **Google Ireland Limited** (Google Analytics na mileva-app.com, tylko za Twoją zgodą) | Statystyki odwiedzin strony opisane w §2 i adres IP Twojej przeglądarki, bez danych konta i auta | Podmiot przetwarzający; UE i USA |
 
 1. Do 21 grudnia 2026 r. aplikacja działała na serwerze OVHcloud w Singapurze. Kopia danych z tego dnia pozostaje tam wyłącznie na wypadek awarii po przeprowadzce. Usuniemy ją najpóźniej 4 stycznia 2027 r.
 2. Dane możemy przekazać organom państwowym, gdy wymaga tego prawo, oraz naszym doradcom prawnym i księgowym w niezbędnym zakresie.
@@ -60,7 +62,9 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 
 ## §5. Pliki cookie i strona mileva-app.com
 
-Strona mileva-app.com nie używa plików cookie, analityki, reklam ani zewnętrznych czcionek i skryptów. Aplikacja używa tylko plików niezbędnych do działania, dlatego nie prosimy o zgodę na cookie.
+Strona mileva-app.com używa Google Analytics tylko za Twoją zgodą. Dopóki się nie zgodzisz, skrypt Google się nie ładuje i nic do Google nie wysyłamy. Zgodę wycofasz w każdej chwili przyciskiem „Ustawienia cookie” w stopce, a wtedy usuniemy też pliki cookie Google Analytics. Funkcje reklamowe Google są wyłączone. O wybór zapytamy ponownie po 180 dniach.
+
+Aplikacja używa tylko plików niezbędnych do działania i nie ma w niej Google Analytics, dlatego nie prosi o zgodę na cookie.
 
 | Nazwa lub miejsce | Do czego służy | Jak długo |
 | --- | --- | --- |
@@ -69,6 +73,8 @@ Strona mileva-app.com nie używa plików cookie, analityki, reklam ani zewnętrz
 | **Cookie zaufanego urządzenia** | Pomija kod na urządzeniu, które oznaczysz jako zaufane | 30 dni |
 | **Cookie łączenia z Teslą** | Chroni łączenie Konta Tesla przed podszyciem się | 10 minut |
 | **Pamięć przeglądarki** | Pamięta język, wybrane auto, postęp samouczka i czas ostatniej aktywności (do automatycznego wylogowania) | Do wyczyszczenia danych przeglądarki |
+| **`_ga` i `_ga_…`** (strona, tylko za zgodą) | Google Analytics: odróżniają odwiedzających i wizyty | 180 dni od ostatniej wizyty lub do wycofania zgody |
+| **Pamięć przeglądarki na stronie** | Pamięta Twój wybór w sprawie Google Analytics | Do zmiany wyboru lub wyczyszczenia danych przeglądarki; po 180 dniach pytamy ponownie |
 
 ## §6. Twoje prawa
 
@@ -83,4 +89,4 @@ Strona mileva-app.com nie używa plików cookie, analityki, reklam ani zewnętrz
 1. Dane chronimy m.in. przez szyfrowane połączenie, przechowywanie haseł i kluczy API tylko jako skrótów, szyfrowanie kluczy dostępu do Konta Tesla, logowanie dwuetapowe, blokadę po wielu nieudanych próbach, automatyczne wylogowanie oraz oddzielenie danych użytkowników.
 2. Jeżeli naruszenie ochrony danych może powodować wysokie ryzyko dla Twoich praw, poinformujemy Cię o nim bez zbędnej zwłoki.
 3. Politykę możemy zmienić, np. gdy dodamy funkcję lub dostawcę. O istotnych zmianach poinformujemy e-mailem co najmniej 14 dni wcześniej. Nowy sposób wykorzystania danych, który wymaga zgody, zacznie się dopiero po jej udzieleniu.
-4. Ta wersja obowiązuje od 25 grudnia 2026 r.
+4. Ta wersja obowiązuje od 9 stycznia 2027 r.
