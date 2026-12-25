@@ -40,6 +40,8 @@ export interface Me {
   user?: { id: number; email: string; name: string | null; isAdmin: boolean; mustChangePassword: boolean; twoFactor?: boolean;
     /** Zgoda na zapis lokalizacji: null = jeszcze nie zapytano */
     locationConsent?: boolean | null };
+  /** Okres próbny; paused = nowe dane z aut się nie zapisują */
+  trial?: { status: 'none' | 'waiting' | 'active' | 'ended'; lastDay: string | null; daysLeft: number | null; paused: boolean };
 }
 
 export interface Summary {

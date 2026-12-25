@@ -166,6 +166,13 @@ export const Import = obj({
   created_at: time('Kiedy wykonano import'),
 });
 
+export const Trial = obj({
+  status: { type: 'string', enum: ['none', 'waiting', 'active', 'ended'], description: 'none (konto bez limitu), waiting (ruszy po połączeniu konta Tesli), active (trwa), ended (zakończony)' },
+  last_day: { type: ['string', 'null'], format: 'date', description: 'Ostatni dzień okresu próbnego (czas polski)' },
+  days_left: int('Ile dni zostało; 0 = dziś jest ostatni dzień'),
+  data_paused: { type: 'boolean', description: 'Czy zbieranie nowych danych jest wstrzymane. Historia jest wtedy nadal dostępna' },
+}, 'Okres próbny konta');
+
 export const Notification = obj({
   id: { type: 'integer', description: 'Identyfikator powiadomienia' },
   vin: { type: 'string', description: 'VIN auta' },

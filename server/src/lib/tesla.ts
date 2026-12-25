@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { Agent, fetch } from 'undici';
 import { config } from '../config.js';
 import { query } from '../db.js';
+import { assertNotPaused } from './pause.js';
 import { seal, unseal } from './secrets.js';
 import { classify, normalizeEndpoint, recordApiCall } from './apiUsage.js';
 
@@ -214,9 +215,11 @@ function getProxyAgent(): Agent | undefined {
 
 /** Wywołanie Fleet API. via='proxy' kieruje żądanie przez vehicle-command proxy (podpisane komendy/konfiguracja). */
 export async function fleet<T = any>(path: string, init: { method?: string; body?: unknown; via?: 'api' | 'proxy'; token?: string; userId?: number;
-  /** Odpowiedź jako Buffer (np. PDF) zamiast JSON */ binary?: boolean } = {}): Promise<T> {
+  /** Odpowiedź jako Buffer (np. PDF) zamiast JSON */ binary?: boolean;
+  /** Wywołanie dozwolone także dla konta wstrzymanego po okresie próbnym (wyłączanie telemetrii) */ allowPaused?: boolean } = {}): Promise<T> {
   const base = init.via === 'proxy' ? config.tesla.proxyUrl : config.tesla.apiBase;
   if (!init.token && init.userId === undefined) throw new Error('fleet(): brak tokenu i użytkownika');
+  if (!init.token && !init.allowPaused) await assertNotPaused(init.userId!);
   const token = init.token ?? (await accessToken(init.userId!));
   const method = init.method ?? 'GET';
   const endpoint = normalizeEndpoint(path);

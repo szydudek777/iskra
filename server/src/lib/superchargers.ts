@@ -151,7 +151,7 @@ export function syncSuperchargers(userId: number): Promise<void> {
 
 async function doSync(userId: number) {
   const acc = (await query<{ charging_synced_at: Date | null; location_consent: boolean | null }>(
-    'SELECT a.charging_synced_at, u.location_consent FROM tesla_accounts a JOIN users u ON u.id = a.user_id WHERE a.user_id=$1 AND a.charging_consent_at IS NOT NULL', [userId])).rows[0];
+    'SELECT a.charging_synced_at, u.location_consent FROM tesla_accounts a JOIN users u ON u.id = a.user_id WHERE a.user_id=$1 AND a.charging_consent_at IS NOT NULL AND NOT u.paused', [userId])).rows[0];
   if (!acc) return;
   const vins = await userVins(userId);
   const own = new Set(vins);
@@ -261,8 +261,8 @@ export async function superchargerInvoice(userId: number, vins: string[], id: nu
  */
 export async function dueUsers(): Promise<number[]> {
   const rows = (await query<{ user_id: number; access_token: string }>(
-    `SELECT a.user_id, a.access_token FROM tesla_accounts a
-     WHERE a.charging_consent_at IS NOT NULL AND coalesce(a.charging_error, '') NOT IN ('scope', 'business') AND (
+    `SELECT a.user_id, a.access_token FROM tesla_accounts a JOIN users u ON u.id = a.user_id
+     WHERE NOT u.paused AND a.charging_consent_at IS NOT NULL AND coalesce(a.charging_error, '') NOT IN ('scope', 'business') AND (
        a.charging_checked_at IS NULL OR a.charging_checked_at < now() - interval '7 days'
        OR (a.charging_error = 'tesla' AND a.charging_checked_at < now() - interval '6 hours')
        OR EXISTS (SELECT 1 FROM charges c JOIN vehicles v USING (vin) WHERE v.user_id = a.user_id AND c.fast_charger

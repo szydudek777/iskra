@@ -14,7 +14,7 @@ Podstawy prawne to art. 6 ust. 1 RODO: lit. a (zgoda), lit. b (umowa), lit. c (o
 
 | Dane | Cel | Podstawa | Jak długo |
 | --- | --- | --- | --- |
-| **Konto:** e-mail, nazwa, skrót hasła, zaszyfrowany sekret logowania dwuetapowego, skróty kodów zapasowych, daty założenia konta i ostatniego logowania | Prowadzenie konta, logowanie, ochrona przed włamaniem | b, f | Do usunięcia konta |
+| **Konto:** e-mail, nazwa, skrót hasła, zaszyfrowany sekret logowania dwuetapowego, skróty kodów zapasowych, daty założenia konta i ostatniego logowania, język, koniec okresu próbnego | Prowadzenie konta, logowanie, przypomnienia o końcu okresu próbnego, ochrona przed włamaniem | b, f | Do usunięcia konta |
 | **Sesje:** identyfikatory wylogowanych sesji | Unieważnienie sesji po wylogowaniu | f | Najwyżej 30 dni |
 | **Połączenie z Teslą:** zaszyfrowane klucze dostępu do Konta Tesla (bez hasła) | Pobieranie danych Twoich aut | b | Do odłączenia Konta Tesla lub usunięcia konta |
 | **Auta:** VIN, nazwa, model, wersja i kolor, oprogramowanie, gwarancja, historia serwisowa i specyfikacja | Pokazanie aut i ich szczegółów | b | Do usunięcia danych auta lub konta |
@@ -52,7 +52,7 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 | **OVHcloud** (hosting) | Dane przechowywane na serwerze | Podmiot przetwarzający; serwer we Włoszech |
 | **Tesla, Inc.** i jej spółki | Informację, że łączysz auto z Milevą, oraz nasze zapytania o dane auta | Odrębny administrator; UE i USA |
 | **Tesla** (serwer obrazków auta) | Adres IP Twojej przeglądarki i kody wersji auta, bez VIN | Odrębny administrator; UE i USA |
-| **Zoho** (poczta e-mail i wysyłka wiadomości z aplikacji) | Adres e-mail i treść korespondencji z nami, zgłoszeń z formularza na stronie oraz wiadomości wysyłanych przez Milevę, np. z linkiem do nowego hasła lub z powiadomieniem o aucie | Podmiot przetwarzający; centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
+| **Zoho** (poczta e-mail i wysyłka wiadomości z aplikacji) | Adres e-mail i treść korespondencji z nami, zgłoszeń z formularza na stronie oraz wiadomości wysyłanych przez Milevę, np. z linkiem do nowego hasła, z powiadomieniem o aucie lub z przypomnieniem o końcu okresu próbnego | Podmiot przetwarzający; centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
 | **Operator płatności** (od uruchomienia sprzedaży) | Dane do płatności | Podamy jego nazwę w tej Polityce przed uruchomieniem sprzedaży |
 | **Google Ireland Limited** (Google Analytics na mileva-app.com, tylko za Twoją zgodą) | Statystyki odwiedzin strony opisane w §2 i adres IP Twojej przeglądarki, bez danych konta i auta | Podmiot przetwarzający; UE i USA |
 

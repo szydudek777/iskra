@@ -28,7 +28,7 @@ const today = () => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaConnected: boolean; teslaReconnect?: boolean }) {
+export default function Dashboard({ teslaConnected, teslaReconnect, paused }: { teslaConnected: boolean; teslaReconnect?: boolean; paused?: boolean }) {
   const { vehicles, vehicle } = useVehicle();
   const tour = useTour();
   const navigate = useNavigate();
@@ -111,6 +111,12 @@ export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaCon
 
   return (
     <>
+      {paused && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <b>{t('Okres próbny się skończył')}</b>
+          <p className="muted" style={{ margin: '6px 0 0' }}>{t('Twoja historia zostaje i możesz ją dalej przeglądać, ale nowe dane z auta się nie zapisują. Chcesz korzystać dalej? Napisz do nas:')}{' '}<a href="mailto:contact@mileva-app.com" style={{ color: 'var(--c1)', textDecoration: 'underline' }}>contact@mileva-app.com</a></p>
+        </div>
+      )}
       {teslaReconnect && (
         <div className="card row between" style={{ marginBottom: 16 }}>
           <span>{t('Połącz ponownie konto Tesli')}</span>
@@ -118,7 +124,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaCon
         </div>
       )}
       {/* Auto dodane, ale bez żadnych danych: zwykle brakuje klucza albo telemetrii (np. po przejściu na telefon) */}
-      {!updated && tour.status !== 'active' && (
+      {!updated && !paused && tour.status !== 'active' && (
         <div className="card row between" style={{ marginBottom: 16 }}>
           <span>{t('Auto jest dodane, ale nie wysłało jeszcze danych. Sprawdź, czy ma klucz Milevy i włączoną telemetrię.')}</span>
           <button type="button" onClick={() => { tour.start('key'); navigate('/settings'); }}>{t('Pokaż krok po kroku')}</button>

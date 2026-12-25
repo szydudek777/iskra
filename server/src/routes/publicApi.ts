@@ -22,6 +22,7 @@ import { RateLimiter } from '../lib/rateLimit.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
 import { listImports } from '../lib/tessieImport.js';
 import { listNotifications } from '../lib/mailAlerts.js';
+import { getTrial, type Trial } from '../lib/trial.js';
 import { avgPricePerKwh } from '../lib/stats.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
 import { buildOpenApi, type DocRoute } from '../lib/openapi.js';
@@ -179,6 +180,8 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   const places = async (req: FastifyRequest) => (hasLoc(req) ? (await query<Place>('SELECT * FROM places WHERE user_id=$1', [req.user.id])).rows : []);
   const res = (schema: Record<string, unknown>) => ({ 200: schema, '4xx': S.ErrorBody });
 
+  const trialView = (x: Trial) => ({ status: x.status, last_day: x.lastDay, days_left: x.daysLeft, data_paused: x.paused });
+
   // --- Konto i klucz ---
   app.get(`/me`, {
     schema: {
@@ -192,12 +195,14 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
           expires_at: S.time('Data ważności (null = bez daty)'),
         }),
         vehicles: { type: 'integer', description: 'Liczba aut na koncie' },
+        trial: S.Trial,
       })),
     },
   }, async (req) => ({
     user: { id: req.user.id, name: req.user.name },
     key: { name: req.apiKey!.name, scopes: req.apiKey!.scopes, expires_at: req.apiKey!.expires_at },
     vehicles: req.vins.length,
+    trial: trialView(await getTrial(req.user.id)),
   }));
 
   // --- Auta ---

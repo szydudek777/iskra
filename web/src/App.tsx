@@ -27,7 +27,7 @@ import Software from './pages/Software';
 import Details from './pages/Details';
 import { APP_VERSION } from './changelog';
 import { useIdleLogout } from './idle';
-import { LangSwitch, t } from './i18n';
+import { getLang, LangSwitch, t } from './i18n';
 
 
 
@@ -106,7 +106,7 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const refresh = () => api<Me>('/api/me').then(setMe).catch(() => setMe({ loggedIn: false, teslaConfigured: false }));
+  const refresh = () => api<Me>(`/api/me?lang=${getLang()}`).then(setMe).catch(() => setMe({ loggedIn: false, teslaConfigured: false }));
   useEffect(() => { refresh(); }, []);
   const onIdle = useCallback(() => setMe({ loggedIn: false, teslaConfigured: false }), []);
   useIdleLogout(!!me?.loggedIn, onIdle);
@@ -151,13 +151,13 @@ export default function App() {
             <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /></Link>
             <VehicleSwitcher />
             <Link to="/settings" data-tour="nav:/settings" className="icon-btn" aria-label={t('Ustawienia')}><Icon name="gear" /></Link>
-            {me.user && <AccountMenu user={me.user} onLogout={refresh} />}
+            {me.user && <AccountMenu user={me.user} trial={me.trial} onLogout={refresh} />}
           </header>
           <main className="main">
             {/* Komputer: konto w prawym rogu na wysokości tytułu strony, bez osobnego paska */}
-            {me.user && <AccountMenu user={me.user} onLogout={refresh} />}
+            {me.user && <AccountMenu user={me.user} trial={me.trial} onLogout={refresh} />}
             <Routes>
-              <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} />} />
+              <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} paused={!!me.trial?.paused} />} />
               <Route path="/drives" element={<Drives />} />
               <Route path="/drives/:id" element={<DriveDetail />} />
               <Route path="/battery" element={<Battery />} />

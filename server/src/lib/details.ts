@@ -12,6 +12,7 @@
  * dlatego parsery czytają kilka wariantów nazw pól.
  */
 import { query } from '../db.js';
+import { isPaused } from './pause.js';
 import { config } from '../config.js';
 import { fleet, partnerToken, SPECS_SCOPE } from './tesla.js';
 import { decodeVin, type VinInfo } from './vin.js';
@@ -410,6 +411,8 @@ export function refreshDetails(userId: number, vin: string, opts: { force?: bool
   const running = inflight.get(vin);
   if (running) return running;
   const p = (async () => {
+    // Konto wstrzymane po okresie próbnym: zostaje to, co już pobraliśmy
+    if (await isPaused(userId)) return;
     const rows = await cacheRows(vin);
     const state = (await query<{ state: VehicleState | null }>('SELECT state FROM vehicle_state WHERE vin=$1', [vin])).rows[0]?.state ?? {};
     const version = cleanVersion(state.Version);

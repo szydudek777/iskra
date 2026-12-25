@@ -43,12 +43,13 @@ const UNOWNED_RECHECK_MS = 60_000;
 
 /**
  * Dane zapisujemy tylko dla aut przypisanych do konta (dodanych przy połączeniu konta Tesli).
- * Auto bez właściciela (np. po usunięciu konta, gdy nie udało się wyłączyć telemetrii) jest pomijane.
+ * Auto bez właściciela (np. po usunięciu konta, gdy nie udało się wyłączyć telemetrii) jest pomijane,
+ * tak samo jak auta kont wstrzymanych po okresie próbnym.
  */
 async function ownedVehicle(vin: string): Promise<boolean> {
   const until = unowned.get(vin);
   if (until && until > Date.now()) return false;
-  const r = await query('SELECT 1 FROM vehicles WHERE vin=$1 AND user_id IS NOT NULL', [vin]);
+  const r = await query('SELECT 1 FROM vehicles v JOIN users u ON u.id = v.user_id WHERE v.vin=$1 AND NOT u.paused', [vin]);
   if (!r.rowCount) { unowned.set(vin, Date.now() + UNOWNED_RECHECK_MS); return false; }
   unowned.delete(vin);
   await query('INSERT INTO vehicle_state (vin) VALUES ($1) ON CONFLICT DO NOTHING', [vin]);
@@ -103,7 +104,8 @@ export function dropLocation(vinList: string[]) {
   }
 }
 
-async function onField(vin: string, field: string, value: unknown, ts: Date) {
+/** Zapis jednej wartości z auta (wywoływane po kolei dla wiadomości MQTT). */
+export async function onField(vin: string, field: string, value: unknown, ts: Date) {
   const c = await ctxFor(vin);
   if (!c) return;
   // Bez zgody właściciela lokalizacja nie trafia ani do stanu auta, ani do historii
@@ -335,15 +337,28 @@ async function flush() {
   }
 }
 
-async function tick() {
+/** Konto wstrzymane po okresie próbnym: zamyka trwającą jazdę i ładowanie, zapisuje ostatni stan i przestaje śledzić auto. */
+async function pauseVehicle(vin: string, c: VinCtx, now: Date) {
+  const s = snapshot(c.state);
+  if (c.driveId !== null) await finalizeDrive(c.driveId, now, s);
+  if (c.chargeId !== null) await finalizeCharge(c.chargeId, now, s, c.chargeMaxPower);
+  await setOnline(vin, c, false, now);
+  await query('UPDATE vehicle_state SET state=$2, online=false, updated_at=now() WHERE vin=$1', [vin, c.state]);
+  live.emit('state', { vin, state: c.state, online: false, driving: false, charging: false });
+  forgetVehicles([vin]);
+}
+
+export async function tick() {
   const now = new Date();
   for (const [vin, c] of vins) for (const ev of c.detector.tick(now)) await handleEvent(vin, c, ev);
   // Powiadomienia (błąd jednego auta nie zatrzymuje reszty)
   for (const [vin, c] of vins) {
     try {
-      const v = (await query<{ name: string | null; user_id: number | null }>('SELECT name, user_id FROM vehicles WHERE vin=$1', [vin])).rows[0];
+      const v = (await query<{ name: string | null; user_id: number | null; paused: boolean | null }>(
+        'SELECT v.name, v.user_id, u.paused FROM vehicles v LEFT JOIN users u ON u.id = v.user_id WHERE v.vin=$1', [vin])).rows[0];
       // Auto usunięte albo bez właściciela: przestajemy je śledzić
       if (!v?.user_id) { forgetVehicles([vin]); continue; }
+      if (v.paused) { await pauseVehicle(vin, c, now); continue; }
       const name = v.name ?? (typeof c.state.VehicleName === 'string' ? c.state.VehicleName : 'Tesla');
       await checkAlerts(v.user_id, vin, c.state, c.detector.driving, name, now);
       await checkMailAlerts(v.user_id, vin, c.state, c.detector.driving, name, now);

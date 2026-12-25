@@ -14,6 +14,7 @@ import { completeLink, getSignup, readLink, recentSignups, requestReset, request
 import * as twoFactor from '../lib/twofactor.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, giveChargingConsent, hasChargingConsent, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl, WrongTeslaAccount } from '../lib/tesla.js';
 import { syncSuperchargers } from '../lib/superchargers.js';
+import { getTrial, startTrial } from '../lib/trial.js';
 import { query } from '../db.js';
 import { config } from '../config.js';
 
@@ -138,13 +139,17 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post('/api/logout', async (req, reply) => { await revokeSession(req, reply); return { ok: true }; });
 
-  app.get('/api/me', async (req) => {
+  // ?lang= to język interfejsu: w nim wysyłamy maile o koncie
+  app.get<{ Querystring: { lang?: string } }>('/api/me', async (req) => {
     const u = await currentUser(req);
     if (!u) return { loggedIn: false, teslaConfigured: !!config.tesla.clientId };
+    const { lang } = req.query;
+    if (lang === 'pl' || lang === 'en') await query('UPDATE users SET lang=$2 WHERE id=$1 AND lang IS DISTINCT FROM $2', [u.id, lang]);
     return {
       loggedIn: true,
       user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password, twoFactor: u.totp_enabled,
         locationConsent: u.location_consent },
+      trial: await getTrial(u.id),
       teslaConnected: await hasTeslaAccount(u.id),
       teslaReconnect: await needsReconnect(u.id),
       teslaConfigured: !!config.tesla.clientId,
@@ -173,7 +178,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (error) return reply.redirect(`/settings?tesla_error=${encodeURIComponent(error)}`);
     if (!code || !state || state !== req.cookies.tesla_oauth_state) return reply.code(400).send('Nieprawidłowy stan OAuth');
     reply.clearCookie('tesla_oauth_state', { path: '/auth/tesla' });
-    try { await exchangeCode(user.id, code); } catch (e) {
+    try { await exchangeCode(user.id, code); await startTrial(user.id); } catch (e) {
       if (!(e instanceof WrongTeslaAccount)) throw e;
       return reply.redirect(fromCharges ? '/charges?superchargers=account' : '/settings?tesla=account');
     }

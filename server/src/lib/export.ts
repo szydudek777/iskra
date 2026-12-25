@@ -30,7 +30,8 @@ export async function* exportUserData(userId: number, vins: string[]): AsyncGene
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const user = (await client.query(
-      `SELECT id, email, name, is_admin, created_at, last_login_at, totp_enabled AS two_factor, location_consent, location_consent_at, terms_accepted_at
+      `SELECT id, email, name, is_admin, created_at, last_login_at, totp_enabled AS two_factor, location_consent, location_consent_at, terms_accepted_at,
+              lang, trial_last_day::text AS trial_last_day, trial_exempt, paused AS data_paused
        FROM users WHERE id=$1`, [userId])).rows[0];
     yield `{"format":"iskra-export-1","exported_at":${JSON.stringify(new Date().toISOString())},"user":${JSON.stringify(user)}`;
     const tables: [string, string, unknown][] = [

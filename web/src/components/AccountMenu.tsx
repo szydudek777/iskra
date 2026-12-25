@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api, type Me } from '../api';
 import { t } from '../i18n';
+import { trialText } from '../trial';
 import Icon from './Icon';
 
 /** Inicjały na awatar: z imienia i nazwiska, a bez nich z adresu e-mail. */
@@ -11,7 +12,7 @@ const initials = (name: string) => {
 };
 
 /** Zalogowane konto w prawym górnym rogu: kto jest zalogowany, ustawienia konta i wylogowanie. */
-export default function AccountMenu({ user, onLogout }: { user: NonNullable<Me['user']>; onLogout: () => void }) {
+export default function AccountMenu({ user, trial, onLogout }: { user: NonNullable<Me['user']>; trial?: Me['trial']; onLogout: () => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -51,6 +52,7 @@ export default function AccountMenu({ user, onLogout }: { user: NonNullable<Me['
             <small>{t('Zalogowano jako')}</small>
             <b>{label}</b>
             {user.name && <span>{user.email}</span>}
+            {trialText(trial) && <span className="account-trial">{trialText(trial)}</span>}
           </div>
           <Link to="/settings#account" onClick={() => setOpen(false)}><Icon name="user" size={20} />{t('Moje konto')}</Link>
           <button type="button" disabled={busy} onClick={logout}><Icon name="logout" size={20} />{t('Wyloguj')}</button>
