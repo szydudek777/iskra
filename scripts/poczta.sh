@@ -13,10 +13,10 @@ ask() { # nazwa zmiennej, pytanie, wartość domyślna
   [ -n "$v" ] || { echo "Wartość jest wymagana."; exit 1; }
   printf -v "$1" '%s' "$v"
 }
-ask HOST "Serwer SMTP (z panelu ZeptoMail, zakładka SMTP)"
+ask HOST "Serwer SMTP" smtp.zeptomail.eu
 ask PORT "Port" 465
 ask LOGIN "Login SMTP" emailapikey
-read -rsp "Hasło SMTP (nie będzie widoczne): " PASS; echo
+read -rsp "Hasło SMTP (w ZeptoMail: agent → SMTP/API → „Hasło 1”; nie będzie widoczne): " PASS; echo
 [ -n "$PASS" ] || { echo "Hasło jest wymagane."; exit 1; }
 ask FROM "Adres nadawcy" contact@mileva-app.com
 ask TO "Na jaki adres wysłać próbny mail"
