@@ -2,6 +2,12 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.10.4 (25 grudnia 2026)
+
+### Poprawki
+- Funkcje, sekcja Bateria: bez „odzysku z hamowania”, bo auta nie wysyłają tej wartości. Zamiast tego udział szybkiego ładowania DC w całej energii.
+- Nowy zrzut ekranu Baterii (PL i EN), bez kafelka odzysku.
+
 ## 0.10.3 (25 grudnia 2026)
 
 ### Nowe

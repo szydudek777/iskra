@@ -7,6 +7,11 @@ Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przyd
 ### Nowe
 - Raport baterii może zawierać pełny numer VIN. Zaznacz to przy przycisku „Pobierz PDF”, jeśli kupujący chce sprawdzić auto.
 
+## [0.48.2] - 2026-12-25
+
+### Poprawki
+- Pusty kafelek „Odzysk z rekuperacji” już się nie pokazuje. Tesla nie wysyła dziś tej wartości, a gdy zacznie, pole wróci samo.
+
 ## [0.48.1] - 2026-12-25
 
 ### Poprawki
