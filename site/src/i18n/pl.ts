@@ -46,6 +46,7 @@ const pl = {
         "Jazdy i trasy na mapie",
         "Historia ładowań",
         "Statystyki miesięczne",
+        "Import historii z Tessie",
         "Eksport danych"
       ]
     },
@@ -55,6 +56,7 @@ const pl = {
       "d": "Według Twoich taryf, z porównaniem do auta spalinowego.",
       "p": [
         "Koszt każdego ładowania w PLN",
+        "Rachunki i faktury PDF z Superchargerów",
         "Koszt 100 km",
         "Energia tracona na postoju"
       ]
@@ -65,6 +67,7 @@ const pl = {
       "d": "Analizy liczone z Twoich ładowań, nie z ogólnych tabel.",
       "p": [
         "Zdrowie i degradacja baterii",
+        "Raport baterii w PDF dla kupującego auto",
         "Krzywa ładowania DC porównana z typową",
         "Gwarancja i historia serwisu"
       ]

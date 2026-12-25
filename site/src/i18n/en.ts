@@ -46,6 +46,7 @@ const en = {
         "Drives and routes on a map",
         "Charging history",
         "Monthly statistics",
+        "Import history from Tessie",
         "Data export"
       ]
     },
@@ -55,6 +56,7 @@ const en = {
       "d": "At your tariffs, compared with a petrol car.",
       "p": [
         "Cost of every charge",
+        "Supercharger bills and PDF invoices",
         "Cost per 100 km",
         "Energy lost while parked"
       ]
@@ -65,6 +67,7 @@ const en = {
       "d": "Calculated from your own charging sessions, not generic tables.",
       "p": [
         "Battery health and degradation",
+        "Battery report PDF for a car buyer",
         "DC charging curve compared with your typical one",
         "Warranty and service history"
       ]
