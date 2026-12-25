@@ -6,6 +6,7 @@ Strona ma własną numerację wersji, niezależną od aplikacji.
 
 ### Poprawki
 - Funkcje, sekcja Bateria: bez „odzysku z hamowania”, bo auta nie wysyłają tej wartości. Zamiast tego udział szybkiego ładowania DC w całej energii.
+- Nowy zrzut ekranu Baterii (PL i EN), bez kafelka odzysku.
 
 ## 0.10.3 (25 grudnia 2026)
 
