@@ -101,6 +101,7 @@ export default function Drives() {
           <p className="muted" style={{ fontSize: 13 }}>
             {data.length} {plural(data.length, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])} · {fmt(km, 0, 'km')} · {t('prąd ok. {v}', { v: fmt(cost, 0, 'zł') })} · {t('paliwo byłoby ok. {v}', { v: fmt(fuel, 0, 'zł') })}
             {fuel > 0 && <> · <span className="saved">{t('oszczędność')}{' '}{fmt(fuel - cost, 0, 'zł')}</span></>}
+            {data.length === 500 && <><br />{t('Pokazujemy najwyżej 500 jazd naraz. Pozostałe znajdziesz, wybierając daty w polach Od i Do.')}</>}
           </p>
           <div className="card flush">
             <table className="cards">
@@ -109,7 +110,7 @@ export default function Drives() {
                 {data.map((d) => (
                   <tr key={d.id} className="click" onClick={() => nav(`/drives/${d.id}`)}>
                     <td className="title">{fmtDate(d.started_at)}{!d.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>{t('trwa')}</span>}</td>
-                    <td data-label={t('Trasa')} className="wrap">{place(d.start_place, d.start_lat, d.start_lon)} → {place(d.end_place, d.end_lat, d.end_lon)}</td>
+                    <td data-label={t('Trasa')} className="wrap">{place(d.start_place, d.start_lat, d.start_lon, d.start_address)} → {place(d.end_place, d.end_lat, d.end_lon, d.end_address)}</td>
                     <td data-label={t('Dystans')}>{fmt(d.distance_km, 1, 'km')}</td>
                     <td data-label={t('Czas')}>{fmtDuration(d.duration_min)}</td>
                     <td data-label={t('Zużycie')}><span className="eff" style={{ background: effColor(d.wh_per_km) }} />{fmt(d.wh_per_km, 0, 'Wh/km')}</td>

@@ -5,7 +5,11 @@ export const fmt = (v: number | null | undefined, digits = 0, unit = '') =>
   v === null || v === undefined || Number.isNaN(Number(v)) ? '–' : `${nf(digits).format(Number(v))}${unit ? ' ' + unit : ''}`;
 
 export const fmtDate = (s: string | null | undefined) =>
-  s ? new Date(s).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
+  s ? new Date(s).toLocaleString(locale(), {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+    // Rok tylko przy starszych datach (np. historia zaimportowana z Tessie)
+    ...(new Date(s).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {}),
+  }) : '–';
 
 /** Nazwa miesiąca z „RRRR-MM”: krótka (Lis 26) albo pełna (Listopad 2026). */
 export const monthName = (m: string, long = false) => {
@@ -20,8 +24,11 @@ export const fmtDuration = (min: number | null | undefined) => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; // jednostki takie same po polsku i angielsku
 };
 
-export const place = (name: string | null | undefined, lat: number | null, lon: number | null) =>
-  name ?? (lat !== null && lon !== null ? `${lat.toFixed(3)}, ${lon.toFixed(3)}` : '–');
+/** Adres z importu skrócony do ulicy i miasta: „123 Main Street, San Francisco”. */
+const shortAddress = (a: string) => a.split(',').slice(0, 2).map((x) => x.trim()).join(', ');
+
+export const place = (name: string | null | undefined, lat: number | null, lon: number | null, address?: string | null) =>
+  name ?? (address ? shortAddress(address) : null) ?? (lat !== null && lon !== null ? `${lat.toFixed(3)}, ${lon.toFixed(3)}` : '–');
 
 /** Kolor dla zużycia Wh/km: zielony (oszczędnie) → czerwony (dużo) */
 export function effColor(wh: number | null | undefined): string {
