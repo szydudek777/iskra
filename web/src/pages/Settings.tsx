@@ -15,7 +15,7 @@ import { ChangeEmail, ChangePassword } from './Login';
 import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
 import { fmt } from '../format';
-import { FuelSettingsCard, NotificationsCard } from '../components/SettingsExtras';
+import { FuelSettingsCard, MailAlertsSection, NotificationsCard } from '../components/SettingsExtras';
 import { getLang, LangSwitch, t } from '../i18n';
 
 export default function Settings({ me, onLogout }: { me: Me; onLogout: () => void }) {
@@ -181,6 +181,8 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
 
       <h2>{t('Porównanie z autem spalinowym')}</h2>
       <FuelSettingsCard />
+
+      <MailAlertsSection />
 
       {NOTIFICATIONS_ENABLED && (
         <>

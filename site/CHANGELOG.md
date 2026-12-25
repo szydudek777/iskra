@@ -2,6 +2,14 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.13.1 (25 grudnia 2026)
+
+### Zmiany
+- Polityka prywatności (PL i EN): powiadomienia mailowe o aucie (aplikacja 0.52.0) i Zoho jako dostawca ich wysyłki.
+
+### Uwagi
+- Wdrożyć razem z aplikacją 0.52.0.
+
 ## 0.13.0 (25 grudnia 2026)
 
 ### Nowe

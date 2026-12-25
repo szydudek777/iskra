@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { pool, query } from './db.js';
 import { snapshot, batterySnapshot, num, parseTopic, cleanVersion, windowsOpen, BATTERY_FIELDS, type VehicleState, type Snapshot } from './lib/telemetry.js';
 import { checkAlerts } from './lib/notify.js';
+import { checkMailAlerts, sendQueuedMails } from './lib/mailAlerts.js';
 import { TripDetector, type DetectorEvent } from './lib/detector.js';
 import { computeDriveStats, plausibleAvgSpeed, type PositionPoint } from './lib/analysis.js';
 import { chargeGridEnergy } from './lib/costs.js';
@@ -345,8 +346,11 @@ async function tick() {
       if (!v?.user_id) { forgetVehicles([vin]); continue; }
       const name = v.name ?? (typeof c.state.VehicleName === 'string' ? c.state.VehicleName : 'Tesla');
       await checkAlerts(v.user_id, vin, c.state, c.detector.driving, name, now);
+      await checkMailAlerts(v.user_id, vin, c.state, c.detector.driving, name, now);
     } catch (e) { console.error('powiadomienia', e); }
   }
+  // Bez czekania: serwer pocztowy nie może wstrzymywać danych z aut
+  sendQueuedMails().catch((e) => console.error('maile', e));
 }
 
 export function startIngest() {

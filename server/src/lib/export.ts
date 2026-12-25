@@ -17,7 +17,7 @@ const BY_VIN: [string, string][] = [
   ['battery_samples', 'SELECT * FROM battery_samples WHERE vin = ANY($1::text[]) ORDER BY ts'],
   ['connectivity_events', 'SELECT * FROM connectivity_events WHERE vin = ANY($1::text[]) ORDER BY ts'],
   ['software_versions', 'SELECT * FROM software_versions WHERE vin = ANY($1::text[]) ORDER BY first_seen'],
-  ['notifications', 'SELECT vin, kind, title, body, sent_at FROM notifications_log WHERE vin = ANY($1::text[]) ORDER BY sent_at'],
+  ['notifications', 'SELECT vin, kind, channel, status, title, body, sent_at FROM notifications_log WHERE vin = ANY($1::text[]) ORDER BY sent_at'],
 ];
 const BY_USER: [string, string][] = [
   ['places', 'SELECT name, lat, lon, price_per_kwh FROM places WHERE user_id=$1 ORDER BY id'],

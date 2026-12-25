@@ -166,6 +166,16 @@ export const Import = obj({
   created_at: time('Kiedy wykonano import'),
 });
 
+export const Notification = obj({
+  id: { type: 'integer', description: 'Identyfikator powiadomienia' },
+  vin: { type: 'string', description: 'VIN auta' },
+  kind: { type: 'string', description: 'Rodzaj: unlocked (auto stoi otwarte), charged (koniec ładowania), low_battery (niski poziom baterii), update (nowa aktualizacja). Mogą dojść nowe rodzaje' },
+  channel: { type: 'string', enum: ['mail', 'push'], description: 'Sposób wysłania: mail albo push (starsze powiadomienia w przeglądarce)' },
+  title: { type: 'string', description: 'Tytuł, w języku wybranym przez użytkownika' },
+  body: { type: 'string', description: 'Treść, w języku wybranym przez użytkownika' },
+  sent_at: time('Kiedy wysłano'),
+});
+
 export const ChargeSample = obj({
   ts: time('Czas próbki'),
   soc: num('Bateria, %'),
