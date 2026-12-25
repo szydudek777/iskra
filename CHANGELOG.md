@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.49.0] - 2026-12-25
+
+### Nowe
+- Bateria: przy „Pobierz PDF” jest checkbox, który umieszcza w raporcie pełny numer VIN. Domyślnie jest odznaczony i raport pokazuje 6 ostatnich znaków.
+
+### Uwagi
+- Bez migracji. Publiczne API bez nowych tras i pól: PDF nie jest dostępny w v1, a `battery/report` dotyczy auta, którego VIN jest w adresie zapytania.
+
 ## [0.48.0] - 2026-12-25
 
 ### Nowe
