@@ -2,6 +2,18 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.50.0] - 2026-12-25
+
+### Nowe
+- „Nie pamiętam hasła” na ekranie logowania (kod z 0.42.0), widoczne po podłączeniu poczty.
+
+### Administrator
+- `scripts/poczta.sh` podłącza pocztę wychodzącą: pyta o dane SMTP, wysyła próbny mail i zapisuje je w `.env` dopiero po potwierdzeniu, że mail dotarł.
+
+### Uwagi
+- Najpierw podłącz pocztę skryptem, potem wdróż tę wersję, bo „Co nowego” zapowiada użytkownikom „Nie pamiętam hasła”. Skrypt działa już z obrazem od 0.42.0.
+- Rejestracja nadal jest wyłączona. Bez migracji i nowych zmiennych. Publiczne API bez zmian.
+
 ## [0.49.1] - 2026-12-25
 
 ### Poprawki
