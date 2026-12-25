@@ -104,12 +104,17 @@ function MoreMenu({ isAdmin }: { isAdmin: boolean }) {
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const refresh = () => api<Me>(`/api/me?lang=${getLang()}`).then(setMe).catch(() => setMe({ loggedIn: false, teslaConfigured: false }));
   useEffect(() => { refresh(); }, []);
   const onIdle = useCallback(() => setMe({ loggedIn: false, teslaConfigured: false }), []);
   useIdleLogout(!!me?.loggedIn, onIdle);
+  // Dokumentacja API jest stroną serwera: niezalogowany trafia stamtąd na logowanie (/?next=/api/docs) i po nim wraca.
+  // Porównujemy z jednym stałym adresem, więc link nie może przekierować gdzie indziej.
+  const toDocs = !!me?.loggedIn && !me.user?.mustChangePassword && me.user?.locationConsent != null
+    && new URLSearchParams(search).get('next') === '/api/docs';
+  useEffect(() => { if (toDocs) window.location.replace('/api/docs'); }, [toDocs]);
 
   if (!me) return null;
   // Link z maila działa także wtedy, gdy na tym urządzeniu ktoś jest już zalogowany
@@ -119,6 +124,7 @@ export default function App() {
   if (!me.loggedIn) return <Login onLogin={refresh} />;
   if (me.user?.mustChangePassword) return <ChangePassword forced onDone={refresh} />;
   if (me.user && me.user.locationConsent == null) return <LocationConsentScreen onDone={refresh} />;
+  if (toDocs) return null;
   const isAdmin = !!me.user?.isAdmin;
 
   return (

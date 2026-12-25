@@ -19,6 +19,7 @@ import { driveHeatmap } from '../lib/heatmap.js';
 import { efficiencyReport } from '../lib/efficiency.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
 import { ipKey, RateLimiter } from '../lib/rateLimit.js';
+import { currentUser } from '../lib/session.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
 import { listImports } from '../lib/tessieImport.js';
 import { listNotifications } from '../lib/mailAlerts.js';
@@ -47,8 +48,13 @@ declare module 'fastify' {
 export const LIMITS = { perMinute: 60, streams: 3, failedPerMinute: 20 };
 
 export const PREFIX = '/api/v1';
-/** Adresy bez klucza: dokumentacja. */
-const PUBLIC = new Set([`${PREFIX}/openapi.json`]);
+const OPENAPI_URL = `${PREFIX}/openapi.json`;
+
+/** Dokumentację widzą tylko zalogowani w aplikacji (z własnym hasłem, nie startowym). */
+async function canReadDocs(req: FastifyRequest) {
+  const user = await currentUser(req);
+  return !!user && !user.must_change_password;
+}
 
 /** Wszystkie trasy API v1 jednej instancji aplikacji: do OpenAPI, strony /api/docs i testu dokumentacji. */
 export type V1Route = { method: string; url: string; schema?: DocRoute['schema']; scope?: Scope };
@@ -118,7 +124,9 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   app.addHook('onRequest', async (req, reply) => {
     reply.header('access-control-allow-origin', '*');
     reply.header('access-control-expose-headers', 'RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After');
-    if (req.method === 'OPTIONS' || PUBLIC.has(req.url.split('?')[0])) return;
+    if (req.method === 'OPTIONS') return;
+    // Opis OpenAPI (sam opis, bez danych aut) otwiera też zalogowana przeglądarka; Postman i generatory wysyłają klucz
+    if (req.url.split('?')[0] === OPENAPI_URL && req.headers.authorization === undefined && await canReadDocs(req)) return;
 
     const ip = ipKey(req.ip);
     if (failedByIp.blocked(ip)) {
@@ -648,19 +656,21 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     schema: { summary: 'Zapisane miejsca', tags: ['Miejsca'], description: 'Miejsca z Ustawień (np. Dom, Praca) z promieniem i ceną prądu.', response: res(S.list(S.Place, 'Miejsca')) },
   }, async (req) => ({ data: (await query('SELECT id, name, lat, lon, radius_m, price_per_kwh FROM places WHERE user_id=$1 ORDER BY name', [req.user.id])).rows }));
 
-  // --- Dokumentacja maszynowa (bez klucza) ---
+  // --- Dokumentacja maszynowa (dowolny klucz albo sesja w aplikacji) ---
   app.get('/openapi.json', async (req, reply) => {
-    reply.header('cache-control', 'public, max-age=300');
+    reply.header('cache-control', 'private, no-store');
     return buildOpenApi(documented(opts.routes), baseUrl(req));
   });
 }
 
 const baseUrl = (req: FastifyRequest) => `${req.protocol}://${req.host}`;
 
-/** Strona /api/docs dla ludzi (bez logowania), z tych samych schematów co OpenAPI. */
+/** Strona /api/docs dla zalogowanych, z tych samych schematów co OpenAPI. Niezalogowani trafiają na logowanie i po nim wracają tutaj. */
 export async function apiDocsRoute(app: FastifyInstance, opts: { routes: V1Route[] }) {
   app.get('/api/docs', async (req, reply) => {
-    reply.header('cache-control', 'public, max-age=300').type('text/html; charset=utf-8');
+    reply.header('cache-control', 'private, no-store');
+    if (!await canReadDocs(req)) return reply.redirect('/?next=/api/docs', 302);
+    reply.type('text/html; charset=utf-8');
     return renderDocs(buildOpenApi(documented(opts.routes), baseUrl(req)), baseUrl(req), LIMITS);
   });
 }

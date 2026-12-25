@@ -2,6 +2,15 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.53.3] - 2026-12-25
+
+### Poprawki
+- Dokumentacja API (`/api/docs`) otwiera się tylko po zalogowaniu. Kto wejdzie bez logowania, trafia na ekran logowania, a po nim wraca do dokumentacji. Link w Ustawieniach przy kluczach API działa jak dotąd.
+- Publiczne API: opis `GET /api/v1/openapi.json` wymaga teraz zalogowania w przeglądarce albo dowolnego klucza API w nagłówku `Authorization`. Bez tego zwraca 401. Import adresu do Postmana lub generatora klientów potrzebuje więc klucza.
+
+### Uwagi
+- Bez migracji. Pozostałe trasy i pola v1 bez zmian.
+
 ## [0.53.2] - 2026-12-25
 
 ### Poprawki
