@@ -697,6 +697,11 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
   .account-grid > section:not(.wide) .stack-form button, .twofa-intro button { align-self: stretch; width: 100%; }
 }
 
+/* Bateria: raport PDF dla kupującego */
+.report-card { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-top: 16px; }
+.report-card > div { flex: 1 1 320px; }
+.report-card p { margin: 6px 0 0; font-size: 13px; max-width: 70ch; }
+
 /* Import historii z Tessie (Ustawienia) */
 .import-sample { list-style: none; margin: 0; padding: 0; font-size: 14px; }
 .import-sample li { padding: 8px 0; border-top: 1px solid var(--glass-line); overflow-wrap: anywhere; }

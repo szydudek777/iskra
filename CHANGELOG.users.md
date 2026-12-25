@@ -8,6 +8,11 @@ Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przyd
 - Historia Superchargerów z fakturami. Na dole strony Ładowania połącz ją z kontem Tesli, a zobaczysz prawdziwe kwoty z rachunków zamiast szacunku i pobierzesz faktury PDF. Pojawią się też ładowania sprzed dodania auta do Milevy.
 - Koszt ładowania na Superchargerze wpisuje się sam. Kwoty wpisane ręcznie zostają bez zmian.
 
+## [0.47.0] - 2026-12-25
+
+### Nowe
+- Sprzedajesz auto? W zakładce Bateria pobierzesz raport baterii w PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Raport nie zawiera lokalizacji ani pełnego numeru VIN.
+
 ## [0.46.0] - 2026-12-25
 
 ### Nowe

@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { MOTION } from '../motion';
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
+import { downloadFile } from '../api';
 import { fmt, fmtDate } from '../format';
 import ChartInfo from '../components/ChartInfo';
 import Stat from '../components/Stat';
-import { locale, t } from '../i18n';
+import { getLang, locale, t } from '../i18n';
 
 interface BatteryResp {
   updated_at: string;
@@ -42,6 +44,29 @@ const tip = { contentStyle: { background: 'rgba(16,21,52,.95)', border: '1px sol
 const dayLabel = (d: string) => new Date(d).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 const round = (v: number | null, d = 1) => (v === null ? null : Number(v.toFixed(d)));
 
+/** Raport baterii w PDF dla kupującego auto. Serwer może najpierw odświeżać dane z Tesli, więc pokazujemy, że trwa praca. */
+function ReportCard() {
+  const path = useVinPath(`/api/battery/report.pdf?lang=${getLang()}`);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const download = async () => {
+    if (!path) return;
+    setBusy(true); setError(null);
+    try { await downloadFile(path); } catch (e) { setError((e as Error).message); }
+    setBusy(false);
+  };
+  return (
+    <div className="card report-card">
+      <div>
+        <b>{t('Sprzedajesz auto? Pobierz raport baterii')}</b>
+        <p className="muted">{t('PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Bez lokalizacji i pełnego numeru VIN.')}</p>
+        {error && <p className="error">{error}</p>}
+      </div>
+      <button type="button" onClick={download} disabled={busy}>{busy ? t('Przygotowuję…') : t('Pobierz PDF')}</button>
+    </div>
+  );
+}
+
 export default function Battery() {
   const { data, error } = useApi<BatteryResp>(useVinPath('/api/battery'));
   const { data: hist } = useApi<Day[]>(useVinPath('/api/battery/history?period=365d'));
@@ -73,6 +98,8 @@ export default function Battery() {
         <Stat label={t('Zasięg przy 100%')} value={fmt(d.rangeAt100Km, 0, 'km')} sub={t('idealny, wg auta')} />
         <Stat label={t('Pełne cykle')} value={fmt(d.cycles, 0)} sub={t('naładowano łącznie {v}', { v: fmt(c.lifetimeChargedKwh, 0, 'kWh') })} />
       </div>
+
+      {hasData && <ReportCard />}
 
       {data.forecast && (
         <>

@@ -1146,6 +1146,10 @@ const UI: Record<string, string> = {
   'po kursie NBP {v}': '{v} at the NBP rate',
   'kwota z rachunku Tesli': 'amount billed by Tesla',
   'Koszt ładowania poza znanymi miejscami (np. na ładowarkach publicznych) wpisz ręcznie ołówkiem przy kwocie. Koszty Superchargerów mogą wpisywać się same z konta Tesli, zobacz sekcję na dole strony.': 'Enter the cost of charging outside known places (e.g. at public chargers) by hand with the pencil next to the amount. Supercharger costs can fill in automatically from your Tesla account, see the section at the bottom of the page.',
+  'Sprzedajesz auto? Pobierz raport baterii': 'Selling your car? Download a battery report',
+  'PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Bez lokalizacji i pełnego numeru VIN.': 'A PDF for the buyer: capacity, range, change over time, health according to Tesla, warranty and charging habits. No location and no full VIN.',
+  'Przygotowuję…': 'Preparing…',
+  'Pobierz PDF': 'Download PDF',
   // Import historii z Tessie
   'Pokazujemy najwyżej 500 jazd naraz. Pozostałe znajdziesz, wybierając daty w polach Od i Do.': 'We show up to 500 drives at a time. To find the rest, pick dates in the From and To fields.',
   'Import historii z Tessie': 'Import history from Tessie',
