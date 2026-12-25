@@ -89,4 +89,4 @@ The application uses only cookies that are necessary for it to work and does not
 1. We protect data with measures including an encrypted connection, storing passwords and API keys only as hashes, encrypting Tesla Account access keys, two-step sign-in, lockout after repeated failed attempts, automatic sign-out and separation of users' data.
 2. If a personal data breach is likely to result in a high risk to your rights, we will inform you without undue delay.
 3. We may change this policy, for example when we add a feature or a provider. We will announce material changes by e-mail at least 14 days in advance. Any new use of data that requires consent will start only after you give it.
-4. This version applies from 9 January 2027.
+4. This version applies from 25 December 2026.

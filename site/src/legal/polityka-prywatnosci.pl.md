@@ -89,4 +89,4 @@ Aplikacja używa tylko plików niezbędnych do działania i nie ma w niej Google
 1. Dane chronimy m.in. przez szyfrowane połączenie, przechowywanie haseł i kluczy API tylko jako skrótów, szyfrowanie kluczy dostępu do Konta Tesla, logowanie dwuetapowe, blokadę po wielu nieudanych próbach, automatyczne wylogowanie oraz oddzielenie danych użytkowników.
 2. Jeżeli naruszenie ochrony danych może powodować wysokie ryzyko dla Twoich praw, poinformujemy Cię o nim bez zbędnej zwłoki.
 3. Politykę możemy zmienić, np. gdy dodamy funkcję lub dostawcę. O istotnych zmianach poinformujemy e-mailem co najmniej 14 dni wcześniej. Nowy sposób wykorzystania danych, który wymaga zgody, zacznie się dopiero po jej udzieleniu.
-4. Ta wersja obowiązuje od 9 stycznia 2027 r.
+4. Ta wersja obowiązuje od 25 grudnia 2026 r.

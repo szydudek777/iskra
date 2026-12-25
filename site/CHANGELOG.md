@@ -2,7 +2,7 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
-## 0.13.0 (9 stycznia 2027)
+## 0.13.0 (25 grudnia 2026)
 
 ### Nowe
 - Google Analytics 4 na stronie, dopiero po zgodzie odwiedzającego. Pytanie pojawia się na dole strony (PL i EN), a wybór można zmienić przyciskiem „Ustawienia cookie” w stopce.
