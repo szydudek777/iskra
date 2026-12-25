@@ -1106,6 +1106,10 @@ const UI: Record<string, string> = {
   'Uruchom samouczek': 'Start the tutorial',
   'Auto jest dodane, ale nie wysłało jeszcze danych. Sprawdź, czy ma klucz Milevy i włączoną telemetrię.': 'The car is added, but it hasn’t sent any data yet. Check that it has the Mileva key and telemetry turned on.',
   'Pokaż krok po kroku': 'Show me step by step',
+  'Sprzedajesz auto? Pobierz raport baterii': 'Selling your car? Download a battery report',
+  'PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Bez lokalizacji i pełnego numeru VIN.': 'A PDF for the buyer: capacity, range, change over time, health according to Tesla, warranty and charging habits. No location and no full VIN.',
+  'Przygotowuję…': 'Preparing…',
+  'Pobierz PDF': 'Download PDF',
 };
 
 export const EN: Record<string, string> = { ...SERVER, ...UI };

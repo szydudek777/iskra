@@ -2,6 +2,18 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.47.0] - 2026-12-25
+
+### Nowe
+- Bateria: przycisk „Pobierz PDF” tworzy dwustronicowy raport baterii dla kupującego auto, po polsku albo angielsku (według języka aplikacji). Jest w nim pojemność i zasięg przy 100%, wykres i zmiana w okresie pomiarów, kondycja według Tesli, cykle, gwarancja na baterię, nawyki ładowania i tabela miesięcy.
+- Raport zawiera tylko wartości podane przez auto albo Teslę. Pojemności nowej baterii wpisanej w Ustawieniach w nim nie ma, bo sprzedający mógłby nią zawyżyć kondycję. Bez lokalizacji i nazwy auta, a z VIN tylko 6 ostatnich znaków.
+- Zmianę pojemności raport podaje od 28 dni pomiarów (pierwszy tydzień wobec ostatniego), a tempo na miesiąc od 90 dni.
+
+### Uwagi
+- Publiczne API: nowa trasa `GET /api/v1/vehicles/{vin}/battery/report` (zakres `vehicles:read`) z polami `generated_at`, `vehicle`, `battery`, `trend`, `lifetime`, `charging`, `warranty`, `months`, `history`.
+- Raport korzysta z tej samej pamięci podręcznej co „Szczegóły auta”: specyfikacja z kondycją (0,40 zł) jest pobierana z Tesli najwyżej raz na 30 dni.
+- Raport powstaje na żądanie i nie jest zapisywany na serwerze. Bez migracji. Nowa zależność serwera: `pdfkit`; kroje pisma (licencja OFL) są w `server/assets/fonts`.
+
 ## [0.45.1] - 2026-12-24
 
 ### Poprawki

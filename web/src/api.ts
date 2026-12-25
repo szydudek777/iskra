@@ -17,6 +17,24 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
   return data as T;
 }
 
+/** Pobiera plik z API i zapisuje go pod nazwą podaną przez serwer. */
+export async function downloadFile(path: string): Promise<void> {
+  const res = await fetch(path, { credentials: 'same-origin' });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, tServer(data.error ?? res.statusText), data.error ?? res.statusText, data);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'mileva';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  // Safari zaczyna zapis chwilę po kliknięciu, więc adres zwalniamy później
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 export interface Me {
   loggedIn: boolean; teslaConfigured: boolean; teslaConnected?: boolean; /** Połączone przez poprzednią aplikację Tesli */ teslaReconnect?: boolean; keyUrl?: string;
   user?: { id: number; email: string; name: string | null; isAdmin: boolean; mustChangePassword: boolean; twoFactor?: boolean;
