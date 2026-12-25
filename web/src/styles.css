@@ -58,7 +58,7 @@ input:focus { outline: 2px solid rgba(110,231,255,.5); border-color: transparent
 .sidebar nav a:hover { background: rgba(255,255,255,.05); color: var(--text); }
 .sidebar nav a.active { color: #fff; background: linear-gradient(90deg, rgba(91,140,255,.35), rgba(178,107,255,.18)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
 .topbar, .tabbar { display: none; }
-#account, #api-keys { scroll-margin-top: 24px; }
+#account, #api-keys, #notifications { scroll-margin-top: 24px; }
 
 /* ---------- Konto w prawym górnym rogu ---------- */
 .account { position: relative; flex: none; margin-left: auto; }
@@ -77,6 +77,7 @@ input:focus { outline: 2px solid rgba(110,231,255,.5); border-color: transparent
   background: #10152f; border: 1px solid var(--glass-line); border-radius: 18px; box-shadow: 0 24px 50px rgba(3,5,20,.6); }
 .account-who { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.08); overflow-wrap: anywhere; }
 .account-who small, .account-who span { color: var(--muted); font-size: 12px; }
+.account-who .account-trial { margin-top: 6px; color: var(--text); line-height: 1.4; }
 .account-menu a, .account-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; background: transparent; box-shadow: none; color: var(--text); font-size: 14px; font-weight: 500; text-align: left; }
 .account-menu a:hover, .account-menu button:hover { background: rgba(255,255,255,.07); }
 .account-menu .error { margin: 4px 12px 8px; font-size: 13px; }
@@ -103,7 +104,7 @@ input:focus { outline: 2px solid rgba(110,231,255,.5); border-color: transparent
 .switcher-menu li:hover, .switcher-menu li.active { background: rgba(255,255,255,.07); }
 @keyframes glow { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: #535a86; flex: none; }
-.dot.on { background: var(--c1); box-shadow: 0 0 12px var(--c1); animation: glow 2s infinite; }
+.dot.on { background: var(--ok); box-shadow: 0 0 12px var(--ok); animation: glow 2s infinite; }
 
 /* ---------- Treść ---------- */
 h1 { font-family: var(--display); font-weight: 600; font-size: 30px; letter-spacing: -.02em; margin: 0 0 6px; }
@@ -125,6 +126,7 @@ h3 { margin: 0; font-size: 15px; font-weight: 600; }
 .muted { color: var(--muted); }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); font-size: 13px; }
 .pill.on { color: var(--c1); }
+.pill.on:has(.dot) { color: var(--ok); }
 .pill.off { color: var(--bad); }
 .link { color: #C9CFFF; }
 .link:hover { color: #fff; }
@@ -294,7 +296,7 @@ a.brand:focus-visible { outline: 2px solid var(--c1); outline-offset: 4px; }
   .topbar .icon-btn { display: none; }
   .main > .account { display: none; }
   /* Kotwice w Ustawieniach zatrzymują się pod przyklejonym paskiem */
-  #account, #api-keys { scroll-margin-top: calc(84px + var(--safe-t)); }
+  #account, #api-keys, #notifications { scroll-margin-top: calc(84px + var(--safe-t)); }
   .main { padding: 22px 24px 40px; }
   .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .span2 { grid-column: span 2; }
@@ -416,7 +418,7 @@ select.chip { min-height: 0; padding: 7px 12px; border-radius: 999px; font-size:
 .edit-cost input { width: 90px; padding: 6px 8px; min-height: 0; }
 .edit-cost button { padding: 6px 10px; min-height: 0; }
 .switch-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
-.switch-row input[type=checkbox] { width: 20px; height: 20px; accent-color: #8E7BFF; }
+.switch-row input[type=checkbox] { flex: none; width: 20px; height: 20px; accent-color: #8E7BFF; }
 
 /* 0.9.0: konta użytkowników */
 .stack-form { display: flex; flex-direction: column; gap: 10px; max-width: 380px; }
@@ -696,3 +698,20 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
   .account-grid > section:last-child { padding-bottom: 0; }
   .account-grid > section:not(.wide) .stack-form button, .twofa-intro button { align-self: stretch; width: 100%; }
 }
+
+/* Bateria: raport PDF dla kupującego */
+.report-card { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-top: 16px; }
+.report-card > div { flex: 1 1 320px; }
+.report-card p { margin: 6px 0 0; font-size: 13px; max-width: 70ch; }
+.report-card .switch-row { font-size: 14px; padding: 10px 0 0; cursor: pointer; }
+.report-card .switch-row input { flex: none; }
+
+/* Import historii z Tessie (Ustawienia) */
+.import-sample { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.import-sample li { padding: 8px 0; border-top: 1px solid var(--glass-line); overflow-wrap: anywhere; }
+.import-costs { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+.import-costs legend { font-weight: 600; padding: 0; }
+.import-costs input[type=radio] { width: 20px; height: 20px; flex: none; accent-color: #8E7BFF; }
+.import-row { gap: 12px; padding: 10px 0; border-top: 1px solid var(--glass-line); }
+.import-row button { flex: none; }
+.import-card section h3 { margin: 24px 0 12px; }

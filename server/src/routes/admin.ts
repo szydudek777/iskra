@@ -9,6 +9,7 @@ import { COST_SQL, monthBill, monthDataDays, parseRange, usageReport } from '../
 import { PRICE_PLN } from '../lib/pricing.js';
 import { mailConfigured } from '../lib/mail.js';
 import { getSignup, recentSignups, setSignup } from '../lib/signup.js';
+import { extendTrial, getTrialSettings, refreshPauses, setExempt, setTrialSettings } from '../lib/trial.js';
 import { forgetVehicles } from '../ingest.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
 
@@ -26,6 +27,8 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get('/api/admin/users', async () => {
     const rows = (await query<{ api_cost_month_pln: number }>(
     `SELECT u.id, u.email, u.name, u.is_admin, u.disabled, u.must_change_password, u.totp_enabled, u.created_at, u.last_login_at,
+            u.trial_exempt, u.trial_last_day::text AS trial_last_day, u.paused, u.pause_pending,
+            u.trial_last_day - (now() AT TIME ZONE 'Europe/Warsaw')::date AS trial_days_left,
             EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_connected,
             (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id) AS api_calls,
             (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id AND a.ts >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw') AS api_calls_month,
@@ -64,6 +67,27 @@ export async function adminRoutes(app: FastifyInstance) {
     if (open && !mailConfigured()) return reply.code(409).send({ error: 'Najpierw ustaw pocztę (SMTP) na serwerze' });
     await setSignup({ open, dailyLimit: dailyLimit! });
     return signupState();
+  });
+
+  // Okres próbny: co się dzieje po 14 dniach (dla wszystkich kont) i zmiany przy pojedynczym koncie
+  app.get('/api/admin/trial', async () => getTrialSettings());
+  app.put<{ Body: { afterEnd?: string } }>('/api/admin/trial', async (req, reply) => {
+    const { afterEnd } = req.body ?? {};
+    if (afterEnd !== 'pause' && afterEnd !== 'free') return reply.code(400).send({ error: 'Nieprawidłowe dane w zapytaniu' });
+    await setTrialSettings({ afterEnd });
+    await refreshPauses();
+    return getTrialSettings();
+  });
+  app.patch<{ Params: { id: string }; Body: { exempt?: boolean; addDays?: number } }>('/api/admin/users/:id/trial', async (req, reply) => {
+    const id = Number(req.params.id);
+    const { exempt, addDays } = req.body ?? {};
+    const days = Number.isInteger(addDays) && addDays! >= 1 && addDays! <= 365;
+    if (typeof exempt !== 'boolean' && !days) return reply.code(400).send({ error: 'Nieprawidłowe dane w zapytaniu' });
+    if (!(await query('SELECT 1 FROM users WHERE id=$1', [id])).rowCount) return reply.code(404).send({ error: 'Nie ma takiego konta' });
+    if (typeof exempt === 'boolean') await setExempt(id, exempt);
+    else if (!(await extendTrial(id, addDays!))) return reply.code(409).send({ error: 'Okres próbny tego konta jeszcze nie ruszył' });
+    await refreshPauses();
+    return { ok: true };
   });
 
   // Nowe konto: hasło startowe pokazujemy administratorowi raz; użytkownik zmienia je przy pierwszym logowaniu

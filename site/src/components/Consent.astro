@@ -1,0 +1,19 @@
+---
+/** Pytanie o zgodę na Google Analytics (PL i EN). Działaniem steruje public/zgoda.js. Oba przyciski muszą być równie widoczne. */
+import { GA_ID, SITE_URL } from '../lib/config';
+import { PATHS, type Lang } from '../lib/paths';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = {
+  pl: { label: 'Zgoda na statystyki', text: 'Za Twoją zgodą użyjemy Google Analytics i plików cookie, żeby sprawdzić, które strony są przydatne. Wybór zmienisz w stopce.', more: 'Polityka prywatności', yes: 'Zgadzam się', no: 'Nie zgadzam się' },
+  en: { label: 'Consent to statistics', text: 'With your consent we will use Google Analytics and cookies to see which pages are useful. You can change your choice in the footer.', more: 'Privacy policy', yes: 'I agree', no: 'I do not agree' },
+}[lang];
+---
+<div class="consent" role="region" aria-label={t.label} tabindex="-1" data-consent data-ga={GA_ID} data-host={new URL(SITE_URL).hostname} hidden>
+  <p>{t.text} <a href={PATHS[lang].privacy}>{t.more}</a></p>
+  <div class="consent-btns">
+    <button type="button" data-choice="denied">{t.no}</button>
+    <button type="button" data-choice="granted">{t.yes}</button>
+  </div>
+</div>
+<script is:inline src="/zgoda.js" defer></script>

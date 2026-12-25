@@ -85,7 +85,7 @@ export const FEATURES: Record<Lang, FeaturesText> = {
       },
       {
         id: 'ladowania', nav: 'Ładowania', k: 'Ładowania', t: 'Każde ładowanie z energią i kosztem.',
-        d: 'Ile energii dodano, za ile i gdzie. Ładowania w domu Mileva wycenia sama według Twojej taryfy, a koszt na innych ładowarkach wpiszesz jednym kliknięciem.',
+        d: 'Ile energii dodano, za ile i gdzie. Ładowania w domu Mileva wycenia sama według Twojej taryfy, kwoty z Superchargerów mogą wpisywać się same z konta Tesli, a koszt na innych ładowarkach wpiszesz jednym kliknięciem.',
         p: ['Podsumowanie miesiąca, kwartału i roku', 'Podział na ładowanie AC i DC', 'Najwyższa moc DC i typowa moc AC', 'Ładowania dzień po dniu na wykresie'],
         img: 'ladowania.jpg', alt: 'Ekran ładowań: dodana energia, koszt, wykres ładowań dzień po dniu',
       },
@@ -96,9 +96,15 @@ export const FEATURES: Record<Lang, FeaturesText> = {
         img: 'krzywa-ladowania.jpg', alt: 'Krzywa ładowania DC: moc względem poziomu baterii na tle typowego ładowania',
       },
       {
+        id: 'superchargery', nav: 'Superchargery', k: 'Superchargery', t: 'Prawdziwe rachunki i faktury z Superchargerów.',
+        d: 'Połącz historię Superchargerów z konta Tesli, a zamiast szacunku zobaczysz kwoty z rachunków. Są tu też ładowania sprzed dodania auta do Milevy.',
+        p: ['Miejsce, energia, cena za kWh i kwota każdego ładowania', 'Faktury PDF do pobrania jednym kliknięciem', 'Opłaty dodatkowe, np. za postój, i przeliczenie obcych walut na złote', 'Dobrowolnie: włączasz ją osobną zgodą na stronie Tesli'],
+        img: 'superchargery.jpg', alt: 'Historia Superchargerów w Milevie: miejsce, energia, cena za kWh, koszt i faktura PDF przy każdym ładowaniu',
+      },
+      {
         id: 'bateria', nav: 'Bateria', k: 'Bateria', t: 'Kondycja baterii bez zgadywania.',
         d: 'Pojemność przy 100%, degradacja względem nowej baterii, liczba pełnych cykli i prognoza, na ile lat i kilometrów wystarczy bateria przy Twoim sposobie jazdy.',
-        p: ['Pojemność i degradacja w procentach', 'Pełne cykle i tempo zużycia baterii', 'Temperatura modułów i balans ogniw', 'Energia z ładowania DC i odzysk z hamowania'],
+        p: ['Pojemność i degradacja w procentach', 'Pełne cykle i tempo zużycia baterii', 'Temperatura modułów i balans ogniw', 'Udział szybkiego ładowania DC w całej energii'],
         img: 'bateria.jpg', alt: 'Ekran baterii: pojemność, degradacja, pełne cykle i prognoza żywotności',
       },
       {
@@ -106,6 +112,12 @@ export const FEATURES: Record<Lang, FeaturesText> = {
         d: 'Wykres pojemności baterii od pierwszego dnia z Milevą i temperatura modułów na tle temperatury na zewnątrz. Pod każdym wykresem krótkie wyjaśnienie, co oznacza i skąd są dane.',
         p: ['Pojemność baterii w czasie', 'Temperatura modułów i temperatura na zewnątrz', 'Objaśnienie pod każdym wykresem', 'Dane z komputera baterii (BMS)'],
         img: 'bateria-historia.jpg', alt: 'Wykres pojemności baterii w czasie i temperatury modułów baterii',
+      },
+      {
+        id: 'raport-baterii', nav: 'Raport baterii', k: 'Raport baterii w PDF', t: 'Sprzedajesz auto? Pokaż kupującemu stan baterii.',
+        d: 'Jednym kliknięciem pobierasz dwustronicowy raport z pojemnością, zasięgiem i zmianą w czasie. Są w nim tylko wartości podane przez auto albo Teslę.',
+        p: ['Pojemność i zasięg przy 100% oraz wykres zmian', 'Kondycja według Tesli i gwarancja na baterię, jeśli Tesla je poda', 'Nawyki ładowania i udział szybkiego ładowania DC', 'Bez lokalizacji; pełny numer VIN tylko, jeśli go zaznaczysz'],
+        img: 'raport-baterii.jpg', alt: 'Dwustronicowy raport baterii w PDF: pojemność, zasięg, wykres zmian, gwarancja i nawyki ładowania',
       },
       {
         id: 'aktywnosc', nav: 'Aktywność', k: 'Aktywność', t: 'Co auto robiło, godzina po godzinie.',
@@ -118,6 +130,12 @@ export const FEATURES: Record<Lang, FeaturesText> = {
         d: 'Każda wersja oprogramowania z datą instalacji i czasem, który minął do następnej. Widzisz też, czy czeka nowa aktualizacja.',
         p: ['Zainstalowana wersja', 'Oczekująca aktualizacja', 'Pełna historia wersji', 'Średni odstęp między aktualizacjami'],
         img: 'oprogramowanie.jpg', alt: 'Historia wersji oprogramowania auta z datami instalacji',
+      },
+      {
+        id: 'import-tessie', nav: 'Import z Tessie', k: 'Import historii z Tessie', t: 'Zmieniasz aplikację? Zabierz historię ze sobą.',
+        d: 'Wczytaj jazdy i ładowania z plików CSV wyeksportowanych z Tessie. Najpierw zobaczysz podgląd, a nic nie zapisze się, dopóki nie klikniesz „Importuj”.',
+        p: ['Jazdy i ładowania, w kilometrach albo milach', 'To, co już jest w Milevie, się nie zdubluje', 'Każdy import możesz cofnąć', 'Pliki nie zawierają przebiegu tras ani krzywych ładowania, więc te dane się nie przeniosą'],
+        img: 'import-tessie.jpg', alt: 'Podgląd importu z Tessie: liczba jazd do zaimportowania, pominięte powtórzenia, okres i dystans',
       },
     ],
     phone: {
@@ -137,7 +155,7 @@ export const FEATURES: Record<Lang, FeaturesText> = {
       { t: 'Tylko odczyt', d: 'Mileva nie wysyła do auta żadnych komend. Tylko czyta dane i je analizuje.' },
     ],
     ctaT: 'Chcesz zobaczyć swoją Teslę w Milevie?',
-    ctaD: 'Napisz do nas, a przygotujemy dla Ciebie konto.',
+    ctaD: 'Wypełnij krótki formularz, a przygotujemy dla Ciebie konto.',
     compare: 'Porównanie z innymi aplikacjami',
   },
   en: {
@@ -188,7 +206,7 @@ export const FEATURES: Record<Lang, FeaturesText> = {
       },
       {
         id: 'ladowania', nav: 'Charging', k: 'Charging', t: 'Every charge with energy and cost.',
-        d: 'How much energy was added, for how much and where. Home charging is priced automatically from your tariff; for other chargers you enter the cost in one click.',
+        d: 'How much energy was added, for how much and where. Home charging is priced automatically from your tariff; Supercharger amounts can fill in automatically from your Tesla account, and for other chargers you enter the cost in one click.',
         p: ['Monthly, quarterly and yearly summary', 'AC and DC split', 'Peak DC power and typical AC power', 'Charging day by day on a chart'],
         img: 'ladowania.jpg', alt: 'Charging screen: energy added, cost and a day-by-day charging chart',
       },
@@ -199,9 +217,15 @@ export const FEATURES: Record<Lang, FeaturesText> = {
         img: 'krzywa-ladowania.jpg', alt: 'DC charging curve: power against battery level compared with a typical charge',
       },
       {
+        id: 'superchargery', nav: 'Superchargers', k: 'Superchargers', t: 'Real bills and invoices from Superchargers.',
+        d: 'Connect the Supercharger history from your Tesla account and see billed amounts instead of estimates. It also includes charging from before you added the car to Mileva.',
+        p: ['Place, energy, price per kWh and amount for every charge', 'PDF invoices, one click to download', 'Extra charges such as idle fees, and foreign currencies converted to PLN', 'Optional: you turn it on with a separate consent on Tesla’s website'],
+        img: 'superchargery.jpg', alt: 'Supercharger history in Mileva: place, energy, price per kWh, cost and a PDF invoice for every charge',
+      },
+      {
         id: 'bateria', nav: 'Battery', k: 'Battery', t: 'Battery health without guesswork.',
         d: 'Capacity at 100%, degradation compared with a new battery, full cycles and a forecast of how many years and kilometres the battery will last at your pace.',
-        p: ['Capacity and degradation in percent', 'Full cycles and the pace of battery wear', 'Module temperature and cell balance', 'DC charging energy and regenerative braking'],
+        p: ['Capacity and degradation in percent', 'Full cycles and the pace of battery wear', 'Module temperature and cell balance', 'Share of DC fast charging in all energy'],
         img: 'bateria.jpg', alt: 'Battery screen: capacity, degradation, full cycles and lifetime forecast',
       },
       {
@@ -209,6 +233,12 @@ export const FEATURES: Record<Lang, FeaturesText> = {
         d: 'Battery capacity since your first day with Mileva, and module temperature against the outside temperature. Each chart comes with a short note on what it means and where the data comes from.',
         p: ['Battery capacity over time', 'Module and outside temperature', 'An explanation under every chart', 'Data from the battery computer (BMS)'],
         img: 'bateria-historia.jpg', alt: 'Charts of battery capacity over time and battery module temperature',
+      },
+      {
+        id: 'raport-baterii', nav: 'Battery report', k: 'Battery report as a PDF', t: 'Selling your car? Show the buyer the battery’s condition.',
+        d: 'Download a two-page report with capacity, range and the change over time in one click. It contains only values reported by the car or by Tesla.',
+        p: ['Capacity and range at 100%, with a chart of changes', 'Health according to Tesla and the battery warranty, if Tesla provides them', 'Charging habits and the share of DC fast charging', 'No location; the full VIN only if you tick the box'],
+        img: 'raport-baterii.jpg', alt: 'Two-page battery report PDF: capacity, range, chart of changes, warranty and charging habits',
       },
       {
         id: 'aktywnosc', nav: 'Activity', k: 'Activity', t: 'What the car was doing, hour by hour.',
@@ -221,6 +251,12 @@ export const FEATURES: Record<Lang, FeaturesText> = {
         d: 'Every software version with its install date and how long it stayed until the next one. You also see whether an update is waiting.',
         p: ['Installed version', 'Pending update', 'Full version history', 'Average time between updates'],
         img: 'oprogramowanie.jpg', alt: 'Car software version history with install dates',
+      },
+      {
+        id: 'import-tessie', nav: 'Import from Tessie', k: 'Import history from Tessie', t: 'Switching apps? Take your history with you.',
+        d: 'Load drives and charges from CSV files exported from Tessie. You see a preview first, and nothing is saved until you click “Import”.',
+        p: ['Drives and charges, in kilometres or miles', 'Anything already in Mileva is not duplicated', 'You can undo every import', 'The files do not contain routes or charging curves, so those do not carry over'],
+        img: 'import-tessie.jpg', alt: 'Tessie import preview: number of drives to import, skipped duplicates, period and distance',
       },
     ],
     phone: {
@@ -240,7 +276,7 @@ export const FEATURES: Record<Lang, FeaturesText> = {
       { t: 'Read-only', d: 'Mileva never sends commands to the car. It only reads data and analyses it.' },
     ],
     ctaT: 'Want to see your Tesla in Mileva?',
-    ctaD: 'Write to us and we will set up an account for you.',
+    ctaD: 'Fill in a short form and we will set up an account for you.',
     compare: 'Comparison with other apps',
   },
 };

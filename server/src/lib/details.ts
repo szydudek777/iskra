@@ -12,6 +12,7 @@
  * dlatego parsery czytają kilka wariantów nazw pól.
  */
 import { query } from '../db.js';
+import { isPaused } from './pause.js';
 import { config } from '../config.js';
 import { fleet, partnerToken, SPECS_SCOPE } from './tesla.js';
 import { decodeVin, type VinInfo } from './vin.js';
@@ -410,6 +411,8 @@ export function refreshDetails(userId: number, vin: string, opts: { force?: bool
   const running = inflight.get(vin);
   if (running) return running;
   const p = (async () => {
+    // Konto wstrzymane po okresie próbnym: zostaje to, co już pobraliśmy
+    if (await isPaused(userId)) return;
     const rows = await cacheRows(vin);
     const state = (await query<{ state: VehicleState | null }>('SELECT state FROM vehicle_state WHERE vin=$1', [vin])).rows[0]?.state ?? {};
     const version = cleanVersion(state.Version);
@@ -458,16 +461,17 @@ export interface Lifetime {
   tracked_since: string | null;
 }
 
+/** „Od dodania do Milevy”: bez historii zaimportowanej z innych aplikacji. */
 async function lifetime(vin: string, state: VehicleState): Promise<Lifetime> {
   const b = batterySnapshot(state);
   const r = (await query<{ drives: number; distance: number | null; hours: number | null; charges: number; energy: number | null; fast: number; cost: number | null; since: Date | null }>(
-    `SELECT (SELECT count(*)::int FROM drives WHERE vin=$1) AS drives,
-            (SELECT sum(distance_km)::float8 FROM drives WHERE vin=$1) AS distance,
-            (SELECT (sum(EXTRACT(EPOCH FROM (ended_at - started_at)))/3600)::float8 FROM drives WHERE vin=$1 AND ended_at IS NOT NULL) AS hours,
-            (SELECT count(*)::int FROM charges WHERE vin=$1) AS charges,
-            (SELECT sum(energy_added_kwh)::float8 FROM charges WHERE vin=$1) AS energy,
-            (SELECT count(*)::int FROM charges WHERE vin=$1 AND fast_charger) AS fast,
-            (SELECT sum(cost_pln)::float8 FROM charges WHERE vin=$1) AS cost,
+    `SELECT (SELECT count(*)::int FROM drives WHERE vin=$1 AND import_id IS NULL) AS drives,
+            (SELECT sum(distance_km)::float8 FROM drives WHERE vin=$1 AND import_id IS NULL) AS distance,
+            (SELECT (sum(EXTRACT(EPOCH FROM (ended_at - started_at)))/3600)::float8 FROM drives WHERE vin=$1 AND import_id IS NULL AND ended_at IS NOT NULL) AS hours,
+            (SELECT count(*)::int FROM charges WHERE vin=$1 AND import_id IS NULL) AS charges,
+            (SELECT sum(energy_added_kwh)::float8 FROM charges WHERE vin=$1 AND import_id IS NULL) AS energy,
+            (SELECT count(*)::int FROM charges WHERE vin=$1 AND import_id IS NULL AND fast_charger) AS fast,
+            (SELECT sum(cost_pln)::float8 FROM charges WHERE vin=$1 AND import_id IS NULL) AS cost,
             (SELECT created_at FROM vehicles WHERE vin=$1) AS since`, [vin])).rows[0];
   const odo = b.odometerKm;
   const used = b.lifetimeUsedKwh;

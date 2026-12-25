@@ -2,7 +2,7 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
-## [0.45.2] - 2026-12-24
+## [0.53.3] - 2026-12-25
 
 ### Poprawki
 - Dokumentacja API (`/api/docs`) otwiera się tylko po zalogowaniu. Kto wejdzie bez logowania, trafia na ekran logowania, a po nim wraca do dokumentacji. Link w Ustawieniach przy kluczach API działa jak dotąd.
@@ -10,6 +10,173 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 
 ### Uwagi
 - Bez migracji. Pozostałe trasy i pola v1 bez zmian.
+
+## [0.53.2] - 2026-12-25
+
+### Poprawki
+- Dioda i procent baterii przy nazwie auta w menu zmieniają się na żywo. Dotąd pokazywały stan z chwili otwarcia strony, więc dioda zostawała szara, gdy auto połączyło się później, mimo napisu „Telemetria na żywo” na Panelu.
+- Dioda auta online jest zielona (wcześniej błękitna), w menu i na Panelu.
+- Podgląd na żywo (`/api/live`) jest jeden dla całej aplikacji, a po zerwaniu połączenia strona pobiera bieżący stan aut.
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Publiczne API bez zmian.
+
+## [0.53.1] - 2026-12-25
+
+### Poprawki
+- Bezpieczeństwo, ważne: osoba znająca hasło mogła ominąć weryfikację dwuetapową. Ciasteczko „czeka na kod” miało ten sam podpis co sesja i działało jak ona przez 5 minut. Teraz ma osobny podpis.
+- Błędne kody 2FA w Ustawieniach (nowe kody zapasowe, wyłączenie 2FA) liczą się do tej samej blokady co przy logowaniu.
+- Zgadywanie hasła: 30 prób na 15 minut na jedno konto, niezależnie od adresu IP. Potwierdzanie hasłem w Ustawieniach: 10 prób na 15 minut. Próby są liczone przed sprawdzeniem, więc wysłanie wielu naraz nie omija blokady, a sieć IPv6 /64 liczy się jako jeden adres.
+- Bardzo długi adres e-mail (także w formularzu „Poproś o dostęp”, bez logowania) albo spreparowany plik CSV z Tessie mogły zawiesić serwer na wiele sekund.
+- Wylogowanie, zmiana hasła, blokada konta i unieważnienie klucza API zamykają w ciągu 25 sekund także otwarty podgląd na żywo (`/api/live`, `/api/v1/stream`).
+- Trasy, które za każdym razem pytają Teslę (lista aut, wygląd, stan konfiguracji, włączenie telemetrii): 60 wywołań na godzinę na konto, żeby jedno konto nie wyczerpało wspólnego limitu kosztów.
+- Nazwa auta do 80 znaków, pojemność baterii do 300 kWh. Błędy programu nie pokazują już szczegółów.
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Nikt nie zostanie wylogowany. Pola i trasy publicznego API bez zmian.
+
+## [0.53.0] - 2026-12-25
+
+### Nowe
+- Okres próbny dla nowych kont: 14 dni od pierwszego połączenia konta Tesli. Ile dni zostało, widać w menu konta i w Ustawieniach → Moje konto.
+- Maile z przypomnieniem 3 dni i 1 dzień przed końcem, po polsku albo angielsku (w języku aplikacji).
+- Po okresie próbnym klient nadal się loguje i widzi swoją historię, ale Mileva nie zapisuje nowych danych: wyłącza telemetrię w autach i nie wysyła zapytań do Tesli.
+- Publiczne API: `GET /api/v1/me` ma nowy obiekt `trial` z polami `status`, `last_day`, `days_left`, `data_paused`.
+
+### Administrator
+- Użytkownicy → Konta → Okres próbny: przełącznik, czy po 14 dniach przestać zbierać dane. Po wyłączeniu wstrzymane konta wracają, a telemetria w autach włącza się sama.
+- Przy każdym koncie: „Przedłuż o 7 dni” (wznawia też wstrzymane konto), „Bez limitu” i „Włącz okres próbny”.
+
+### Uwagi
+- Migracja `028_trial.sql`. Konta sprzed tej wersji i administratorzy nie mają limitu.
+- Wyłączenie lub włączenie telemetrii, które się nie uda, serwer ponawia co godzinę przez 3 dni. Przypomnienia wymagają podłączonej poczty.
+- Razem z aplikacją trzeba wdrożyć stronę 0.13.2 (regulamin i polityka prywatności).
+
+## [0.52.0] - 2026-12-25
+
+### Nowe
+- Powiadomienia mailowe o aucie: Ustawienia → Powiadomienia mailowe. Do wyboru: auto stoi otwarte dłużej niż N minut, bateria na postoju spadła poniżej N%, ładowanie się zakończyło, jest nowa aktualizacja oprogramowania. Domyślnie wszystkie są wyłączone, każdy włącza je sam.
+- Maile są w języku aplikacji (polski albo angielski), idą na adres konta i nie zawierają lokalizacji. Jest przycisk „Wyślij próbny mail” i lista ostatnio wysłanych.
+- Publiczne API: nowa trasa `GET /api/v1/notifications` (zakres `history:read`) z polami `id`, `vin`, `kind`, `channel`, `title`, `body`, `sent_at`.
+
+### Administrator
+- Sekcja jest widoczna tylko z podłączoną pocztą. O tym samym zdarzeniu idzie jeden mail, najwyżej 20 na dobę na konto. Nieudaną wysyłkę serwer ponawia przez godzinę, najwyżej 5 razy.
+- Powiadomienia push w przeglądarce nadal są wyłączone (`NOTIFICATIONS_ENABLED`).
+
+### Uwagi
+- Migracja `027_mail_alerts.sql` (nowe kolumny w `notifications_log`). Bez nowych zmiennych i bez zmian w telemetrii aut.
+- Razem z aplikacją trzeba wdrożyć stronę 0.13.1 (polityka prywatności).
+
+## [0.51.1] - 2026-12-25
+
+### Poprawki
+- Superchargery: Mileva pobiera historię tylko u osób, które kliknęły „Połącz historię Superchargerów”. Dotąd wystarczał zakres `vehicle_charging_cmds` w tokenie, a starsze połączenie mogło go mieć bez tej prośby, więc historia pobierała się sama.
+- Publiczne API: `access_granted` w `/api/v1/superchargers` oznacza teraz także tę zgodę.
+
+### Uwagi
+- Migracja `026_supercharger_consent.sql`: kolumna `charging_consent_at` w `tesla_accounts`. Zgoda jest uzupełniona osobom, które łączyły konto Tesli już po wersji 0.48.0 i mają pobraną historię. Migracja nie usuwa pobranych sesji.
+
+## [0.51.0] - 2026-12-25
+
+### Administrator
+- Prośby o dostęp z formularza na stronie produktu (strona 0.12.0) przychodzą mailem na contact@mileva-app.com. „Odpowiedz” pisze od razu do osoby, która prosi. Zgłoszeń nie zapisujemy w bazie.
+- Ochrona przed spamem: 5 zgłoszeń na godzinę z jednego adresu IP, 30 łącznie i ukryte pole dla automatów. Limit jest osobny, więc nie blokuje „Nie pamiętam hasła”.
+
+### Uwagi
+- Kolejność wdrożenia: aplikacja, `docker compose restart caddy` (nowa trasa `POST /api/access-request` na domenie strony), na końcu strona 0.12.0. Restart Caddy to kilka sekund przerwy.
+- Bez migracji i nowych zmiennych. Publiczne API bez zmian.
+
+## [0.50.0] - 2026-12-25
+
+### Nowe
+- „Nie pamiętam hasła” na ekranie logowania (kod z 0.42.0), widoczne po podłączeniu poczty.
+
+### Administrator
+- `scripts/poczta.sh` podłącza pocztę wychodzącą: pyta o dane SMTP, wysyła próbny mail i zapisuje je w `.env` dopiero po potwierdzeniu, że mail dotarł.
+
+### Uwagi
+- Najpierw podłącz pocztę skryptem, potem wdróż tę wersję, bo „Co nowego” zapowiada użytkownikom „Nie pamiętam hasła”. Skrypt działa już z obrazem od 0.42.0.
+- Rejestracja nadal jest wyłączona. Bez migracji i nowych zmiennych. Publiczne API bez zmian.
+
+## [0.49.1] - 2026-12-25
+
+### Poprawki
+- Ponowne łączenie z Teslą: gdy na koncie, na które się zalogowano, nie ma żadnego auta użytkownika, Mileva zostaje przy poprzednim połączeniu i podpowiada, co zrobić. Dotąd np. konto firmowe zapamiętane w przeglądarce podmieniało prywatne. Aby celowo przejść na inne konto, trzeba najpierw odłączyć obecne.
+- Superchargery: komunikat przy koncie firmowym podpowiada ponowne połączenie konta, na którym są auta.
+
+### Uwagi
+- Sprawdzenie to jedno dodatkowe zapytanie o listę aut przy ponownym łączeniu. Bez migracji.
+
+## [0.49.0] - 2026-12-25
+
+### Nowe
+- Bateria: przy „Pobierz PDF” jest checkbox, który umieszcza w raporcie pełny numer VIN. Domyślnie jest odznaczony i raport pokazuje 6 ostatnich znaków.
+
+### Uwagi
+- Bez migracji. Publiczne API bez nowych tras i pól: PDF nie jest dostępny w v1, a `battery/report` dotyczy auta, którego VIN jest w adresie zapytania.
+
+## [0.48.2] - 2026-12-25
+
+### Poprawki
+- Odzysk z rekuperacji pokazujemy tylko wtedy, gdy auto go przysyła: kafelek i seria na wykresie dziennym w Baterii, kafelek w Szczegółach auta i w raporcie PDF. Dotąd był tam zawsze pusty „–”.
+
+### Uwagi
+- Tesla opisuje licznik `LifetimeEnergyGainedRegen` w dokumentacji, ale żadne auto w bazie go nie przysłało (zgłoszenia 398 i 436 w teslamotors/fleet-telemetry). Nadal o niego prosimy, więc pole pojawi się samo, gdy Tesla zacznie go wysyłać.
+- Publiczne API bez zmian: `lifetime_regen_kwh`, `regen_kwh` i `regen_share_pct` zostają i mają wartość `null`.
+
+## [0.48.1] - 2026-12-25
+
+### Poprawki
+- Superchargery: Tesla odrzucała zapytanie o historię (błąd 400, niedozwolone sortowanie). Mileva nie prosi już o sortowanie, a gdy sesje nie przychodzą od najnowszej, czyta wszystkie strony.
+- Konto firmowe Tesli: zamiast „spróbuje ponownie za kilka godzin” widać, że Tesla nie udostępnia mu tej historii (błąd 404). Mileva nie ponawia wtedy zapytań sama; „Odśwież” nadal działa.
+
+## [0.48.0] - 2026-12-25
+
+### Nowe
+- Ładowania: sekcja „Superchargery” z historią z konta Tesli: miejsce, energia, cena za kWh, kwota, opłaty dodatkowe (np. za postój) i faktury PDF do pobrania. Są tu też ładowania sprzed dodania auta do Milevy. Działa z filtrem okresu na górze strony.
+- Prawdziwe koszty: ładowanie zapisane przez Milevę dostaje kwotę z rachunku Tesli zamiast szacunku (oznaczenie „Tesla” przy kwocie). Koszt wpisany ręcznie zostaje. Rachunki w innej walucie przeliczamy po średnim kursie NBP z dnia ładowania.
+- Szczegóły ładowania pokazują rachunek z Superchargera i fakturę.
+- Publiczne API: nowe trasy `GET /api/v1/superchargers` (zakres `history:read`, parametry `period`, `days`, `vin`; pola `period`, `from`, `to`, `access_granted`, `last_sync_at`, `sessions`, `energy_kwh`, `cost_pln`, `other_cost_pln`, `data`) i `GET /api/v1/superchargers/{id}/invoices/{invoice}` (PDF, zakres `location:read`). Nowe pole `cost_source` (`tesla`, `manual`, `estimate`) w ładowaniach.
+
+### Administrator
+- Historia wymaga zakresu `vehicle_charging_cmds` (Vehicle Charging Management). Tesla łączy w nim odczyt historii ze sterowaniem ładowaniem, więc Mileva prosi o niego osobno: tylko osoby, które klikną „Połącz historię Superchargerów”. Zwykłe połączenie konta bez zmian. Mileva wywołuje wyłącznie odczyt.
+- Przed użyciem trzeba zaznaczyć „Vehicle Charging Management” w firmowej aplikacji Tesli („Mileva App”) na developer.tesla.com.
+- Zapytania do Tesli: godzinę po szybkim ładowaniu, potem raz na dobę (do 5 dni), dopóki brakuje rachunku albo faktury, i kontrolnie raz w tygodniu. Każde 50 ładowań i każda faktura to jedno zapytanie (ok. 0,8 gr). W statystykach są w grupie „Ładowanie”.
+
+### Uwagi
+- Migracja `025_superchargers.sql`: tabela `supercharger_sessions` i trzy kolumny w `tesla_accounts`. Faktur PDF nie zapisujemy na serwerze. Bez zgody na lokalizację nazwa Superchargera nie jest zapisywana.
+- Bez nowych zmiennych.
+
+## [0.47.0] - 2026-12-25
+
+### Nowe
+- Bateria: przycisk „Pobierz PDF” tworzy dwustronicowy raport baterii dla kupującego auto, po polsku albo angielsku (według języka aplikacji). Jest w nim pojemność i zasięg przy 100%, wykres i zmiana w okresie pomiarów, kondycja według Tesli, cykle, gwarancja na baterię, nawyki ładowania i tabela miesięcy.
+- Raport zawiera tylko wartości podane przez auto albo Teslę. Pojemności nowej baterii wpisanej w Ustawieniach w nim nie ma, bo sprzedający mógłby nią zawyżyć kondycję. Bez lokalizacji i nazwy auta, a z VIN tylko 6 ostatnich znaków.
+- Zmianę pojemności raport podaje od 28 dni pomiarów (pierwszy tydzień wobec ostatniego), a tempo na miesiąc od 90 dni.
+- Nawyki ładowania liczymy bez ładowań z importu (Tessie), bo plik CSV można zmienić.
+
+### Uwagi
+- Publiczne API: nowa trasa `GET /api/v1/vehicles/{vin}/battery/report` (zakres `vehicles:read`) z polami `generated_at`, `vehicle`, `battery`, `trend`, `lifetime`, `charging`, `warranty`, `months`, `history`.
+- Raport korzysta z tej samej pamięci podręcznej co „Szczegóły auta”: specyfikacja z kondycją (0,40 zł) jest pobierana z Tesli najwyżej raz na 30 dni.
+- Raport powstaje na żądanie i nie jest zapisywany na serwerze. Bez migracji. Nowa zależność serwera: `pdfkit`; kroje pisma (licencja OFL) są w `server/assets/fonts`.
+
+## [0.46.0] - 2026-12-25
+
+### Nowe
+- Ustawienia → „Import historii z Tessie”: wczytanie jazd i ładowań z plików CSV wyeksportowanych z Tessie (kilometry albo mile). Podgląd pokazuje, ile pozycji się zaimportuje, ile już jest w Milevie i których wierszy nie da się odczytać. Nic nie zapisuje się przed kliknięciem „Importuj”, a każdy import można cofnąć.
+- Pozycje, które Mileva już zapisała, są pomijane (pokrycie w czasie co najmniej w połowie krótszej z nich), także przy ponownym wczytaniu pliku.
+- Plik nie zawiera strefy czasowej ani VIN, więc wybiera się je przed importem. Koszty ładowań: kwoty z pliku (w złotych) albo wyliczone z cen Milevy.
+- Zaimportowane jazdy mają adresy i etykiety z Tessie. Filtr „Miejsce” w Jazdach szuka też po adresie.
+
+### Poprawki
+- Daty z innego roku niż bieżący pokazują rok.
+- Lista jazd informuje, że pokazuje najwyżej 500 pozycji naraz.
+
+### Uwagi
+- Migracja `023_imports.sql`: tabela `imports` oraz kolumny `import_id`, `start_address`, `end_address`, `tag` w jazdach i `import_id`, `address` w ładowaniach.
+- Pliki nie zawierają przebiegu tras, krzywych ładowania ani postojów. Historia z importu nie wchodzi do prognozy baterii ani do liczników „Od dodania do Milevy”.
+- Bez zgody na lokalizację adresy i współrzędne z pliku są pomijane, a „usuń historię położenia” kasuje też adresy.
+- Publiczne API: nowa trasa `GET /api/v1/imports`; nowe pola `tag` i `import_id` w jazdach, `import_id` w ładowaniach oraz `address` w położeniu startu, celu i ładowania. Import plików przez API nie jest dostępny, bo klucze są tylko do odczytu.
 
 ## [0.45.1] - 2026-12-24
 

@@ -30,7 +30,7 @@ const jsonld = [
 <Header lang={lang} page={page} />
 <main id="tresc" class="doc legal">
   <h1>{title}</h1>
-  <p class="upd">{t.legalDate}</p>
+  <p class="upd">{t.legalDate[page]}</p>
   <Content />
   <p><a class="back" href={PATHS[lang].home}>← {t.back}</a></p>
 </main>

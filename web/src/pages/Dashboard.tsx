@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Charge, Drive, Summary } from '../api';
+import type { Charge, Drive } from '../api';
 import { useApi } from '../hooks';
-import { useVehicle, useVinPath, vehicleName } from '../vehicle';
+import { useLive, useVehicle, useVinPath, vehicleName } from '../vehicle';
 import GuideVideo from '../components/GuideVideo';
 import { TourButton, useTour } from '../components/Tour';
 import { effColor, gearLabel, fmt, fmtDate, fmtDuration, monthName, place } from '../format';
@@ -15,7 +15,6 @@ import CarPhoto, { carLook, teslaRenders } from '../components/CarPhoto';
 import Tires from '../components/Tires';
 import { getLang, locale, plural, t } from '../i18n';
 
-interface LiveEvent { vin: string; online: boolean; driving: boolean; charging: boolean; summary: Summary; state: Record<string, unknown> }
 interface Month { month: string; wh_per_km: number | null; distance_km?: number | null }
 interface BatteryInfo { derived: { degradationPct: number | null; fullKwh: number | null; referenceKwh: number | null } }
 
@@ -28,7 +27,7 @@ const today = () => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaConnected: boolean; teslaReconnect?: boolean }) {
+export default function Dashboard({ teslaConnected, teslaReconnect, paused }: { teslaConnected: boolean; teslaReconnect?: boolean; paused?: boolean }) {
   const { vehicles, vehicle } = useVehicle();
   const tour = useTour();
   const navigate = useNavigate();
@@ -39,14 +38,8 @@ export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaCon
   const { data: battery } = useApi<BatteryInfo>(useVinPath('/api/battery'));
   const lastId = drives?.find((d) => d.ended_at)?.id;
   const { data: lastDrive } = useApi<{ drive: Drive; points: { lat: number; lon: number }[] }>(lastId ? `/api/drives/${lastId}` : null);
-  const [live, setLive] = useState<Record<string, LiveEvent>>({});
+  const live = useLive();
   const [showRange, setShowRange] = useState(true);
-
-  useEffect(() => {
-    const es = new EventSource('/api/live');
-    es.onmessage = (m) => { const e = JSON.parse(m.data) as LiveEvent; setLive((l) => ({ ...l, [e.vin]: e })); };
-    return () => es.close();
-  }, []);
 
   // Energia ładowania w ostatnich 7 dniach (dzień po dniu)
   const week = useMemo(() => {
@@ -111,6 +104,12 @@ export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaCon
 
   return (
     <>
+      {paused && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <b>{t('Okres próbny się skończył')}</b>
+          <p className="muted" style={{ margin: '6px 0 0' }}>{t('Twoja historia zostaje i możesz ją dalej przeglądać, ale nowe dane z auta się nie zapisują. Chcesz korzystać dalej? Napisz do nas:')}{' '}<a href="mailto:contact@mileva-app.com" style={{ color: 'var(--c1)', textDecoration: 'underline' }}>contact@mileva-app.com</a></p>
+        </div>
+      )}
       {teslaReconnect && (
         <div className="card row between" style={{ marginBottom: 16 }}>
           <span>{t('Połącz ponownie konto Tesli')}</span>
@@ -118,7 +117,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect }: { teslaCon
         </div>
       )}
       {/* Auto dodane, ale bez żadnych danych: zwykle brakuje klucza albo telemetrii (np. po przejściu na telefon) */}
-      {!updated && tour.status !== 'active' && (
+      {!updated && !paused && tour.status !== 'active' && (
         <div className="card row between" style={{ marginBottom: 16 }}>
           <span>{t('Auto jest dodane, ale nie wysłało jeszcze danych. Sprawdź, czy ma klucz Milevy i włączoną telemetrię.')}</span>
           <button type="button" onClick={() => { tour.start('key'); navigate('/settings'); }}>{t('Pokaż krok po kroku')}</button>

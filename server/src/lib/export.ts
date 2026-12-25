@@ -10,12 +10,14 @@ const BY_VIN: [string, string][] = [
   ['vehicle_state', 'SELECT vin, state, online, updated_at FROM vehicle_state WHERE vin = ANY($1::text[])'],
   ['drives', 'SELECT * FROM drives WHERE vin = ANY($1::text[]) ORDER BY started_at'],
   ['charges', 'SELECT * FROM charges WHERE vin = ANY($1::text[]) ORDER BY started_at'],
+  ['supercharger_sessions', 'SELECT * FROM supercharger_sessions WHERE vin = ANY($1::text[]) ORDER BY started_at'],
+  ['imports', 'SELECT id, vin, source, kind, file_name, rows, first_at, last_at, created_at FROM imports WHERE vin = ANY($1::text[]) ORDER BY created_at'],
   ['charge_samples', 'SELECT * FROM charge_samples WHERE vin = ANY($1::text[]) ORDER BY ts'],
   ['positions', 'SELECT * FROM positions WHERE vin = ANY($1::text[]) ORDER BY ts'],
   ['battery_samples', 'SELECT * FROM battery_samples WHERE vin = ANY($1::text[]) ORDER BY ts'],
   ['connectivity_events', 'SELECT * FROM connectivity_events WHERE vin = ANY($1::text[]) ORDER BY ts'],
   ['software_versions', 'SELECT * FROM software_versions WHERE vin = ANY($1::text[]) ORDER BY first_seen'],
-  ['notifications', 'SELECT vin, kind, title, body, sent_at FROM notifications_log WHERE vin = ANY($1::text[]) ORDER BY sent_at'],
+  ['notifications', 'SELECT vin, kind, channel, status, title, body, sent_at FROM notifications_log WHERE vin = ANY($1::text[]) ORDER BY sent_at'],
 ];
 const BY_USER: [string, string][] = [
   ['places', 'SELECT name, lat, lon, price_per_kwh FROM places WHERE user_id=$1 ORDER BY id'],
@@ -28,7 +30,8 @@ export async function* exportUserData(userId: number, vins: string[]): AsyncGene
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const user = (await client.query(
-      `SELECT id, email, name, is_admin, created_at, last_login_at, totp_enabled AS two_factor, location_consent, location_consent_at, terms_accepted_at
+      `SELECT id, email, name, is_admin, created_at, last_login_at, totp_enabled AS two_factor, location_consent, location_consent_at, terms_accepted_at,
+              lang, trial_last_day::text AS trial_last_day, trial_exempt, paused AS data_paused
        FROM users WHERE id=$1`, [userId])).rows[0];
     yield `{"format":"iskra-export-1","exported_at":${JSON.stringify(new Date().toISOString())},"user":${JSON.stringify(user)}`;
     const tables: [string, string, unknown][] = [

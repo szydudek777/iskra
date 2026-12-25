@@ -85,7 +85,7 @@ export async function sendPush(userId: number, title: string, body: string, url 
 /** Wysyła powiadomienie, jeśli takie samo (rodzaj + ref) nie poszło wcześniej. */
 export async function deliver(userId: number, vin: string, a: Alert): Promise<boolean> {
   const dup = await query(
-    `SELECT 1 FROM notifications_log WHERE vin=$1 AND kind=$2 AND ref=$3 LIMIT 1`,
+    `SELECT 1 FROM notifications_log WHERE channel='push' AND vin=$1 AND kind=$2 AND ref=$3 LIMIT 1`,
     [vin, a.kind, a.ref]);
   if (dup.rowCount) return false;
   await query('INSERT INTO notifications_log (vin, kind, ref, title, body) VALUES ($1,$2,$3,$4,$5)', [vin, a.kind, a.ref, a.title, a.body]);

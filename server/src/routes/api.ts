@@ -2,7 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { live } from '../ingest.js';
 import { downsample, findPlace, type Place } from '../lib/geo.js';
-import { assertOwns, oneVin, scope } from '../lib/access.js';
+import { assertOwns, HttpError, oneVin, scope } from '../lib/access.js';
+import { RateLimiter } from '../lib/rateLimit.js';
+import { currentUser } from '../lib/session.js';
 
 const placesList = async (userId: number) => (await query<Place>('SELECT * FROM places WHERE user_id=$1', [userId])).rows;
 import { segmentProfile, type PositionPoint } from '../lib/analysis.js';
@@ -16,6 +18,7 @@ import { analyzeIdle } from '../lib/idle.js';
 import { avgPricePerKwh, avgWhPerKm } from '../lib/stats.js';
 import { fuelPricer } from '../lib/fuelPrices.js';
 import { chargeEfficiency, kmFromEnergy } from '../lib/costs.js';
+import { applyTeslaCosts, COST_SOURCE_SQL } from '../lib/superchargers.js';
 import { monthlyStats } from '../lib/monthly.js';
 import { isPeriod, periodBounds, resolvePeriod, warsawToday } from '../lib/period.js';
 import { bucketFor } from '../lib/chargeSeries.js';
@@ -30,6 +33,12 @@ const periodSql = (p?: string) => {
 };
 
 export async function apiRoutes(app: FastifyInstance) {
+  // Te trasy przy każdym wywołaniu pytają Teslę (płatne, a limit kosztów jest wspólny dla wszystkich kont)
+  const teslaCalls = new RateLimiter(60, 3600_000);
+  const teslaLimit = (userId: number) => {
+    if (!teslaCalls.hit(String(userId)).ok) throw new HttpError(429, 'Za dużo zapytań do Tesli w ciągu godziny. Spróbuj później');
+  };
+
   app.get('/api/vehicles', async (req) => {
     const r = await query(
       `SELECT v.*, s.state, s.online, s.updated_at FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
@@ -45,6 +54,7 @@ export async function apiRoutes(app: FastifyInstance) {
   });
 
   app.post('/api/vehicles/sync', async (req) => {
+    teslaLimit(req.user.id);
     const vehicles = await syncVehicles(req.user.id);
     // Wygląd nowych aut pobieramy w tle, żeby nie wydłużać odświeżania listy
     for (const v of vehicles) if (!v.taken) refreshLook(req.user.id, v.vin).catch((e) => console.warn('wygląd auta', v.vin, e.message));
@@ -54,6 +64,7 @@ export async function apiRoutes(app: FastifyInstance) {
   // Ponowne pobranie koloru, felg i wersji auta z Tesli (przycisk w Ustawieniach)
   app.post<{ Params: { vin: string } }>('/api/vehicles/:vin/look', async (req) => {
     assertOwns(req, req.params.vin);
+    teslaLimit(req.user.id);
     const online = (await query<{ online: boolean | null }>('SELECT online FROM vehicle_state WHERE vin=$1', [req.params.vin])).rows[0]?.online;
     return refreshLook(req.user.id, req.params.vin, !!online);
   });
@@ -69,6 +80,7 @@ export async function apiRoutes(app: FastifyInstance) {
   app.get<{ Params: { vin: string } }>('/api/vehicles/:vin/setup', async (req) => {
     const vin = req.params.vin;
     assertOwns(req, vin);
+    teslaLimit(req.user.id);
     const [keys, telemetry] = await Promise.all([
       keyStatus(req.user.id, [vin]).catch(() => ({} as Record<string, boolean | null>)),
       telemetryStatus(req.user.id, vin).catch((e) => ({ error: String((e as Error).message ?? e) })),
@@ -85,6 +97,7 @@ export async function apiRoutes(app: FastifyInstance) {
   });
   app.post<{ Params: { vin: string } }>('/api/vehicles/:vin/telemetry', async (req) => {
     assertOwns(req, req.params.vin);
+    teslaLimit(req.user.id);
     const r = await configureTelemetry(req.user.id, [req.params.vin]);
     const skipped = r.response?.skipped_vehicles ?? {};
     const reasons = Object.entries(skipped).filter(([, v]) => v?.includes(req.params.vin)).map(([k]) => k);
@@ -94,6 +107,8 @@ export async function apiRoutes(app: FastifyInstance) {
   app.patch<{ Params: { vin: string }; Body: { name?: string; battery_kwh?: number; look?: string; tesla_image?: boolean } }>('/api/vehicles/:vin', async (req) => {
     assertOwns(req, req.params.vin);
     const { name, battery_kwh, look, tesla_image } = req.body ?? {};
+    if (name != null && (typeof name !== 'string' || name.length > 80)) throw new HttpError(400, 'Nazwa auta może mieć najwyżej 80 znaków');
+    if (battery_kwh != null && !(typeof battery_kwh === 'number' && battery_kwh > 0 && battery_kwh <= 300)) throw new HttpError(400, 'Pojemność baterii: od 0 do 300 kWh');
     await query('UPDATE vehicles SET name=COALESCE($2,name), battery_kwh=COALESCE($3,battery_kwh) WHERE vin=$1', [req.params.vin, name?.trim() || null, battery_kwh ?? null]);
     // Puste = zdjęcie dobierane automatycznie po modelu i roczniku
     if (look !== undefined) await query('UPDATE vehicles SET look=$2 WHERE vin=$1', [req.params.vin, ['m3', 'my', 'myj'].includes(look) ? look : null]);
@@ -110,7 +125,10 @@ export async function apiRoutes(app: FastifyInstance) {
     const mine = new Set(req.vins);
     const onState = (e: { vin: string; state: Record<string, unknown> }) => { if (mine.has(e.vin)) send({ ...e, summary: snapshot(e.state) }); };
     live.on('state', onState);
-    const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25_000);
+    // Przy każdym pingu sprawdzamy sesję jeszcze raz: wylogowanie, zmiana hasła i blokada konta zamykają też otwarty podgląd
+    const ping = setInterval(() => {
+      currentUser(req).then((u) => { if (u) reply.raw.write(': ping\n\n'); else reply.raw.end(); }).catch((e) => req.log.warn(e));
+    }, 25_000);
     req.raw.on('close', () => { live.off('state', onState); clearInterval(ping); });
   });
 
@@ -136,7 +154,8 @@ export async function apiRoutes(app: FastifyInstance) {
            AND ($5::real IS NULL OR d.distance_km >= $5) AND ($6::real IS NULL OR d.distance_km <= $6)
            AND ($7::timestamptz IS NULL OR d.started_at >= $7) AND ($8::timestamptz IS NULL OR d.started_at < $8)
        ) x
-       WHERE ($9::text IS NULL OR x.start_place ILIKE '%' || $9 || '%' OR x.end_place ILIKE '%' || $9 || '%')
+       WHERE ($9::text IS NULL OR x.start_place ILIKE '%' || $9 || '%' OR x.end_place ILIKE '%' || $9 || '%'
+         OR x.start_address ILIKE '%' || $9 || '%' OR x.end_address ILIKE '%' || $9 || '%')
        ORDER BY ${order} LIMIT $3`,
       [vins, req.query.before ?? null, limit, route_key ?? null,
         numOrNull(req.query.min_km), numOrNull(req.query.max_km), dateOrNull(req.query.from), dateOrNull(req.query.to),
@@ -180,7 +199,7 @@ export async function apiRoutes(app: FastifyInstance) {
     const range = req.query.period || req.query.days
       ? await resolvePeriod(req.query.period, Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 3650)) : null;
     const r = await query(
-      `SELECT c.*, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min,
+      `SELECT c.*, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min, ${COST_SOURCE_SQL} AS cost_source,
               (SELECT name FROM places p WHERE p.user_id=$3 AND c.lat IS NOT NULL AND
                 6371000*2*asin(sqrt(power(sin(radians(p.lat-c.lat)/2),2)+cos(radians(c.lat))*cos(radians(p.lat))*power(sin(radians(p.lon-c.lon)/2),2))) <= p.radius_m LIMIT 1) AS place,
               -- Starsze ładowania nie mają energii baterii na starcie/końcu: bierzemy najbliższe próbki baterii
@@ -223,10 +242,11 @@ export async function apiRoutes(app: FastifyInstance) {
       if (ch.energy_added_kwh === null) return reply.code(400).send({ error: 'To ładowanie nie ma zapisanej energii, podaj kwotę' });
       await query('UPDATE charges SET cost_pln=$2, cost_manual=true WHERE id=$1', [ch.id, Number(ch.energy_added_kwh) * Number(price_per_kwh)]);
     } else if (cost_pln === null && (price_per_kwh === null || price_per_kwh === undefined)) {
-      // Przywróć koszt liczony z ceny miejsca / domyślnej
+      // Przywróć koszt automatyczny: z rachunku Tesli, a bez niego z ceny miejsca / domyślnej
       const place = ch.lat !== null ? findPlace(await placesList(req.user.id), ch.lat, ch.lon) : undefined;
       const price = place?.price_per_kwh ?? (ch.fast_charger ? config.defaultFastPricePerKwh : config.defaultPricePerKwh);
       await query('UPDATE charges SET cost_pln=$2, cost_manual=false WHERE id=$1', [ch.id, ch.energy_added_kwh !== null ? Number(ch.energy_added_kwh) * price : null]);
+      await applyTeslaCosts({ chargeId: ch.id });
     } else return reply.code(400).send({ error: 'Podaj kwotę w zł albo cenę za kWh' });
     return (await query('SELECT * FROM charges WHERE id=$1', [ch.id])).rows[0];
   });

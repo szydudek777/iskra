@@ -14,20 +14,23 @@ Podstawy prawne to art. 6 ust. 1 RODO: lit. a (zgoda), lit. b (umowa), lit. c (o
 
 | Dane | Cel | Podstawa | Jak długo |
 | --- | --- | --- | --- |
-| **Konto:** e-mail, nazwa, skrót hasła, zaszyfrowany sekret logowania dwuetapowego, skróty kodów zapasowych, daty założenia konta i ostatniego logowania | Prowadzenie konta, logowanie, ochrona przed włamaniem | b, f | Do usunięcia konta |
+| **Konto:** e-mail, nazwa, skrót hasła, zaszyfrowany sekret logowania dwuetapowego, skróty kodów zapasowych, daty założenia konta i ostatniego logowania, język, koniec okresu próbnego | Prowadzenie konta, logowanie, przypomnienia o końcu okresu próbnego, ochrona przed włamaniem | b, f | Do usunięcia konta |
 | **Sesje:** identyfikatory wylogowanych sesji | Unieważnienie sesji po wylogowaniu | f | Najwyżej 30 dni |
 | **Połączenie z Teslą:** zaszyfrowane klucze dostępu do Konta Tesla (bez hasła) | Pobieranie danych Twoich aut | b | Do odłączenia Konta Tesla lub usunięcia konta |
 | **Auta:** VIN, nazwa, model, wersja i kolor, oprogramowanie, gwarancja, historia serwisowa i specyfikacja | Pokazanie aut i ich szczegółów | b | Do usunięcia danych auta lub konta |
 | **Stan auta:** bateria, zasięg, ładowania, przebieg, jazdy, temperatury, zamki, okna, opony, tryb Sentry, klimatyzacja, łączność | Panel, historia, statystyki | b | Do usunięcia danych auta lub konta |
 | **Lokalizacja:** pozycje GPS, trasy, miejsca postoju i ładowania, zapisane miejsca (np. Dom) | Mapy, koszty ładowania w miejscach, pozycja na panelu | a | Do usunięcia historii położenia (także przy wycofaniu zgody) lub konta |
+| **Historia Superchargerów** (tylko gdy ją włączysz): daty, energia, opłaty, dane do pobrania faktur i, przy zgodzie na lokalizację, nazwa miejsca, także z okresu przed dodaniem auta. Samych faktur nie przechowujemy, pobieramy je z Tesli na Twoje żądanie | Prawdziwe koszty ładowania i faktury | b, a (miejsce) | Do usunięcia danych auta lub konta, a miejsce także do usunięcia historii położenia |
 | **Ustawienia:** ceny energii, porównanie z autem spalinowym | Wyliczanie kosztów, działanie aplikacji | b | Do usunięcia konta |
 | **Klucze API:** nazwa, początek i skrót klucza, uprawnienia, data ostatniego użycia | Dostęp Twoich integracji do Twoich danych | b | Do usunięcia konta |
-| **Powiadomienia** (funkcja obecnie wyłączona, nic nie wysyłamy): adres subskrypcji i typ przeglądarki, ustawienia i dziennik powiadomień z okresu, gdy działała | Możliwość przywrócenia powiadomień na urządzeniach, na których je włączono | f | Do usunięcia konta, a dziennik także do usunięcia danych auta. Na Twoją prośbę usuniemy je wcześniej |
+| **Powiadomienia mailowe** (tylko gdy je włączysz): wybrane rodzaje, język oraz dziennik wysłanych wiadomości z nazwą auta i treścią, np. o otwartym aucie, poziomie baterii lub zakończonym ładowaniu, bez lokalizacji | Wysyłanie wybranych przez Ciebie powiadomień na adres konta | b | Do usunięcia konta, a dziennik także do usunięcia danych auta |
+| **Powiadomienia w przeglądarce** (obecnie wyłączone, nic tak nie wysyłamy): adres subskrypcji i typ przeglądarki, ustawienia i dziennik z okresu, gdy działały | Możliwość przywrócenia powiadomień na urządzeniach, na których je włączono | f | Do usunięcia konta, a dziennik także do usunięcia danych auta. Na Twoją prośbę usuniemy je wcześniej |
 | **Statystyki zapytań do Tesli:** czas, rodzaj i wynik zapytania, dzienna liczba sygnałów z auta | Kontrola kosztów, które płacimy Tesli, wykrywanie awarii | f | 400 dni; po usunięciu konta bez powiązania z Tobą i z VIN |
 | **Płatności** (od uruchomienia sprzedaży): dane do faktury, historia transakcji, bez danych karty | Rozliczenia i obowiązki podatkowe | b, c | 5 lat od końca roku, w którym minął termin płatności podatku |
-| **Korespondencja:** adres e-mail i treść wiadomości do nas | Odpowiedzi, zakładanie kont, reklamacje, obrona przed roszczeniami | b, f | Do 3 lat od zakończenia sprawy |
+| **Korespondencja:** adres e-mail i treść wiadomości do nas, także z formularza „Poproś o dostęp” (imię i wiadomość są nieobowiązkowe) | Odpowiedzi, zakładanie kont, reklamacje, obrona przed roszczeniami | b, f | Do 3 lat od zakończenia sprawy |
 | **Logi techniczne:** adres IP, czas, wywołany adres bez parametrów, błędy | Bezpieczeństwo i usuwanie awarii | f | Logi aplikacji kasujemy przy jej aktualizacji; pozostałe do usunięcia przy pracach na serwerze, nie dłużej, niż są potrzebne do tego celu |
 | **Kopie zapasowe bazy** | Odtworzenie danych po awarii | f | 14 dni |
+| **Statystyki strony mileva-app.com** (tylko za Twoją zgodą): losowy identyfikator z pliku cookie, odwiedzone podstrony, kliknięcia i fakt wysłania formularza (bez jego treści), źródło wejścia, rodzaj urządzenia i przeglądarki, przybliżona lokalizacja (kraj, miasto) | Sprawdzenie, które treści są przydatne i skąd trafiają do nas odwiedzający | a | Najwyżej 14 miesięcy |
 
 Podanie e-maila i połączenie Konta Tesla jest dobrowolne, ale bez nich Mileva nie może działać. Nie zbieramy nagrań z kamer auta. Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym przetwarzaniu, które wywoływałyby skutki prawne lub podobnie istotne.
 
@@ -36,7 +39,7 @@ Podanie e-maila i połączenie Konta Tesla jest dobrowolne, ale bez nich Mileva 
 1. Dokładną lokalizację auta zapisujemy tylko za Twoją wyraźną zgodą, o którą Mileva pyta po pierwszym zalogowaniu. Bez zgody pokazujemy baterię, ładowania, przebieg i zużycie energii, ale bez map i miejsc.
 2. Zgodę wycofasz w każdej chwili w Ustawieniach → Prywatność i dane. Możesz przy tym usunąć całą historię położenia. Wycofanie zgody nie wpływa na zgodność z prawem wcześniejszego przetwarzania.
 3. Jeżeli z Twojego auta korzystają inne osoby, Mileva zapisuje także ich trasy. Powiedz im o tym, zanim połączysz auto.
-4. Mileva prosi Teslę tylko o dostęp do odczytu danych auta i jego lokalizacji. Nie wysyła do auta poleceń, np. otwarcia drzwi. Do auta trafia jedynie podpisana konfiguracja wysyłania danych, którą włączasz sam po dodaniu klucza Milevy.
+4. Mileva prosi Teslę o dostęp do odczytu danych auta i jego lokalizacji. Jeśli sam włączysz historię Superchargerów, poprosi też o uprawnienie do zarządzania ładowaniem, bo Tesla nie udostępnia tej historii z węższym uprawnieniem. Mileva używa go tylko do odczytu historii i faktur. Nie wysyła do auta poleceń, np. otwarcia drzwi lub rozpoczęcia ładowania. Do auta trafia jedynie podpisana konfiguracja wysyłania danych, którą włączasz sam po dodaniu klucza Milevy.
 5. Konta połączone z Teslą przed 19 grudnia 2026 r. mogły przyznać Milevie także uprawnienia do poleceń. Mileva z nich nie korzysta. Możesz je cofnąć na swoim Koncie Tesla i połączyć je z Milevą ponownie.
 6. Dostęp Milevy do aut cofniesz w Ustawieniach, na Koncie Tesla albo usuwając klucz Milevy z auta. Przy odłączeniu w Ustawieniach decydujesz, czy usunąć zebraną historię.
 
@@ -49,8 +52,9 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 | **OVHcloud** (hosting) | Dane przechowywane na serwerze | Podmiot przetwarzający; serwer we Włoszech |
 | **Tesla, Inc.** i jej spółki | Informację, że łączysz auto z Milevą, oraz nasze zapytania o dane auta | Odrębny administrator; UE i USA |
 | **Tesla** (serwer obrazków auta) | Adres IP Twojej przeglądarki i kody wersji auta, bez VIN | Odrębny administrator; UE i USA |
-| **Zoho** (poczta e-mail) | Adres e-mail i treść korespondencji z nami | Podmiot przetwarzający; centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
+| **Zoho** (poczta e-mail i wysyłka wiadomości z aplikacji) | Adres e-mail i treść korespondencji z nami, zgłoszeń z formularza na stronie oraz wiadomości wysyłanych przez Milevę, np. z linkiem do nowego hasła, z powiadomieniem o aucie lub z przypomnieniem o końcu okresu próbnego | Podmiot przetwarzający; centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
 | **Operator płatności** (od uruchomienia sprzedaży) | Dane do płatności | Podamy jego nazwę w tej Polityce przed uruchomieniem sprzedaży |
+| **Google Ireland Limited** (Google Analytics na mileva-app.com, tylko za Twoją zgodą) | Statystyki odwiedzin strony opisane w §2 i adres IP Twojej przeglądarki, bez danych konta i auta | Podmiot przetwarzający; UE i USA |
 
 1. Do 21 grudnia 2026 r. aplikacja działała na serwerze OVHcloud w Singapurze. Kopia danych z tego dnia pozostaje tam wyłącznie na wypadek awarii po przeprowadzce. Usuniemy ją najpóźniej 4 stycznia 2027 r.
 2. Dane możemy przekazać organom państwowym, gdy wymaga tego prawo, oraz naszym doradcom prawnym i księgowym w niezbędnym zakresie.
@@ -59,7 +63,9 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 
 ## §5. Pliki cookie i strona mileva-app.com
 
-Strona mileva-app.com nie używa plików cookie, analityki, reklam ani zewnętrznych czcionek i skryptów. Aplikacja używa tylko plików niezbędnych do działania, dlatego nie prosimy o zgodę na cookie.
+Strona mileva-app.com używa Google Analytics tylko za Twoją zgodą. Dopóki się nie zgodzisz, skrypt Google się nie ładuje i nic do Google nie wysyłamy. Zgodę wycofasz w każdej chwili przyciskiem „Ustawienia cookie” w stopce, a wtedy usuniemy też pliki cookie Google Analytics. Funkcje reklamowe Google są wyłączone. O wybór zapytamy ponownie po 180 dniach.
+
+Aplikacja używa tylko plików niezbędnych do działania i nie ma w niej Google Analytics, dlatego nie prosi o zgodę na cookie.
 
 | Nazwa lub miejsce | Do czego służy | Jak długo |
 | --- | --- | --- |
@@ -68,6 +74,8 @@ Strona mileva-app.com nie używa plików cookie, analityki, reklam ani zewnętrz
 | **Cookie zaufanego urządzenia** | Pomija kod na urządzeniu, które oznaczysz jako zaufane | 30 dni |
 | **Cookie łączenia z Teslą** | Chroni łączenie Konta Tesla przed podszyciem się | 10 minut |
 | **Pamięć przeglądarki** | Pamięta język, wybrane auto, postęp samouczka i czas ostatniej aktywności (do automatycznego wylogowania) | Do wyczyszczenia danych przeglądarki |
+| **`_ga` i `_ga_…`** (strona, tylko za zgodą) | Google Analytics: odróżniają odwiedzających i wizyty | 180 dni od ostatniej wizyty lub do wycofania zgody |
+| **Pamięć przeglądarki na stronie** | Pamięta Twój wybór w sprawie Google Analytics | Do zmiany wyboru lub wyczyszczenia danych przeglądarki; po 180 dniach pytamy ponownie |
 
 ## §6. Twoje prawa
 
@@ -82,4 +90,4 @@ Strona mileva-app.com nie używa plików cookie, analityki, reklam ani zewnętrz
 1. Dane chronimy m.in. przez szyfrowane połączenie, przechowywanie haseł i kluczy API tylko jako skrótów, szyfrowanie kluczy dostępu do Konta Tesla, logowanie dwuetapowe, blokadę po wielu nieudanych próbach, automatyczne wylogowanie oraz oddzielenie danych użytkowników.
 2. Jeżeli naruszenie ochrony danych może powodować wysokie ryzyko dla Twoich praw, poinformujemy Cię o nim bez zbędnej zwłoki.
 3. Politykę możemy zmienić, np. gdy dodamy funkcję lub dostawcę. O istotnych zmianach poinformujemy e-mailem co najmniej 14 dni wcześniej. Nowy sposób wykorzystania danych, który wymaga zgody, zacznie się dopiero po jej udzieleniu.
-4. Ta wersja obowiązuje od 23 grudnia 2026 r.
+4. Ta wersja obowiązuje od 25 grudnia 2026 r.

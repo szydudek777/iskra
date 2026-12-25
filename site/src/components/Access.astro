@@ -1,0 +1,53 @@
+---
+/** Formularz „Poproś o dostęp” (PL i EN). Wysyła go public/dostep.js do aplikacji (POST /api/access-request). */
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { CONTACT_EMAIL } from '../lib/config';
+import { PATHS, type Lang } from '../lib/paths';
+import { breadcrumb, pageNode } from '../lib/schema';
+import { ACCESS } from '../i18n/access';
+import pl from '../i18n/pl';
+import en from '../i18n/en';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = lang === 'pl' ? pl : en;
+const a = ACCESS[lang];
+const path = PATHS[lang].access;
+const mail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(a.mailSubject)}`;
+const jsonld = [
+  pageNode(lang, path, a.metaTitle, a.metaDesc),
+  breadcrumb(lang, [{ name: 'Mileva', path: PATHS[lang].home }, { name: a.title, path }]),
+];
+---
+<Base lang={lang} title={a.metaTitle} description={a.metaDesc} alt={{ pl: PATHS.pl.access, en: PATHS.en.access }} jsonld={jsonld}>
+<a class="skip" href="#tresc">{t.skip}</a>
+<div class="page"><div class="glow g1" aria-hidden="true"></div><div class="wrap">
+<Header lang={lang} page="access" />
+<main id="tresc" class="doc access">
+  <h1>{a.title}</h1>
+  <p>{a.lead}</p>
+  <noscript><p>{a.noJs} <a href={mail}>{CONTACT_EMAIL}</a></p></noscript>
+  {/* Przycisk włącza skrypt: bez niego formularz nie ma jak się wysłać */}
+  <form class="card" method="post" action="/api/access-request" data-access data-lang={lang}>
+    <label>{a.email}<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
+    <label><span>{a.name} <small>{a.optional}</small></span><input name="name" autocomplete="name" maxlength="80" /></label>
+    <label><span>{a.message} <small>{a.optional}</small></span><textarea name="message" rows="4" maxlength="1000" placeholder={a.messageHint}></textarea></label>
+    <div class="trap" aria-hidden="true"><label>Topic<input name="topic" tabindex="-1" autocomplete="off" /></label></div>
+    <p class="src">{a.legal[0]} <a href={PATHS[lang].privacy}>{a.legal[1]}</a>{a.legal[2]} <a href={PATHS[lang].terms}>{a.legal[3]}</a>.</p>
+    <button class="btn grad" type="submit" disabled data-busy={a.sending}>{a.send}</button>
+    <p class="err" role="alert" data-err hidden><span data-text></span> <a href={mail}>{CONTACT_EMAIL}</a></p>
+    <template data-msg="limit">{a.errLimit}</template>
+    <template data-msg="invalid">{a.errInvalid}</template>
+    <template data-msg="fail">{a.errFail}</template>
+  </form>
+  <div class="card done" data-done tabindex="-1" hidden>
+    <h2>{a.doneT}</h2>
+    <p>{a.doneD}</p>
+    <p><a class="back" href={PATHS[lang].home}>← {t.back}</a></p>
+  </div>
+</main>
+<Footer lang={lang} />
+</div></div>
+<script is:inline src="/dostep.js" defer></script>
+</Base>

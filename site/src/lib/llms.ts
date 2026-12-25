@@ -29,14 +29,15 @@ function links() {
 
 - [Mileva – home page (English)](${abs(PATHS.en.home)}): features, security, getting started, pricing, FAQ
 - [Mileva – strona główna (polski)](${abs(PATHS.pl.home)}): funkcje, bezpieczeństwo, jak zacząć, cennik, FAQ
-- [Mileva features (English)](${abs(PATHS.en.features)}): every part of the app with screenshots: dashboard, drives, heatmap, costs, consumption, charging curve, battery health, activity, software updates
+- [Mileva features (English)](${abs(PATHS.en.features)}): every part of the app with screenshots: dashboard, drives, heatmap, costs, consumption, Supercharger bills and invoices, charging curve, battery health, battery report PDF, import from Tessie, activity, software updates
 - [Funkcje Milevy (polski)](${abs(PATHS.pl.features)}): wszystkie części aplikacji ze zrzutami ekranu
 - [Mileva vs Tessie, TeslaFi, TeslaMate and TezLab](${abs(PATHS.en.compare)}): fair comparison of Tesla statistics apps
 - [Mileva a Tessie, TeslaFi, TeslaMate i TezLab](${abs(PATHS.pl.compare)}): porównanie po polsku
 ${GUIDES.map((g) => `- [${g.title}](${abs(g.path)}): ${g.description}`).join('\n')}
 - [Terms of service](${abs(PATHS.en.terms)}) / [Regulamin](${abs(PATHS.pl.terms)})
 - [Privacy policy](${abs(PATHS.en.privacy)}) / [Polityka prywatności](${abs(PATHS.pl.privacy)})
-- [Web app (sign in; new accounts on request by e-mail)](${APP_URL})
+- [Request access](${abs(PATHS.en.access)}) / [Poproś o dostęp](${abs(PATHS.pl.access)}): form for new accounts, 14 days free
+- [Web app (sign in)](${APP_URL})
 
 ## Optional
 

@@ -56,7 +56,7 @@
 
 ## §5. Opłaty i Subskrypcja
 
-1. Do dnia uruchomienia sprzedaży Subskrypcji korzystanie z Serwisu jest bezpłatne, a Usługodawca nie zbiera danych do płatności.
+1. Do dnia uruchomienia sprzedaży Subskrypcji korzystanie z Serwisu jest bezpłatne, a Usługodawca nie zbiera danych do płatności. Nowy Użytkownik ma w tym czasie pełny dostęp przez 14 dni od połączenia Konta Tesla. Potem Serwis przestaje zapisywać nowe dane Pojazdów, a Użytkownik nadal może przeglądać i pobrać zebraną historię. Usługodawca może bezpłatnie przedłużyć ten okres. Ograniczenie nie dotyczy Kont założonych przed 25 grudnia 2026 r.
 2. O uruchomieniu sprzedaży i cenach Usługodawca informuje Użytkowników e-mailem co najmniej 14 dni wcześniej. Subskrypcja nigdy nie zaczyna się sama: wymaga wyraźnego zamówienia z obowiązkiem zapłaty. Postanowienia ust. 3–9 stosuje się od dnia uruchomienia sprzedaży.
 3. Nowy Użytkownik może korzystać z Serwisu bezpłatnie przez 14 dni, raz na osobę. Dalsze korzystanie wymaga Subskrypcji.
 4. Ceny podaje cennik na stronie mileva-app.com i ekran zamówienia. Są to ceny brutto, z podatkiem VAT. Opłata zależy od liczby Pojazdów.
@@ -120,7 +120,7 @@
 1. Usługodawca może zmienić Regulamin z ważnych przyczyn: zmiany przepisów, zmiany warunków Tesli lub Operatora Płatności, zmiany funkcji Serwisu albo względów bezpieczeństwa. Informuje o tym e-mailem co najmniej 14 dni przed wejściem zmiany w życie. Użytkownik, który jej nie akceptuje, może rozwiązać umowę przed tym terminem.
 2. Stosuje się prawo polskie. Nie pozbawia to Konsumenta ochrony, którą dają mu bezwzględnie obowiązujące przepisy państwa jego zwykłego pobytu.
 3. Regulamin jest dostępny w języku polskim i angielskim. W razie rozbieżności rozstrzyga wersja polska, o ile nie narusza to praw Konsumenta.
-4. Regulamin obowiązuje od 23 grudnia 2026 r.
+4. Regulamin obowiązuje od 25 grudnia 2026 r.
 
 ## Załącznik nr 1. Wzór odstąpienia od umowy
 

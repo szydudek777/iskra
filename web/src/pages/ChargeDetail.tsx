@@ -4,6 +4,7 @@ import { MOTION } from '../motion';
 import type { ChargeCurve } from '../api';
 import { useApi } from '../hooks';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
+import { InvoiceLinks, money } from '../components/Superchargers';
 import Stat from '../components/Stat';
 import { clockTicks, fmtClock } from '../clock';
 import { t, tServer } from '../i18n';
@@ -18,7 +19,7 @@ export default function ChargeDetail() {
   const { data, error } = useApi<ChargeCurve>(`/api/charges/${id}/curve`);
   if (error) return <p className="error">{error}</p>;
   if (!data) return null;
-  const { charge: c, stats: s, source, points, bins, typical, comparison, insights } = data;
+  const { charge: c, stats: s, source, points, bins, typical, comparison, insights, superchargers } = data;
   const fast = !!c.fast_charger;
   // Typowa krzywa ma przedziały co 5%: rysujemy ją w środku przedziału
   const typ = typical.bins.map((b) => ({ soc: Math.min(100, b.soc + 2.5), typical: b.power_kw }));
@@ -38,11 +39,25 @@ export default function ChargeDetail() {
       <p><Link to="/charges" className="muted">{t('← Ładowania')}</Link></p>
       <h1>{t('Krzywa ładowania')}</h1>
       <p className="muted">
-        {place(c.place, c.lat, c.lon)}{fast && <span className="pill" style={{ marginLeft: 6 }}>DC</span>} · {fmtDate(c.started_at)} – {fmtDate(c.ended_at)}
+        {place(c.place, c.lat, c.lon, c.address)}{fast && <span className="pill" style={{ marginLeft: 6 }}>DC</span>} · {fmtDate(c.started_at)} – {fmtDate(c.ended_at)}
       </p>
 
+      {superchargers.map((x) => (
+        <div className="card row between" key={x.id} style={{ marginBottom: 14 }}>
+          <div>
+            <b>{t('Rachunek z Superchargera')}: {money(x.total_cost, x.currency)}</b>
+            <div className="muted" style={{ fontSize: 13 }}>
+              {[fmt(x.energy_kwh, 1, 'kWh'), x.price_per_kwh !== null && `${money(x.price_per_kwh, x.currency)}/kWh`,
+                !!x.other_cost && t('w tym opłaty dodatkowe {v}', { v: money(x.other_cost, x.currency) }),
+                x.currency !== 'PLN' && x.cost_pln !== null && t('po kursie NBP {v}', { v: fmt(x.cost_pln, 2, 'zł') })].filter(Boolean).join(' · ')}
+            </div>
+          </div>
+          <InvoiceLinks s={x} />
+        </div>
+      ))}
+
       {source === 'none' && (
-        <div className="card">{t('Dla tego ładowania nie ma danych do krzywej. Mileva zapisuje krzywą każdego ładowania od wersji 0.14.0, więc zobaczysz ją przy następnym ładowaniu.')}</div>
+        <div className="card">{c.import_id ? t('To ładowanie pochodzi z importu z Tessie. Plik nie zawiera krzywej ładowania.') : t('Dla tego ładowania nie ma danych do krzywej. Mileva zapisuje krzywą każdego ładowania od wersji 0.14.0, więc zobaczysz ją przy następnym ładowaniu.')}</div>
       )}
       {source === 'battery' && (
         <p className="muted" style={{ fontSize: 13 }}>{t('To ładowanie odbyło się przed wersją 0.14.0, więc krzywa jest przybliżona z odczytów baterii co ok. 10 minut. Nowe ładowania mają odczyt co 20 sekund.')}</p>

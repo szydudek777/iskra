@@ -6,6 +6,7 @@ import { fmt, fmtDate, zl } from '../format';
 import ApiUsage from '../components/ApiUsage';
 import TeslaBill, { type MonthBill } from '../components/TeslaBill';
 import { plural, t } from '../i18n';
+import { trialDate } from '../trial';
 
 interface AdminUser {
   id: number; email: string; name: string | null; is_admin: boolean; disabled: boolean; must_change_password: boolean; totp_enabled: boolean;
@@ -15,6 +16,8 @@ interface AdminUser {
   /** Szacowany koszt Fleet API w bieżącym miesiącu, w złotych */
   api_cost_month_pln: number;
   vehicles: { vin: string; name: string | null; online: boolean | null; updated_at: string | null }[];
+  /** Okres próbny: dni do końca (ujemne po końcu, null = nie ruszył); paused = nowe dane się nie zapisują */
+  trial_exempt: boolean; trial_last_day: string | null; trial_days_left: number | null; paused: boolean; pause_pending: boolean;
 }
 
 const TABS = [
@@ -83,6 +86,42 @@ function SignupCard() {
   );
 }
 
+/** Okres próbny: co dzieje się z kontem po 14 dniach. */
+function TrialCard({ onChange }: { onChange: () => void }) {
+  const { data, reload } = useApi<{ afterEnd: 'pause' | 'free' }>('/api/admin/trial');
+  const [error, setError] = useState<string | null>(null);
+  if (!data) return null;
+  const toggle = async () => {
+    const pause = data.afterEnd === 'pause';
+    if (!confirm(pause ? t('Wznowić zbieranie danych na wszystkich kontach po okresie próbnym? Koszty Fleet API idą na Twoje konto.')
+      : t('Wstrzymać zbieranie danych na wszystkich kontach po okresie próbnym?'))) return;
+    setError(null);
+    try { await api('/api/admin/trial', { method: 'PUT', body: { afterEnd: pause ? 'free' : 'pause' } }); } catch (e) { setError((e as Error).message); }
+    reload(); onChange();
+  };
+  return (
+    <>
+      <h2>{t('Okres próbny')}</h2>
+      <div className="card">
+        <label className="switch-row">
+          <input type="checkbox" checked={data.afterEnd === 'pause'} onChange={toggle} />
+          {t('Po 14 dniach przestań zbierać nowe dane')}
+        </label>
+        {error && <p className="error">{error}</p>}
+        <p className="muted" style={{ fontSize: 13 }}>{t('Klient nadal się loguje i widzi swoją historię. Okres liczy się od pierwszego połączenia konta Tesli. Przypomnienia idą mailem 3 dni i 1 dzień przed końcem. Konta sprzed wersji 0.53.0 i administratorzy nie mają limitu.')}</p>
+      </div>
+    </>
+  );
+}
+
+/** Okres próbny konta w tabeli administratora. */
+function trialLabel(u: AdminUser): string {
+  if (u.trial_exempt) return t('bez limitu');
+  if (u.trial_days_left === null || !u.trial_last_day) return t('próbny: czeka na połączenie Tesli');
+  if (u.trial_days_left < 0) return u.paused ? t('próbny zakończony {day}, dane wstrzymane', { day: trialDate(u.trial_last_day) }) : t('próbny zakończony {day}', { day: trialDate(u.trial_last_day) });
+  return t('próbny do {day}', { day: trialDate(u.trial_last_day) });
+}
+
 /** Konta: zakładanie, reset hasła, blokada i usuwanie. */
 function Accounts({ myId }: { myId: number }) {
   const { data: users, reload, error } = useApi<AdminUser[]>('/api/admin/users');
@@ -118,6 +157,11 @@ function Accounts({ myId }: { myId: number }) {
     run(async () => { await api(`/api/admin/users/${u.id}/disable-2fa`, { method: 'POST' }); });
   };
   const toggle = (u: AdminUser) => run(async () => { await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { disabled: !u.disabled } }); });
+  const extend = (u: AdminUser) => run(async () => { await api(`/api/admin/users/${u.id}/trial`, { method: 'PATCH', body: { addDays: 7 } }); });
+  const exempt = (u: AdminUser) => {
+    if (u.trial_exempt && !confirm(t('Włączyć okres próbny dla {email}? Ruszy od dziś i potrwa 14 dni.', { email: u.email }))) return;
+    run(async () => { await api(`/api/admin/users/${u.id}/trial`, { method: 'PATCH', body: { exempt: !u.trial_exempt } }); });
+  };
   const remove = (u: AdminUser) => {
     const cars = u.vehicles.length ? ' ' + t('Razem z kontem znikną jego auta ({n}) i cała ich historia.', { n: u.vehicles.length }) : '';
     if (!confirm(`${t('Usunąć konto {email}?', { email: u.email })}${cars} ${t('Tego nie da się cofnąć.')}`)) return;
@@ -156,6 +200,7 @@ function Accounts({ myId }: { myId: number }) {
       </div>
 
       <SignupCard />
+      <TrialCard onChange={reload} />
 
       <h2>{t('Konta')}</h2>
       {bill && <TeslaBill bill={bill} />}
@@ -168,6 +213,8 @@ function Accounts({ myId }: { myId: number }) {
                 {u.name && <div className="muted" style={{ fontSize: 13 }}>{u.email}</div>}
                 {u.disabled && <div className="error" style={{ fontSize: 13 }}>{t('zablokowane')}</div>}
                 {!u.disabled && u.must_change_password && <div className="muted" style={{ fontSize: 13 }}>{t('czeka na pierwsze logowanie')}</div>}
+                {!u.is_admin && <div className="muted" style={{ fontSize: 13, whiteSpace: 'normal', maxWidth: 190 }}>{trialLabel(u)}</div>}
+                {!u.is_admin && u.pause_pending && u.tesla_connected && <div className="muted" style={{ fontSize: 13 }}>{t('telemetria w trakcie zmiany')}</div>}
               </td>
               <td data-label="Tesla"><span className={`pill ${u.tesla_connected ? 'on' : 'off'}`} style={{ padding: '2px 8px' }}>{u.tesla_connected ? t('połączona') : t('brak')}</span></td>
               <td data-label={t('Auta')}>{u.vehicles.length ? u.vehicles.map((v) => (
@@ -185,6 +232,8 @@ function Accounts({ myId }: { myId: number }) {
                 <div className="admin-actions">
                   <button className="ghost" onClick={() => reset(u)}>{t('Nowe hasło')}</button>
                   {u.totp_enabled && <button className="ghost" onClick={() => off2fa(u)}>{t('Wyłącz 2FA')}</button>}
+                  {!u.is_admin && !u.trial_exempt && u.trial_last_day && <button className="ghost" onClick={() => extend(u)}>{t('Przedłuż o 7 dni')}</button>}
+                  {!u.is_admin && <button className="ghost" onClick={() => exempt(u)}>{u.trial_exempt ? t('Włącz okres próbny') : t('Bez limitu')}</button>}
                   <button className="ghost" onClick={() => toggle(u)}>{u.disabled ? t('Odblokuj') : t('Zablokuj')}</button>
                   <button className="ghost" onClick={() => remove(u)}>{t('Usuń')}</button>
                 </div>

@@ -2,16 +2,57 @@ import { readFileSync, existsSync } from 'node:fs';
 import { Agent, fetch } from 'undici';
 import { config } from '../config.js';
 import { query } from '../db.js';
+import { assertNotPaused } from './pause.js';
 import { seal, unseal } from './secrets.js';
 import { classify, normalizeEndpoint, recordApiCall } from './apiUsage.js';
 
+/**
+ * Zakres z historią i kosztami Superchargerów. Tesla łączy go ze sterowaniem ładowaniem, więc nie ma go wśród
+ * podstawowych zakresów: prosimy o niego tylko, gdy użytkownik sam włączy historię Superchargerów.
+ */
+export const CHARGING_SCOPE = 'vehicle_charging_cmds';
+
+/** Zakresy zapisane w tokenie dostępu Tesli (JWT, pole scp); null, gdy nie da się ich odczytać. */
+export function tokenScopes(stored: string): string[] | null {
+  try {
+    const p = JSON.parse(Buffer.from(unseal(stored).split('.')[1], 'base64url').toString()) as { scp?: unknown; scope?: unknown };
+    if (Array.isArray(p.scp)) return p.scp.map(String);
+    const s = p.scp ?? p.scope;
+    return typeof s === 'string' ? s.split(' ') : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Czy obecne połączenie z Teslą obejmuje historię Superchargerów. */
+export async function hasChargingScope(userId: number): Promise<boolean> {
+  const r = await query<{ access_token: string }>('SELECT access_token FROM tesla_accounts WHERE user_id=$1', [userId]);
+  return !!r.rows[0] && !!tokenScopes(r.rows[0].access_token)?.includes(CHARGING_SCOPE);
+}
+
+/** Czy użytkownik sam włączył historię Superchargerów. Zakres w tokenie to za mało: mógł go dać przy starszym połączeniu. */
+export async function hasChargingConsent(userId: number): Promise<boolean> {
+  return !!(await query('SELECT 1 FROM tesla_accounts WHERE user_id=$1 AND charging_consent_at IS NOT NULL', [userId])).rowCount;
+}
+
+export async function giveChargingConsent(userId: number) {
+  await query('UPDATE tesla_accounts SET charging_consent_at=coalesce(charging_consent_at, now()) WHERE user_id=$1', [userId]);
+}
+
+/** Błąd Fleet API z kodem odpowiedzi. */
+export class FleetError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
 /** Adres logowania Tesli (OAuth Authorization Code). Hasło wpisuje się wyłącznie na stronie Tesli. */
-export function authorizeUrl(state: string): string {
+export function authorizeUrl(state: string, opts: { charging?: boolean } = {}): string {
   const u = new URL(config.tesla.authUrl);
   u.searchParams.set('response_type', 'code');
   u.searchParams.set('client_id', config.tesla.clientId);
   u.searchParams.set('redirect_uri', `${config.publicUrl}/auth/tesla/callback`);
-  u.searchParams.set('scope', config.tesla.scopes);
+  const scopes = config.tesla.scopes.split(/\s+/).filter(Boolean);
+  if (opts.charging && !scopes.includes(CHARGING_SCOPE)) scopes.push(CHARGING_SCOPE);
+  u.searchParams.set('scope', scopes.join(' '));
   u.searchParams.set('state', state);
   u.searchParams.set('locale', 'pl-PL');
   u.searchParams.set('prompt_missing_scopes', 'true');
@@ -65,7 +106,8 @@ export async function saveNewTokens(userId: number, t: TokenResponse) {
     `INSERT INTO tesla_accounts (user_id, access_token, refresh_token, expires_at, updated_at, client_id)
      VALUES ($1, $2, $3, now() + make_interval(secs => $4), now(), $5)
      ON CONFLICT (user_id) DO UPDATE SET access_token=EXCLUDED.access_token, refresh_token=EXCLUDED.refresh_token,
-       expires_at=EXCLUDED.expires_at, client_id=EXCLUDED.client_id, updated_at=now()`,
+       expires_at=EXCLUDED.expires_at, client_id=EXCLUDED.client_id, updated_at=now(),
+       charging_error=NULL`,
     [userId, seal(t.access_token), seal(t.refresh_token), t.expires_in, config.tesla.clientId],
   );
 }
@@ -73,6 +115,27 @@ export async function saveNewTokens(userId: number, t: TokenResponse) {
 /** Przy starcie: tokeny sprzed 0.36.0 nie mają zapisanej aplikacji, a wydała je ta ustawiona obecnie w .env. */
 export async function tagTeslaClient() {
   if (config.tesla.clientId) await query('UPDATE tesla_accounts SET client_id=$1 WHERE client_id IS NULL', [config.tesla.clientId]);
+}
+
+/** Zalogowano się na inne konto Tesli: nie ma na nim żadnego z aut użytkownika. Poprzednie połączenie zostaje. */
+export class WrongTeslaAccount extends Error {
+  constructor() { super('Na tym koncie Tesli nie ma żadnego z Twoich aut'); }
+}
+
+/**
+ * Czy nowe logowanie dotyczy innego konta niż to z autami użytkownika (np. przeglądarka pamiętała konto firmowe).
+ * Sprawdzamy tylko przy podmianie działającego połączenia; gdy Tesla nie poda listy aut, nie blokujemy.
+ */
+async function isOtherAccount(userId: number, token: string): Promise<boolean> {
+  const own = (await query<{ vin: string }>('SELECT v.vin FROM vehicles v JOIN tesla_accounts a USING (user_id) WHERE v.user_id=$1', [userId])).rows.map((r) => r.vin);
+  if (!own.length) return false;
+  try {
+    const list = (await fleet<{ response: FleetVehicle[] }>('/api/1/vehicles', { userId, token })).response;
+    return Array.isArray(list) && !list.some((v) => own.includes(v.vin));
+  } catch (e) {
+    console.warn('lista aut nowego połączenia', (e as Error).message.slice(0, 300));
+    return false;
+  }
 }
 
 export async function exchangeCode(userId: number, code: string) {
@@ -84,6 +147,7 @@ export async function exchangeCode(userId: number, code: string) {
     audience: config.tesla.audience,
     redirect_uri: `${config.publicUrl}/auth/tesla/callback`,
   }, userId);
+  if (await isOtherAccount(userId, t.access_token)) throw new WrongTeslaAccount();
   await saveNewTokens(userId, t);
 }
 
@@ -150,16 +214,19 @@ function getProxyAgent(): Agent | undefined {
 }
 
 /** Wywołanie Fleet API. via='proxy' kieruje żądanie przez vehicle-command proxy (podpisane komendy/konfiguracja). */
-export async function fleet<T = any>(path: string, init: { method?: string; body?: unknown; via?: 'api' | 'proxy'; token?: string; userId?: number } = {}): Promise<T> {
+export async function fleet<T = any>(path: string, init: { method?: string; body?: unknown; via?: 'api' | 'proxy'; token?: string; userId?: number;
+  /** Odpowiedź jako Buffer (np. PDF) zamiast JSON */ binary?: boolean;
+  /** Wywołanie dozwolone także dla konta wstrzymanego po okresie próbnym (wyłączanie telemetrii) */ allowPaused?: boolean } = {}): Promise<T> {
   const base = init.via === 'proxy' ? config.tesla.proxyUrl : config.tesla.apiBase;
   if (!init.token && init.userId === undefined) throw new Error('fleet(): brak tokenu i użytkownika');
+  if (!init.token && !init.allowPaused) await assertNotPaused(init.userId!);
   const token = init.token ?? (await accessToken(init.userId!));
   const method = init.method ?? 'GET';
   const endpoint = normalizeEndpoint(path);
   const started = performance.now();
   let status: number | null = null;
   let res;
-  let text: string;
+  let raw: Buffer;
   try {
     res = await fetch(base + path, {
       method,
@@ -168,13 +235,15 @@ export async function fleet<T = any>(path: string, init: { method?: string; body
       dispatcher: init.via === 'proxy' ? getProxyAgent() : undefined,
     });
     status = res.status;
-    text = await res.text();
+    raw = Buffer.from(await res.arrayBuffer());
   } finally {
     // Statystyki dla panelu administratora: kto ile odpytuje Teslę (wywołania partnera bez użytkownika)
     await recordApiCall({ userId: init.userId ?? null, kind: classify(method, endpoint, { partner: init.userId === undefined }),
       method, endpoint, status, durationMs: performance.now() - started });
   }
-  if (!res.ok) throw new Error(`Fleet API ${init.method ?? 'GET'} ${path} -> ${res.status}: ${text}`);
+  if (res.ok && init.binary) return raw as T;
+  const text = raw.toString('utf8');
+  if (!res.ok) throw new FleetError(res.status, `Fleet API ${init.method ?? 'GET'} ${path} -> ${res.status}: ${text}`);
   return (text ? JSON.parse(text) : {}) as T;
 }
 

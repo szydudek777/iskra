@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, type Vehicle } from './api';
+import { api, type Summary, type Vehicle } from './api';
 
 interface Ctx {
   vehicles: Vehicle[] | null;
@@ -12,6 +12,12 @@ interface Ctx {
 const VehicleContext = createContext<Ctx>({ vehicles: null, vin: null, vehicle: null, select: () => {}, reload: () => {} });
 const KEY = 'iskra.vin';
 
+export interface LiveEvent { vin: string; online: boolean; driving: boolean; charging: boolean; summary: Summary; state: Record<string, unknown> }
+// Osobny kontekst: dane na żywo przychodzą często i nie powinny odświeżać stron, które z nich nie korzystają
+const LiveContext = createContext<Record<string, LiveEvent>>({});
+/** Ostatni stan aut z podglądu na żywo (według VIN); puste, dopóki auto nic nie przyśle. */
+export const useLive = () => useContext(LiveContext);
+
 /** Lista aut i aktualnie wybrane auto (zapamiętane w przeglądarce). */
 export function VehicleProvider({ children }: { children: ReactNode }) {
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
@@ -22,6 +28,20 @@ export function VehicleProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { reload(); }, [reload]);
 
+  // Jeden podgląd na żywo dla całej aplikacji (menu i Panel)
+  const [live, setLive] = useState<Record<string, LiveEvent>>({});
+  useEffect(() => {
+    const es = new EventSource('/api/live');
+    let opened = false;
+    es.onmessage = (m) => { const e = JSON.parse(m.data) as LiveEvent; setLive((l) => ({ ...l, [e.vin]: e })); };
+    // Po przerwie w połączeniu mogły nas ominąć zmiany, więc pobieramy bieżący stan
+    es.onopen = () => {
+      if (opened) api<Vehicle[]>('/api/vehicles').then((v) => { setVehicles(v); setLive({}); }).catch(() => {});
+      opened = true;
+    };
+    return () => es.close();
+  }, []);
+
   // Gdy zapamiętanego auta nie ma na liście, wybierz pierwsze
   useEffect(() => {
     if (vehicles?.length && !vehicles.some((v) => v.vin === vin)) setVin(vehicles[0].vin);
@@ -29,7 +49,7 @@ export function VehicleProvider({ children }: { children: ReactNode }) {
 
   const select = useCallback((v: string) => { localStorage.setItem(KEY, v); setVin(v); }, []);
   const vehicle = useMemo(() => vehicles?.find((v) => v.vin === vin) ?? null, [vehicles, vin]);
-  return <VehicleContext.Provider value={{ vehicles, vin: vehicle?.vin ?? null, vehicle, select, reload }}>{children}</VehicleContext.Provider>;
+  return <VehicleContext.Provider value={{ vehicles, vin: vehicle?.vin ?? null, vehicle, select, reload }}><LiveContext.Provider value={live}>{children}</LiveContext.Provider></VehicleContext.Provider>;
 }
 
 export const useVehicle = () => useContext(VehicleContext);

@@ -2,6 +2,72 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.13.2 (25 grudnia 2026)
+
+### Zmiany
+- Regulamin §5 (PL i EN): nowe konta mają 14 dni od połączenia Konta Tesla, potem historia zostaje, a nowe dane się nie zapisują.
+- Polityka prywatności (PL i EN): data końca okresu próbnego, język konta i przypomnienia mailowe.
+
+### Uwagi
+- Wdrożyć razem z aplikacją 0.53.0.
+
+## 0.13.1 (25 grudnia 2026)
+
+### Zmiany
+- Polityka prywatności (PL i EN): powiadomienia mailowe o aucie (aplikacja 0.52.0) i Zoho jako dostawca ich wysyłki.
+
+### Uwagi
+- Wdrożyć razem z aplikacją 0.52.0.
+
+## 0.13.0 (25 grudnia 2026)
+
+### Nowe
+- Google Analytics 4 na stronie, dopiero po zgodzie odwiedzającego. Pytanie pojawia się na dole strony (PL i EN), a wybór można zmienić przyciskiem „Ustawienia cookie” w stopce.
+- Wysłanie formularza „Poproś o dostęp” liczy się w Analytics jako zdarzenie `generate_lead`, bez treści formularza.
+- Polityka prywatności (PL i EN): statystyki strony, Google jako odbiorca i pliki cookie Google Analytics.
+
+### Uwagi
+- Wymaga nowego Caddyfile (domeny Google w CSP): najpierw przeładowanie Caddy, potem strona.
+- Funkcje reklamowe Google są wyłączone, a ciasteczka nie trafiają do app.mileva-app.com.
+
+## 0.12.0 (25 grudnia 2026)
+
+### Nowe
+- „Poproś o dostęp” prowadzi do formularza (`/dostep/`, `/en/access/`) zamiast otwierać program pocztowy. Pola: e-mail oraz nieobowiązkowe imię i wiadomość. Gdy wysyłka się nie uda, strona podaje adres contact@mileva-app.com.
+
+### Zmiany
+- Polityka prywatności (PL i EN): formularz oraz Zoho jako dostawca wysyłki wiadomości z aplikacji.
+
+### Uwagi
+- Wymaga aplikacji 0.51.0 i nowego Caddyfile: najpierw one, potem strona.
+
+## 0.11.0 (25 grudnia 2026)
+
+### Nowe
+- Podstrona „Funkcje” (PL i EN) ma trzy nowe sekcje ze zrzutami: „Superchargery” (rachunki i faktury PDF), „Raport baterii” (PDF dla kupującego) i „Import z Tessie”. Są też w spisie na górze.
+- Strona główna: po jednym nowym punkcie przy każdym z trzech filarów (import z Tessie, rachunki i faktury z Superchargerów, raport baterii).
+- FAQ: cztery nowe pytania o raport baterii, faktury z Superchargerów, przeniesienie historii z Tessie i zalogowanie się na niewłaściwe konto Tesli. Odpowiedź o liczeniu kosztów wspomina o rachunkach z Superchargerów. Te same teksty są w llms-full.txt i w danych strukturalnych.
+
+### Uwagi
+- Zrzuty pokazują wymyślone dane z lokalnej kopii aplikacji 0.49.1.
+
+## 0.10.4 (25 grudnia 2026)
+
+### Poprawki
+- Funkcje, sekcja Bateria: bez „odzysku z hamowania”, bo auta nie wysyłają tej wartości. Zamiast tego udział szybkiego ładowania DC w całej energii.
+- Nowy zrzut ekranu Baterii (PL i EN), bez kafelka odzysku.
+
+## 0.10.3 (25 grudnia 2026)
+
+### Nowe
+- Polityka prywatności, sekcja o bezpieczeństwie, FAQ i porównanie opisują dobrowolną historię Superchargerów z fakturami (aplikacja 0.48.0): jakie dane zapisujemy i dlaczego Tesla prosi wtedy o uprawnienie do zarządzania ładowaniem.
+
+## 0.10.2 (25 grudnia 2026)
+
+### Poprawki
+- Na telefonie i tablecie (do 1000 px) górne menu ma przycisk, który rozwija wszystkie pozycje: Funkcje, Bezpieczeństwo, Jak zacząć, Cennik, FAQ, a także „Zaloguj się” i „Poproś o dostęp”. Wcześniej widoczna była tylko pozycja „Funkcje”.
+- Pozycje menu na stronie błędu 404 prowadzą do sekcji strony głównej (wcześniej nie prowadziły donikąd).
+
 ## 0.10.1 (24 grudnia 2026)
 
 ### Poprawki

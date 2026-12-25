@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { MOTION } from '../motion';
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
+import { downloadFile } from '../api';
 import { fmt, fmtDate } from '../format';
 import ChartInfo from '../components/ChartInfo';
 import Stat from '../components/Stat';
-import { locale, t } from '../i18n';
+import { getLang, locale, t } from '../i18n';
 
 interface BatteryResp {
   updated_at: string;
@@ -42,6 +44,31 @@ const tip = { contentStyle: { background: 'rgba(16,21,52,.95)', border: '1px sol
 const dayLabel = (d: string) => new Date(d).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 const round = (v: number | null, d = 1) => (v === null ? null : Number(v.toFixed(d)));
 
+/** Raport baterii w PDF dla kupującego auto. Serwer może najpierw odświeżać dane z Tesli, więc pokazujemy, że trwa praca. */
+function ReportCard() {
+  const [fullVin, setFullVin] = useState(false);
+  const path = useVinPath(`/api/battery/report.pdf?lang=${getLang()}${fullVin ? '&full_vin=1' : ''}`);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const download = async () => {
+    if (!path) return;
+    setBusy(true); setError(null);
+    try { await downloadFile(path); } catch (e) { setError((e as Error).message); }
+    setBusy(false);
+  };
+  return (
+    <div className="card report-card">
+      <div>
+        <b>{t('Sprzedajesz auto? Pobierz raport baterii')}</b>
+        <p className="muted">{t('PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Bez lokalizacji.')}</p>
+        <label className="switch-row"><input type="checkbox" checked={fullVin} onChange={(e) => setFullVin(e.target.checked)} />{t('Umieść w raporcie pełny numer VIN (bez zaznaczenia: 6 ostatnich znaków)')}</label>
+        {error && <p className="error">{error}</p>}
+      </div>
+      <button type="button" onClick={download} disabled={busy}>{busy ? t('Przygotowuję…') : t('Pobierz PDF')}</button>
+    </div>
+  );
+}
+
 export default function Battery() {
   const { data, error } = useApi<BatteryResp>(useVinPath('/api/battery'));
   const { data: hist } = useApi<Day[]>(useVinPath('/api/battery/history?period=365d'));
@@ -56,6 +83,8 @@ export default function Battery() {
     ac: round(h.ac_kwh), dc: round(h.dc_kwh), regen: round(h.regen_kwh),
     tempRange: h.module_temp_min !== null && h.module_temp_max !== null ? [round(h.module_temp_min), round(h.module_temp_max)] : null,
   }));
+  // Licznik rekuperacji jest w dokumentacji Tesli, ale auta go nie wysyłają. Pokazujemy go dopiero, gdy przyjdą dane.
+  const hasRegen = days.some((x) => x.regen !== null);
   const hasData = Object.values(c).some((v) => v !== null);
   const collecting = !!data.forecast && data.forecast.cyclesPerMonth === null && (data.forecast.historyDays ?? 0) < (data.forecast.minHistoryDays ?? 14);
 
@@ -73,6 +102,8 @@ export default function Battery() {
         <Stat label={t('Zasięg przy 100%')} value={fmt(d.rangeAt100Km, 0, 'km')} sub={t('idealny, wg auta')} />
         <Stat label={t('Pełne cykle')} value={fmt(d.cycles, 0)} sub={t('naładowano łącznie {v}', { v: fmt(c.lifetimeChargedKwh, 0, 'kWh') })} />
       </div>
+
+      {hasData && <ReportCard />}
 
       {data.forecast && (
         <>
@@ -103,7 +134,7 @@ export default function Battery() {
       <h2>{t('Energia przez cały okres eksploatacji')}</h2>
       <div className="grid">
         <Stat label={t('Ładowanie DC (Supercharger itp.)')} value={fmt(d.dcSharePct, 0, '%')} sub={`${fmt(c.lifetimeDcKwh, 0, 'kWh')} z ${fmt(c.lifetimeChargedKwh, 0, 'kWh')}`} />
-        <Stat label={t('Odzysk z rekuperacji')} value={fmt(c.lifetimeRegenKwh, 0, 'kWh')} sub={d.regenSharePct !== null ? t('{p} zużytej energii', { p: fmt(d.regenSharePct, 1, '%') }) : undefined} />
+        {c.lifetimeRegenKwh !== null && <Stat label={t('Odzysk z rekuperacji')} value={fmt(c.lifetimeRegenKwh, 0, 'kWh')} sub={d.regenSharePct !== null ? t('{p} zużytej energii', { p: fmt(d.regenSharePct, 1, '%') }) : undefined} />}
         <Stat label={t('Energia zużyta')} value={fmt(c.lifetimeUsedKwh, 0, 'kWh')} />
       </div>
 
@@ -169,7 +200,7 @@ export default function Battery() {
 
           </section>
           <section>
-          <h2>{t('Ładowanie AC / DC i odzysk z rekuperacji dziennie')}</h2>
+          <h2>{hasRegen ? t('Ładowanie AC / DC i odzysk z rekuperacji dziennie') : t('Ładowanie AC / DC dziennie')}</h2>
           <div className="card chart">
             <ResponsiveContainer>
               <BarChart data={days}>
@@ -179,13 +210,15 @@ export default function Battery() {
                 <Tooltip {...tip} />
                 <Bar isAnimationActive={MOTION} dataKey="ac" name="AC" stackId="c" fill="#4BE3A0" />
                 <Bar isAnimationActive={MOTION} dataKey="dc" name="DC" stackId="c" fill="#B26BFF" />
-                <Bar isAnimationActive={MOTION} dataKey="regen" name={t('Rekuperacja')} fill="#6EE7FF" />
+                {hasRegen && <Bar isAnimationActive={MOTION} dataKey="regen" name={t('Rekuperacja')} fill="#6EE7FF" />}
                 <Legend />
               </BarChart>
             </ResponsiveContainer>
           </div>
           <ChartInfo
-            meaning={t('Ile energii trafiło do baterii każdego dnia: z ładowania wolnego (AC, np. w domu), z szybkiego (DC, np. Supercharger) i z hamowania (rekuperacja). Energia z rekuperacji wraca do baterii podczas jazdy, więc nic nie kosztuje.')}
+            meaning={hasRegen
+              ? t('Ile energii trafiło do baterii każdego dnia: z ładowania wolnego (AC, np. w domu), z szybkiego (DC, np. Supercharger) i z hamowania (rekuperacja). Energia z rekuperacji wraca do baterii podczas jazdy, więc nic nie kosztuje.')
+              : t('Ile energii trafiło do baterii każdego dnia: z ładowania wolnego (AC, np. w domu) i z szybkiego (DC, np. Supercharger).')}
             source={t('Liczniki energii w aucie, które rosną przez całe jego życie. Mileva odejmuje stan z poprzedniego dnia z danymi, a AC to całe ładowanie minus DC. Po dniach bez danych energia z przerwy trafia do pierwszego dnia po niej.')} />
           </section>
           </div>

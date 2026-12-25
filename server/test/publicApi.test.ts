@@ -175,7 +175,7 @@ describe.skipIf(!url)('publiczne API v1', () => {
   it('jazdy: stronicowanie kursorem, położenie zależne od zakresu', async () => {
     const p1 = (await get(fullKey, '/api/v1/drives?limit=2')).json();
     expect(p1.data.map((d: { id: number }) => d.id)).toEqual([drives[0], drives[1]]);
-    expect(p1.data[0].start).toEqual({ lat: 52.2, lon: 21.0, place: 'Dom' });
+    expect(p1.data[0].start).toEqual({ lat: 52.2, lon: 21.0, place: 'Dom', address: null });
     const p2 = (await get(fullKey, `/api/v1/drives?limit=2&cursor=${p1.next_cursor}`)).json();
     expect(p2.data.map((d: { id: number }) => d.id)).toEqual([drives[2], drives[3]]);
     const p3 = (await get(fullKey, `/api/v1/drives?limit=2&cursor=${p2.next_cursor}`)).json();

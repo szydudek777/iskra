@@ -46,6 +46,7 @@ const en = {
         "Drives and routes on a map",
         "Charging history",
         "Monthly statistics",
+        "Import history from Tessie",
         "Data export"
       ]
     },
@@ -55,6 +56,7 @@ const en = {
       "d": "At your tariffs, compared with a petrol car.",
       "p": [
         "Cost of every charge",
+        "Supercharger bills and PDF invoices",
         "Cost per 100 km",
         "Energy lost while parked"
       ]
@@ -65,6 +67,7 @@ const en = {
       "d": "Calculated from your own charging sessions, not generic tables.",
       "p": [
         "Battery health and degradation",
+        "Battery report PDF for a car buyer",
         "DC charging curve compared with your typical one",
         "Warranty and service history"
       ]
@@ -102,7 +105,7 @@ const en = {
   "secT": "Your data under your control",
   "secMain": {
     "t": "Read-only. No commands to your car.",
-    "d": "Mileva does not ask for permission to control your Tesla, so it cannot unlock the doors, start charging, turn on climate control or wake the car. It only reads and analyses data. Even if someone took over our server, they could not send a command to your car through it."
+    "d": "Mileva only reads and analyses data. It does not ask for permission to control the doors or climate or to wake the car. The one exception is optional: Tesla provides Supercharger history with invoices only together with the charging management permission. You turn it on separately, and Mileva still only reads your bills."
   },
   "security": [
     {
@@ -128,7 +131,7 @@ const en = {
   "steps": [
     {
       "t": "Request access",
-      "d": "Write to us and we will create your account. The first 14 days are free."
+      "d": "Fill in a short form and we will create your account. The first 14 days are free."
     },
     {
       "t": "Connect your Tesla account",
@@ -192,7 +195,7 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDate": "Applies from 23 December 2026.",
+  "legalDate": { "terms": "Applies from 25 December 2026.", "privacy": "Applies from 25 December 2026." },
   "legalDesc": {
     "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
     "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."

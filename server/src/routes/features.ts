@@ -1,9 +1,13 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { query } from '../db.js';
 import { NOTIFY_DEFAULTS, getFuel, getNotify, setUserSetting, type FuelSettings } from '../lib/settings.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelSettingsView, listFuelPrices, type FuelType } from '../lib/fuelPrices.js';
 import { oneVin, scope } from '../lib/access.js';
 import { sendPush, vapidKeys } from '../lib/notify.js';
+import { anyMailAlert, getMailAlerts, listNotifications, saveMailAlerts, type MailAlertSettings } from '../lib/mailAlerts.js';
+import { alertMail, mailConfigured, trySendMail } from '../lib/mail.js';
+import { RateLimiter } from '../lib/rateLimit.js';
+import { config } from '../config.js';
 import { stretchesBetweenCharges, type RecCharge, type RecDrive } from '../lib/records.js';
 import { chargeSummary } from '../lib/chargeSummary.js';
 import { chargeSeries } from '../lib/chargeSeries.js';
@@ -11,6 +15,7 @@ import { resolvePeriod } from '../lib/period.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
 import { validPushEndpoint } from '../lib/security.js';
 
+const testMails = new RateLimiter(5, 3600_000);
 
 export async function featureRoutes(app: FastifyInstance) {
   // --- Porównanie z autem spalinowym ---
@@ -72,15 +77,36 @@ export async function featureRoutes(app: FastifyInstance) {
   app.get('/api/push/devices', async (req) =>
     (await query('SELECT endpoint, user_agent, created_at FROM push_subscriptions WHERE user_id=$1 ORDER BY created_at', [req.user.id])).rows);
   app.post('/api/push/test', async (req) => sendPush(req.user.id, 'Mileva', 'Powiadomienia działają na tym urządzeniu.'));
-  app.get('/api/notifications', async (req) =>
-    (await query('SELECT id, vin, kind, title, body, sent_at FROM notifications_log WHERE vin = ANY($1::text[]) ORDER BY sent_at DESC LIMIT 50', [req.vins])).rows);
+  app.get('/api/notifications', async (req) => listNotifications(req.vins, 50));
+
+  // --- Powiadomienia mailowe ---
+  const mailView = (req: FastifyRequest, s: MailAlertSettings) => ({ ...s, available: mailConfigured(), email: req.user.email.includes('@') ? req.user.email : null });
+  app.get('/api/settings/mail-alerts', async (req) => mailView(req, await getMailAlerts(req.user.id)));
+  app.put<{ Body: Partial<MailAlertSettings> }>('/api/settings/mail-alerts', async (req, reply) => {
+    const b = req.body ?? {};
+    if (!req.user.email.includes('@') && anyMailAlert(b as MailAlertSettings)) return reply.code(409).send({ error: 'Najpierw ustaw swój adres e-mail w sekcji „Moje konto”' });
+    return mailView(req, await saveMailAlerts(req.user.id, b));
+  });
+  app.post('/api/settings/mail-alerts/test', async (req, reply) => {
+    if (!mailConfigured()) return reply.code(503).send({ error: 'Wysyłka maili jest wyłączona' });
+    if (!req.user.email.includes('@')) return reply.code(409).send({ error: 'Najpierw ustaw swój adres e-mail w sekcji „Moje konto”' });
+    if (!testMails.hit(String(req.user.id)).ok) return reply.code(429).send({ error: 'Za dużo próbnych maili. Spróbuj ponownie za godzinę.' });
+    const { lang } = await getMailAlerts(req.user.id);
+    const m = lang === 'pl' ? alertMail(lang, 'Powiadomienia z Milevy działają', 'To próbna wiadomość. Tak będą przychodzić powiadomienia o Twoim aucie.', config.publicUrl)
+      : alertMail(lang, 'Mileva notifications work', 'This is a test message. Notifications about your car will arrive like this.', config.publicUrl);
+    if (!(await trySendMail(req.user.email, m))) return reply.code(502).send({ error: 'Nie udało się wysłać maila. Spróbuj ponownie za chwilę.' });
+    return { ok: true };
+  });
 
   // --- Rekordy jazd ---
   app.get<{ Querystring: { vin?: string } }>('/api/drives/records', async (req) => {
     const vin = scope(req, req.query.vin);
     const drives = (await query<RecDrive>(
       `SELECT id, started_at, ended_at, distance_km, start_soc, end_soc FROM drives
-       WHERE vin = ANY($1::text[]) AND ended_at IS NOT NULL ORDER BY started_at`, [vin])).rows;
+       WHERE vin = ANY($1::text[]) AND ended_at IS NOT NULL
+         -- Zaimportowane jazdy bez ładowań z tego czasu dałyby fałszywy rekord „bez ładowania”
+         AND (import_id IS NULL OR started_at >= (SELECT min(c.started_at) FROM charges c WHERE c.vin = drives.vin AND c.import_id IS NOT NULL))
+       ORDER BY started_at`, [vin])).rows;
     const charges = (await query<RecCharge>(
       // Ładowania z minimum energii – krótkie podłączenia bez prądu nie przerywają odcinka
       `SELECT started_at FROM charges WHERE vin = ANY($1::text[]) AND coalesce(energy_added_kwh, 1) >= 0.5`, [vin])).rows;

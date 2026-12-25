@@ -17,11 +17,31 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
   return data as T;
 }
 
+/** Pobiera plik z API i zapisuje go pod nazwą podaną przez serwer. */
+export async function downloadFile(path: string): Promise<void> {
+  const res = await fetch(path, { credentials: 'same-origin' });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, tServer(data.error ?? res.statusText), data.error ?? res.statusText, data);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'mileva';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  // Safari zaczyna zapis chwilę po kliknięciu, więc adres zwalniamy później
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 export interface Me {
   loggedIn: boolean; teslaConfigured: boolean; teslaConnected?: boolean; /** Połączone przez poprzednią aplikację Tesli */ teslaReconnect?: boolean; keyUrl?: string;
   user?: { id: number; email: string; name: string | null; isAdmin: boolean; mustChangePassword: boolean; twoFactor?: boolean;
     /** Zgoda na zapis lokalizacji: null = jeszcze nie zapytano */
     locationConsent?: boolean | null };
+  /** Okres próbny; paused = nowe dane z aut się nie zapisują */
+  trial?: { status: 'none' | 'waiting' | 'active' | 'ended'; lastDay: string | null; daysLeft: number | null; paused: boolean };
 }
 
 export interface Summary {
@@ -52,6 +72,7 @@ export interface Drive {
   start_soc: number | null; end_soc: number | null; duration_min: number | null;
   route_key: string | null; start_place?: string | null; end_place?: string | null;
   cost_pln?: number | null; fuel_cost_pln?: number | null;
+  /** Z importu historii (np. Tessie) */ import_id?: number | null; start_address?: string | null; end_address?: string | null; tag?: string | null;
 }
 
 export interface Charge {
@@ -59,8 +80,10 @@ export interface Charge {
   start_soc: number | null; end_soc: number | null; energy_added_kwh: number | null;
   max_power_kw: number | null; fast_charger: boolean | null; cost_pln: number | null;
   duration_min: number | null; place: string | null; cost_manual?: boolean;
+  /** tesla = kwota z rachunku Superchargera, manual = wpisana ręcznie, estimate = energia × cena za kWh */ cost_source?: 'tesla' | 'manual' | 'estimate' | null;
   battery_added_kwh?: number | null; efficiency_pct?: number | null; range_added_km?: number | null;
   km_equivalent?: number | null; fuel_cost_pln?: number | null;
+  /** Z importu historii (np. Tessie) */ import_id?: number | null; address?: string | null;
 }
 
 export interface FuelSettings {
@@ -69,6 +92,13 @@ export interface FuelSettings {
   sourceName?: string; lastFetch?: { at: string; ok: boolean; newestWeek: string | null } | null;
 }
 export interface FuelPriceMonth { country: string; month: string; fuel: 'petrol' | 'diesel'; eurPerL: number; plnPerL: number; eurPln: number; weeks: number }
+export interface MailAlertSettings {
+  unlocked: boolean; unlockedMinutes: number; update: boolean; charged: boolean; lowBattery: boolean; lowBatteryPct: number; lang: 'pl' | 'en';
+  /** Czy serwer ma podłączoną pocztę */
+  available: boolean;
+  /** Adres, na który idą maile (null: konto z loginem zamiast e-maila) */
+  email: string | null;
+}
 export interface NotifySettings { unlocked: boolean; unlockedMinutes: number; update: boolean }
 
 export interface Place { id: number; name: string; lat: number; lon: number; radius_m: number; price_per_kwh: number | null }
@@ -80,7 +110,20 @@ export interface CurveStats {
   minutes_10_80: number | null; minutes_20_80: number | null; temp_start: number | null; temp_max: number | null;
   energy_kwh: number | null; voltage: number | null; amps: number | null;
 }
+export interface SuperchargerSession {
+  id: number; vin: string; charge_id: number | null; started_at: string; ended_at: string | null; site: string | null; country: string | null;
+  currency: string | null; energy_kwh: number | null; price_per_kwh: number | null;
+  charging_cost: number | null; other_cost: number | null; total_cost: number | null; cost_pln: number | null;
+  invoices: { id: string; file_name: string | null }[];
+}
+export interface SuperchargerHistory {
+  access: { teslaConnected: boolean; granted: boolean; syncing: boolean; lastSyncAt: string | null; error: string | null };
+  sessions: number; energy_kwh: number; cost_pln: number; other_cost_pln: number; data: SuperchargerSession[];
+}
+
 export interface ChargeCurve {
+  /** Rachunki Tesli za to ładowanie (puste poza Superchargerami) */
+  superchargers: SuperchargerSession[];
   charge: Charge;
   /** detailed = próbki co ok. 20 s; battery = przybliżenie z próbek baterii co 10 min; none = brak danych */
   source: 'detailed' | 'battery' | 'none';

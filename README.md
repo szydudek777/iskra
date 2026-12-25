@@ -12,7 +12,7 @@ Dane pochodzą z oficjalnego **Tesla Fleet API** i **Fleet Telemetry**. Auto sam
   - najczęstsze trasy (np. Dom → Praca) z porównaniem przejazdów: średni i najlepszy czas, najlepsze i najgorsze zużycie,
   - porównanie bieżącego przejazdu ze średnią dla tej trasy,
   - wpływ prędkości i temperatury zewnętrznej na zużycie.
-- **Bateria**: pojemność przy 100% i degradacja, zasięg przy 100%, temperatura modułów, balans ogniw (rozrzut napięć), stan BMS, napięcie, prąd i moc pakietu, grzałka, udział ładowania DC, odzysk z rekuperacji i pełne cykle. Do tego wykresy historii.
+- **Bateria**: pojemność przy 100% i degradacja, zasięg przy 100%, temperatura modułów, balans ogniw (rozrzut napięć), stan BMS, napięcie, prąd i moc pakietu, grzałka, udział ładowania DC, pełne cykle i odzysk z rekuperacji (tylko gdy auto go wysyła). Do tego wykresy historii.
 - **Wiele aut**: auto wybierasz w menu, a wszystkie zakładki pokazują dane wybranego auta.
 - **Interfejs** dopasowany do komputera, tabletu i telefonu. Możesz go dodać do ekranu głównego jak aplikację.
 - **Ładowania**: energia, moc maksymalna, czas i koszt w zł (cena zależy od miejsca: dom, praca albo domyślna AC/DC).
@@ -23,6 +23,7 @@ Dane pochodzą z oficjalnego **Tesla Fleet API** i **Fleet Telemetry**. Auto sam
 - **Panel**: mapa zasięgu, ciśnienie w oponach i wersja oprogramowania z oczekującą aktualizacją.
 - **Prognoza baterii**: ile lat i kilometrów zostało do 1500 cykli.
 - **Aktywność**: oś czasu i wykresy baterii dla dowolnego okresu; **Oprogramowanie**: historia aktualizacji.
+- **Powiadomienia mailowe**: auto stoi otwarte, niska bateria, koniec ładowania, nowa aktualizacja. Każdy włącza je w Ustawieniach; wymagają podłączonej poczty (`SMTP_*`).
 - **Powiadomienia push** (Web Push): wyłączone i ukryte od 0.41.0 (`NOTIFICATIONS_ENABLED`).
 - **Publiczne API (v1)** dla integracji: klucze API w Ustawieniach, dokumentacja pod `/api/docs` (po zalogowaniu), OpenAPI pod `/api/v1/openapi.json` (po zalogowaniu albo z kluczem API) (więcej w [docs/api.md](docs/api.md)).
 

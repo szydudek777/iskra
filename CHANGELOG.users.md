@@ -2,6 +2,63 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.53.2] - 2026-12-25
+
+### Poprawki
+- Dioda przy nazwie auta w menu zmienia się na żywo i świeci na zielono, gdy auto jest połączone. Procent baterii obok też odświeża się sam.
+
+## [0.53.1] - 2026-12-25
+
+### Poprawki
+- Lepsza ochrona konta: skuteczniejsza weryfikacja dwuetapowa i blokada zgadywania haseł.
+
+## [0.52.0] - 2026-12-25
+
+### Nowe
+- Powiadomienia mailowe o aucie. Napiszemy, gdy auto stoi otwarte, bateria jest niska, ładowanie się skończyło albo jest nowa aktualizacja. Włączysz je w Ustawieniach → Powiadomienia mailowe.
+
+## [0.50.0] - 2026-12-25
+
+### Nowe
+- „Nie pamiętam hasła” na ekranie logowania. Podajesz e-mail, dostajesz link i ustawiasz nowe hasło.
+
+## [0.49.1] - 2026-12-25
+
+### Poprawki
+- Gdy przy ponownym łączeniu z Teslą zalogujesz się na konto bez Twoich aut, Mileva Cię ostrzeże i zostawi poprzednie połączenie.
+
+## [0.49.0] - 2026-12-25
+
+### Nowe
+- Raport baterii może zawierać pełny numer VIN. Zaznacz to przy przycisku „Pobierz PDF”, jeśli kupujący chce sprawdzić auto.
+
+## [0.48.2] - 2026-12-25
+
+### Poprawki
+- Pusty kafelek „Odzysk z rekuperacji” już się nie pokazuje. Tesla nie wysyła dziś tej wartości, a gdy zacznie, pole wróci samo.
+
+## [0.48.1] - 2026-12-25
+
+### Poprawki
+- Historia Superchargerów pobiera się z Tesli bez błędu. Jeśli masz firmowe konto Tesli, zobaczysz jasną informację, że Tesla jej nie udostępnia.
+
+## [0.48.0] - 2026-12-25
+
+### Nowe
+- Historia Superchargerów z fakturami. Na dole strony Ładowania połącz ją z kontem Tesli, a zobaczysz prawdziwe kwoty z rachunków zamiast szacunku i pobierzesz faktury PDF. Pojawią się też ładowania sprzed dodania auta do Milevy.
+- Koszt ładowania na Superchargerze wpisuje się sam. Kwoty wpisane ręcznie zostają bez zmian.
+
+## [0.47.0] - 2026-12-25
+
+### Nowe
+- Sprzedajesz auto? W zakładce Bateria pobierzesz raport baterii w PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Raport nie zawiera lokalizacji ani pełnego numeru VIN.
+
+## [0.46.0] - 2026-12-25
+
+### Nowe
+- Przenosisz się z Tessie? W Ustawieniach wczytasz stamtąd swoje jazdy i ładowania z plików CSV. Najpierw zobaczysz podgląd, to, co już masz w Milevie, się nie zdubluje, a każdy import możesz cofnąć.
+- Jazdy szukasz też po adresie, jeśli pochodzą z importu.
+
 ## [0.45.1] - 2026-12-24
 
 ### Poprawki

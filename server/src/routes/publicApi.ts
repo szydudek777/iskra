@@ -5,6 +5,7 @@ import { HttpError, userVins } from '../lib/access.js';
 import { authenticateKey, bearer, type Scope } from '../lib/apiKeys.js';
 import * as S from '../lib/apiSchemas.js';
 import { batteryReport } from '../lib/batteryReport.js';
+import { buildBatteryDoc } from '../lib/batteryDoc.js';
 import { getVehicleDetails } from '../lib/details.js';
 import { paintName } from '../lib/carImage.js';
 import { chargeEfficiency } from '../lib/costs.js';
@@ -12,13 +13,17 @@ import { downsample, findPlace, type Place } from '../lib/geo.js';
 import { monthlyStats } from '../lib/monthly.js';
 import { chargeSummary } from '../lib/chargeSummary.js';
 import { chargeSeries } from '../lib/chargeSeries.js';
+import { COST_SOURCE_SQL, listSuperchargers, superchargerAccess, superchargerInvoice } from '../lib/superchargers.js';
 import { driveSeries } from '../lib/driveSeries.js';
 import { driveHeatmap } from '../lib/heatmap.js';
 import { efficiencyReport } from '../lib/efficiency.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
-import { RateLimiter } from '../lib/rateLimit.js';
+import { ipKey, RateLimiter } from '../lib/rateLimit.js';
 import { currentUser } from '../lib/session.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
+import { listImports } from '../lib/tessieImport.js';
+import { listNotifications } from '../lib/mailAlerts.js';
+import { getTrial, type Trial } from '../lib/trial.js';
 import { avgPricePerKwh } from '../lib/stats.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
 import { buildOpenApi, type DocRoute } from '../lib/openapi.js';
@@ -86,9 +91,9 @@ function vehicleState(row: { state?: VehicleState | null; online?: boolean | nul
   };
 }
 
-const point = (lat: unknown, lon: unknown, places: Place[]) => {
+const point = (lat: unknown, lon: unknown, places: Place[], address: string | null) => {
   const la = n(lat), lo = n(lon);
-  return la === null || lo === null ? null : { lat: la, lon: lo, place: findPlace(places, la, lo)?.name ?? null };
+  return la === null || lo === null ? null : { lat: la, lon: lo, place: findPlace(places, la, lo)?.name ?? null, address };
 };
 
 /** Kursor stronicowania: czas rozpoczęcia i id ostatniej pozycji (base64url). */
@@ -123,7 +128,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     // Opis OpenAPI (sam opis, bez danych aut) otwiera też zalogowana przeglądarka; Postman i generatory wysyłają klucz
     if (req.url.split('?')[0] === OPENAPI_URL && req.headers.authorization === undefined && await canReadDocs(req)) return;
 
-    const ip = req.ip;
+    const ip = ipKey(req.ip);
     if (failedByIp.blocked(ip)) {
       reply.header('retry-after', 60);
       return fail(reply, 429, 'rate_limited', 'Za dużo nieudanych prób z tego adresu, spróbuj za minutę');
@@ -183,6 +188,8 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   const places = async (req: FastifyRequest) => (hasLoc(req) ? (await query<Place>('SELECT * FROM places WHERE user_id=$1', [req.user.id])).rows : []);
   const res = (schema: Record<string, unknown>) => ({ 200: schema, '4xx': S.ErrorBody });
 
+  const trialView = (x: Trial) => ({ status: x.status, last_day: x.lastDay, days_left: x.daysLeft, data_paused: x.paused });
+
   // --- Konto i klucz ---
   app.get(`/me`, {
     schema: {
@@ -196,12 +203,14 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
           expires_at: S.time('Data ważności (null = bez daty)'),
         }),
         vehicles: { type: 'integer', description: 'Liczba aut na koncie' },
+        trial: S.Trial,
       })),
     },
   }, async (req) => ({
     user: { id: req.user.id, name: req.user.name },
     key: { name: req.apiKey!.name, scopes: req.apiKey!.scopes, expires_at: req.apiKey!.expires_at },
     vehicles: req.vins.length,
+    trial: trialView(await getTrial(req.user.id)),
   }));
 
   // --- Auta ---
@@ -240,6 +249,16 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     };
   });
 
+  app.get<{ Params: { vin: string } }>(`/vehicles/:vin/battery/report`, {
+    config: { scope: 'vehicles:read' },
+    schema: {
+      summary: 'Raport baterii', tags: ['Auta'],
+      description: 'Dane raportu dla kupującego auto, te same co w PDF z aplikacji: pojemność i zasięg, zmiana w okresie pomiarów, kondycja według Tesli, gwarancja, nawyki ładowania i historia. '
+        + 'Tylko wartości podane przez auto albo Teslę, bez pojemności wpisanej w Ustawieniach. Zapytanie może trwać kilka sekund.',
+      params: S.vinParam, response: res(S.BatteryDoc),
+    },
+  }, async (req) => buildBatteryDoc(req.user.id, ownVin(req, req.params.vin)[0]));
+
   app.get<{ Params: { vin: string } }>(`/vehicles/:vin/details`, {
     config: { scope: 'vehicles:read' },
     schema: {
@@ -250,6 +269,11 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       params: S.vinParam, response: res(S.VehicleDetails),
     },
   }, async (req) => getVehicleDetails(req.user.id, ownVin(req, req.params.vin)[0]));
+
+  const stillValid = async (req: FastifyRequest) => {
+    const a = await authenticateKey(bearer(req.headers.authorization) || '');
+    return !!a && a.key.scopes.includes('vehicles:read');
+  };
 
   // Strumień stanu na żywo (Server-Sent Events)
   app.get<{ Querystring: { vin?: string } }>(`/stream`, {
@@ -276,7 +300,10 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       reply.raw.write(`event: state\ndata: ${JSON.stringify({ vin: e.vin, ...vehicleState({ state: e.state, online: true, updated_at: new Date() }, withLoc) })}\n\n`);
     };
     live.on('state', onState);
-    const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25_000);
+    // Przy każdym pingu sprawdzamy klucz jeszcze raz: unieważniony albo wygasły zamyka też otwarty strumień
+    const ping = setInterval(() => {
+      stillValid(req).then((ok) => { if (ok) reply.raw.write(': ping\n\n'); else reply.raw.end(); }).catch((e) => req.log.warn(e));
+    }, 25_000);
     req.raw.on('close', () => {
       live.off('state', onState);
       clearInterval(ping);
@@ -288,17 +315,19 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   // --- Jazdy ---
   const DRIVE_COLS = `d.id, d.vin, d.started_at, d.ended_at, EXTRACT(EPOCH FROM (d.ended_at - d.started_at))/60 AS duration_min,
     d.distance_km, d.energy_kwh, d.wh_per_km, d.avg_speed_kmh, d.max_speed_kmh, d.avg_outside_temp, d.start_soc, d.end_soc,
-    d.start_odometer, d.end_odometer, d.start_lat, d.start_lon, d.end_lat, d.end_lon`;
+    d.start_odometer, d.end_odometer, d.start_lat, d.start_lon, d.end_lat, d.end_lon,
+    d.start_address, d.end_address, d.tag, d.import_id`;
   const drive = (d: Record<string, any>, pl: Place[], withLoc: boolean, price: number, fuel: FuelPricer) => ({
     id: Number(d.id), vin: d.vin, started_at: d.started_at, ended_at: d.ended_at, duration_min: n(d.duration_min),
     distance_km: n(d.distance_km), energy_kwh: n(d.energy_kwh), wh_per_km: n(d.wh_per_km), avg_speed_kmh: n(d.avg_speed_kmh),
     max_speed_kmh: n(d.max_speed_kmh), avg_outside_temp_c: n(d.avg_outside_temp), start_soc: n(d.start_soc), end_soc: n(d.end_soc),
     start_odometer_km: n(d.start_odometer), end_odometer_km: n(d.end_odometer),
-    start: withLoc ? point(d.start_lat, d.start_lon, pl) : null,
-    end: withLoc ? point(d.end_lat, d.end_lon, pl) : null,
+    start: withLoc ? point(d.start_lat, d.start_lon, pl, d.start_address) : null,
+    end: withLoc ? point(d.end_lat, d.end_lon, pl, d.end_address) : null,
     cost_pln: d.energy_kwh !== null ? Number(d.energy_kwh) * price : null,
     fuel_cost_pln: fuel.cost(d.distance_km, d.started_at),
     fuel_price_pln_per_l: fuel.at(d.started_at).pricePerL,
+    tag: d.tag, import_id: n(d.import_id),
   });
 
   app.get<{ Querystring: { vin?: string; from?: string; to?: string; limit: number; cursor?: string } }>(`/drives`, {
@@ -353,16 +382,17 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   // --- Ładowania ---
   const CHARGE_COLS = `c.id, c.vin, c.started_at, c.ended_at, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min,
     c.lat, c.lon, c.start_soc, c.end_soc, c.start_range_km, c.end_range_km, c.energy_added_kwh, c.max_power_kw, c.fast_charger,
-    c.cost_pln, c.cost_manual, c.start_energy_kwh, c.end_energy_kwh`;
+    c.cost_pln, c.cost_manual, c.start_energy_kwh, c.end_energy_kwh, c.address, c.import_id, ${COST_SOURCE_SQL} AS cost_source`;
   const charge = (c: Record<string, any>, pl: Place[], withLoc: boolean) => {
     const battery = c.start_energy_kwh !== null && c.end_energy_kwh !== null && c.ended_at ? Number(c.end_energy_kwh) - Number(c.start_energy_kwh) : null;
     const eff = chargeEfficiency(c.energy_added_kwh, battery);
     return {
       id: Number(c.id), vin: c.vin, started_at: c.started_at, ended_at: c.ended_at, duration_min: n(c.duration_min),
-      location: withLoc ? point(c.lat, c.lon, pl) : null,
+      location: withLoc ? point(c.lat, c.lon, pl, c.address) : null,
       start_soc: n(c.start_soc), end_soc: n(c.end_soc), start_range_km: n(c.start_range_km), end_range_km: n(c.end_range_km),
       energy_added_kwh: n(c.energy_added_kwh), battery_added_kwh: eff !== null ? battery : null, efficiency_pct: eff,
-      max_power_kw: n(c.max_power_kw), fast_charger: c.fast_charger, cost_pln: n(c.cost_pln), cost_manual: !!c.cost_manual,
+      max_power_kw: n(c.max_power_kw), fast_charger: c.fast_charger, cost_pln: n(c.cost_pln), cost_manual: !!c.cost_manual, cost_source: c.cost_source,
+      import_id: n(c.import_id),
     };
   };
 
@@ -412,6 +442,64 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       })),
     };
   });
+
+  app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/superchargers`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Historia Superchargerów', tags: ['Historia'],
+      description: 'Ładowania na Superchargerach z konta Tesli: energia, opłaty i faktury z ostatnich N dni albo z okresu kalendarzowego (parametr period). '
+        + 'Są tu też sesje sprzed dodania auta do Milevy. Lista jest pusta, dopóki właściciel nie połączy historii na stronie Ładowania. Nazwa miejsca tylko z zakresem location:read.',
+      querystring: { type: 'object', properties: {
+        vin: S.vinQuery, days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' }, period: S.periodQuery,
+      } },
+      response: res(S.Superchargers),
+    },
+  }, async (req) => {
+    const [access, l] = await Promise.all([superchargerAccess(req.user.id), listSuperchargers(ownVin(req, req.query.vin), await periodOf(req.query))]);
+    return {
+      ...l, access_granted: access.granted, last_sync_at: access.lastSyncAt,
+      data: hasLoc(req) ? l.data : l.data.map((s) => ({ ...s, site: null, country: null })),
+    };
+  });
+
+  // Na fakturze jest adres Superchargera, więc potrzebny jest zakres położenia
+  app.get<{ Params: { id: number; invoice: string } }>(`/superchargers/:id/invoices/:invoice`, {
+    config: { scope: 'location:read' },
+    schema: {
+      summary: 'Faktura za Supercharger (PDF)', tags: ['Historia'], produces: ['application/pdf'],
+      description: 'Plik PDF pobierany z konta Tesli. Identyfikatory są w polach id oraz invoices[].id listy /superchargers. Najwyżej 40 faktur na godzinę na konto. '
+        + 'Kod 502 oznacza, że Tesla nie wydała faktury.',
+      params: { type: 'object', required: ['id', 'invoice'], properties: {
+        id: { type: 'integer', description: 'Identyfikator sesji' }, invoice: { type: 'string', maxLength: 200, description: 'Identyfikator faktury' },
+      } },
+    },
+  }, async (req, reply) => {
+    const { pdf, fileName } = await superchargerInvoice(req.user.id, req.vins, req.params.id, req.params.invoice);
+    return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${fileName}"`).send(pdf);
+  });
+
+  // --- Importy historii (np. z Tessie) ---
+  app.get<{ Querystring: { vin?: string } }>(`/imports`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Importy historii', tags: ['Historia'],
+      description: 'Pliki z historią wczytane z innych aplikacji (np. Tessie), od najnowszego. Pole import_id w jazdach i ładowaniach wskazuje import, z którego pochodzą.',
+      querystring: { type: 'object', properties: { vin: S.vinQuery } }, response: res(S.list(S.Import, 'Importy')),
+    },
+  }, async (req) => ({ data: await listImports(ownVin(req, req.query.vin)) }));
+
+  // --- Powiadomienia ---
+  app.get<{ Querystring: { vin?: string; limit: number } }>(`/notifications`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Wysłane powiadomienia', tags: ['Historia'],
+      description: 'Powiadomienia o autach wysłane do użytkownika, od najnowszego. Co ma być wysyłane, użytkownik wybiera w Ustawieniach.',
+      querystring: { type: 'object', properties: {
+        vin: S.vinQuery, limit: { type: 'integer', minimum: 1, maximum: 200, default: 50, description: 'Ile pozycji zwrócić (1–200)' },
+      } },
+      response: res(S.list(S.Notification, 'Powiadomienia')),
+    },
+  }, async (req) => ({ data: await listNotifications(ownVin(req, req.query.vin), req.query.limit) }));
 
   // --- Statystyki ---
   app.get<{ Querystring: { vin?: string; days: number; period?: string } }>(`/stats/summary`, {

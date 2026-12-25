@@ -46,6 +46,7 @@ const pl = {
         "Jazdy i trasy na mapie",
         "Historia ładowań",
         "Statystyki miesięczne",
+        "Import historii z Tessie",
         "Eksport danych"
       ]
     },
@@ -55,6 +56,7 @@ const pl = {
       "d": "Według Twoich taryf, z porównaniem do auta spalinowego.",
       "p": [
         "Koszt każdego ładowania w PLN",
+        "Rachunki i faktury PDF z Superchargerów",
         "Koszt 100 km",
         "Energia tracona na postoju"
       ]
@@ -65,6 +67,7 @@ const pl = {
       "d": "Analizy liczone z Twoich ładowań, nie z ogólnych tabel.",
       "p": [
         "Zdrowie i degradacja baterii",
+        "Raport baterii w PDF dla kupującego auto",
         "Krzywa ładowania DC porównana z typową",
         "Gwarancja i historia serwisu"
       ]
@@ -102,7 +105,7 @@ const pl = {
   "secT": "Twoje dane pod kontrolą",
   "secMain": {
     "t": "Tylko odczyt. Żadnych komend do auta.",
-    "d": "Mileva nie prosi o uprawnienia do sterowania Twoją Teslą, więc nie otworzy drzwi, nie uruchomi ładowania ani klimatyzacji i nie wybudzi auta. Tylko czyta dane i je analizuje. Nawet gdyby ktoś przejął nasz serwer, nie wyśle przez niego komendy do Twojego auta."
+    "d": "Mileva tylko czyta dane i je analizuje. Nie prosi o uprawnienia do drzwi, klimatyzacji ani wybudzania auta. Jedyny wyjątek jest dobrowolny: historię Superchargerów z fakturami Tesla udostępnia razem z uprawnieniem do zarządzania ładowaniem. Włączasz ją osobno, a Mileva i tak tylko odczytuje rachunki."
   },
   "security": [
     {
@@ -128,7 +131,7 @@ const pl = {
   "steps": [
     {
       "t": "Poproś o dostęp",
-      "d": "Napisz do nas, a założymy Ci konto. Pierwsze 14 dni za darmo."
+      "d": "Wypełnij krótki formularz, a założymy Ci konto. Pierwsze 14 dni za darmo."
     },
     {
       "t": "Połącz konto Tesla",
@@ -192,7 +195,7 @@ const pl = {
   "menu": "Menu",
   "close": "Zamknij",
   "footNav": "Stopka",
-  "legalDate": "Obowiązuje od 23 grudnia 2026 r.",
+  "legalDate": { "terms": "Obowiązuje od 25 grudnia 2026 r.", "privacy": "Obowiązuje od 25 grudnia 2026 r." },
   "legalDesc": {
     "terms": "Zasady korzystania z Milevy: konto, połączenie z Teslą, opłaty, odstąpienie od umowy i reklamacje.",
     "privacy": "Jakie dane zbiera Mileva, po co, jak długo, gdzie są przechowywane i jakie masz prawa."

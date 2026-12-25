@@ -15,6 +15,8 @@ import { hashBackupCode, newBackupCodes, newSecret, normBackupCode, otpauthUrl, 
  */
 const PENDING = 'iskra_2fa';
 const PENDING_S = 5 * 60;
+/** Osobny podpis: bez niego ciasteczko „czeka na kod” miałoby tę samą budowę co sesja i dałoby się nim wejść na konto bez kodu. */
+const PENDING_KEY = ':2fa-pending';
 const TRUST = 'iskra_trusted';
 const TRUST_S = 30 * 24 * 3600;
 const secure = () => config.publicUrl.startsWith('https');
@@ -30,7 +32,7 @@ async function secrets(userId: number): Promise<Secrets | null> {
 // --- Logowanie ---
 
 export function setPending(reply: FastifyReply, user: Pick<User, 'id' | 'session_epoch'>) {
-  reply.setCookie(PENDING, signToken([user.id, user.session_epoch, Date.now() + PENDING_S * 1000, randomBytes(8).toString('hex')]), {
+  reply.setCookie(PENDING, signToken([user.id, user.session_epoch, Date.now() + PENDING_S * 1000, randomBytes(8).toString('hex')], PENDING_KEY), {
     path: '/api/login', httpOnly: true, sameSite: 'strict', secure: secure(), maxAge: PENDING_S,
   });
 }
@@ -41,7 +43,7 @@ export function clearPending(reply: FastifyReply) {
 
 /** Użytkownik, który podał już poprawne hasło i czeka na drugi krok (albo null, gdy minęło 5 minut). */
 export async function pendingUser(req: FastifyRequest): Promise<User | null> {
-  const p = readToken(req.cookies[PENDING]);
+  const p = readToken(req.cookies[PENDING], PENDING_KEY);
   if (!p) return null;
   const [id, epoch, exp] = p.map(Number);
   if (!(exp > Date.now())) return null;
@@ -109,6 +111,19 @@ export function codeFailed(userId: number) {
   failures.set(userId, { n: 0, locks, until: Date.now() + Math.min(LOCK_BASE_MS * 2 ** (locks - 1), LOCK_MAX_MS) });
 }
 export function codeOk(userId: number) { failures.delete(userId); }
+
+/**
+ * Sprawdza kod z blokadą po błędnych próbach (logowanie i ustawienia konta mają wspólny licznik).
+ * Próbę liczymy przed sprawdzeniem, więc wysłanie wielu kodów naraz nie omija blokady.
+ */
+export async function tryCode(userId: number, code: string): Promise<'locked' | 'wrong' | { kind: 'totp' | 'backup'; backupLeft: number }> {
+  if (codeLocked(userId)) return 'locked';
+  codeFailed(userId);
+  const r = await checkCode(userId, code);
+  if (!r) return 'wrong';
+  codeOk(userId);
+  return r;
+}
 
 // --- Ustawienia konta ---
 

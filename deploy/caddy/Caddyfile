@@ -46,7 +46,7 @@
 	root * /srv/site
 
 	header {
-		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
@@ -55,11 +55,21 @@
 	}
 	header /_astro/* Cache-Control "public, max-age=31536000, immutable"
 
-	# Plik _headers jest tylko dla Cloudflare Pages
-	respond /_headers 404
+	# Strona jest statyczna: formularz „Poproś o dostęp” obsługuje aplikacja. Przekazujemy tylko tę jedną trasę.
+	@access {
+		method POST
+		path /api/access-request
+	}
+	handle @access {
+		reverse_proxy app:3000
+	}
 
-	try_files {path} {path}/index.html
-	file_server
+	handle {
+		# Plik _headers jest tylko dla Cloudflare Pages
+		respond /_headers 404
+		try_files {path} {path}/index.html
+		file_server
+	}
 
 	handle_errors 404 {
 		rewrite * /404.html

@@ -5,11 +5,14 @@ import { securityHeaders, urlForLog } from './lib/security.js';
 import { config } from './config.js';
 import { HttpError, userVins } from './lib/access.js';
 import { accountRoutes, authRoutes } from './routes/auth.js';
+import { siteRoutes } from './routes/site.js';
 import { adminRoutes } from './routes/admin.js';
 import { apiRoutes } from './routes/api.js';
 import { batteryRoutes } from './routes/battery.js';
 import { chargeCurveRoutes } from './routes/chargeCurve.js';
 import { featureRoutes } from './routes/features.js';
+import { superchargerRoutes } from './routes/superchargers.js';
+import { importRoutes } from './routes/imports.js';
 import { apiDocsRoute, PREFIX, publicApiRoutes, type V1Route } from './routes/publicApi.js';
 
 declare module 'fastify' {
@@ -41,6 +44,8 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     }
     const code = (e as { statusCode?: number }).statusCode ?? 500;
     if (code >= 500) app.log.error(e);
+    // Błędy programu (np. TypeError) tylko w logu; komunikaty rzucane przez nas (Error) są dla użytkownika
+    if (code >= 500 && (e instanceof TypeError || e instanceof RangeError || e instanceof SyntaxError || e instanceof ReferenceError)) return reply.code(code).send({ error: 'Błąd serwera' });
     return reply.code(code).send({ error: (e as Error).message });
   });
   securityHeaders(app, { https: config.publicUrl.startsWith('https') });
@@ -57,6 +62,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
 
   app.get('/healthz', async () => ({ ok: true }));
   await app.register(authRoutes);
+  await app.register(siteRoutes);
   // Publiczne API dla integracji: klucze API zamiast ciasteczka sesji, własne limity i dokumentacja
   const v1Routes: V1Route[] = [];
   app.decorate('v1Routes', v1Routes);
@@ -81,6 +87,8 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     await secured.register(batteryRoutes);
     await secured.register(chargeCurveRoutes);
     await secured.register(featureRoutes);
+    await secured.register(superchargerRoutes);
+    await secured.register(importRoutes);
   });
   return app;
 }

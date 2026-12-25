@@ -1,3 +1,4 @@
+import { trialText } from '../trial';
 import { useEffect, useState } from 'react';
 import { NOTIFICATIONS_ENABLED } from '../push';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -9,12 +10,13 @@ import GuideVideo from '../components/GuideVideo';
 import { TourButton, useTour } from '../components/Tour';
 import TwoFactorCard from '../components/TwoFactorCard';
 import ApiKeysCard from '../components/ApiKeysCard';
+import ImportCard from '../components/ImportCard';
 import { PrivacyCard } from '../components/Privacy';
 import { ChangeEmail, ChangePassword } from './Login';
 import { useVehicle } from '../vehicle';
 import { useApi } from '../hooks';
 import { fmt } from '../format';
-import { FuelSettingsCard, NotificationsCard } from '../components/SettingsExtras';
+import { FuelSettingsCard, MailAlertsSection, NotificationsCard } from '../components/SettingsExtras';
 import { getLang, LangSwitch, t } from '../i18n';
 
 export default function Settings({ me, onLogout }: { me: Me; onLogout: () => void }) {
@@ -80,6 +82,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
     <>
       <h1>{t('Ustawienia')}</h1>
       {params.get('tesla') === 'ok' && <p className="pill on">{t('Konto Tesli połączone')}</p>}
+      {params.get('tesla') === 'account' && <p className="error">{t('Na tym koncie Tesli nie ma żadnego z Twoich aut, więc zostało poprzednie połączenie. Wyloguj się z Tesli w przeglądarce albo użyj okna prywatnego i zaloguj się na konto, na którym są auta.')}</p>}
       {params.get('taken') && <p className="muted">{t('Auta przypisane już do innego konta w Milevie: {vins}. Nie zostały dodane.', { vins: params.get('taken') ?? '' })}</p>}
       {params.get('tesla_error') && <p className="error">{t('Błąd logowania do Tesli:')}{' '}{params.get('tesla_error')}</p>}
       {msg && <p className="muted">{msg}</p>}
@@ -174,8 +177,13 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
         </form>
       </div>
 
+      <h2 id="import">{t('Import historii z Tessie')}</h2>
+      <ImportCard />
+
       <h2>{t('Porównanie z autem spalinowym')}</h2>
       <FuelSettingsCard />
+
+      <MailAlertsSection />
 
       {NOTIFICATIONS_ENABLED && (
         <>
@@ -226,6 +234,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
           <p style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{t('Zalogowano jako')}{' '}<b>{me.user?.name ?? me.user?.email}</b>{me.user?.name && <span className="muted"> ({me.user.email})</span>}</p>
           <button className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onLogout(); }}>{t('Wyloguj')}</button>
         </div>
+        {trialText(me.trial) && <p style={{ margin: '10px 0 0' }}>{trialText(me.trial)}</p>}
         {me.user && !me.user.email.includes('@') && <p className="error" style={{ fontSize: 13 }}>{t('Logujesz się loginem „')}{me.user.email}{t('”. Ustaw poniżej swój adres e-mail, który będzie loginem.')}</p>}
         <div className="account-grid">
           <section>

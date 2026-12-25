@@ -22,6 +22,8 @@ WORKDIR /app/server
 COPY --from=server /app/server/node_modules ./node_modules
 COPY --from=server /app/server/dist ./dist
 COPY --from=server /app/server/migrations ./migrations
+# Kroje pisma do raportu baterii w PDF
+COPY --from=server /app/server/assets ./assets
 COPY --from=server /app/server/package.json ./
 COPY --from=web /app/web/dist /app/web/dist
 # Pełna historia zmian: serwer oddaje ją tylko administratorowi

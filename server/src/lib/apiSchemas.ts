@@ -17,6 +17,8 @@ export const obj = (properties: Record<string, S>, description?: string, nullabl
   type: nullable ? ['object', 'null'] : 'object', ...(description ? { description } : {}), properties, required: Object.keys(properties),
 });
 
+const arr = (items: S, description: string): S => ({ type: 'array', items, description });
+
 export const LatLon = obj({
   lat: { type: 'number', description: 'Szerokość geograficzna (WGS84)' },
   lon: { type: 'number', description: 'Długość geograficzna (WGS84)' },
@@ -26,6 +28,7 @@ export const Endpoint = obj({
   lat: { type: 'number', description: 'Szerokość geograficzna' },
   lon: { type: 'number', description: 'Długość geograficzna' },
   place: str('Nazwa zapisanego miejsca (np. Dom), jeśli punkt leży w jego promieniu'),
+  address: str('Adres z zaimportowanej historii (np. z Tessie), inaczej null'),
 }, 'Położenie (wymaga zakresu location:read, inaczej null)', true);
 
 export const VehicleState = obj({
@@ -93,6 +96,8 @@ export const Drive = obj({
   cost_pln: num('Szacowany koszt prądu, zł (średnia cena z ładowań)'),
   fuel_cost_pln: num('Ile kosztowałby ten dystans autem spalinowym, zł (spalanie z Ustawień, cena paliwa z miesiąca jazdy)'),
   fuel_price_pln_per_l: num('Cena paliwa użyta do porównania, zł/l (średnia z miesiąca jazdy w wybranym kraju albo cena wpisana w Ustawieniach)'),
+  tag: str('Etykieta jazdy z zaimportowanej historii (np. Work), inaczej null'),
+  import_id: int('Import, z którego pochodzi jazda (lista w /imports); null = jazda zapisana przez Milevę'),
 });
 
 export const DrivePoint = obj({
@@ -123,7 +128,59 @@ export const Charge = obj({
   max_power_kw: num('Moc maksymalna, kW'),
   fast_charger: bool('Szybka ładowarka DC'),
   cost_pln: num('Koszt, zł'),
-  cost_manual: { type: 'boolean', description: 'Czy koszt wpisano ręcznie' },
+  cost_manual: { type: 'boolean', description: 'Czy koszt wpisano ręcznie albo pochodzi z importu' },
+  import_id: int('Import, z którego pochodzi ładowanie (lista w /imports); null = ładowanie zapisane przez Milevę'),
+  cost_source: str('Skąd jest koszt: tesla (rachunek z Superchargera), manual (wpisany ręcznie albo z importu), estimate (energia × cena za kWh)'),
+});
+
+export const Supercharger = obj({
+  id: { type: 'integer', description: 'Identyfikator sesji w Milevie' },
+  vin: { type: 'string', description: 'VIN auta' },
+  charge_id: int('Ładowanie w Milevie połączone z tą sesją (null, gdy Mileva go nie zapisała, np. sprzed dodania auta)'),
+  started_at: time('Początek ładowania'),
+  ended_at: time('Koniec ładowania'),
+  site: str('Nazwa Superchargera (wymaga zakresu location:read, inaczej null)'),
+  country: str('Kod kraju, np. PL (wymaga zakresu location:read, inaczej null)'),
+  energy_kwh: num('Energia z rachunku, kWh'),
+  currency: str('Waluta rachunku, np. PLN albo EUR'),
+  charging_cost: num('Opłata za energię, w walucie rachunku'),
+  other_cost: num('Pozostałe opłaty (np. za postój po naładowaniu), w walucie rachunku'),
+  total_cost: num('Razem do zapłaty, w walucie rachunku'),
+  price_per_kwh: num('Cena energii za kWh, w walucie rachunku'),
+  cost_pln: num('Razem, zł (dla innych walut średni kurs NBP z dnia ładowania)'),
+  invoices: {
+    type: 'array', description: 'Faktury do tej sesji',
+    items: obj({ id: { type: 'string', description: 'Identyfikator faktury do pobrania PDF' }, file_name: str('Nazwa pliku w Tesli') }),
+  },
+});
+
+export const Import = obj({
+  id: { type: 'integer', description: 'Identyfikator importu' },
+  vin: { type: 'string', description: 'VIN auta' },
+  source: { type: 'string', description: 'Aplikacja, z której pochodzi plik: tessie' },
+  kind: { type: 'string', enum: ['drives', 'charges'], description: 'Co zaimportowano: drives (jazdy) albo charges (ładowania)' },
+  file_name: str('Nazwa wczytanego pliku'),
+  rows: { type: 'integer', description: 'Ile pozycji zapisano' },
+  first_at: time('Początek najstarszej pozycji'),
+  last_at: time('Początek najnowszej pozycji'),
+  created_at: time('Kiedy wykonano import'),
+});
+
+export const Trial = obj({
+  status: { type: 'string', enum: ['none', 'waiting', 'active', 'ended'], description: 'none (konto bez limitu), waiting (ruszy po połączeniu konta Tesli), active (trwa), ended (zakończony)' },
+  last_day: { type: ['string', 'null'], format: 'date', description: 'Ostatni dzień okresu próbnego (czas polski)' },
+  days_left: int('Ile dni zostało; 0 = dziś jest ostatni dzień'),
+  data_paused: { type: 'boolean', description: 'Czy zbieranie nowych danych jest wstrzymane. Historia jest wtedy nadal dostępna' },
+}, 'Okres próbny konta');
+
+export const Notification = obj({
+  id: { type: 'integer', description: 'Identyfikator powiadomienia' },
+  vin: { type: 'string', description: 'VIN auta' },
+  kind: { type: 'string', description: 'Rodzaj: unlocked (auto stoi otwarte), charged (koniec ładowania), low_battery (niski poziom baterii), update (nowa aktualizacja). Mogą dojść nowe rodzaje' },
+  channel: { type: 'string', enum: ['mail', 'push'], description: 'Sposób wysłania: mail albo push (starsze powiadomienia w przeglądarce)' },
+  title: { type: 'string', description: 'Tytuł, w języku wybranym przez użytkownika' },
+  body: { type: 'string', description: 'Treść, w języku wybranym przez użytkownika' },
+  sent_at: time('Kiedy wysłano'),
 });
 
 export const ChargeSample = obj({
@@ -161,6 +218,48 @@ export const Battery = obj({
   tracking_since: time('Od kiedy Iskra zbiera dane o baterii'),
 });
 
+/** Raport baterii dla kupującego (GET /vehicles/{vin}/battery/report): te same dane co w PDF. */
+export const BatteryDoc = obj({
+  generated_at: { type: 'string', format: 'date-time', description: 'Kiedy powstał raport' },
+  vehicle: obj({
+    model: str('Model'), year: int('Rok z numeru VIN'), drive_unit: str('Napęd opisowo'), battery_type: str('Rodzaj baterii: nmc albo lfp'),
+    battery_label: str('Rodzaj baterii opisowo'), vin_last6: { type: 'string', description: 'Ostatnie 6 znaków VIN' }, odometer_km: num('Przebieg, km'),
+  }, 'Auto'),
+  battery: obj({
+    full_kwh: num('Pojemność przy 100%, mediana ostatnich 7 dni z danymi, kWh'),
+    full_kwh_estimated: { type: 'boolean', description: 'Czy pojemność oszacowano z energii i poziomu naładowania' },
+    range_at_100_km: num('Zasięg idealny przy 100%, mediana ostatnich 7 dni z danymi, km'),
+    cycles: num('Pełne cykle: energia naładowana od nowości podzielona przez najwyższą zmierzoną pojemność'),
+    imbalance_mv: num('Rozrzut napięć ogniw, mediana ostatnich 30 dni z danymi, mV'),
+    tesla_soh_pct: num('Kondycja baterii według Tesli, %'), tesla_soh_at: time('Kiedy Tesla wyliczyła kondycję'), tesla_capacity_kwh: num('Pojemność według Tesli, kWh'),
+  }, 'Stan baterii'),
+  trend: obj({
+    from: str('Pierwszy dzień z pomiarem (RRRR-MM-DD)'), to: str('Ostatni dzień z pomiarem (RRRR-MM-DD)'), days: { type: 'integer', description: 'Długość historii w dniach' },
+    start_full_kwh: num('Pojemność w pierwszym tygodniu danych, kWh (null przy historii krótszej niż 28 dni)'), end_full_kwh: num('Pojemność w ostatnim tygodniu danych, kWh'),
+    change_kwh: num('Zmiana pojemności, kWh'), change_pct: num('Zmiana pojemności, %'),
+    start_range_km: num('Zasięg przy 100% w pierwszym tygodniu, km'), end_range_km: num('Zasięg przy 100% w ostatnim tygodniu, km'),
+    kwh_per_month: num('Średnie tempo zmian na miesiąc, kWh (od 90 dni historii)'),
+  }, 'Zmiana w okresie pomiarów'),
+  lifetime: obj({
+    charged_kwh: num('Energia naładowana od nowości, kWh'), dc_share_pct: num('Udział ładowania DC, %'), used_kwh: num('Energia zużyta od nowości, kWh'),
+    regen_kwh: num('Energia odzyskana z hamowania, kWh'), wh_per_km: num('Średnie zużycie od nowości, Wh/km'),
+  }, 'Liczniki od nowości'),
+  charging: obj({
+    days: { type: 'integer', description: 'Z ilu ostatnich dni' }, charges: { type: 'integer', description: 'Liczba ładowań' }, dc_charges: { type: 'integer', description: 'W tym na szybkich ładowarkach' },
+    energy_added_kwh: num('Energia z ładowań, kWh'), avg_start_soc_pct: num('Średni poziom na początku, %'), avg_end_soc_pct: num('Średni poziom na końcu, %'),
+    full_charges: { type: 'integer', description: 'Ładowania do 100%' },
+  }, 'Nawyki ładowania'),
+  warranty: obj({
+    name: { type: 'string', description: 'Nazwa gwarancji' }, status: { type: 'string', description: 'active, upcoming albo expired' }, expires_on: time('Koniec gwarancji (data)'),
+    expires_km: num('Koniec gwarancji (przebieg), km'), remaining_days: int('Ile dni zostało'), remaining_km: num('Ile kilometrów zostało, km'),
+  }, 'Gwarancja na baterię (null, gdy Tesla jej nie podała)', true),
+  months: arr(obj({
+    month: { type: 'string', description: 'Miesiąc RRRR-MM (czas polski)' }, full_kwh: num('Pojemność przy 100%, kWh'), range_at_100_km: num('Zasięg przy 100%, km'),
+    charged_kwh: num('Energia naładowana, kWh'), dc_share_pct: num('Udział ładowania DC, %'),
+  }), 'Najwyżej 12 ostatnich miesięcy'),
+  history: arr(obj({ day: { type: 'string', description: 'Dzień RRRR-MM-DD (czas polski)' }, full_kwh: num('Pojemność przy 100%, kWh'), range_at_100_km: num('Zasięg przy 100%, km') }), 'Pomiary dzienne'),
+});
+
 /** Filtr okresu kalendarzowego (czas polski) dla podsumowań */
 export const periodQuery: S = {
   type: 'string', pattern: PERIOD_PATTERN,
@@ -190,6 +289,17 @@ export const ChargeSummary = obj({
   km_equivalent: num('Ile km da naładowana energia przy średnim zużyciu, km'),
   fuel_cost_pln: num('Ile kosztowałoby tyle km autem spalinowym, zł'),
   saved_pln: num('Oszczędność względem auta spalinowego, zł'),
+});
+
+export const Superchargers = obj({
+  ...rangeFields,
+  access_granted: { type: 'boolean', description: 'Czy właściciel połączył historię Superchargerów z kontem Tesli (strona Ładowania)' },
+  last_sync_at: time('Ostatnie udane pobranie historii z Tesli'),
+  sessions: { type: 'integer', description: 'Liczba sesji w okresie' },
+  energy_kwh: { type: 'number', description: 'Energia razem, kWh' },
+  cost_pln: { type: 'number', description: 'Koszt razem, zł' },
+  other_cost_pln: { type: 'number', description: 'W tym opłaty inne niż za energię, zł' },
+  data: { type: 'array', items: Supercharger, description: 'Sesje od najnowszej' },
 });
 
 export const ChargeSeries = obj({
@@ -379,7 +489,6 @@ export const pageQuery = {
   cursor: { type: 'string', maxLength: 200, description: 'Kursor z next_cursor poprzedniej strony' },
 };
 
-const arr = (items: S, description: string): S => ({ type: 'array', items, description });
 const kvItem = obj({ label: { type: 'string', description: 'Nazwa' }, value: { type: 'string', description: 'Wartość' } });
 
 /** Szczegóły auta (GET /vehicles/{vin}/details), ten sam obiekt co w widoku „Pokaż szczegóły”. */
