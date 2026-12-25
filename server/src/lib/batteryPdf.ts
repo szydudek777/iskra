@@ -209,7 +209,8 @@ export async function renderBatteryPdf(d: BatteryDoc, lang: PdfLang): Promise<Bu
   y = heading(T.life, 96);
   y = tiles(y + 5, [
     { label: T.charged, value: num(l.charged_kwh, 0, 'kWh') }, { label: T.dc, value: pct(l.dc_share_pct), sub: T.dcSub },
-    { label: T.regen, value: num(l.regen_kwh, 0, 'kWh') }, { label: T.wh, value: num(l.wh_per_km, 0, 'Wh/km') },
+    // Auta dziś nie wysyłają licznika rekuperacji: kafelek tylko wtedy, gdy jest wartość
+    ...(l.regen_kwh !== null ? [{ label: T.regen, value: num(l.regen_kwh, 0, 'kWh') }] : []), { label: T.wh, value: num(l.wh_per_km, 0, 'Wh/km') },
   ], 66);
   y = heading(fill(T.habits, { n: c.days }), y + 20);
   y = c.charges ? tiles(y + 5, [

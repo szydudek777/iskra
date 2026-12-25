@@ -2,6 +2,15 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.48.2] - 2026-12-25
+
+### Poprawki
+- Odzysk z rekuperacji pokazujemy tylko wtedy, gdy auto go przysyła: kafelek i seria na wykresie dziennym w Baterii, kafelek w Szczegółach auta i w raporcie PDF. Dotąd był tam zawsze pusty „–”.
+
+### Uwagi
+- Tesla opisuje licznik `LifetimeEnergyGainedRegen` w dokumentacji, ale żadne auto w bazie go nie przysłało (zgłoszenia 398 i 436 w teslamotors/fleet-telemetry). Nadal o niego prosimy, więc pole pojawi się samo, gdy Tesla zacznie go wysyłać.
+- Publiczne API bez zmian: `lifetime_regen_kwh`, `regen_kwh` i `regen_share_pct` zostają i mają wartość `null`.
+
 ## [0.48.1] - 2026-12-25
 
 ### Poprawki

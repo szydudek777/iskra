@@ -635,6 +635,8 @@ const UI: Record<string, string> = {
   'Średnio': 'Average',
   'Maksymalnie': 'Maximum',
   'Ładowanie AC / DC i odzysk z rekuperacji dziennie': 'AC / DC charging and regeneration per day',
+  'Ładowanie AC / DC dziennie': 'AC / DC charging per day',
+  'Ile energii trafiło do baterii każdego dnia: z ładowania wolnego (AC, np. w domu) i z szybkiego (DC, np. Supercharger).': 'How much energy went into the battery each day: from slow charging (AC, e.g. at home) and fast charging (DC, e.g. a Supercharger).',
   'Rekuperacja': 'Regeneration',
   'Co oznacza:': 'What it means:',
   'Skąd dane:': 'Data source:',

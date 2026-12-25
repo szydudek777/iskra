@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.48.2] - 2026-12-25
+
+### Poprawki
+- Pusty kafelek „Odzysk z rekuperacji” już się nie pokazuje. Tesla nie wysyła dziś tej wartości, a gdy zacznie, pole wróci samo.
+
 ## [0.48.1] - 2026-12-25
 
 ### Poprawki
