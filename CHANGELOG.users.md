@@ -7,6 +7,11 @@ Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przyd
 ### Nowe
 - Raport baterii może zawierać pełny numer VIN. Zaznacz to przy przycisku „Pobierz PDF”, jeśli kupujący chce sprawdzić auto.
 
+## [0.48.1] - 2026-12-25
+
+### Poprawki
+- Historia Superchargerów pobiera się z Tesli bez błędu. Jeśli masz firmowe konto Tesli, zobaczysz jasną informację, że Tesla jej nie udostępnia.
+
 ## [0.48.0] - 2026-12-25
 
 ### Nowe
