@@ -696,3 +696,13 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
   .account-grid > section:last-child { padding-bottom: 0; }
   .account-grid > section:not(.wide) .stack-form button, .twofa-intro button { align-self: stretch; width: 100%; }
 }
+
+/* Import historii z Tessie (Ustawienia) */
+.import-sample { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.import-sample li { padding: 8px 0; border-top: 1px solid var(--glass-line); overflow-wrap: anywhere; }
+.import-costs { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+.import-costs legend { font-weight: 600; padding: 0; }
+.import-costs input[type=radio] { width: 20px; height: 20px; flex: none; accent-color: #8E7BFF; }
+.import-row { gap: 12px; padding: 10px 0; border-top: 1px solid var(--glass-line); }
+.import-row button { flex: none; }
+.import-card section h3 { margin: 24px 0 12px; }

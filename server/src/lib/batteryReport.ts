@@ -26,12 +26,13 @@ export async function batteryReport(vin: string | null) {
      FROM battery_samples WHERE vin=$1 AND ts > now() - interval '365 days'`, [v.vin])).rows[0];
   // Okno do 90 dni, ale liczone od pierwszych danych auta: przy świeżo podłączonym aucie
   // dzielenie kilku dni danych przez 90 dni zaniżało tempo i dawało prognozę na tysiące lat.
+  // Historia z importu (np. z Tessie) nie wpływa na prognozę: może obejmować same jazdy albo same ładowania.
   const recent = (await query<{ kwh: number | null; km: number | null; days: number | null }>(
-    `SELECT (SELECT sum(energy_added_kwh) FROM charges WHERE vin=$1 AND started_at > now() - interval '90 days') AS kwh,
-            (SELECT sum(distance_km) FROM drives WHERE vin=$1 AND started_at > now() - interval '90 days') AS km,
+    `SELECT (SELECT sum(energy_added_kwh) FROM charges WHERE vin=$1 AND import_id IS NULL AND started_at > now() - interval '90 days') AS kwh,
+            (SELECT sum(distance_km) FROM drives WHERE vin=$1 AND import_id IS NULL AND started_at > now() - interval '90 days') AS km,
             EXTRACT(EPOCH FROM (now() - GREATEST(now() - interval '90 days', LEAST(
-              (SELECT min(started_at) FROM charges WHERE vin=$1),
-              (SELECT min(started_at) FROM drives WHERE vin=$1),
+              (SELECT min(started_at) FROM charges WHERE vin=$1 AND import_id IS NULL),
+              (SELECT min(started_at) FROM drives WHERE vin=$1 AND import_id IS NULL),
               (SELECT min(ts) FROM battery_samples WHERE vin=$1)))))/86400 AS days`, [v.vin])).rows[0];
   const MONTH = 30.44, MIN_DAYS = 14;
   let cyclesPerMonth: number | null = null, kmPerMonth: number | null = null, rateSource: 'battery' | 'charges' | null = null;

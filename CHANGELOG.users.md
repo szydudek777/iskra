@@ -2,6 +2,12 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.46.0] - 2026-12-25
+
+### Nowe
+- Przenosisz się z Tessie? W Ustawieniach wczytasz stamtąd swoje jazdy i ładowania z plików CSV. Najpierw zobaczysz podgląd, to, co już masz w Milevie, się nie zdubluje, a każdy import możesz cofnąć.
+- Jazdy szukasz też po adresie, jeśli pochodzą z importu.
+
 ## [0.45.1] - 2026-12-24
 
 ### Poprawki
