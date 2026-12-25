@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.50.0] - 2026-12-25
+
+### Nowe
+- „Nie pamiętam hasła” na ekranie logowania. Podajesz e-mail, dostajesz link i ustawiasz nowe hasło.
+
 ## [0.49.1] - 2026-12-25
 
 ### Poprawki

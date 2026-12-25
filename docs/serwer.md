@@ -171,10 +171,14 @@ Dalej przejdź do README, od kroku 4: konto i aplikacja na developer.tesla.com, 
 
 Bez poczty obie funkcje są ukryte, a konta zakłada się jak dotąd w panelu administratora.
 
-1. Przygotuj dane SMTP usługi do wysyłki maili (hasło aplikacji albo klucz SMTP, nie zwykłe hasło do skrzynki). Nowego nadawcę dopisz do istniejącego rekordu SPF domeny i dodaj jego DKIM; nie twórz drugiego rekordu SPF.
-2. **[VPS]** W `.env` ustaw `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` i `SMTP_FROM` (oraz `SMTP_PORT`, jeśli inny niż 465).
-3. Uruchom ponownie aplikację i wyślij próbny mail (nie zakłada konta, link w nim nie działa):
+Wysyłamy przez ZeptoMail (Zoho). Skrzynka contact@mileva-app.com działa niezależnie od niego.
+
+1. W ZeptoMail dodaj domenę i w DNS wpisz podane rekordy: DKIM (TXT) i CNAME dla zwrotów. SPF nie zmieniaj, ZeptoMail go nie wymaga. Śledzenie kliknięć zostaw wyłączone, bo podmienia linki w mailach.
+2. **[VPS]** Uruchom `./scripts/poczta.sh`. Skrypt pyta o serwer, login i hasło SMTP (hasła nie widać na ekranie), wysyła próbny mail i dopiero po potwierdzeniu, że dotarł, zapisuje `SMTP_*` w `.env` i uruchamia aplikację ponownie. Przy błędzie `.env` zostaje bez zmian.
+3. Kolejny próbny mail (nie zakłada konta, link w nim nie działa):
    `docker compose exec app node dist/tools/testMail.js twoj@adres.pl`
+
+Przy innej usłudze sprawdź, czy wymaga wpisu w SPF. Dopisz go do istniejącego rekordu, nie twórz drugiego.
 
 „Nie pamiętam hasła” działa od razu po ustawieniu poczty. Rejestrację włącza administrator: *Użytkownicy → Konta → Rejestracja*. Zanim ją otworzysz:
 
