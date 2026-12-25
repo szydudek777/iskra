@@ -89,6 +89,7 @@ export default function Superchargers({ period, onSynced }: { period: string; on
         )}
       </div>
       {err && <p className="error">{err}</p>}
+      {back === 'account' && <p className="error">{t('Na tym koncie Tesli nie ma żadnego z Twoich aut, więc zostało poprzednie połączenie. Wyloguj się z Tesli w przeglądarce albo użyj okna prywatnego i zaloguj się na konto, na którym są auta.')}</p>}
 
       {!access.granted ? (
         <div className="card">
@@ -100,7 +101,7 @@ export default function Superchargers({ period, onSynced }: { period: string; on
       ) : (
         <>
           {access.error && !syncing && <p className="error">{access.error === 'business'
-            ? t('Tesla nie udostępnia tej historii dla kont firmowych. Rachunki i faktury znajdziesz w aplikacji Tesla.')
+            ? t('Połączone konto Tesli jest firmowe, a Tesla nie udostępnia mu tej historii. Jeśli Twoje auta są na innym koncie, połącz je ponownie w Ustawieniach.')
             : t('Ostatnia próba pobrania historii z Tesli się nie udała. Mileva spróbuje ponownie za kilka godzin.')}</p>}
           {!data.data.length && !syncing && !access.error && <p className="muted">{t('Brak ładowań na Superchargerach w wybranym okresie.')}</p>}
           {data.data.length > 0 && (

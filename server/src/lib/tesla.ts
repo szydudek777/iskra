@@ -107,6 +107,27 @@ export async function tagTeslaClient() {
   if (config.tesla.clientId) await query('UPDATE tesla_accounts SET client_id=$1 WHERE client_id IS NULL', [config.tesla.clientId]);
 }
 
+/** Zalogowano się na inne konto Tesli: nie ma na nim żadnego z aut użytkownika. Poprzednie połączenie zostaje. */
+export class WrongTeslaAccount extends Error {
+  constructor() { super('Na tym koncie Tesli nie ma żadnego z Twoich aut'); }
+}
+
+/**
+ * Czy nowe logowanie dotyczy innego konta niż to z autami użytkownika (np. przeglądarka pamiętała konto firmowe).
+ * Sprawdzamy tylko przy podmianie działającego połączenia; gdy Tesla nie poda listy aut, nie blokujemy.
+ */
+async function isOtherAccount(userId: number, token: string): Promise<boolean> {
+  const own = (await query<{ vin: string }>('SELECT v.vin FROM vehicles v JOIN tesla_accounts a USING (user_id) WHERE v.user_id=$1', [userId])).rows.map((r) => r.vin);
+  if (!own.length) return false;
+  try {
+    const list = (await fleet<{ response: FleetVehicle[] }>('/api/1/vehicles', { userId, token })).response;
+    return Array.isArray(list) && !list.some((v) => own.includes(v.vin));
+  } catch (e) {
+    console.warn('lista aut nowego połączenia', (e as Error).message.slice(0, 300));
+    return false;
+  }
+}
+
 export async function exchangeCode(userId: number, code: string) {
   const t = await tokenRequest({
     grant_type: 'authorization_code',
@@ -116,6 +137,7 @@ export async function exchangeCode(userId: number, code: string) {
     audience: config.tesla.audience,
     redirect_uri: `${config.publicUrl}/auth/tesla/callback`,
   }, userId);
+  if (await isOtherAccount(userId, t.access_token)) throw new WrongTeslaAccount();
   await saveNewTokens(userId, t);
 }
 
