@@ -131,7 +131,7 @@ const pl = {
   "steps": [
     {
       "t": "Poproś o dostęp",
-      "d": "Napisz do nas, a założymy Ci konto. Pierwsze 14 dni za darmo."
+      "d": "Wypełnij krótki formularz, a założymy Ci konto. Pierwsze 14 dni za darmo."
     },
     {
       "t": "Połącz konto Tesla",

@@ -131,7 +131,7 @@ const en = {
   "steps": [
     {
       "t": "Request access",
-      "d": "Write to us and we will create your account. The first 14 days are free."
+      "d": "Fill in a short form and we will create your account. The first 14 days are free."
     },
     {
       "t": "Connect your Tesla account",

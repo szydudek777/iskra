@@ -26,7 +26,7 @@ Podstawy prawne to art. 6 ust. 1 RODO: lit. a (zgoda), lit. b (umowa), lit. c (o
 | **Powiadomienia** (funkcja obecnie wyłączona, nic nie wysyłamy): adres subskrypcji i typ przeglądarki, ustawienia i dziennik powiadomień z okresu, gdy działała | Możliwość przywrócenia powiadomień na urządzeniach, na których je włączono | f | Do usunięcia konta, a dziennik także do usunięcia danych auta. Na Twoją prośbę usuniemy je wcześniej |
 | **Statystyki zapytań do Tesli:** czas, rodzaj i wynik zapytania, dzienna liczba sygnałów z auta | Kontrola kosztów, które płacimy Tesli, wykrywanie awarii | f | 400 dni; po usunięciu konta bez powiązania z Tobą i z VIN |
 | **Płatności** (od uruchomienia sprzedaży): dane do faktury, historia transakcji, bez danych karty | Rozliczenia i obowiązki podatkowe | b, c | 5 lat od końca roku, w którym minął termin płatności podatku |
-| **Korespondencja:** adres e-mail i treść wiadomości do nas | Odpowiedzi, zakładanie kont, reklamacje, obrona przed roszczeniami | b, f | Do 3 lat od zakończenia sprawy |
+| **Korespondencja:** adres e-mail i treść wiadomości do nas, także z formularza „Poproś o dostęp” (imię i wiadomość są nieobowiązkowe) | Odpowiedzi, zakładanie kont, reklamacje, obrona przed roszczeniami | b, f | Do 3 lat od zakończenia sprawy |
 | **Logi techniczne:** adres IP, czas, wywołany adres bez parametrów, błędy | Bezpieczeństwo i usuwanie awarii | f | Logi aplikacji kasujemy przy jej aktualizacji; pozostałe do usunięcia przy pracach na serwerze, nie dłużej, niż są potrzebne do tego celu |
 | **Kopie zapasowe bazy** | Odtworzenie danych po awarii | f | 14 dni |
 
@@ -50,7 +50,7 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 | **OVHcloud** (hosting) | Dane przechowywane na serwerze | Podmiot przetwarzający; serwer we Włoszech |
 | **Tesla, Inc.** i jej spółki | Informację, że łączysz auto z Milevą, oraz nasze zapytania o dane auta | Odrębny administrator; UE i USA |
 | **Tesla** (serwer obrazków auta) | Adres IP Twojej przeglądarki i kody wersji auta, bez VIN | Odrębny administrator; UE i USA |
-| **Zoho** (poczta e-mail) | Adres e-mail i treść korespondencji z nami | Podmiot przetwarzający; centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
+| **Zoho** (poczta e-mail i wysyłka wiadomości z aplikacji) | Adres e-mail i treść korespondencji z nami, zgłoszeń z formularza na stronie oraz wiadomości wysyłanych przez Milevę, np. z linkiem do nowego hasła | Podmiot przetwarzający; centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
 | **Operator płatności** (od uruchomienia sprzedaży) | Dane do płatności | Podamy jego nazwę w tej Polityce przed uruchomieniem sprzedaży |
 
 1. Do 21 grudnia 2026 r. aplikacja działała na serwerze OVHcloud w Singapurze. Kopia danych z tego dnia pozostaje tam wyłącznie na wypadek awarii po przeprowadzce. Usuniemy ją najpóźniej 4 stycznia 2027 r.

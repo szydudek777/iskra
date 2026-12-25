@@ -2,6 +2,16 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.51.0] - 2026-12-25
+
+### Administrator
+- Prośby o dostęp z formularza na stronie produktu (strona 0.12.0) przychodzą mailem na contact@mileva-app.com. „Odpowiedz” pisze od razu do osoby, która prosi. Zgłoszeń nie zapisujemy w bazie.
+- Ochrona przed spamem: 5 zgłoszeń na godzinę z jednego adresu IP, 30 łącznie i ukryte pole dla automatów. Limit jest osobny, więc nie blokuje „Nie pamiętam hasła”.
+
+### Uwagi
+- Kolejność wdrożenia: aplikacja, `docker compose restart caddy` (nowa trasa `POST /api/access-request` na domenie strony), na końcu strona 0.12.0. Restart Caddy to kilka sekund przerwy.
+- Bez migracji i nowych zmiennych. Publiczne API bez zmian.
+
 ## [0.50.0] - 2026-12-25
 
 ### Nowe

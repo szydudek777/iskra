@@ -173,6 +173,8 @@ Bez poczty obie funkcje są ukryte, a konta zakłada się jak dotąd w panelu ad
 
 Wysyłamy przez ZeptoMail (Zoho). Skrzynka contact@mileva-app.com działa niezależnie od niego.
 
+Tą samą pocztą idą zgłoszenia z formularza „Poproś o dostęp” na stronie produktu (`/dostep/`, `/en/access/`), na contact@mileva-app.com. Strona jest statyczna, więc Caddy przekazuje do aplikacji jedną trasę: `POST /api/access-request` (blok `SITE_DOMAINS` w `deploy/caddy/Caddyfile`).
+
 1. W ZeptoMail dodaj domenę i w DNS wpisz podane rekordy: DKIM (TXT) i CNAME dla zwrotów. SPF nie zmieniaj, ZeptoMail go nie wymaga. Śledzenie kliknięć zostaw wyłączone, bo podmienia linki w mailach.
 2. **[VPS]** Uruchom `./scripts/poczta.sh`. Skrypt pyta o serwer, login i hasło SMTP (hasła nie widać na ekranie), wysyła próbny mail i dopiero po potwierdzeniu, że dotarł, zapisuje `SMTP_*` w `.env` i uruchamia aplikację ponownie. Przy błędzie `.env` zostaje bez zmian.
 3. Kolejny próbny mail (nie zakłada konta, link w nim nie działa):

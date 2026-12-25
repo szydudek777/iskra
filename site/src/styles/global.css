@@ -383,3 +383,19 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 .pillar .more:hover, .heat .more:hover { text-decoration: underline; }
 .extras-more { margin: 22px 0 0; text-align: center; } .extras-more a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .feat-list .pillar a.img { display: block; }
+
+/* ---- Formularz „Poproś o dostęp” ---- */
+.access { max-width: 620px; }
+.access form { margin-top: 30px; padding: 26px; display: flex; flex-direction: column; gap: 18px; }
+.access form[hidden] { display: none; }
+.access form > label { display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600; color: var(--soft); }
+.access small { font-size: 13.5px; font-weight: 400; color: var(--mut2); }
+.access input, .access textarea { width: 100%; min-height: 48px; padding: 11px 13px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22); background: #0e1333; color: var(--ink); font: 400 16px/1.5 var(--body); }
+.access textarea { resize: vertical; } .access ::placeholder { color: #8a93ba; opacity: 1; }
+.access form .src { margin: 0; font-size: 14px; }
+.access p a:not(.back) { color: var(--accent); }
+.access button { border: 0; font-family: var(--body); cursor: pointer; align-self: flex-start; } .access button:disabled { opacity: .55; cursor: default; }
+.access .err { margin: 0; font-size: 15px; color: #ffc2c2; }
+.access .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.access .done { margin-top: 30px; padding: 26px; } .access .done h2 { margin: 0 0 10px; font-size: 24px; } .access .done:focus { outline: none; }
+@media (max-width: 600px) { .access form, .access .done { padding: 20px; } .access button { align-self: stretch; } }
