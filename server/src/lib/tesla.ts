@@ -29,6 +29,15 @@ export async function hasChargingScope(userId: number): Promise<boolean> {
   return !!r.rows[0] && !!tokenScopes(r.rows[0].access_token)?.includes(CHARGING_SCOPE);
 }
 
+/** Czy użytkownik sam włączył historię Superchargerów. Zakres w tokenie to za mało: mógł go dać przy starszym połączeniu. */
+export async function hasChargingConsent(userId: number): Promise<boolean> {
+  return !!(await query('SELECT 1 FROM tesla_accounts WHERE user_id=$1 AND charging_consent_at IS NOT NULL', [userId])).rowCount;
+}
+
+export async function giveChargingConsent(userId: number) {
+  await query('UPDATE tesla_accounts SET charging_consent_at=coalesce(charging_consent_at, now()) WHERE user_id=$1', [userId]);
+}
+
 /** Błąd Fleet API z kodem odpowiedzi. */
 export class FleetError extends Error {
   constructor(public status: number, message: string) { super(message); }

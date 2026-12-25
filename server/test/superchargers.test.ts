@@ -101,6 +101,13 @@ describe.skipIf(!url)('historia Superchargerów', () => {
     expect(await sc.dueUsers()).toEqual([]);
     expect(calls).toEqual([]);
     await lib.saveNewTokens(userId, { access_token: jwt(['vehicle_device_data', 'vehicle_charging_cmds']), refresh_token: 'r', expires_in: 28800 });
+    // Sam zakres (np. ze starszego połączenia) to nie zgoda: bez kliknięcia nic nie pobieramy
+    expect(await scopeOf('/auth/tesla')).not.toContain('vehicle_charging_cmds');
+    expect((await call(cookie, '/api/superchargers')).json().access.granted).toBe(false);
+    expect(await sc.dueUsers()).toEqual([]);
+    await sc.syncSuperchargers(userId);
+    expect(calls).toEqual([]);
+    await lib.giveChargingConsent(userId);
     expect(await scopeOf('/auth/tesla')).toContain('vehicle_charging_cmds');
     expect(await sc.dueUsers()).toEqual([userId]);
   });

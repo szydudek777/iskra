@@ -17,6 +17,15 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 - Migracja `027_mail_alerts.sql` (nowe kolumny w `notifications_log`). Bez nowych zmiennych i bez zmian w telemetrii aut.
 - Razem z aplikacją trzeba wdrożyć stronę 0.13.1 (polityka prywatności).
 
+## [0.51.1] - 2026-12-25
+
+### Poprawki
+- Superchargery: Mileva pobiera historię tylko u osób, które kliknęły „Połącz historię Superchargerów”. Dotąd wystarczał zakres `vehicle_charging_cmds` w tokenie, a starsze połączenie mogło go mieć bez tej prośby, więc historia pobierała się sama.
+- Publiczne API: `access_granted` w `/api/v1/superchargers` oznacza teraz także tę zgodę.
+
+### Uwagi
+- Migracja `026_supercharger_consent.sql`: kolumna `charging_consent_at` w `tesla_accounts`. Zgoda jest uzupełniona osobom, które łączyły konto Tesli już po wersji 0.48.0 i mają pobraną historię. Migracja nie usuwa pobranych sesji.
+
 ## [0.51.0] - 2026-12-25
 
 ### Administrator
