@@ -65,7 +65,7 @@ docker run --rm hello-world
 
 Jeśli oba polecenia działają, możesz zamknąć sesję roota. Od teraz loguj się jako `szymon`.
 
-> Docker sam otwiera porty kontenerów, z pominięciem ufw. W `docker-compose.yml` wystawione są tylko 80, 443 i 4443, a baza i MQTT nie są dostępne z zewnątrz. Nie dodawaj innych `ports:` bez potrzeby.
+> Docker sam otwiera porty kontenerów, z pominięciem ufw. W `docker-compose.yml` wystawione są tylko 80, 443 i 4443 (oraz 8443, gdy działa `telemetry-app`), a baza i MQTT nie są dostępne z zewnątrz. Nie dodawaj innych `ports:` bez potrzeby.
 
 ## 3. Domena
 
@@ -142,11 +142,17 @@ Kopie trafiają do `~/iskra/backups` (14 ostatnich). Raz na jakiś czas warto je
 
 ## 6a. Mapa (Protomaps)
 
-Podkład mapy to jeden plik `data/maps/mileva.pmtiles` na serwerze (dane OpenStreetMap w stylu Protomaps). Caddy serwuje go pod `/maps/`, więc przeglądarka nie łączy się z żadnym zewnętrznym serwerem map. Bez tego pliku trasy i pozycja auta nadal się rysują, ale na pustym tle.
+Podkład mapy to dwa pliki w `data/maps/` na serwerze (dane OpenStreetMap w stylu Protomaps):
+
+- `mileva-swiat.pmtiles`: przegląd całego świata, tylko małe zbliżenia. Dzięki niemu oddalona mapa jest pełna także na szerokim ekranie. Gdy go nie ma, mapa działa, ale poza wybranym obszarem jest pusta.
+- `mileva.pmtiles`: wszystkie szczegóły wybranego obszaru (domyślnie Polska).
+
+Caddy serwuje je pod `/maps/`, więc przeglądarka nie łączy się z żadnym zewnętrznym serwerem map. Bez tych plików trasy i pozycja auta nadal się rysują, ale na pustym tle.
 
 ```bash
-./scripts/maps.sh --dry-run    # pokaże rozmiar pliku i wolne miejsce, niczego nie pobiera
-./scripts/maps.sh              # pobiera mapę (Polska z marginesem, ok. kilka GB)
+./scripts/maps.sh --dry-run    # pokaże rozmiar plików i wolne miejsce, niczego nie pobiera
+./scripts/maps.sh              # pobiera mapę (przegląd świata i Polska z marginesem, ok. kilka GB)
+MAP_ONLY=swiat ./scripts/maps.sh   # tylko przegląd świata, bez pobierania szczegółów od nowa
 ```
 
 Inny obszar: `MAP_BBOX=sasiedzi ./scripts/maps.sh` (Polska i kraje sąsiednie) albo `MAP_BBOX=europa`, lub własny prostokąt `MAP_BBOX="lon1,lat1,lon2,lat2"`. `MAP_MAXZOOM=14` zmniejsza plik mniej więcej o połowę kosztem szczegółów ulic. Nowy plik zastępuje stary dopiero po pełnym pobraniu, więc nie trzeba restartować kontenerów.
@@ -161,17 +167,49 @@ Odświeżanie danych raz w miesiącu (crontab):
 
 Dalej przejdź do README, od kroku 4: konto i aplikacja na developer.tesla.com, rejestracja w regionie EU, połączenie konta, wirtualny klucz i włączenie telemetrii.
 
+## Poczta (rejestracja i „Nie pamiętam hasła”)
+
+Bez poczty obie funkcje są ukryte, a konta zakłada się jak dotąd w panelu administratora.
+
+1. Przygotuj dane SMTP usługi do wysyłki maili (hasło aplikacji albo klucz SMTP, nie zwykłe hasło do skrzynki). Nowego nadawcę dopisz do istniejącego rekordu SPF domeny i dodaj jego DKIM; nie twórz drugiego rekordu SPF.
+2. **[VPS]** W `.env` ustaw `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` i `SMTP_FROM` (oraz `SMTP_PORT`, jeśli inny niż 465).
+3. Uruchom ponownie aplikację i wyślij próbny mail (nie zakłada konta, link w nim nie działa):
+   `docker compose exec app node dist/tools/testMail.js twoj@adres.pl`
+
+„Nie pamiętam hasła” działa od razu po ustawieniu poczty. Rejestrację włącza administrator: *Użytkownicy → Konta → Rejestracja*. Zanim ją otworzysz:
+
+- firmowe konto Tesli i docelowy adres aplikacji (inaczej klienci będą musieli łączyć Teslę ponownie),
+- limit opłat w Tesla Developer z zapasem: po jego przekroczeniu Tesla usuwa konfigurację telemetrii z aut i sama jej nie przywraca,
+- §3 regulaminu i polityka prywatności (`site/src/legal/`): samodzielne zakładanie konta i dostawca poczty,
+- strona produktu: `accessUrl` w `site/src/lib/config.ts` na `${APP_URL}/signup` i teksty przycisków,
+- film „Pierwsze kroki”: bez fragmentów o haśle startowym.
+
 ## Nowy adres aplikacji i nowa aplikacja w Tesla Developer
 
-Telemetria aut zostaje pod `DOMAIN`, więc ta domena musi dalej wskazywać na serwer.
+Tesla wymaga, żeby auta wysyłały dane na domenę zarejestrowaną dla aplikacji („hostname domain does not match with partner account”). Dlatego nowa domena dostaje drugi odbiornik telemetrii (`telemetry-app`, port 8443), a stary pod `DOMAIN` działa dla aut, które nie są jeszcze przełączone. Stara domena musi do tego czasu wskazywać na serwer.
 
 1. Rekord A nowej domeny → IP serwera.
 2. Wdróż wersję 0.36.0 lub nowszą **ze starym** `TESLA_CLIENT_ID` (zapisuje, która aplikacja wydała obecne tokeny).
-3. W `.env` ustaw `APP_DOMAIN` na nową domenę i uruchom samo Caddy: `docker compose up -d --no-deps caddy`. Sprawdź `https://NOWA_DOMENA/.well-known/appspecific/com.tesla.3p.public-key.pem`.
-4. W `.env` ustaw `TESLA_KEY_DOMAIN` na nową domenę oraz `TESLA_CLIENT_ID` i `TESLA_CLIENT_SECRET` nowej aplikacji. Zarejestruj ją, zanim przełączysz działającą aplikację:
+3. Nowa aplikacja potrzebuje własnej pary kluczy (z kluczem poprzedniej Tesla odmawia: „Public key hash has already been taken”). Starej pary w `keys/` nie ruszaj:
+
+   ```bash
+   mkdir -p keys/app
+   openssl ecparam -name prime256v1 -genkey -noout -out keys/app/private-key.pem
+   openssl ec -in keys/app/private-key.pem -pubout -out keys/app/public-key.pem
+   chmod 755 keys/app && chmod 644 keys/app/*.pem
+   ```
+4. W `.env` ustaw `APP_DOMAIN` na nową domenę oraz `TESLA_KEY_DIR=./keys/app` i uruchom samo Caddy: `docker compose up -d --no-deps caddy`. Sprawdź `https://NOWA_DOMENA/.well-known/appspecific/com.tesla.3p.public-key.pem`: ma być nowy klucz, a pod starą domeną nadal stary.
+5. W `.env` ustaw `TESLA_KEY_DOMAIN` na nową domenę oraz `TESLA_CLIENT_ID` i `TESLA_CLIENT_SECRET` nowej aplikacji. Zarejestruj ją, zanim przełączysz działającą aplikację:
    `docker compose run --rm --no-deps app node dist/tools/registerPartner.js`
-5. Dopiero gdy rejestracja się uda: `docker compose up -d`.
-6. Każdy użytkownik: *Ustawienia* → *Połącz ponownie*, potem przy każdym aucie *Dodaj klucz* i *Włącz telemetrię*. Stara telemetria wyłącza się wtedy sama.
+6. Włącz drugi odbiornik telemetrii (certyfikat ma już Caddy z kroku 4). W `.env` ustaw `TELEMETRY_HOSTNAME` na nową domenę, `TELEMETRY_PORT=8443` i `COMPOSE_PROFILES=telemetry-app`, potem:
+
+   ```bash
+   ./scripts/setup.sh                          # tworzy data/telemetry/config-app.json, kluczy nie zmienia
+   docker compose up -d --no-deps telemetry-app
+   ```
+   Dopisz `telemetry-app` do cotygodniowego restartu w cronie: `docker compose restart telemetry telemetry-app`.
+7. Dopiero gdy rejestracja się uda: `docker compose up -d` (odtwarza aplikację i `tesla-proxy`, które od tej chwili podpisuje nowym kluczem).
+8. Każdy użytkownik: *Ustawienia* → *Połącz ponownie*, potem przy każdym aucie *Dodaj klucz* i *Włącz telemetrię*. Stara telemetria wyłącza się wtedy sama.
 
 Starej aplikacji w Tesla Developer nie usuwaj, dopóki wszyscy nie połączą się ponownie.
 

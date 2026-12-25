@@ -83,7 +83,7 @@ function useSteps(me: Me, facts: Record<string, boolean>): Step[] {
     { id: 'welcome', route: '/', title: t('Witaj w Milevie!'),
       text: t('Przeprowadzę Cię przez aplikację krok po kroku: połączymy konto Tesli, dodamy klucz w aucie i włączymy zapis jazd. Zajmie to kilka minut, a samouczek możesz w każdej chwili zamknąć i wznowić.') },
     { id: 'settings', route: '/', target: '[data-tour="nav:/settings"]', done: pathname === '/settings', title: t('Otwórz Ustawienia'),
-      text: t('Tu dodasz auto, miejsca ładowania i powiadomienia. Kliknij podświetlony przycisk.') },
+      text: t('Tu dodasz auto i miejsca ładowania. Kliknij podświetlony przycisk.') },
     { id: 'connect', route: '/settings', target: '[data-tour="tesla"]', done: connected, title: t('Połącz konto Tesli'),
       text: t('Kliknij „Połącz z Teslą” i zaloguj się na stronie Tesli tym samym kontem, co w aplikacji Tesla. Zostaw zaznaczone wszystkie uprawnienia. Po powrocie samouczek ruszy dalej sam.') },
     { id: 'cars', route: '/settings', when: connected || has, target: has ? '[data-tour="cars"]' : '[data-tour="tesla"]', done: has ? undefined : false,

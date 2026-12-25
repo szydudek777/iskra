@@ -1,0 +1,58 @@
+---
+import Guide from '../../components/Guide.astro';
+import Bars from '../../components/Bars.astro';
+import { BATTERY } from '../../lib/guides';
+---
+<Guide meta={BATTERY} ctaT="Sprawdzaj kondycję baterii bez testu" ctaD="Mileva czyta pojemność baterii z danych, które auto wysyła podczas zwykłej jazdy i ładowania. Nie musisz rozładowywać auta. Dostęp jest tylko do odczytu.">
+  <p class="intro">Stan baterii sprawdzisz w samym aucie: wybierz <b>Sterowanie → Serwis → Stan akumulatora</b>. Według danych Tesli Model 3 i Model Y w wersjach Long Range tracą średnio 15% pojemności po ok. 320 000 km.</p>
+
+  <h2>Jak sprawdzić stan baterii w Tesli</h2>
+  <p>Są trzy sposoby. Różnią się dokładnością i tym, ile czasu zajmują.</p>
+  <h3>1. Ocena na ekranie auta</h3>
+  <p>W menu <b>Sterowanie → Serwis → Stan akumulatora</b> auto porównuje baterię z oczekiwaną dla podobnego wieku i sposobu użytkowania. To najszybszy sposób.</p>
+  <h3>2. Pełny test w aucie</h3>
+  <p>Test podaje, ile procent pojemności zostało w porównaniu z nową baterią. Uruchomisz go w <b>Sterowanie → Serwis → Test stanu akumulatora</b>. <a href="https://www.tesla.com/ownersmanual/model3/pl_pl/GUID-B9807218-7291-4F68-9AFF-7C525CF498F3.html">Instrukcja Tesli</a> wymaga:</p>
+  <ul>
+    <li>baterii naładowanej najwyżej do 20%,</li>
+    <li>ładowarki AC o mocy co najmniej 5 kW,</li>
+    <li>auta w trybie P, z internetem i bez czekających aktualizacji.</li>
+  </ul>
+  <p>Test trwa do 24 godzin i rozładowuje baterię poniżej 10%, czasem do zera. W tym czasie nie działają klimatyzacja ani tryb wartownika. Tesla zaleca go tylko wtedy, gdy masz powód do obaw.</p>
+  <h3>3. Aplikacja, która zapisuje dane auta</h3>
+  <p>Aplikacja może odczytywać pojemność przy każdej jeździe i ładowaniu. Jeden odczyt niewiele mówi, ale po kilku miesiącach widać, czy bateria trzyma poziom.</p>
+
+  <h2>Ile pojemności zwykle ubywa</h2>
+  <p>Najszybciej na początku, potem wolniej. <a href="https://elektrowoz.pl/porady/statystyki-degradacji-baterii-w-uzywanych-teslach/">Zestawienie Elektrowozu</a> z używanych Tesli w USA pokazuje ok. 96% pojemności po 16 000 km i ok. 93% po 32 000 km. Najstarsze auta, ponad siedmioletnie, miały po 130–160 tys. km ok. 79%.</p>
+  <Bars title="Pojemność baterii w porównaniu z nową" max={100} rows={[
+    { label: 'Model 3 Long Range AWD', note: 'ok. 19 tys. km, dane z Milevy', value: 98.8, text: '98,8%' },
+    { label: 'Model Y Long Range AWD', note: 'ok. 60 tys. km, dane z Milevy', value: 94, text: '94,0%' },
+    { label: 'Średnia Model 3 i Y Long Range', note: 'ok. 320 tys. km, raport Tesli', value: 85, text: '85%', muted: true },
+  ]} />
+  <p class="src">Dwa pierwsze słupki to dwa prawdziwe auta (odczyt z 22 grudnia 2026), a nie średnia dla modelu. Średnia pochodzi z raportu Tesli za 2023 rok, <a href="https://insideevs.com/news/723734/tesla-model-3y-battery-capacity-degradation-200000miles/">opisanego przez InsideEVs</a>. Rozrzut między autami jest duży: część będzie wyraźnie poniżej 85%.</p>
+
+  <h2>Mniejszy zasięg to nie zawsze degradacja</h2>
+  <p>Zimą auto zużywa więcej energii i zasięg spada, choć pojemność baterii się nie zmienia. Szacowany zasięg na ekranie też bywa niedokładny. O degradacji mówi dopiero pojemność w kWh, porównywana przez dłuższy czas.</p>
+
+  <h2>LFP i pozostałe baterie: do ilu ładować</h2>
+  <p>Do baterii LFP Tesla zalecała <a href="https://insideevs.com/news/557527/tesla-model3-lfp-charging-recommendations/">limit 100% także na co dzień</a> i pełne ładowanie co najmniej raz w tygodniu. Do pozostałych instrukcja zaleca <a href="https://tesla.com/ownersmanual/model3/pl_pl/GUID-7FE78D73-0A17-47C4-B21B-54F641FFAEF4.html">80% na co dzień</a>, a 100% przed dłuższą trasą. Zalecenie dla swojego auta sprawdzisz na ekranie, w ustawieniach ładowania.</p>
+
+  <h2>Co obejmuje gwarancja na baterię</h2>
+  <p>Gwarancja na baterię w nowych autach trwa 8 lat albo do limitu kilometrów, z progiem co najmniej 70% pojemności:</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">Auto</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><td>Model 3 RWD i Long Range RWD, Model Y RWD</td><td>160 000 km</td></tr>
+      <tr><td>Model 3 Long Range i Performance, Model Y Long Range i Performance</td><td>192 000 km</td></tr>
+      <tr><td>Model S i Model X</td><td>240 000 km</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Zestawienie: <a href="https://www.shop4tesla.com/pl/pages/tesla-ratgeber-garantie">Shop4Tesla</a>. Warunki zależą od rocznika, więc sprawdź dokument gwarancji swojego auta.</p>
+
+  <h2>Kupujesz używaną Teslę? Sprawdź baterię</h2>
+  <ol>
+    <li>Poproś o zdjęcie ekranu z oceną stanu baterii, a najlepiej o wynik pełnego testu.</li>
+    <li>Sprawdź datę pierwszej rejestracji i przebieg, żeby policzyć, ile gwarancji zostało.</li>
+    <li>Zapytaj, jaki typ baterii ma auto i jak było ładowane na co dzień.</li>
+    <li>Porównaj wynik z przebiegiem. 93% po 30 tys. km to typowy wynik, a 80% przy tym przebiegu wymaga wyjaśnienia.</li>
+  </ol>
+</Guide>

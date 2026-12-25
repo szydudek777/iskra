@@ -5,7 +5,8 @@ import Footer from './Footer.astro';
 import Logo from './Logo.astro';
 import AppPanel from './AppPanel.astro';
 import AppPhone from './AppPhone.astro';
-import { APP_URL, CONTACT_EMAIL } from '../lib/config';
+import GuideCards from './GuideCards.astro';
+import { APP_URL, CONTACT_EMAIL, accessUrl } from '../lib/config';
 import { PATHS, type Lang } from '../lib/paths';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
@@ -15,10 +16,13 @@ import { appNode, faqNode, pageNode } from '../lib/schema';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = lang === 'pl' ? pl : en;
+/** Kotwice na podstronie „Funkcje” dla kolejnych filarów */
+const pilMore = ['jazdy', 'koszty', 'bateria'];
+/** Zrzuty przy filarach: dane demonstracyjne, osobno dla PL i EN */
 const pilImg = [
-  { src: '/img/jazdy.jpg', w: 900, h: 482 },
-  { src: '/img/postoje.jpg', w: 900, h: 318 },
-  { src: '/img/krzywa.jpg', w: 900, h: 633 },
+  { src: `/img/filary/${lang}/jazdy.jpg`, w: 900, h: 546 },
+  { src: `/img/filary/${lang}/koszty.jpg`, w: 900, h: 359 },
+  { src: `/img/filary/${lang}/krzywa.jpg`, w: 900, h: 523 },
 ];
 const apiMail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(lang === 'pl' ? 'Dostęp do API Milevy' : 'Mileva API access')}`;
 const faqHref = { compare: PATHS[lang].compare, api: apiMail, price: '#cennik' };
@@ -41,7 +45,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
   <h1>{t.h1a}<br /><span class="grad-text">{t.h1b}</span></h1>
   <p class="lead">{t.sub}</p>
   <div class="ctas">
-    <a class="btn grad" href={APP_URL}>{t.tryLong}</a>
+    <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
     <a class="btn ghost" href="#jak-zaczac">{t.how}</a>
   </div>
   <p class="note">{t.trialNote}</p>
@@ -84,15 +88,32 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
           <ul class="checks">
             {p.p.map((x) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{x}</span></li>)}
           </ul>
+          <a class="more" href={`${PATHS[lang].features}#${pilMore[i]}`}>{t.pilMore[i]} →</a>
         </div>
         <div class="img"><img src={pilImg[i].src} width={pilImg[i].w} height={pilImg[i].h} alt={t.altPil[i]} loading="lazy" /></div>
       </div>
     ))}
   </div>
+  <div class="heat">
+    <div class="text">
+      <p class="pk"><b><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 2c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z" fill="currentColor" /></svg></b>{t.heatK}</p>
+      <h3>{t.heatT}</h3>
+      <p>{t.heatD}</p>
+      <ul class="checks">
+        {t.heatP.map((x) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{x}</span></li>)}
+      </ul>
+      <a class="more" href={`${PATHS[lang].features}#mapa-cieplna`}>{t.heatMore} →</a>
+    </div>
+    <figure class="img">
+      <img src="/img/heatmapa.jpg" width="1600" height="694" alt={t.heatAlt} loading="lazy" />
+      <figcaption>{t.heatNote}</figcaption>
+    </figure>
+  </div>
   <p class="extras-k">{t.extraK}</p>
   <div class="grid cols4">
     {t.extras.map((f) => <div class="card extra"><h3>{f.t}</h3><p>{f.d}</p></div>)}
   </div>
+  <p class="extras-more"><a href={PATHS[lang].features}>{t.allFeatures} →</a></p>
 </section>
 
 <section id="bezpieczenstwo" class="security" aria-labelledby="bezp">
@@ -140,7 +161,9 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
 
 <section id="cennik" class="pricing" aria-labelledby="cena">
   <div class="center" style="max-width: 700px; margin-bottom: 44px"><p class="kicker">{t.priceK}</p><h2 id="cena" class="h2">{t.priceT}</h2><p class="sub">{t.priceSub}</p></div>
-  <div class="price-box" data-calc data-first={t.pFirst} data-next={t.pNext} data-unit={t.perMonth}>
+  {/* Dopóki cena nie jest ustalona (puste pFirst), zamiast kalkulatora jest zapowiedź. */}
+  {t.pFirst ? (
+    <div class="price-box" data-calc data-first={t.pFirst} data-next={t.pNext} data-unit={t.perMonth}>
     <div class="price-l">
       <p class="label" id="cars-label">{t.cars}</p>
       <div class="stepper">
@@ -160,9 +183,23 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
       <p class="label">{t.total}</p>
       <p class="total" data-total aria-live="polite">{t.pFirst} {t.perMonth}</p>
       <p class="y">{t.yearly}</p>
-      <a class="btn grad" href={APP_URL}>{t.tryLong}</a>
+      <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
     </div>
   </div>
+  ) : (
+  <div class="price-box">
+    <div class="price-l">
+      <ul class="checks plain">
+        {t.incl.map((a) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{a}</span></li>)}
+      </ul>
+    </div>
+    <div class="price-r">
+      <p class="total">{t.priceSoon}</p>
+      <p class="y">{t.priceSoonD}</p>
+      <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
+    </div>
+  </div>
+  )}
   <p class="fine">{t.priceFoot}</p>
 </section>
 
@@ -172,6 +209,13 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
     {FACTS[lang].map((f) => <div><dt>{f.k}</dt><dd>{f.v}</dd></div>)}
   </dl>
 </section>
+
+{lang === 'pl' && (
+<section class="guides" aria-labelledby="poradnik-t">
+  <div class="center" style="max-width: 760px; margin-bottom: 36px"><p class="kicker">Poradnik</p><h2 id="poradnik-t" class="h2">Dla właścicieli aut Tesla</h2></div>
+  <GuideCards />
+</section>
+)}
 
 <section id="faq" class="faq" aria-labelledby="faq-t">
   <div class="center" style="margin-bottom: 36px"><p class="kicker">{t.faqK}</p><h2 id="faq-t" class="h2">{t.faqT}</h2></div>
@@ -185,7 +229,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
     <Logo id="lc" height={64} iconOnly href={PATHS[lang].home} />
     <h2>{t.ctaT}</h2>
     <p>{t.ctaSub}</p>
-    <a class="btn white" style="font-weight: 700; font-size: 16px; padding: 15px 28px" href={APP_URL}>{t.tryLong}</a>
+    <a class="btn white" style="font-weight: 700; font-size: 16px; padding: 15px 28px" href={accessUrl(lang)}>{t.tryLong}</a>
   </div>
 </section>
 </main>
@@ -194,5 +238,5 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
 </div>
 </div>
 
-<script is:inline src="/calc.js" defer></script>
+{t.pFirst && <script is:inline src="/calc.js" defer></script>}
 </Base>

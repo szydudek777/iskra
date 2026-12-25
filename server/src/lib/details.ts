@@ -12,7 +12,8 @@
  * dlatego parsery czytają kilka wariantów nazw pól.
  */
 import { query } from '../db.js';
-import { fleet, partnerToken } from './tesla.js';
+import { config } from '../config.js';
+import { fleet, partnerToken, SPECS_SCOPE } from './tesla.js';
 import { decodeVin, type VinInfo } from './vin.js';
 import { batterySnapshot, cleanVersion, num, type VehicleState } from './telemetry.js';
 import type { OptionCode, VehicleConfig } from './carImage.js';
@@ -127,12 +128,20 @@ export interface SpecsInfo {
   items: { label: string; value: string }[];
 }
 
+/** Liczba podana też jako tekst z jednostką: Tesla przysyła tu "99.3%" i "81.7kWh". */
+const numWithUnit = (v: unknown): number | null => {
+  if (typeof v !== 'string') return num(v);
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*(?:%|kwh)?\s*$/i.exec(v);
+  return m ? Number(m[1]!.replace(',', '.')) : null;
+};
+
 export function parseSpecs(data: unknown): SpecsInfo | null {
   const u = unwrap(data);
   if (!isObj(u)) return null;
-  let soh = num(pick(u, 'batterySoH', 'battery_soh'));
-  // Tesla może podać stan baterii jako ułamek (0,93) albo procent (93)
-  if (soh !== null && soh <= 1.5) soh = soh * 100;
+  const rawSoh = pick(u, 'batterySoH', 'battery_soh');
+  let soh = numWithUnit(rawSoh);
+  // Tesla może podać stan baterii jako ułamek (0,93) albo procent (93, "93%")
+  if (soh !== null && soh <= 1.5 && !(typeof rawSoh === 'string' && rawSoh.includes('%'))) soh = soh * 100;
   const items: SpecsInfo['items'] = [];
   const walk = (o: Obj, prefix: string, depth: number) => {
     for (const [k, v] of Object.entries(o)) {
@@ -147,7 +156,7 @@ export function parseSpecs(data: unknown): SpecsInfo | null {
   };
   walk(u, '', 0);
   return {
-    battery_capacity_kwh: num(pick(u, 'batteryCapacityKwh', 'battery_capacity_kwh')),
+    battery_capacity_kwh: numWithUnit(pick(u, 'batteryCapacityKwh', 'battery_capacity_kwh')),
     battery_soh_pct: soh,
     battery_soh_at: isoDate(pick(u, 'batterySoHTimestamp', 'battery_soh_timestamp')),
     items: items.slice(0, 60),
@@ -330,7 +339,7 @@ export function configuration(codes: OptionCode[] | null, cfg: VehicleConfig | n
 let partner: { token: string; until: number } | null = null;
 async function partnerTokenCached(): Promise<string> {
   if (partner && partner.until > Date.now()) return partner.token;
-  const token = await partnerToken();
+  const token = await partnerToken(SPECS_SCOPE);
   partner = { token, until: Date.now() + 6 * HOUR };
   return token;
 }
@@ -370,7 +379,7 @@ function errorText(e: unknown): string {
   return code ? `${label} -> ${code}` : label;
 }
 
-/** Specyfikację (endpoint `specs`) Tesla udostępnia tylko wybranym partnerom; reszcie odpowiada 403. */
+/** Specyfikację (endpoint `specs`) Tesla udostępnia tylko aplikacjom z zakresem `vehicle_specs`; reszcie odpowiada 403. */
 const SPECS_FORBIDDEN = 'Tesla nie udostępnia tych danych naszej aplikacji';
 
 /** Komunikat błędu źródła dla użytkownika (bez kodu HTTP). Liczony przy odczycie, więc działa też dla starszych wpisów w cache. */
@@ -380,13 +389,14 @@ export function sourceError(source: string, error: string | null): string {
   return e.replace(/ -> \d{3}$/, '');
 }
 
-/** Które źródła trzeba pobrać ponownie. */
-export function dueSources(rows: Map<string, CacheRow>, version: string | null, force: boolean, now = Date.now()): SourceKey[] {
+/** Które źródła trzeba pobrać ponownie. appId = obecna aplikacja Tesli: odmowa specyfikacji dla poprzedniej nie blokuje nowej. */
+export function dueSources(rows: Map<string, CacheRow>, version: string | null, force: boolean, now = Date.now(), appId: string | null = null): SourceKey[] {
   return SOURCE_KEYS.filter((s) => {
     const r = rows.get(s);
     if (!r) return true;
     const age = now - r.fetched_at.getTime();
     if (s === 'release_notes' && version && r.key !== version) return true;
+    if (s === 'specs' && appId && r.error && r.key !== appId) return true;
     if (force) return age >= minForcedAge(s);
     if (!r.ok) return age >= retryAfter(r.error);
     return age >= SOURCES[s].ttl;
@@ -403,14 +413,15 @@ export function refreshDetails(userId: number, vin: string, opts: { force?: bool
     const rows = await cacheRows(vin);
     const state = (await query<{ state: VehicleState | null }>('SELECT state FROM vehicle_state WHERE vin=$1', [vin])).rows[0]?.state ?? {};
     const version = cleanVersion(state.Version);
-    const due = dueSources(rows, version, !!opts.force);
+    const due = dueSources(rows, version, !!opts.force, Date.now(), config.tesla.clientId || null);
+    const keyOf = (s: SourceKey) => (s === 'release_notes' ? version : s === 'specs' ? config.tesla.clientId || null : null);
     await Promise.all(due.map(async (s) => {
       try {
         const token = s === 'specs' ? await partnerTokenCached() : undefined;
         const data = await fleet(path(s, vin), { userId, token });
-        await store(vin, s, data, null, s === 'release_notes' ? version : null);
+        await store(vin, s, data, null, keyOf(s));
       } catch (e) {
-        await store(vin, s, null, errorText(e), s === 'release_notes' ? version : null);
+        await store(vin, s, null, errorText(e), keyOf(s));
       }
     }));
     // Szczegóły wizyt serwisowych: każdą pobieramy raz (zakończona wizyta się nie zmienia)

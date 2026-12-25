@@ -3,7 +3,7 @@
 Statyczna strona w [Astro](https://astro.build), osobna od aplikacji. Projekt: wariant „Zorza”, teksty według dokumentu „Mileva – Lean Canvas i plan przekazu”.
 
 - `/` po polsku, `/en/` po angielsku (przełącznik PL/EN w nagłówku).
-- `/regulamin/`, `/polityka-prywatnosci/`, `/en/terms/`, `/en/privacy/`: na razie zapowiedzi, pełne teksty dojdą przed startem sprzedaży.
+- `/regulamin/`, `/polityka-prywatnosci/`, `/en/terms/`, `/en/privacy/`: regulamin i polityka prywatności. Treść jest w `src/legal/`, osobno po polsku i po angielsku. Każdą zmianę wprowadź w obu językach i popraw datę obowiązywania (na końcu dokumentu i `legalDate` w `src/i18n/`).
 - Fonty są w paczce strony (Fontsource), bez Google Fonts. Strona nie ma analityki ani ciasteczek.
 
 ## Praca lokalnie
@@ -21,9 +21,12 @@ Wymaga Node 22.23 lub nowszego.
 
 | Plik | Co zawiera |
 |---|---|
-| `src/i18n/pl.ts`, `src/i18n/en.ts` | Wszystkie teksty strony. Kwoty w cenniku to placeholdery `[XX,XX]` i `[YY,YY]`. |
+| `src/i18n/pl.ts`, `src/i18n/en.ts` | Wszystkie teksty strony. Ceny (`pFirst`, `pNext`) są puste, więc strona pokazuje „Cenę podamy przed startem sprzedaży”. Po wpisaniu kwot (np. `19,90`) wraca kalkulator. |
 | `src/lib/config.ts` | Adres aplikacji (`app.mileva-app.com`), dokumentacji API i e-mail kontaktowy. |
 | `src/lib/brand.ts` | Kształty logo, kopia `web/src/components/brand.ts`. |
+| `src/pages/poradnik/`, `src/lib/guides.ts` | Poradnik (tylko po polsku): artykuły i ich lista (menu, mapa witryny, llms.txt). |
+| `src/lib/charging.ts` | Ceny prądu i paliwa z datami i źródłami do poradnika o kosztach. **Odśwież raz w miesiącu.** |
+| `public/koszt.js` | Kalkulator kosztu ładowania w poradniku. |
 | `src/components/Home.astro` | Strona główna (wspólna dla PL i EN). |
 | `src/styles/global.css` | Wygląd. |
 | `public/img/` | Zrzuty ekranu. Do podmiany na zrzuty z danych demo przed startem. |
@@ -49,4 +52,4 @@ Każda zmiana strony po `git pull`: tylko krok 3 (Caddy serwuje nowe pliki od ra
 3. Custom domain: `mileva-app.com` (i `www.mileva-app.com` z przekierowaniem).
 4. Aplikacja zostaje na serwerze VPS pod `app.mileva-app.com`: rekord A w DNS na IP serwera i nowa domena w Caddy.
 
-Uwaga: domena aplikacji jest zarejestrowana w Tesli (klucz publiczny, klucz wirtualny w autach, telemetria). Przeniesienie aplikacji z `tesla.ddk-software.com` na `app.mileva-app.com` wymaga ponownej rejestracji domeny w Tesli i ponownego dodania klucza w każdym aucie, więc najlepiej zrobić to przed pierwszymi klientami.
+Uwaga: domena aplikacji (`app.mileva-app.com`) jest zarejestrowana w Tesli (klucz publiczny, klucz wirtualny w autach). Jej zmiana wymaga nowej rejestracji i ponownego dodania klucza w każdym aucie (zob. `docs/serwer.md`). Telemetria aut nadal idzie przez `tesla.ddk-software.com`, więc ta domena też musi działać.

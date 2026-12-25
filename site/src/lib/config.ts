@@ -1,11 +1,13 @@
-/**
- * Adres aplikacji (logowanie, rejestracja, dokumentacja API).
- * Tymczasowo tesla.ddk-software.com: pod tą domeną aplikacja jest zarejestrowana w Tesli.
- * Docelowo https://app.mileva-app.com (wymaga ponownej rejestracji domeny w Tesli i parowania kluczy).
- */
-export const APP_URL = 'https://tesla.ddk-software.com';
+/** Adres aplikacji (logowanie, rejestracja, dokumentacja API). */
+export const APP_URL = 'https://app.mileva-app.com';
 export const API_DOCS_URL = `${APP_URL}/api/docs`;
 export const CONTACT_EMAIL = 'contact@mileva-app.com';
+/**
+ * Dokąd prowadzą główne przyciski strony. Konta zakłada na razie administrator, więc to e-mail z prośbą o dostęp.
+ * Po otwarciu rejestracji: zwróć tu APP_URL i przywróć teksty „try”, „tryLong” i pierwszy krok w pl.ts i en.ts.
+ */
+export const accessUrl = (lang: 'pl' | 'en') =>
+  `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(lang === 'pl' ? 'Dostęp do Milevy' : 'Mileva access request')}`;
 /**
  * Firma prowadząca Milevę (stopka i dane strukturalne). Dane wymagane na stronie spółki z o.o. (art. 206 KSH).
  */

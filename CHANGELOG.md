@@ -2,7 +2,7 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
-## [0.41.0] - 2026-12-22
+## [0.46.0] - 2026-12-25
 
 ### Nowe
 - Ładowania: sekcja „Superchargery” z historią z konta Tesli: miejsce, energia, cena za kWh, kwota, opłaty dodatkowe (np. za postój) i faktury PDF do pobrania. Są tu też ładowania sprzed dodania auta do Milevy. Działa z filtrem okresu na górze strony.
@@ -12,12 +12,139 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 
 ### Administrator
 - Historia wymaga zakresu `vehicle_charging_cmds` (Vehicle Charging Management). Tesla łączy w nim odczyt historii ze sterowaniem ładowaniem, więc Mileva prosi o niego osobno: tylko osoby, które klikną „Połącz historię Superchargerów”. Zwykłe połączenie konta bez zmian. Mileva wywołuje wyłącznie odczyt.
-- Przed użyciem trzeba zaznaczyć „Vehicle Charging Management” w ustawieniach aplikacji na developer.tesla.com.
-- Zapytania do Tesli: godzinę po szybkim ładowaniu, potem raz na dobę (do 5 dni), dopóki brakuje rachunku albo faktury, i kontrolnie raz w tygodniu. Każde 50 ładowań i każda faktura to jedno zapytanie ($0,002). W statystykach są w grupie „Ładowanie”.
+- Przed użyciem trzeba zaznaczyć „Vehicle Charging Management” w firmowej aplikacji Tesli („Mileva App”) na developer.tesla.com.
+- Zapytania do Tesli: godzinę po szybkim ładowaniu, potem raz na dobę (do 5 dni), dopóki brakuje rachunku albo faktury, i kontrolnie raz w tygodniu. Każde 50 ładowań i każda faktura to jedno zapytanie (ok. 0,8 gr). W statystykach są w grupie „Ładowanie”.
 
 ### Uwagi
-- Migracja `022_superchargers.sql`: tabela `supercharger_sessions` i trzy kolumny w `tesla_accounts`. Faktur PDF nie zapisujemy na serwerze. Bez zgody na lokalizację nazwa Superchargera nie jest zapisywana.
+- Migracja `023_superchargers.sql`: tabela `supercharger_sessions` i trzy kolumny w `tesla_accounts`. Faktur PDF nie zapisujemy na serwerze. Bez zgody na lokalizację nazwa Superchargera nie jest zapisywana.
 - Bez nowych zmiennych.
+
+## [0.45.1] - 2026-12-24
+
+### Poprawki
+- Szczegóły ładowania: wykres „Poziom baterii w czasie” jest teraz pierwszy (był na samym dole) i ma na osi godziny zegarowe zamiast minut od startu. Widać, o której auto się ładowało i jak przybywało baterii.
+- „Moc w czasie” ma tę samą oś z godzinami, a po najechaniu oba wykresy pokazują datę i godzinę.
+
+### Uwagi
+- Bez migracji. Publiczne API bez nowych tras i pól: `GET /api/v1/charges/{id}` podaje już czas (`ts`) i poziom baterii (`soc`) każdej próbki.
+
+## [0.45.0] - 2026-12-24
+
+### Administrator
+- Panel Użytkownicy: nad listą kont i na górze „Zapytań do Tesli” jest pasek „Darmowe 40 zł od Tesli w tym miesiącu” z kwotą wykorzystaną, pozostałą i do zapłaty. Dotąd zniżka była tylko drobnym drukiem przy jednym kafelku w „Zapytania do Tesli”, który pasek zastępuje.
+- Koszty liczymy według cennika Tesli w złotych (4,02 zł za 150 000 sygnałów telemetrii, 500 zapytań o dane, 1000 komend albo 50 wybudzeń, specyfikacja auta 0,40 zł), a nie z dolarów po kursie NBP. Zniżka to równo 40 zł. Kwoty mają się zgadzać z rozliczeniem w panelu Tesli. Zmiana obejmuje też wcześniejsze miesiące.
+- „Szacowany koszt” ma dopisek, że to kwota przed zniżką.
+
+### Uwagi
+- Koszt przy pojedynczym koncie jest nadal przed zniżką, bo Tesla odejmuje ją od sumy.
+- Mileva nie pobiera już kursu dolara z NBP, a zmienna `USD_PLN_RATE` nie jest używana.
+- Bez migracji. Publiczne API bez nowych tras i pól (to dane administratora).
+
+## [0.44.3] - 2026-12-24
+
+### Poprawki
+- Szczegóły auta: karta „Bateria według Tesli” pokazuje kondycję i pojemność podane przez Teslę. Tesla przysyła je jako tekst z jednostką („99.3%”, „81.7kWh”), a Mileva czytała tylko same liczby i pisała, że oceny jeszcze nie ma.
+
+### Uwagi
+- Dane pobrane wcześniej pokażą się od razu, bez nowego płatnego zapytania.
+- Bez migracji. Publiczne API bez nowych tras i pól; istniejące pola stanu baterii według Tesli przestają być puste, gdy Tesla podała ocenę.
+
+## [0.44.2] - 2026-12-24
+
+### Poprawki
+- „Włącz telemetrię” działa z nową aplikacją w Tesli. Tesla wymaga, żeby auta wysyłały dane na zarejestrowaną domenę, więc pod app.mileva-app.com działa drugi odbiornik telemetrii (port 8443). Auta jeszcze nieprzełączone wysyłają dane na poprzedni adres.
+
+### Uwagi
+- Nowe zmienne w `.env`: `TELEMETRY_HOSTNAME`, `TELEMETRY_PORT` i `COMPOSE_PROFILES=telemetry-app`. Bez nich nic się nie zmienia. Kolejność: `docs/serwer.md`.
+- Bez migracji. Publiczne API bez nowych tras i pól.
+
+## [0.44.1] - 2026-12-24
+
+### Poprawki
+- Szczegóły auta: „Specyfikacja i stan baterii według Tesli” prosi teraz Teslę o właściwy zakres (`vehicle_specs`). Dotąd Tesla odrzucała to zapytanie (403). Po zmianie aplikacji w Tesli Mileva próbuje od razu, bez czekania tygodnia po poprzedniej odmowie.
+- Nowa aplikacja w Tesli może mieć własną parę kluczy, bo Tesla nie przyjmuje klucza używanego już przez inną aplikację. Nowy adres podaje nowy klucz, a stary adres nadal poprzedni.
+- Włączenie telemetrii przed ponownym połączeniem konta Tesli pokazuje jasny komunikat, co zrobić najpierw.
+
+### Uwagi
+- Działa dopiero, gdy w Tesla Developer zaznaczony jest zakres „Vehicle Specs”. Użytkownicy nie muszą dawać dodatkowej zgody. Udane pobranie kosztuje 0,10 USD (raz na 30 dni dla auta, ręczne odświeżenie najwyżej raz na dobę).
+- Nowa zmienna w `.env`: `TESLA_KEY_DIR` (katalog z parą kluczy nowej aplikacji, np. `./keys/app`). Bez niej nic się nie zmienia. Kolejność przełączenia: `docs/serwer.md`.
+- Bez migracji. Publiczne API bez nowych tras i pól.
+
+## [0.44.0] - 2026-12-24
+
+### Administrator
+- Lista kont: obok nagłówka „Koszt w tym miesiącu” jest licznik dni, z których są dane w bieżącym miesiącu (np. „8 dni”). Dzień się liczy, gdy jest z niego choć jedno zapytanie do Tesli albo sygnał telemetrii któregokolwiek konta. Po najechaniu widać też, ile dni miesiąca już minęło. Na telefonie licznik jest przy etykiecie kosztu.
+
+### Uwagi
+- Bez migracji i nowych zmiennych w `.env`. Publiczne API bez nowych tras i pól: to dane tylko dla administratora (wewnętrzna trasa `/api/admin/month-days`).
+
+## [0.43.0] - 2026-12-23
+
+### Nowe
+- Odtwarzanie przejazdu: w szczegółach jazdy pod mapą jest przycisk odtwarzania, a po trasie jedzie autko obrócone w kierunku jazdy. Widać godzinę, prędkość i baterię w danym momencie. Suwak przenosi w dowolne miejsce trasy, tempo zmienia się między 0,5×, 1×, 2× i 4×.
+- Tempo autka odpowiada prawdziwej prędkości na trasie. Cały przejazd trwa od 15 do 75 sekund (w tempie 1×), a dłuższe postoje są skrócone.
+- Po przybliżeniu mapa jedzie za autem, dopóki nie przesunie się jej ręcznie.
+
+### Uwagi
+- Zmiana tylko w interfejsie, na punktach trasy, które już były zapisywane: bez migracji i nowych zmiennych w `.env`. Publiczne API bez nowych tras i pól.
+
+## [0.42.2] - 2026-12-23
+
+### Poprawki
+- Objaśnienia pod wykresami w Baterii (4 wykresy) i w Aktywności (oś czasu i 2 wykresy): co wykres oznacza i skąd są dane. Po polsku i angielsku.
+
+### Uwagi
+- Zmiana tylko w interfejsie: bez migracji i nowych zmiennych w `.env`. Publiczne API bez nowych tras i pól.
+
+## [0.42.1] - 2026-12-23
+
+### Poprawki
+- Oddalona mapa jest pełna także na szerokich monitorach (21:9). Wcześniej poza okolicami Polski brakowało lądu, granic i dróg, bo plik mapy zawierał tylko kafelki stykające się z Polską.
+
+### Administrator
+- `scripts/maps.sh` pobiera dodatkowo `data/maps/mileva-swiat.pmtiles`: przegląd całego świata do zbliżenia 7 (`MAP_OVERVIEW_MAXZOOM`). `MAP_ONLY=swiat` pobiera sam przegląd.
+
+### Uwagi
+- Po wdrożeniu uruchom raz na serwerze `MAP_ONLY=swiat ./scripts/maps.sh`. Bez tego pliku mapa działa jak dotychczas.
+- Przy dużym zbliżeniu poza obszarem szczegółowym (`MAP_BBOX`) mapa nadal jest pusta.
+- Bez migracji i nowych zmiennych w `.env`. Publiczne API bez nowych tras i pól.
+
+## [0.42.0] - 2026-12-23
+
+### Nowe
+- Samodzielna rejestracja: klient podaje e-mail i akceptuje regulamin, dostaje mail z linkiem, sam ustawia hasło i jest od razu zalogowany. Domyślnie wyłączona.
+- „Nie pamiętam hasła” na ekranie logowania: mail z linkiem do ustawienia nowego hasła. Po zmianie inne urządzenia są wylogowane, a na adres konta idzie informacja. Weryfikacja dwuetapowa nadal obowiązuje.
+- Maile po polsku i angielsku, zależnie od języka ekranu. W żadnym nie ma hasła.
+
+### Administrator
+- Użytkownicy → Konta: nowa sekcja „Rejestracja” z włącznikiem, limitem nowych kont na dobę (domyślnie 10) i liczbą kont z ostatnich 24 godzin.
+
+### Uwagi
+- Linki są jednorazowe: do rejestracji działają 24 godziny, do nowego hasła godzinę. W bazie jest tylko skrót tokenu, a wygasłe wpisy są kasowane raz na dobę. Konto powstaje dopiero po ustawieniu hasła.
+- Nowe zmienne w `.env`: `SMTP_HOST`, `SMTP_PORT` (domyślnie 465), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (domyślnie `SMTP_USER`). Bez nich rejestracja i „Nie pamiętam hasła” są wyłączone i ukryte. Opis i lista rzeczy do zrobienia przed otwarciem rejestracji: `docs/serwer.md`.
+- Próbny mail: `docker compose exec app node dist/tools/testMail.js adres`.
+- Po ustawieniu poczty dopisz „Nie pamiętam hasła” do `CHANGELOG.users.md`; do tego czasu użytkownicy nic nowego nie widzą.
+- Migracja 022. Nowa zależność serwera: `nodemailer`.
+- Publiczne API bez nowych tras i pól: zakładanie konta i hasła nie są dostępne dla kluczy API.
+
+## [0.41.0] - 2026-12-22
+
+### Poprawki
+- Powiadomienia push są wyłączone, a sekcja „Powiadomienia” w Ustawieniach ukryta. Serwer nie wysyła żadnych powiadomień, także na urządzenia, na których były włączone.
+- Powiadomienie o deszczu usunięte razem z zapytaniami o pogodę do Open-Meteo, więc położenie auta nie trafia już do serwisu pogodowego.
+- Teksty na ekranie logowania, w samouczku, w zgodzie na lokalizację i przy aktualizacjach auta nie wspominają o powiadomieniach.
+
+### Uwagi
+- Przywrócenie powiadomień (bez deszczu): `NOTIFICATIONS_ENABLED` w `server/src/lib/settings.ts` i `web/src/push.ts`. Zapisane urządzenia i ustawienia zostają w bazie.
+- Bez migracji i nowych zmiennych. Publiczne API bez nowych tras i pól.
+
+## [0.40.3] - 2026-12-22
+
+### Poprawki
+- Analiza → Jazdy: nowe kolory mapy „Gdzie jeździsz”. Rzadkie trasy są niebieskie, częstsze fioletowe i różowe, a najczęstsze czerwone (wcześniej najczęstsze były prawie białe).
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Publiczne API bez nowych tras i pól.
 
 ## [0.40.2] - 2026-12-22
 

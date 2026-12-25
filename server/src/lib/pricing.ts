@@ -1,31 +1,38 @@
 /**
- * Cennik Fleet API Tesli (developer.tesla.com, stan na 2026-12-17) i przypisanie zapytań oraz pól telemetrii
+ * Cennik Fleet API Tesli (developer.tesla.com, stan na 2026-12-24) i przypisanie zapytań oraz pól telemetrii
  * do rodzajów danych, które pokazuje Iskra. Służy do szacowania kosztów w panelu administratora.
  */
 
-/** Cena jednostkowa w dolarach: sygnały 150 000/$1, dane 500/$1, komendy 1000/$1, wybudzenia 50/$1. */
-export const PRICE_USD = {
-  signal: 1 / 150_000,
-  data: 1 / 500,
-  command: 1 / 1_000,
-  wake: 1 / 50,
-  /** Specyfikacja auta ze stanem baterii (/api/1/vehicles/{vin}/specs): 0,10 USD za udany wynik */
-  specs: 0.1,
+/**
+ * Tesla rozlicza konto w złotych według własnego cennika (developer.tesla.com/pl_pl, 2026-11-22), a nie po bieżącym kursie:
+ * za 1 zł jest 37 313,43 sygnału, 124,38 zapytania o dane, 248,76 komendy albo 12,44 wybudzenia.
+ * To dokładnie cennik dolarowy po 4,02 zł za 1 USD.
+ */
+const TESLA_PLN_PER_USD = 4.02;
+
+/** Cena jednostkowa w złotych: 4,02 zł za 150 000 sygnałów, 500 zapytań o dane, 1000 komend albo 50 wybudzeń. */
+export const PRICE_PLN = {
+  signal: TESLA_PLN_PER_USD / 150_000,
+  data: TESLA_PLN_PER_USD / 500,
+  command: TESLA_PLN_PER_USD / 1_000,
+  wake: TESLA_PLN_PER_USD / 50,
+  /** Specyfikacja auta ze stanem baterii (/api/1/vehicles/{vin}/specs): 0,10 USD za udany wynik; na rachunku 2 sztuki = 0,80 zł */
+  specs: TESLA_PLN_PER_USD / 10,
 } as const;
 
 /** Zapytania o specyfikację liczone osobno (płatne tylko z kodem 200). */
 export const SPECS_ENDPOINT_RE = /\/specs$/;
 
-/** Rabat miesięczny na konto deweloperskie. */
-export const MONTHLY_DISCOUNT_USD = 10;
+/** Miesięczna zniżka Tesli na konto deweloperskie. Rozliczenia firmowe Tesla prowadzi w złotych: równo 40 zł. */
+export const MONTHLY_DISCOUNT_PLN = 40;
 
 /** Tesla nalicza opłatę za każde zapytanie z kodem poniżej 500. */
 export const billable = (status: number | null) => status !== null && status < 500;
 
 /** Koszt jednego zapytania danego rodzaju (token i wywołania aplikacji nie są w cenniku Fleet API). */
 export function requestPrice(kind: string, endpoint = '', status: number | null = 200): number {
-  if (kind === 'data' && SPECS_ENDPOINT_RE.test(endpoint)) return status === 200 ? PRICE_USD.specs : 0;
-  return kind === 'data' ? PRICE_USD.data : kind === 'command' ? PRICE_USD.command : kind === 'wake' ? PRICE_USD.wake : 0;
+  if (kind === 'data' && SPECS_ENDPOINT_RE.test(endpoint)) return status === 200 ? PRICE_PLN.specs : 0;
+  return kind === 'data' ? PRICE_PLN.data : kind === 'command' ? PRICE_PLN.command : kind === 'wake' ? PRICE_PLN.wake : 0;
 }
 
 export interface DataGroup { key: string; label: string }

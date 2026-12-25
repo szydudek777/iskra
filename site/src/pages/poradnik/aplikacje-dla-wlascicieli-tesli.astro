@@ -1,0 +1,49 @@
+---
+import Guide from '../../components/Guide.astro';
+import { APPS } from '../../lib/guides';
+---
+<Guide meta={APPS} ctaT="Zobacz historię i koszty swojej Tesli" ctaD="Mileva zapisuje jazdy i ładowania, liczy koszty w złotówkach i pokazuje stan baterii. Działa w przeglądarce, po polsku. Dostęp jest tylko do odczytu.">
+  <p class="intro">Do zarządzania samochodem Tesla wystarczy bezpłatna <b>aplikacja Tesli</b>. Historię jazd, koszty ładowania i kondycję baterii pokaże <b>Mileva</b>. Inne aplikacje dodają automatyzacje i planowanie tras.</p>
+  <p>Ten poradnik prowadzi zespół Milevy, jednej z opisanych aplikacji. Dlatego przy każdej piszemy, do czego się nadaje, także wtedy, gdy lepsza będzie inna.</p>
+
+  <h2>Która aplikacja do czego</h2>
+  <div class="tbl apps" tabindex="0" role="region" aria-label="Porównanie aplikacji"><table>
+    <thead><tr><th scope="col">Aplikacja</th><th scope="col">Najlepsza do</th><th scope="col">Steruje autem</th><th scope="col">Po polsku</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Aplikacja Tesli</th><td data-l="Najlepsza do">Codziennej obsługi auta i serwisu</td><td data-l="Steruje autem">Tak</td><td data-l="Po polsku">Tak</td></tr>
+      <tr><th scope="row"><a href="https://tessie.com">Tessie</a></th><td data-l="Najlepsza do">Automatyzacji i sterowania z zegarka lub asystenta głosowego</td><td data-l="Steruje autem">Tak</td><td data-l="Po polsku">Tak</td></tr>
+      <tr><th scope="row"><a href="https://apps.apple.com/us/app/stats-for-your-tesla/id1191100729">Stats</a></th><td data-l="Najlepsza do">Statystyk i harmonogramów na iPhonie</td><td data-l="Steruje autem">Tak</td><td data-l="Po polsku">Nie</td></tr>
+      <tr><th scope="row"><a href="https://www.teslafi.com">TeslaFi</a></th><td data-l="Najlepsza do">Szczegółowego dziennika jazd i ładowań</td><td data-l="Steruje autem">Tak</td><td data-l="Po polsku">Brak informacji</td></tr>
+      <tr><th scope="row"><a href="https://github.com/teslamate-org/teslamate">TeslaMate</a></th><td data-l="Najlepsza do">Zapisu danych na własnym serwerze</td><td data-l="Steruje autem">Nie</td><td data-l="Po polsku">Brak informacji</td></tr>
+      <tr><th scope="row"><a href="https://apps.apple.com/pl/app/a-better-routeplanner-abrp/id1490860521?l=pl">ABRP</a></th><td data-l="Najlepsza do">Planowania tras z ładowaniem</td><td data-l="Steruje autem">Nie</td><td data-l="Po polsku">Tak</td></tr>
+      <tr><th scope="row"><a href="/">Mileva</a></th><td data-l="Najlepsza do">Historii jazd, kosztów w złotówkach i stanu baterii</td><td data-l="Steruje autem">Nie, tylko odczyt</td><td data-l="Po polsku">Tak</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Stan na grudzień 2026, według stron producentów i sklepów z aplikacjami. „Brak informacji” znaczy, że producent nie podaje języków na swojej stronie. Funkcje i ceny mogą się zmienić.</p>
+
+  <h2>Do sterowania autem</h2>
+  <h3>Zacznij od aplikacji Tesli</h3>
+  <p>Według <a href="https://www.tesla.com/ownersmanual/modely/pl_pl/GUID-F6E2CD5E-F226-4167-AC48-BD021D1FFDAB.html">instrukcji Tesli</a> otworzysz w niej auto i bagażniki, włączysz klimatyzację przed jazdą, zaplanujesz ładowanie, znajdziesz auto na mapie, dodasz kierowcę i umówisz serwis. Są w niej też <a href="https://www.tesla.com/pl_pl/support/tesla-app/charge-stats">statystyki ładowania</a>. Telefon może też zastąpić kluczyk.</p>
+  <h3>Kiedy wybrać Tessie</h3>
+  <p>Wtedy, gdy auto ma robić coś samo, na przykład według harmonogramu albo po konkretnym zdarzeniu. Tessie zapisuje też historię jazd i ładowań.</p>
+
+  <h2>Do historii, kosztów i baterii</h2>
+  <p>Tu różnica polega na tym, gdzie chcesz oglądać dane i czy chcesz dawać aplikacji prawo do sterowania autem.</p>
+  <ul>
+    <li><b>Mileva</b> działa w przeglądarce na komputerze i telefonie. Liczy koszt każdego ładowania i 100 km w złotówkach oraz porównuje go z autem spalinowym. Nie otworzy auta ani nie włączy klimatyzacji.</li>
+    <li><b>TeslaMate</b> jest darmowy i otwarty, ale wymaga własnego serwera i jego utrzymania.</li>
+    <li><b>TeslaFi</b> i <b>Stats</b> łączą statystyki ze sterowaniem autem. Stats działa na urządzeniach Apple.</li>
+  </ul>
+  <p>Tabela z większą liczbą cech jest na stronie <a href="/porownanie/">Mileva a Tessie, TeslaFi i TeslaMate</a>.</p>
+
+  <h2>Do planowania tras</h2>
+  <p>Nawigacja w aucie sama dodaje postoje na ładowanie. ABRP przydaje się, gdy chcesz zaplanować podróż razem z postojami jeszcze przed wejściem do auta.</p>
+
+  <h2>Na co uważać, zanim połączysz konto</h2>
+  <ol>
+    <li><b>Hasło do Tesli podawaj tylko na stronie Tesli.</b> Aplikacja powinna przekierować Cię na tesla.com, a nie prosić o hasło u siebie.</li>
+    <li><b>Przeczytaj listę uprawnień.</b> Tesla pokazuje ją przy łączeniu konta. Do samych statystyk nie jest potrzebne prawo do wysyłania komend.</li>
+    <li><b>Sprawdź, czy możesz usunąć dane.</b> Historia jazd pokazuje, gdzie mieszkasz i pracujesz.</li>
+    <li><b>Włącz <a href="https://www.tesla.com/pl_pl/support/multi-factor-authentication">uwierzytelnianie wielopoziomowe</a></b> na koncie Tesla.</li>
+  </ol>
+</Guide>

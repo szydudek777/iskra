@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, type ApiError } from '../api';
 import Logo from '../components/Logo';
 import Wordmark from '../components/Wordmark';
 import SparkField from '../components/SparkField';
 import { IDLE_MINUTES, resetIdle, takeIdleFlag } from '../idle';
-import { LangSwitch, t } from '../i18n';
+import { getLang, LangSwitch, t } from '../i18n';
 
 /** Ekran logowania i pierwszego hasła: animowana sieć iskier w tle, po lewej logo z hasłem, po prawej formularz. */
 export function AuthScreen({ children }: { children: React.ReactNode }) {
@@ -20,7 +21,7 @@ export function AuthScreen({ children }: { children: React.ReactNode }) {
         <ul className="auth-points">
           <li><span />{t('Jazdy, trasy i zużycie na mapie')}</li>
           <li><span />{t('Ładowania i koszty w złotówkach')}</li>
-          <li><span />{t('Stan baterii i powiadomienia')}</li>
+          <li><span />{t('Kondycja baterii i ubytek na postoju')}</li>
         </ul>
       </section>
       <div className="auth-card-wrap">{children}</div>
@@ -35,6 +36,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
   const [busy, setBusy] = useState(false);
   const [idle] = useState(takeIdleFlag);
   const [step, setStep] = useState<'password' | 'code'>('password');
+  const opts = useAuthOptions();
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -61,7 +63,151 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
         {idle && !error && <div className="auth-info">{t('Wylogowano po {n} minutach bez aktywności. Zaloguj się ponownie.', { n: IDLE_MINUTES })}</div>}
         {error && <div className="error">{error}</div>}
         <button type="submit" className="auth-submit" disabled={busy}>{busy ? t('Logowanie…') : t('Zaloguj')}</button>
-        <p className="muted auth-note">{t('Konto zakłada administrator aplikacji.')}</p>
+        {opts?.passwordReset && <Link to="/forgot-password" className="auth-link">{t('Nie pamiętam hasła')}</Link>}
+        {opts?.signup
+          ? <p className="muted auth-note">{t('Nie masz konta?')} <Link to="/signup">{t('Załóż konto')}</Link></p>
+          : <p className="muted auth-note">{t('Konto zakłada administrator aplikacji.')}</p>}
+      </form>
+    </AuthScreen>
+  );
+}
+
+interface AuthOptions { signup: boolean; passwordReset: boolean }
+
+/** Czy pokazać rejestrację i „Nie pamiętam hasła” (serwer wyłącza je, gdy nie może wysyłać maili). */
+function useAuthOptions() {
+  const [opts, setOpts] = useState<AuthOptions | null>(null);
+  useEffect(() => { api<AuthOptions>('/api/auth-options').then(setOpts).catch(() => setOpts({ signup: false, passwordReset: false })); }, []);
+  return opts;
+}
+
+const LEGAL = {
+  pl: { terms: 'https://mileva-app.com/regulamin/', privacy: 'https://mileva-app.com/polityka-prywatnosci/' },
+  en: { terms: 'https://mileva-app.com/en/terms/', privacy: 'https://mileva-app.com/en/privacy/' },
+};
+
+/** Rejestracja („signup”) albo „Nie pamiętam hasła” („reset”): podajesz e-mail, a link do ustawienia hasła przychodzi mailem. */
+export function RequestLink({ kind }: { kind: 'signup' | 'reset' }) {
+  const opts = useAuthOptions();
+  const [email, setEmail] = useState('');
+  const [terms, setTerms] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const signup = kind === 'signup';
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      await api(signup ? '/api/signup' : '/api/password-reset', { method: 'POST', body: { email, lang: getLang(), ...(signup ? { acceptTerms: terms } : {}) } });
+      setSent(true);
+    } catch (err) { setError((err as Error).message); }
+    setBusy(false);
+  };
+  if (!opts) return <AuthScreen>{null}</AuthScreen>;
+  const back = <p className="muted auth-note"><Link to="/">{t('Wróć do logowania')}</Link></p>;
+  const head = (title: string, text: string) => (
+    <div className="auth-card-head"><Logo className="logo" /><div><h2>{title}</h2><p className="muted">{text}</p></div></div>
+  );
+  if (signup ? !opts.signup : !opts.passwordReset) {
+    return (
+      <AuthScreen>
+        <div className="auth-card">
+          {head(signup ? t('Załóż konto') : t('Nie pamiętam hasła'), signup ? t('Rejestracja jest teraz wyłączona') : t('Wysyłka maili jest wyłączona. Napisz do administratora.'))}
+          {back}
+        </div>
+      </AuthScreen>
+    );
+  }
+  if (sent) {
+    return (
+      <AuthScreen>
+        <div className="auth-card" role="status">
+          {head(t('Sprawdź pocztę'), email)}
+          <p style={{ margin: 0 }}>{signup
+            ? t('Wysłaliśmy wiadomość na ten adres. Kliknij link w mailu, żeby ustawić hasło i wejść do Milevy. Link działa 24 godziny.')
+            : t('Jeśli ten adres ma konto w Milevie, za chwilę przyjdzie mail z linkiem do ustawienia nowego hasła. Link działa godzinę.')}</p>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>{t('Nie ma maila po kilku minutach? Zajrzyj do spamu albo sprawdź, czy adres jest poprawny.')}</p>
+          <button type="button" className="ghost" onClick={() => setSent(false)}>{t('Podaj adres jeszcze raz')}</button>
+          {back}
+        </div>
+      </AuthScreen>
+    );
+  }
+  const legal = LEGAL[getLang()];
+  return (
+    <AuthScreen>
+      <form className="auth-card" onSubmit={submit}>
+        {signup ? head(t('Załóż konto'), t('Podaj e-mail. Wyślemy link, którym ustawisz hasło.')) : head(t('Nie pamiętam hasła'), t('Podaj e-mail konta. Wyślemy link do ustawienia nowego hasła.'))}
+        <label className="field"><span>{t('E-mail')}</span>
+          <input type="email" autoComplete="email" autoCapitalize="none" placeholder={t('ty@example.com')} value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+        </label>
+        {signup && (
+          <label className="switch-row auth-terms">
+            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} required />
+            <span>{t('Akceptuję')} <a href={legal.terms} target="_blank" rel="noreferrer">{t('regulamin')}</a>. {t('Zasady przetwarzania danych opisuje')} <a href={legal.privacy} target="_blank" rel="noreferrer">{t('polityka prywatności')}</a>.</span>
+          </label>
+        )}
+        {error && <div className="error" role="alert">{error}</div>}
+        <button type="submit" className="auth-submit" disabled={busy}>{busy ? t('Wysyłanie…') : t('Wyślij link')}</button>
+        {back}
+      </form>
+    </AuthScreen>
+  );
+}
+
+/** Ekran z linku w mailu: ustawienie hasła przy zakładaniu konta albo po „Nie pamiętam hasła”. Token jest w adresie po #. */
+export function SetPassword({ onDone }: { onDone: () => void }) {
+  const [token] = useState(() => location.hash.slice(1));
+  const [link, setLink] = useState<{ kind: 'signup' | 'reset'; email: string } | null>(null);
+  const [f, setF] = useState({ password: '', repeat: '' });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState(false);
+  useEffect(() => {
+    api<{ kind: 'signup' | 'reset'; email: string }>('/api/account-link', { method: 'POST', body: { token } })
+      .then(setLink).catch((e) => setError((e as Error).message));
+  }, [token]);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (f.password !== f.repeat) return setError(t('Hasła się różnią'));
+    setBusy(true); setError(null);
+    try {
+      const r = await api<{ ok: boolean; twoFactor?: boolean }>('/api/account-link/password', { method: 'POST', body: { token, password: f.password, lang: getLang() } });
+      if (r.twoFactor) { setCode(true); return; }
+      resetIdle(); onDone();
+    } catch (err) { setError((err as Error).message); setBusy(false); }
+  };
+  if (code) return <TwoFactorStep onLogin={onDone} onBack={onDone} />;
+  if (!link) {
+    return (
+      <AuthScreen>
+        {error && (
+          <div className="auth-card">
+            <div className="auth-card-head"><Logo className="logo" /><div><h2>{t('Link nie działa')}</h2><p className="muted">{error}</p></div></div>
+            <p style={{ margin: 0 }}>{t('Każdy link działa tylko raz i przez ograniczony czas. Poproś o nowy.')}</p>
+            <p className="muted auth-note"><Link to="/forgot-password">{t('Nie pamiętam hasła')}</Link> · <Link to="/signup">{t('Załóż konto')}</Link> · <Link to="/">{t('Zaloguj się')}</Link></p>
+          </div>
+        )}
+      </AuthScreen>
+    );
+  }
+  return (
+    <AuthScreen>
+      <form className="auth-card" onSubmit={submit}>
+        <div className="auth-card-head">
+          <Logo className="logo" />
+          <div><h2>{link.kind === 'signup' ? t('Witaj w Milevie!') : t('Nowe hasło')}</h2><p className="muted">{link.kind === 'signup' ? t('Adres potwierdzony. Ustaw hasło, którym będziesz się logować.') : t('Ustaw nowe hasło do konta.')}</p></div>
+        </div>
+        <label className="field"><span>{t('E-mail (login)')}</span><input type="email" autoComplete="username" value={link.email} readOnly /></label>
+        <label className="field"><span>{t('Hasło (min. 8 znaków)')}</span>
+          <input type="password" autoComplete="new-password" minLength={8} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required autoFocus />
+        </label>
+        <label className="field"><span>{t('Powtórz hasło')}</span>
+          <input type="password" autoComplete="new-password" value={f.repeat} onChange={(e) => setF({ ...f, repeat: e.target.value })} required />
+        </label>
+        {error && <div className="error" role="alert">{error}</div>}
+        <button type="submit" className="auth-submit" disabled={busy}>{busy ? t('Zapisywanie…') : link.kind === 'signup' ? t('Załóż konto') : t('Ustaw hasło')}</button>
       </form>
     </AuthScreen>
   );

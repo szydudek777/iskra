@@ -45,6 +45,15 @@ export const config = {
     port: Number(opt('TELEMETRY_PORT', '4443')),
     caFile: opt('TELEMETRY_CA_FILE', ''),
   },
+  /** Poczta wychodząca (linki do ustawienia hasła). Bez hosta, loginu lub hasła wysyłka jest wyłączona. */
+  smtp: {
+    host: opt('SMTP_HOST', ''),
+    port: Number(opt('SMTP_PORT', '') || '465'),
+    user: opt('SMTP_USER', ''),
+    password: opt('SMTP_PASSWORD', ''),
+    /** Adres nadawcy; puste = SMTP_USER */
+    from: opt('SMTP_FROM', ''),
+  },
   /** Domyślna cena prądu (zł/kWh), gdy ładowanie nie jest w znanym miejscu */
   defaultPricePerKwh: Number(opt('DEFAULT_PRICE_PER_KWH', '1.10')),
   defaultFastPricePerKwh: Number(opt('DEFAULT_FAST_PRICE_PER_KWH', '2.40')),

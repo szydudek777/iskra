@@ -1,0 +1,17 @@
+---
+/** Wykres słupkowy w HTML: każda wartość jest podpisana, więc działa bez skryptu i bez podpowiedzi. */
+interface Row { label: string; value: number; text: string; note?: string; muted?: boolean; }
+interface Props { title: string; rows: Row[]; max: number; }
+const { title, rows, max } = Astro.props;
+---
+<figure class="card bars">
+  <figcaption>{title}</figcaption>
+  <dl>
+    {rows.map((r) => (
+      <div>
+        <dt>{r.label}{r.note && <small>{r.note}</small>}</dt>
+        <dd><span class="track" aria-hidden="true"><i class={r.muted ? 'muted' : undefined} style={`width:${(r.value / max * 100).toFixed(1)}%`}></i></span><b>{r.text}</b></dd>
+      </div>
+    ))}
+  </dl>
+</figure>

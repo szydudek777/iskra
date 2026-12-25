@@ -186,6 +186,7 @@ h3 { margin: 0; font-size: 15px; font-weight: 600; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 13px 10px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 14px; }
 th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.th-count { margin-left: 8px; padding: 2px 8px; font-size: 11px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 td { white-space: nowrap; }
 td.wrap { white-space: normal; min-width: 180px; }
@@ -197,6 +198,19 @@ tr.click:hover td { background: rgba(255,255,255,.04); }
 /* Mapa */
 .map { height: 420px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--glass-line); }
 .map.small { height: 300px; }
+.route-car svg { display: block; transform-origin: 50% 50%; filter: drop-shadow(0 2px 5px rgba(0,0,0,.6)); }
+.route-player { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--glass); border: 1px solid var(--glass-line); }
+.route-player:empty { display: none; }
+.route-play { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; }
+.route-track { flex: 1; min-width: 0; }
+.route-readout { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.route-readout b { color: var(--text); }
+.route-track input { display: block; appearance: none; height: 28px; padding: 0; border: 0; background: linear-gradient(90deg, var(--c1), var(--c2)) 0 50% / var(--p) 5px no-repeat, linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.16)) 0 50% / 100% 5px no-repeat; cursor: pointer; }
+.route-track input:focus:not(:focus-visible) { outline: none; }
+.route-track input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+.route-track input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+.route-rate { flex: none; min-width: 54px; min-height: 44px; }
+@media (max-width: 700px) { .route-player { gap: 10px; padding: 10px; } .route-readout { gap: 2px 9px; font-size: 13px; } }
 .leaflet-container { background: #0d1230; font: inherit; }
 .leaflet-bar a { background: rgba(16,21,52,.9) !important; color: var(--text) !important; border-color: var(--glass-line) !important; }
 .leaflet-control-attribution { background: rgba(9,13,34,.7) !important; color: var(--muted) !important; }
@@ -205,6 +219,9 @@ tr.click:hover td { background: rgba(255,255,255,.04); }
 .route-anim { animation: dash 1.2s ease-out both; }
 
 .chart { height: 280px; padding: 16px 8px 8px 0; }
+.chart-info { margin: 10px 4px 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.chart-info p { margin: 0 0 6px; }
+.chart-info b { color: var(--text); font-weight: 600; }
 .recharts-default-tooltip { background: rgba(16,21,52,.95) !important; border: 1px solid var(--glass-line) !important; border-radius: 12px; }
 .error { color: var(--bad); }
 .login { position: relative; z-index: 1; max-width: 380px; margin: 18vh auto; display: flex; flex-direction: column; gap: 14px; }
@@ -456,6 +473,10 @@ select.chip { min-height: 0; padding: 7px 12px; border-radius: 999px; font-size:
   transform: translateX(-100%); animation: swipe 3.5s ease-in-out infinite 1s; }
 @keyframes swipe { 40%, 100% { transform: translateX(100%); } }
 .auth-note { font-size: 13px; margin: 0; text-align: center; }
+.auth-link { font-size: 14px; text-align: center; }
+.auth-terms { align-items: flex-start; font-size: 14px; line-height: 1.45; padding: 0; }
+.auth-terms input { flex: none; margin: 0; }
+.auth-terms a, .auth-note a { color: var(--c1); text-decoration: underline; }
 @media (max-width: 860px) {
   .auth { grid-template-columns: 1fr; align-content: center; gap: 26px; padding: 28px 20px calc(28px + var(--safe-b)); }
   .auth-hero { text-align: center; }

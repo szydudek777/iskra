@@ -2,6 +2,95 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.10.3 (25 grudnia 2026)
+
+### Nowe
+- Polityka prywatności, sekcja o bezpieczeństwie, FAQ i porównanie opisują dobrowolną historię Superchargerów z fakturami (aplikacja 0.46.0): jakie dane zapisujemy i dlaczego Tesla prosi wtedy o uprawnienie do zarządzania ładowaniem.
+
+## 0.10.2 (25 grudnia 2026)
+
+### Poprawki
+- Na telefonie i tablecie (do 1000 px) górne menu ma przycisk, który rozwija wszystkie pozycje: Funkcje, Bezpieczeństwo, Jak zacząć, Cennik, FAQ, a także „Zaloguj się” i „Poproś o dostęp”. Wcześniej widoczna była tylko pozycja „Funkcje”.
+- Pozycje menu na stronie błędu 404 prowadzą do sekcji strony głównej (wcześniej nie prowadziły donikąd).
+
+## 0.10.1 (24 grudnia 2026)
+
+### Poprawki
+- „Zaloguj się” i przykład zapytania API prowadzą pod nowy adres aplikacji: app.mileva-app.com.
+
+## 0.10.0 (23 grudnia 2026)
+
+### Nowe
+- Podstrona „Funkcje” (/funkcje/, po angielsku /en/features/): 12 części aplikacji po kolei (Panel, Jazdy, Trasa, Mapa cieplna, Koszty, Zużycie, Ładowania, Krzywa ładowania, Bateria, Bateria w czasie, Aktywność, Oprogramowanie), każda z opisem i zrzutem ekranu, plus aplikacja na telefonie i lista pozostałych funkcji. Na górze spis funkcji z linkami do sekcji.
+- „Funkcje” w górnym menu prowadzą teraz na nową podstronę; na telefonie ta pozycja menu jest widoczna, pozostałe jak dotąd schowane.
+- Linki do podstrony ze strony głównej (przy każdym z trzech filarów, przy mapie cieplnej i pod listą „Także w Milevie”) oraz w stopce.
+- Podstrona w sitemap.xml i llms.txt.
+- Nowe zrzuty przy trzech filarach na stronie głównej (jazdy, koszty dzień po dniu, krzywa ładowania), osobne dla wersji polskiej i angielskiej, z danymi demo zamiast prawdziwych.
+
+### Uwagi
+- Zrzuty ekranu pochodzą z lokalnej kopii aplikacji (0.42.2) z wymyślonymi danymi: fikcyjne auta i trasy po Warszawie, bez danych prawdziwych użytkowników.
+
+## 0.9.3 (23 grudnia 2026)
+
+### Poprawki
+- Poradnik o aplikacjach porównuje tylko znane marki: usunięta mało znana aplikacja Niko.
+
+## 0.9.2 (23 grudnia 2026)
+
+### Poprawki
+- Poradnik o aplikacjach: opis dla Google i pierwszy akapit mówią, co pokazuje Mileva, a nie tylko co robi aplikacja Tesli.
+
+## 0.9.1 (22 grudnia 2026)
+
+### Poprawki
+- Sekcja „Mapa cieplna”: nowy zrzut w kolorach z aplikacji 0.40.3 (rzadkie drogi niebieskie, najczęstsze czerwone) i opis dopasowany do tych kolorów (PL i EN). Zrzut nadal z przykładowych jazd demonstracyjnych.
+
+## 0.9.0 (22 grudnia 2026)
+
+### Nowe
+- Pełny regulamin (/regulamin/, /en/terms/) i polityka prywatności (/polityka-prywatnosci/, /en/privacy/) zamiast zapowiedzi „Dokument w przygotowaniu”. Obie strony są w mapie witryny i w llms.txt.
+
+### Poprawki
+- Kafel „Powiadomienia” na stronie głównej zastąpiła „Historia aktualizacji”, bo powiadomienia są w aplikacji wyłączone od wersji 0.41.0 (PL i EN).
+
+### Uwagi
+- Przed startem sprzedaży trzeba uzupełnić w polityce nazwę operatora płatności.
+- Polityka zapowiada usunięcie kopii danych ze starego serwera w Singapurze najpóźniej 4 stycznia 2027 r.
+
+## 0.8.0 (22 grudnia 2026)
+
+### Nowe
+- Na stronie głównej nowa sekcja „Mapa cieplna” o mapie „Gdzie jeździsz” z aplikacji (od wersji 0.38.0): opis, cztery punkty i duży zrzut. Zrzut pokazuje przykładowe jazdy demonstracyjne, nie prawdziwe trasy (PL i EN).
+
+## 0.7.0 (22 grudnia 2026)
+
+### Nowe
+- Poradnik „Aplikacje dla właścicieli Tesli: która do czego”: tabela ośmiu aplikacji, sterowanie autem, statystyki, planowanie tras i na co uważać przed połączeniem konta.
+- Strona główna mówi wprost, że Mileva to aplikacja: tytuł i opis dla Google oraz tekst nad nagłówkiem (PL i EN).
+
+### Poprawki
+- Porównanie: Tessie ma polski interfejs, a TeslaFi także aplikacje na iOS i Androida.
+- Poradnik: odnośniki „Czytaj też” są w osobnych wierszach.
+
+## 0.6.1 (22 grudnia 2026)
+
+### Poprawki
+- Poradnik: przykładowe auta to Model 3 i Model Y Long Range AWD, a nie Performance. Poprawione też zużycie WLTP, z którym porównujemy Model 3 (14,3 zamiast 15,8 kWh/100 km).
+
+## 0.6.0 (22 grudnia 2026)
+
+### Nowe
+- Poradnik po polsku, pod adresem /poradnik/, z dwoma artykułami: „Degradacja baterii Tesli” oraz „Ile kosztuje ładowanie Tesli” z kalkulatorem kosztu 100 km. Każda liczba ma źródło i datę, a przykłady pochodzą z dwóch prawdziwych aut (bez lokalizacji i VIN).
+- Linki do poradnika na stronie głównej (PL), w stopce, w mapie witryny i w llms.txt.
+
+### Poprawki
+- Z cennika i FAQ zniknęły niewypełnione pola (kwoty, rabat roczny, operator płatności). Do startu sprzedaży jest tam „Cenę podamy przed startem sprzedaży” (PL i EN).
+
+- Główne przyciski to teraz „Poproś o dostęp” i otwierają e-mail do contact@mileva-app.com (PL i EN), bo konta zakłada na razie administrator. Wcześniej prowadziły do logowania.
+
+### Uwagi
+- Ceny prądu i paliwa w poradniku są w `src/lib/charging.ts`. Trzeba je odświeżać raz w miesiącu.
+
 ## 0.5.0 (22 grudnia 2026)
 
 ### Nowe

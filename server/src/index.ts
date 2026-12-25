@@ -14,6 +14,7 @@ import { startLookRefresh } from './lib/carImage.js';
 import { startFuelPriceRefresh } from './lib/fuelPrices.js';
 import { startSuperchargerSync } from './lib/superchargers.js';
 import { pruneApiCalls } from './lib/apiUsage.js';
+import { pruneLinks } from './lib/signup.js';
 
 const app = await buildApp();
 
@@ -40,6 +41,7 @@ const stopSuperchargers = startSuperchargerSync();
 // Raz na dobę: stare statystyki oraz dane aut bez właściciela (nic nie zostaje po usuniętym koncie)
 const prune = () => {
   pruneApiCalls().catch((e) => console.error('statystyki API', e));
+  pruneLinks().catch((e) => console.error('wygasłe linki', e));
   purgeOrphanData()
     .then((r) => { if (r.vehicles || r.stats) console.log(`sprzątanie danych bez właściciela: auta ${r.vehicles}, VIN-y w statystykach ${r.stats}`); })
     .catch((e) => console.error('sprzątanie danych bez właściciela', e));

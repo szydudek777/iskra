@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { NavLink, Route, Routes, Link, useLocation } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, Link, useLocation, useNavigate } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import { api, type Me } from './api';
 import { VehicleProvider } from './vehicle';
@@ -10,7 +10,7 @@ import Wordmark from './components/Wordmark';
 import { TourProvider } from './components/Tour';
 import VehicleSwitcher from './components/VehicleSwitcher';
 import AccountMenu from './components/AccountMenu';
-import Login, { ChangePassword } from './pages/Login';
+import Login, { ChangePassword, RequestLink, SetPassword } from './pages/Login';
 import { LocationConsentScreen } from './components/Privacy';
 import Admin from './pages/Admin';
 import Dashboard from './pages/Dashboard';
@@ -104,12 +104,18 @@ function MoreMenu({ isAdmin }: { isAdmin: boolean }) {
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   const refresh = () => api<Me>('/api/me').then(setMe).catch(() => setMe({ loggedIn: false, teslaConfigured: false }));
   useEffect(() => { refresh(); }, []);
   const onIdle = useCallback(() => setMe({ loggedIn: false, teslaConfigured: false }), []);
   useIdleLogout(!!me?.loggedIn, onIdle);
 
   if (!me) return null;
+  // Link z maila działa także wtedy, gdy na tym urządzeniu ktoś jest już zalogowany
+  if (pathname === '/set-password') return <SetPassword onDone={() => { navigate('/', { replace: true }); refresh(); }} />;
+  if (!me.loggedIn && pathname === '/signup') return <RequestLink key="signup" kind="signup" />;
+  if (!me.loggedIn && pathname === '/forgot-password') return <RequestLink key="reset" kind="reset" />;
   if (!me.loggedIn) return <Login onLogin={refresh} />;
   if (me.user?.mustChangePassword) return <ChangePassword forced onDone={refresh} />;
   if (me.user && me.user.locationConsent == null) return <LocationConsentScreen onDone={refresh} />;
@@ -164,6 +170,9 @@ export default function App() {
               <Route path="/activity" element={<Activity />} />
               <Route path="/software" element={<Software />} />
               <Route path="/details" element={<Details />} />
+              {/* Ekrany dla niezalogowanych: zalogowana osoba trafia na Panel */}
+              <Route path="/signup" element={<Navigate to="/" replace />} />
+              <Route path="/forgot-password" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
         </div>

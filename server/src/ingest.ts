@@ -337,7 +337,7 @@ async function flush() {
 async function tick() {
   const now = new Date();
   for (const [vin, c] of vins) for (const ev of c.detector.tick(now)) await handleEvent(vin, c, ev);
-  // Powiadomienia (błąd jednego auta lub pogody nie zatrzymuje reszty)
+  // Powiadomienia (błąd jednego auta nie zatrzymuje reszty)
   for (const [vin, c] of vins) {
     try {
       const v = (await query<{ name: string | null; user_id: number | null }>('SELECT name, user_id FROM vehicles WHERE vin=$1', [vin])).rows[0];

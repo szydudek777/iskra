@@ -20,7 +20,7 @@ function Heat({ data }: { data: Heatmap }) {
   return null;
 }
 
-/** Analiza → Jazdy: wszystkie przejazdy z okresu na jednej mapie. Im jaśniejsza droga, tym częściej tamtędy jeździsz. */
+/** Analiza → Jazdy: wszystkie przejazdy z okresu na jednej mapie. Im bardziej czerwona droga, tym częściej tamtędy jeździsz. */
 export default function DrivesHeatmap({ period }: { period: string }) {
   const { data, error } = useApi<Heatmap>(useVinPath(`/api/drives/heatmap?${periodQuery(period)}`));
   const bounds = useMemo<LatLngBoundsExpression | null>(() => {

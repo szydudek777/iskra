@@ -1,12 +1,15 @@
 import { MapContainer, Polyline, CircleMarker, Circle, Tooltip, useMap } from 'react-leaflet';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type * as L from 'leaflet';
 import type { LatLngBoundsExpression, LatLngExpression } from 'leaflet';
 import { leafletLayer } from 'protomaps-leaflet';
+import { LayeredPMTiles } from '../mapSource';
 import { zorzaRules } from '../mapStyle';
 import { getLang } from '../i18n';
 import { effColor, fmt } from '../format';
 import { MOTION } from '../motion';
+import type { TrackPoint } from '../routePlayback';
+import RoutePlayer from './RoutePlayer';
 
 /** Trasa „rysuje się” na mapie: każdy odcinek po kolei (stroke-dashoffset). Po animacji czyścimy styl, żeby zoom nie ucinał linii. */
 function drawIn(el: SVGPathElement | null | undefined, delay: number, duration: number) {
@@ -31,18 +34,19 @@ export function Fit({ bounds }: { bounds: LatLngBoundsExpression | null }) {
 }
 
 /**
- * Podkład mapy: wektorowe kafelki Protomaps (dane OpenStreetMap) z pliku PMTiles na naszym serwerze.
- * Przeglądarka pobiera fragmenty pliku z tej samej domeny (Caddy, /maps/), więc położenie auta
- * nie trafia do żadnego zewnętrznego serwera kafelków. Plik przygotowuje scripts/maps.sh.
+ * Podkład mapy: wektorowe kafelki Protomaps (dane OpenStreetMap) z plików PMTiles na naszym serwerze.
+ * Przeglądarka pobiera fragmenty plików z tej samej domeny (Caddy, /maps/), więc położenie auta
+ * nie trafia do żadnego zewnętrznego serwera kafelków. Pliki przygotowuje scripts/maps.sh.
  */
 export const MAP_URL = '/maps/mileva.pmtiles';
+export const MAP_OVERVIEW_URL = '/maps/mileva-swiat.pmtiles';
 const ATTR = '<a href="https://protomaps.com" target="_blank" rel="noreferrer">Protomaps</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
 export function BaseLayer() {
   const map = useMap();
   useEffect(() => {
     // Styl Zorza (granatowy); nazwy miejsc w języku interfejsu, a gdy ich brak – nazwa lokalna
-    const layer = leafletLayer({ url: MAP_URL, ...zorzaRules(getLang()), attribution: ATTR, maxDataZoom: 15 }) as unknown as L.Layer;
+    const layer = leafletLayer({ url: new LayeredPMTiles(MAP_URL, MAP_OVERVIEW_URL), ...zorzaRules(getLang()), attribution: ATTR, maxDataZoom: 15 }) as unknown as L.Layer;
     layer.addTo(map);
     return () => { layer.remove(); };
   }, [map]);
@@ -59,14 +63,17 @@ const circleBounds = (lat: number, lon: number, km: number): LatLngExpression[] 
   return [[lat - dLat, lon - dLon], [lat + dLat, lon + dLon]];
 };
 
-export default function RouteMap({ points, segments, marker, small, circles }: {
+export default function RouteMap({ points, segments, marker, small, circles, playback }: {
   points?: { lat: number; lon: number }[];
   segments?: Seg[];
   marker?: { lat: number; lon: number; label?: string } | null;
   small?: boolean;
   /** Okręgi zasięgu wokół znacznika */
   circles?: RangeCircle[];
+  /** Punkty z czasem: pod mapą pojawia się odtwarzanie przejazdu */
+  playback?: TrackPoint[];
 }) {
+  const [bar, setBar] = useState<HTMLDivElement | null>(null);
   const latlngs: LatLngExpression[] = (points ?? []).map((p) => [p.lat, p.lon]);
   const maxCircle = marker && circles?.length ? Math.max(...circles.map((c) => c.radiusKm)) : 0;
   const all = [...latlngs, ...(marker ? [[marker.lat, marker.lon] as LatLngExpression] : []),
@@ -78,6 +85,7 @@ export default function RouteMap({ points, segments, marker, small, circles }: {
   const segLines = (segments ?? []).map((s) => ({ line: s.path as LatLngExpression[], color: effColor(s.wh_per_km), s }));
 
   return (
+    <>
     <div className={`map ${small ? 'small' : ''}`}>
       <MapContainer center={center} zoom={14} maxZoom={19} style={{ height: '100%' }} scrollWheelZoom>
         <BaseLayer />
@@ -101,7 +109,10 @@ export default function RouteMap({ points, segments, marker, small, circles }: {
             {marker.label && <Tooltip permanent direction="top">{marker.label}</Tooltip>}
           </CircleMarker>
         )}
+        {playback && <RoutePlayer points={playback} bar={bar} />}
       </MapContainer>
     </div>
+    {playback && <div className="route-player" ref={setBar} />}
+    </>
   );
 }

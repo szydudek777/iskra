@@ -276,6 +276,8 @@ describe.skipIf(!url)('wielu użytkowników', () => {
     const r = (await call(adminCookie, 'GET', `/api/charges/${ids[2]}/curve`)).json();
     expect(r.source).toBe('detailed');
     expect(r.stats.peak_kw).toBe(90);
+    // Godziny na osi czasu: każdy punkt ma swoją chwilę, 20 minut od pierwszego do ostatniego
+    expect((new Date(r.points.at(-1).ts).getTime() - new Date(r.points[0].ts).getTime()) / 60_000).toBeCloseTo(20, 1);
     expect(r.typical.sessions).toBe(2);
     expect(r.comparison.diff_pct).toBe(-50);
     expect(r.insights.join(' ')).toContain('wolniejsze');

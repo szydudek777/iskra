@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { config } from '../config.js';
 import { query } from '../db.js';
-import { accessToken, fleet } from './tesla.js';
+import { accessToken, fleet, needsReconnect } from './tesla.js';
 
 // Interwały w sekundach. Mniej pól i rzadsze odczyty = niższy koszt.
 export const FIELDS: Record<string, number> = {
@@ -23,7 +23,7 @@ export const FIELDS: Record<string, number> = {
   LifetimeEnergyGainedRegen: 600, LifetimeEnergyUsed: 600, IdealBatteryRange: 300, BrickSocMinPercent: 300,
   ModuleTempMin: 60, ModuleTempMax: 60, BrickVoltageMin: 60, BrickVoltageMax: 60,
   BatteryHeaterOn: 10, BMSState: 10, PackVoltage: 30, PackCurrent: 30,
-  // 0.8.0: opony, szyby (powiadomienie o deszczu) i aktualizacje oprogramowania
+  // 0.8.0: opony, szyby i aktualizacje oprogramowania
   TpmsPressureFl: 600, TpmsPressureFr: 600, TpmsPressureRl: 600, TpmsPressureRr: 600,
   TpmsSoftWarnings: 600, TpmsHardWarnings: 600,
   FdWindow: 10, FpWindow: 10, RdWindow: 10, RpWindow: 10,
@@ -38,6 +38,8 @@ export function telemetryReady(): boolean {
 export async function configureTelemetry(userId: number, vins: string[]) {
   if (!vins.length) throw new Error('Brak aut do skonfigurowania');
   if (!telemetryReady()) throw new Error('Na serwerze brak TELEMETRY_HOSTNAME lub TELEMETRY_CA_FILE');
+  // Proxy podpisuje kluczem obecnej aplikacji Tesli, więc token poprzedniej by nie zadziałał
+  if (await needsReconnect(userId)) throw new Error('Najpierw połącz ponownie konto Tesli w Ustawieniach');
   const body = {
     vins,
     config: {
@@ -90,7 +92,8 @@ export async function telemetryStatus(userId: number, vin: string) {
   ]);
   const c = cfg.response;
   return {
-    configured: !!c?.config && c.config.hostname === config.telemetry.hostname,
+    // Auta jeszcze na poprzedniej aplikacji Tesli wysyłają dane na poprzedni adres (OLD_HOST) i to też działa
+    configured: !!c?.config?.hostname && [config.telemetry.hostname, config.oldHost].includes(c.config.hostname),
     synced: c?.synced ?? null,
     keyPaired: c?.key_paired ?? null,
     expiresAt: c?.config?.exp ? new Date(c.config.exp * 1000).toISOString() : null,

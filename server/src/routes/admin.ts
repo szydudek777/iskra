@@ -5,9 +5,10 @@ import { disable as disableTwoFactor } from '../lib/twofactor.js';
 import { removeTelemetry } from '../lib/telemetryConfig.js';
 import { hasTeslaAccount } from '../lib/tesla.js';
 import { userVins } from '../lib/access.js';
-import { COST_SQL, parseRange, usageReport } from '../lib/apiUsage.js';
-import { PRICE_USD } from '../lib/pricing.js';
-import { usdPln } from '../lib/fx.js';
+import { COST_SQL, monthBill, monthDataDays, parseRange, usageReport } from '../lib/apiUsage.js';
+import { PRICE_PLN } from '../lib/pricing.js';
+import { mailConfigured } from '../lib/mail.js';
+import { getSignup, recentSignups, setSignup } from '../lib/signup.js';
 import { forgetVehicles } from '../ingest.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
 
@@ -23,8 +24,7 @@ export async function adminRoutes(app: FastifyInstance) {
   }));
 
   app.get('/api/admin/users', async () => {
-    const fx = await usdPln();
-    const rows = (await query<{ api_cost_month_usd: number }>(
+    const rows = (await query<{ api_cost_month_pln: number }>(
     `SELECT u.id, u.email, u.name, u.is_admin, u.disabled, u.must_change_password, u.totp_enabled, u.created_at, u.last_login_at,
             EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_connected,
             (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id) AS api_calls,
@@ -33,18 +33,37 @@ export async function adminRoutes(app: FastifyInstance) {
             (SELECT ${COST_SQL} FROM api_calls a WHERE a.user_id = u.id
                AND a.ts >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw')
             + coalesce((SELECT sum(t.signals) FROM telemetry_daily t WHERE t.user_id = u.id
-               AND t.day >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw')::date), 0)::float8 * ${PRICE_USD.signal} AS api_cost_month_usd,
+               AND t.day >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw')::date), 0)::float8 * ${PRICE_PLN.signal} AS api_cost_month_pln,
             coalesce((SELECT json_agg(json_build_object('vin', v.vin, 'name', v.name, 'online', s.online, 'updated_at', s.updated_at) ORDER BY v.created_at)
                       FROM vehicles v LEFT JOIN vehicle_state s USING (vin) WHERE v.user_id = u.id), '[]') AS vehicles
      FROM users u ORDER BY u.created_at`)).rows;
-    return rows.map((r) => ({ ...r, api_cost_month_pln: Math.round(r.api_cost_month_usd * fx.rate * 100) / 100 }));
+    return rows.map((r) => ({ ...r, api_cost_month_pln: Math.round(r.api_cost_month_pln * 100) / 100 }));
   });
+
+  // Z ilu dni bieżącego miesiąca są dane do kosztu przy kontach
+  app.get('/api/admin/month-days', async () => monthDataDays());
+
+  // Koszt wszystkich kont w bieżącym miesiącu po odjęciu miesięcznej zniżki Tesli
+  app.get('/api/admin/month-bill', async () => monthBill());
 
   // Statystyki zapytań do Tesli za okres (daty w czasie polskim, od–do włącznie)
   app.get<{ Querystring: { from?: string; to?: string } }>('/api/admin/api-usage', async (req, reply) => {
     const { from, to } = parseRange(req.query.from, req.query.to);
     if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > 400) return reply.code(400).send({ error: 'Okres może mieć najwyżej 400 dni' });
     return usageReport(from, to);
+  });
+
+  // Samodzielna rejestracja: włącznik, dzienny limit i stan poczty
+  const signupState = async () => ({ ...(await getSignup()), mailConfigured: mailConfigured(), recent: await recentSignups() });
+  app.get('/api/admin/signup', signupState);
+  app.put<{ Body: { open?: boolean; dailyLimit?: number } }>('/api/admin/signup', async (req, reply) => {
+    const { open, dailyLimit } = req.body ?? {};
+    if (typeof open !== 'boolean' || !Number.isInteger(dailyLimit) || dailyLimit! < 1 || dailyLimit! > 1000) {
+      return reply.code(400).send({ error: 'Limit musi być liczbą od 1 do 1000' });
+    }
+    if (open && !mailConfigured()) return reply.code(409).send({ error: 'Najpierw ustaw pocztę (SMTP) na serwerze' });
+    await setSignup({ open, dailyLimit: dailyLimit! });
+    return signupState();
   });
 
   // Nowe konto: hasło startowe pokazujemy administratorowi raz; użytkownik zmienia je przy pierwszym logowaniu

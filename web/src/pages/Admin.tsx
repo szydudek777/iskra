@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useApi } from '../hooks';
 import { fmt, fmtDate, zl } from '../format';
 import ApiUsage from '../components/ApiUsage';
-import { t } from '../i18n';
+import TeslaBill, { type MonthBill } from '../components/TeslaBill';
+import { plural, t } from '../i18n';
 
 interface AdminUser {
   id: number; email: string; name: string | null; is_admin: boolean; disabled: boolean; must_change_password: boolean; totp_enabled: boolean;
@@ -40,9 +41,54 @@ export default function Admin({ myId }: { myId: number }) {
   );
 }
 
+interface SignupState { open: boolean; dailyLimit: number; mailConfigured: boolean; recent: number }
+
+/** Samodzielna rejestracja: włącznik i dzienny limit nowych kont. */
+function SignupCard() {
+  const { data, reload } = useApi<SignupState>('/api/admin/signup');
+  const [limit, setLimit] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (data) setLimit(String(data.dailyLimit)); }, [data?.dailyLimit]);
+  if (!data) return null;
+  const save = async (open: boolean, dailyLimit: number) => {
+    setError(null);
+    try { await api('/api/admin/signup', { method: 'PUT', body: { open, dailyLimit } }); } catch (e) { setError((e as Error).message); }
+    reload();
+  };
+  const toggle = () => {
+    if (!data.open && !confirm(t('Otworzyć rejestrację? Od teraz każdy będzie mógł założyć konto, a koszty Fleet API za nowe auta idą na Twoje konto.'))) return;
+    save(!data.open, data.dailyLimit);
+  };
+  return (
+    <>
+      <h2>{t('Rejestracja')}</h2>
+      <div className="card">
+        <label className="switch-row">
+          <input type="checkbox" checked={data.open} disabled={!data.open && !data.mailConfigured} onChange={toggle} />
+          {t('Klienci mogą sami zakładać konta')}
+        </label>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); save(data.open, Number(limit)); }}>
+          <label className="row" style={{ gap: 10 }}>{t('Najwięcej nowych kont na dobę')}
+            <input type="number" min={1} max={1000} style={{ width: 90 }} value={limit} onChange={(e) => setLimit(e.target.value)} required />
+          </label>
+          {limit !== String(data.dailyLimit) && <button type="submit">{t('Zapisz')}</button>}
+          <span className="muted" style={{ fontSize: 13 }}>{t('W ostatnich 24 godzinach: {n}', { n: data.recent })}</span>
+        </form>
+        {error && <p className="error">{error}</p>}
+        <p className="muted" style={{ fontSize: 13 }}>{data.mailConfigured
+          ? t('Klient podaje e-mail, dostaje link i sam ustawia hasło. Adres formularza: {url}', { url: `${location.origin}/signup` })
+          : t('Na serwerze nie ma ustawionej poczty (SMTP). Bez niej rejestracja i „Nie pamiętam hasła” są wyłączone.')}</p>
+      </div>
+    </>
+  );
+}
+
 /** Konta: zakładanie, reset hasła, blokada i usuwanie. */
 function Accounts({ myId }: { myId: number }) {
   const { data: users, reload, error } = useApi<AdminUser[]>('/api/admin/users');
+  const { data: month } = useApi<{ days: number; elapsed: number }>('/api/admin/month-days');
+  const { data: bill } = useApi<MonthBill>('/api/admin/month-bill');
+  const monthDays = month && `${month.days} ${plural(month.days, ['dzień', 'dni', 'dni'], ['day', 'days'])}`;
   const [form, setForm] = useState({ email: '', name: '' });
   const [secret, setSecret] = useState<{ email: string; password: string; isNew: boolean } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -109,9 +155,12 @@ function Accounts({ myId }: { myId: number }) {
         <p className="muted" style={{ fontSize: 13 }}>{t('Aplikacja wygeneruje hasło startowe. Użytkownik sam połączy swoje konto Tesli i doda auta; widzi wyłącznie swoje auta. Koszty Fleet API za jego auta idą na Twoje konto deweloperskie Tesli.')}</p>
       </div>
 
+      <SignupCard />
+
       <h2>{t('Konta')}</h2>
+      {bill && <TeslaBill bill={bill} />}
       <div className="card">
-        <table className="cards"><thead><tr><th>{t('Użytkownik')}</th><th>Tesla</th><th>{t('Auta')}</th><th>{t('Zapytania API')}</th><th>{t('Koszt w tym miesiącu')}</th><th>{t('Ostatnie logowanie')}</th><th /></tr></thead><tbody>
+        <table className="cards"><thead><tr><th>{t('Użytkownik')}</th><th>Tesla</th><th>{t('Auta')}</th><th>{t('Zapytania API')}</th><th>{t('Koszt w tym miesiącu')}{month && <span className="pill th-count" title={t('Dni z danymi w tym miesiącu: {n} z {m}, które już minęły (razem z dzisiejszym)', { n: month.days, m: month.elapsed })}>{monthDays}</span>}</th><th>{t('Ostatnie logowanie')}</th><th /></tr></thead><tbody>
           {users?.map((u) => (
             <tr key={u.id}>
               <td className="title">
@@ -128,7 +177,7 @@ function Accounts({ myId }: { myId: number }) {
                 <b>{fmt(u.api_calls)}</b>
                 <div className="muted" style={{ fontSize: 13 }}>{t('w tym miesiącu:')}{' '}{fmt(u.api_calls_month)}</div>
               </td>
-              <td data-label={t('Koszt w tym miesiącu')} title={t('Szacowany koszt Fleet API (zapytania i telemetria) od początku bieżącego miesiąca')}>
+              <td data-label={t('Koszt w tym miesiącu') + (monthDays ? ` (${monthDays})` : '')} title={t('Szacowany koszt Fleet API (zapytania i telemetria) od początku bieżącego miesiąca, przed zniżką Tesli')}>
                 <b>{zl(u.api_cost_month_pln)}</b>
               </td>
               <td data-label={t('Logowanie')} className="muted">{u.last_login_at ? fmtDate(u.last_login_at) : t('nigdy')}</td>

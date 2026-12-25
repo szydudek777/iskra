@@ -9,15 +9,15 @@ const en = {
     "FAQ"
   ],
   "login": "Log in",
-  "try": "Try 14 days",
-  "tryLong": "Try it free for 14 days",
+  "try": "Request access",
+  "tryLong": "Request access",
   "how": "How it works",
-  "eyebrow": "For Tesla owners",
+  "eyebrow": "An app for Tesla owners",
   "pos": "Your place for Tesla statistics and analytics",
   "h1a": "Your Tesla's whole history",
   "h1b": "in one place.",
   "sub": "Statistics and analytics for every drive, every charge and every cent, collected automatically. In your browser, in English or Polish, nothing to install.",
-  "trialNote": "No app to install. Works on desktop, tablet and phone.",
+  "trialNote": "Nothing to install. Works on desktop, tablet and phone.",
   "probK": "Sound familiar?",
   "probT1": "The car's app shows now.",
   "probT2": "Mileva shows everything that came before.",
@@ -70,6 +70,15 @@ const en = {
       ]
     }
   ],
+  "pilMore": ["More about drives and routes","More about costs","More about the battery"],
+  "heatMore": "More about the heatmap",
+  "allFeatures": "See all features with screenshots",
+  "heatK": "Heatmap",
+  "heatT": "See where you drive most.",
+  "heatD": "All your drives on one map. One-off trips are blue, and the more often you take a road, the redder it gets.",
+  "heatP": ["Any period: a week, a month or a whole year", "Narrow the period with one click on the chart", "Maps served from our own server, no third-party tracking", "Only if you agree to location recording"],
+  "heatAlt": "Drive heatmap in Mileva: the most frequent roads are red, rare ones blue",
+  "heatNote": "Screenshot shows sample demo drives.",
   "extraK": "Also in Mileva",
   "extras": [
     {
@@ -77,8 +86,8 @@ const en = {
       "d": "Battery, range, temperatures and locks, refreshed from telemetry."
     },
     {
-      "t": "Notifications",
-      "d": "Charging finished, a window left open, a tyre losing pressure."
+      "t": "Update history",
+      "d": "Your car's software versions with installation dates."
     },
     {
       "t": "Several cars, one account",
@@ -118,8 +127,8 @@ const en = {
   "stepT": "Three steps to your first analysis",
   "steps": [
     {
-      "t": "Create an account",
-      "d": "Email and password. The first 14 days are free."
+      "t": "Request access",
+      "d": "Write to us and we will create your account. The first 14 days are free."
     },
     {
       "t": "Connect your Tesla account",
@@ -142,16 +151,18 @@ const en = {
   "next": "Each extra car",
   "perMonth": "PLN / month",
   "total": "Total per month",
-  "pFirst": "[XX.XX]",
-  "pNext": "[YY.YY]",
-  "yearly": "Yearly billing: [Z]% less",
+  "pFirst": "",
+  "pNext": "",
+  "yearly": "",
   "incl": [
     "Every feature and update",
     "Data export, API on request",
     "Cancel at any time",
     "Email support"
   ],
-  "priceFoot": "Prices include VAT. Payments are handled by [payment provider].",
+  "priceSoon": "We will announce the price before sales start.",
+  "priceSoonD": "It will be a monthly subscription per car, with a lower price for each extra car.",
+  "priceFoot": "Prices will include VAT.",
   "faqK": "FAQ",
   "faqT": "Frequently asked questions",
   "faq": FAQ_EN,
@@ -161,6 +172,7 @@ const en = {
   "aboutT": "Key facts",
   "faqMore": { "compare": "See the comparison", "api": "Contact us", "price": "Go to pricing" },
   "foot": [
+    "Features",
     "Terms",
     "Privacy policy",
     "Contact",
@@ -173,14 +185,18 @@ const en = {
   "companyCountry": ", Poland",
   "court": "District Court in Bielsko-Biała, 8th Commercial Division of the National Court Register",
   "capital": "Share capital: PLN 5,000",
-  "metaTitle": "Mileva – statistics and analytics for Tesla owners",
+  "metaTitle": "Mileva – an app for Tesla owners: drives, costs, battery",
   "metaDesc": "Your Tesla's whole history in one place: drives, charging, costs and battery health. In your browser, nothing to install. 14 days free.",
   "skip": "Skip to content",
   "langLabel": "Language",
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDraft": "This document is being prepared. The full text will be published before sales start.",
+  "legalDate": { "terms": "Applies from 23 December 2026.", "privacy": "Applies from 25 December 2026." },
+  "legalDesc": {
+    "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
+    "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."
+  },
   "back": "Back to the home page",
   "nfT": "Page not found",
   "nfD": "The address may have changed. Go back to Mileva's home page.",
@@ -188,7 +204,7 @@ const en = {
   "altPhone": "Mileva in a phone browser",
   "altPil": [
     "Drive history in Mileva",
-    "Idle battery drain in Mileva",
+    "Distance and driving cost day by day in Mileva",
     "DC charging curve in Mileva"
   ],
   "minus": "One car fewer",

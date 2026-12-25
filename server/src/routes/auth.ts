@@ -8,6 +8,9 @@ import { deleteLocationHistory, setLocationConsent } from '../lib/privacy.js';
 import { exportUserData } from '../lib/export.js';
 import { removeTelemetry } from '../lib/telemetryConfig.js';
 import { dropLocation, forgetVehicles } from '../ingest.js';
+import { mailConfigured, type MailLang } from '../lib/mail.js';
+import { RateLimiter } from '../lib/rateLimit.js';
+import { completeLink, getSignup, readLink, recentSignups, requestReset, requestSignup, signupOpen } from '../lib/signup.js';
 import * as twoFactor from '../lib/twofactor.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
 import { syncSuperchargers } from '../lib/superchargers.js';
@@ -21,6 +24,15 @@ setInterval(() => {
   const old = Date.now() - 3600_000;
   for (const [ip, f] of failed) if (f.at < old && f.until < Date.now()) failed.delete(ip);
 }, 600_000).unref();
+
+// Prośby o mail z linkiem: na adres IP, na odbiorcę (żeby nikomu nie zasypać skrzynki) i łącznie; próby użycia linku na IP
+const mailPerIp = new RateLimiter(10, 3600_000);
+const mailPerAddress = new RateLimiter(3, 3600_000);
+const mailTotal = new RateLimiter(200, 3600_000);
+const linkPerIp = new RateLimiter(30, 600_000);
+const TOO_MANY = 'Za dużo prób, spróbuj za chwilę';
+const LINK_INVALID = 'Link wygasł albo został już użyty';
+const mailLang = (v: unknown): MailLang => (v === 'en' ? 'en' : 'pl');
 
 /** Logowanie, sesja i połączenie konta Tesli (dostępne bez sesji albo sprawdzające ją samodzielnie). */
 export async function authRoutes(app: FastifyInstance) {
@@ -41,6 +53,68 @@ export async function authRoutes(app: FastifyInstance) {
     }
     await markLogin(user.id);
     setSession(reply, user);
+    return { ok: true };
+  });
+
+  // Co pokazać na ekranie logowania: rejestracja i „Nie pamiętam hasła” wymagają działającej poczty
+  app.get('/api/auth-options', async () => ({ signup: await signupOpen(), passwordReset: mailConfigured() }));
+
+  // Rejestracja, krok 1: mail z linkiem. Odpowiedź jest taka sama także wtedy, gdy adres ma już konto.
+  app.post<{ Body: { email?: string; acceptTerms?: boolean; lang?: string } }>('/api/signup', async (req, reply) => {
+    if (!(await signupOpen())) return reply.code(403).send({ error: 'Rejestracja jest teraz wyłączona' });
+    const email = normEmail(String(req.body?.email ?? ''));
+    if (email.length > 254 || !validEmail(email)) return reply.code(400).send({ error: 'Podaj poprawny adres e-mail' });
+    if (req.body?.acceptTerms !== true) return reply.code(400).send({ error: 'Zaakceptuj regulamin, żeby założyć konto' });
+    if (!mailPerIp.hit(req.ip).ok) return reply.code(429).send({ error: TOO_MANY });
+    if ((await recentSignups()) >= (await getSignup()).dailyLimit) return reply.code(429).send({ error: 'Dzisiejszy limit nowych kont jest wyczerpany. Spróbuj jutro.' });
+    // Limit na odbiorcę po cichu: link z poprzedniego maila nadal działa
+    if (mailPerAddress.blocked(`signup:${email}`)) return { ok: true };
+    if (!mailTotal.hit('all').ok) return reply.code(429).send({ error: TOO_MANY });
+    if (!(await requestSignup(email, mailLang(req.body.lang)))) return reply.code(502).send({ error: 'Nie udało się wysłać maila. Spróbuj ponownie za chwilę.' });
+    mailPerAddress.hit(`signup:${email}`); // liczą się tylko wysłane, żeby po błędzie poczty nie udawać, że mail poszedł
+    return { ok: true };
+  });
+
+  // „Nie pamiętam hasła”: odpowiedź nie czeka na wysyłkę, więc ani treść, ani czas nie zdradzają, czy konto istnieje
+  app.post<{ Body: { email?: string; lang?: string } }>('/api/password-reset', async (req, reply) => {
+    if (!mailConfigured()) return reply.code(403).send({ error: 'Wysyłka maili jest wyłączona. Napisz do administratora.' });
+    const email = normEmail(String(req.body?.email ?? ''));
+    if (email.length > 254 || !validEmail(email)) return reply.code(400).send({ error: 'Podaj poprawny adres e-mail' });
+    if (!mailPerIp.hit(req.ip).ok) return reply.code(429).send({ error: TOO_MANY });
+    if (!mailPerAddress.hit(`reset:${email}`).ok) return { ok: true };
+    if (!mailTotal.hit('all').ok) return reply.code(429).send({ error: TOO_MANY });
+    requestReset(email, mailLang(req.body.lang)).catch((e) => req.log.error(e));
+    return { ok: true };
+  });
+
+  // Czy link z maila jest ważny. Samo otwarcie go nie zużywa (programy pocztowe otwierają linki z wyprzedzeniem).
+  app.post<{ Body: { token?: string } }>('/api/account-link', async (req, reply) => {
+    if (!linkPerIp.hit(req.ip).ok) return reply.code(429).send({ error: TOO_MANY });
+    const link = await readLink(String(req.body?.token ?? ''));
+    return link ?? reply.code(410).send({ error: LINK_INVALID });
+  });
+
+  // Ustawienie hasła z linku: zakłada konto albo zmienia hasło, a potem loguje (z drugim krokiem, jeśli konto go wymaga)
+  app.post<{ Body: { token?: string; password?: string; lang?: string } }>('/api/account-link/password', async (req, reply) => {
+    if (!linkPerIp.hit(req.ip).ok) return reply.code(429).send({ error: TOO_MANY });
+    const password = req.body?.password;
+    if (typeof password !== 'string' || password.length < MIN_PASSWORD) return reply.code(400).send({ error: `Hasło musi mieć co najmniej ${MIN_PASSWORD} znaków` });
+    if (password.length > 200) return reply.code(400).send({ error: 'Hasło jest za długie' });
+    const r = await completeLink(String(req.body?.token ?? ''), password, mailLang(req.body?.lang));
+    if (!r.ok) {
+      if (r.reason === 'closed') return reply.code(403).send({ error: 'Rejestracja jest teraz wyłączona' });
+      if (r.reason === 'limit') return reply.code(429).send({ error: 'Dzisiejszy limit nowych kont jest wyczerpany. Spróbuj jutro.' });
+      if (r.reason === 'exists') return reply.code(409).send({ error: 'Konto z tym adresem już istnieje' });
+      return reply.code(410).send({ error: LINK_INVALID });
+    }
+    // Hasło z maila nie omija weryfikacji dwuetapowej
+    if (r.user.totp_enabled) {
+      clearSession(reply);
+      twoFactor.setPending(reply, r.user);
+      return { ok: false, twoFactor: true };
+    }
+    await markLogin(r.user.id);
+    setSession(reply, r.user);
     return { ok: true };
   });
 
@@ -138,7 +212,8 @@ export async function accountRoutes(app: FastifyInstance) {
     if (!row || !(await verifyPassword(String(req.body?.current ?? ''), row.password_hash))) return reply.code(400).send({ error: 'Hasło jest nieprawidłowe' });
     const taken = await query('SELECT 1 FROM users WHERE lower(email)=$1 AND id<>$2', [email, req.user.id]);
     if (taken.rowCount) return reply.code(409).send({ error: 'Ten adres ma już inne konto' });
-    await query('UPDATE users SET email=$2 WHERE id=$1', [req.user.id, email]);
+    await query('UPDATE users SET email=$2, email_verified_at=NULL WHERE id=$1', [req.user.id, email]);
+    await query('DELETE FROM account_links WHERE user_id=$1', [req.user.id]);
     return { ok: true, email };
   });
 

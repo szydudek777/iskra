@@ -8,6 +8,7 @@ vi.hoisted(() => { process.env.DATABASE_URL ??= process.env.TEST_DATABASE_URL ??
 
 const calls: string[] = [];
 vi.mock('../src/lib/tesla.js', () => ({
+  SPECS_SCOPE: 'openid vehicle_specs',
   partnerToken: vi.fn(async () => 'partner-token'),
   fleet: vi.fn(async (path: string, init: { token?: string }) => {
     calls.push(`${path}${init.token ? ' [partner]' : ''}`);
@@ -67,6 +68,11 @@ describe('parsery odpowiedzi Tesli', () => {
     expect(parseSpecs({ batterySoH: 92.5 })?.battery_soh_pct).toBe(92.5);
     expect(parseSpecs({ response: { batterySoH: null } })?.battery_soh_pct).toBeNull();
   });
+  it('specyfikacja: liczby jako tekst z jednostką', () => {
+    expect(parseSpecs({ response: { batteryCapacityKwh: '81.7kWh', batterySoH: '99.3%' } })).toMatchObject({ battery_capacity_kwh: 81.7, battery_soh_pct: 99.3 });
+    expect(parseSpecs({ batteryCapacityKwh: '75,5 kWh', batterySoH: '0.93' })).toMatchObject({ battery_capacity_kwh: 75.5, battery_soh_pct: 93 });
+    expect(parseSpecs({ batteryCapacityKwh: 'N/A', batterySoH: '' })).toMatchObject({ battery_capacity_kwh: null, battery_soh_pct: null });
+  });
   it('komunikat błędu: specyfikacja z 403 ma własny opis, reszta bez kodu HTTP', () => {
     expect(sourceError('specs', 'Brak uprawnień do tych danych -> 403')).toBe('Tesla nie udostępnia tych danych naszej aplikacji');
     expect(sourceError('warranty', 'Brak uprawnień do tych danych -> 403')).toBe('Brak uprawnień do tych danych');
@@ -99,8 +105,15 @@ describe('parsery odpowiedzi Tesli', () => {
     rows.set('specs', row('specs', 2)[1]);
     expect(dueSources(new Map(rows), '2026.38.1', true, now)).not.toContain('specs');
   });
+  it('odmowa specyfikacji dla poprzedniej aplikacji Tesli nie blokuje nowej', () => {
+    const now = Date.now();
+    const odmowa = (key: string | null) => new Map([['specs', { source: 'specs', data: null, ok: false, error: 'Brak uprawnień do tych danych -> 403', key, fetched_at: new Date(now - 3_600_000) }]]);
+    expect(dueSources(odmowa(null), null, false, now, 'nowa')).toContain('specs');
+    expect(dueSources(odmowa('stara'), null, false, now, 'nowa')).toContain('specs');
+    expect(dueSources(odmowa('nowa'), null, false, now, 'nowa')).not.toContain('specs');
+  });
   it('koszt: specyfikacja 0,10 USD tylko za udany wynik, grupa „Szczegóły auta”', () => {
-    expect(requestPrice('data', '/api/1/vehicles/{vin}/specs', 200)).toBe(0.1);
+    expect(requestPrice('data', '/api/1/vehicles/{vin}/specs', 200)).toBeCloseTo(0.402, 6);
     expect(requestPrice('data', '/api/1/vehicles/{vin}/specs', 404)).toBe(0);
     expect(endpointGroup('data', '/api/1/dx/warranty/details')).toBe('details');
     expect(endpointGroup('data', '/api/1/vehicles/{vin}/service_history/SV1')).toBe('details');
