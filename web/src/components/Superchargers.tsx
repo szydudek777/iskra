@@ -99,8 +99,10 @@ export default function Superchargers({ period, onSynced }: { period: string; on
         </div>
       ) : (
         <>
-          {access.error && !syncing && <p className="error">{t('Ostatnia próba pobrania historii z Tesli się nie udała. Mileva spróbuje ponownie za kilka godzin.')}</p>}
-          {!data.data.length && !syncing && <p className="muted">{t('Brak ładowań na Superchargerach w wybranym okresie.')}</p>}
+          {access.error && !syncing && <p className="error">{access.error === 'business'
+            ? t('Tesla nie udostępnia tej historii dla kont firmowych. Rachunki i faktury znajdziesz w aplikacji Tesla.')
+            : t('Ostatnia próba pobrania historii z Tesli się nie udała. Mileva spróbuje ponownie za kilka godzin.')}</p>}
+          {!data.data.length && !syncing && !access.error && <p className="muted">{t('Brak ładowań na Superchargerach w wybranym okresie.')}</p>}
           {data.data.length > 0 && (
             <>
               <p className="muted" style={{ fontSize: 13 }}>
