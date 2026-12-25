@@ -2,6 +2,23 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.48.0] - 2026-12-25
+
+### Nowe
+- Ładowania: sekcja „Superchargery” z historią z konta Tesli: miejsce, energia, cena za kWh, kwota, opłaty dodatkowe (np. za postój) i faktury PDF do pobrania. Są tu też ładowania sprzed dodania auta do Milevy. Działa z filtrem okresu na górze strony.
+- Prawdziwe koszty: ładowanie zapisane przez Milevę dostaje kwotę z rachunku Tesli zamiast szacunku (oznaczenie „Tesla” przy kwocie). Koszt wpisany ręcznie zostaje. Rachunki w innej walucie przeliczamy po średnim kursie NBP z dnia ładowania.
+- Szczegóły ładowania pokazują rachunek z Superchargera i fakturę.
+- Publiczne API: nowe trasy `GET /api/v1/superchargers` (zakres `history:read`, parametry `period`, `days`, `vin`; pola `period`, `from`, `to`, `access_granted`, `last_sync_at`, `sessions`, `energy_kwh`, `cost_pln`, `other_cost_pln`, `data`) i `GET /api/v1/superchargers/{id}/invoices/{invoice}` (PDF, zakres `location:read`). Nowe pole `cost_source` (`tesla`, `manual`, `estimate`) w ładowaniach.
+
+### Administrator
+- Historia wymaga zakresu `vehicle_charging_cmds` (Vehicle Charging Management). Tesla łączy w nim odczyt historii ze sterowaniem ładowaniem, więc Mileva prosi o niego osobno: tylko osoby, które klikną „Połącz historię Superchargerów”. Zwykłe połączenie konta bez zmian. Mileva wywołuje wyłącznie odczyt.
+- Przed użyciem trzeba zaznaczyć „Vehicle Charging Management” w firmowej aplikacji Tesli („Mileva App”) na developer.tesla.com.
+- Zapytania do Tesli: godzinę po szybkim ładowaniu, potem raz na dobę (do 5 dni), dopóki brakuje rachunku albo faktury, i kontrolnie raz w tygodniu. Każde 50 ładowań i każda faktura to jedno zapytanie (ok. 0,8 gr). W statystykach są w grupie „Ładowanie”.
+
+### Uwagi
+- Migracja `025_superchargers.sql`: tabela `supercharger_sessions` i trzy kolumny w `tesla_accounts`. Faktur PDF nie zapisujemy na serwerze. Bez zgody na lokalizację nazwa Superchargera nie jest zapisywana.
+- Bez nowych zmiennych.
+
 ## [0.47.0] - 2026-12-25
 
 ### Nowe

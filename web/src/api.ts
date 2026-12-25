@@ -78,6 +78,7 @@ export interface Charge {
   start_soc: number | null; end_soc: number | null; energy_added_kwh: number | null;
   max_power_kw: number | null; fast_charger: boolean | null; cost_pln: number | null;
   duration_min: number | null; place: string | null; cost_manual?: boolean;
+  /** tesla = kwota z rachunku Superchargera, manual = wpisana ręcznie, estimate = energia × cena za kWh */ cost_source?: 'tesla' | 'manual' | 'estimate' | null;
   battery_added_kwh?: number | null; efficiency_pct?: number | null; range_added_km?: number | null;
   km_equivalent?: number | null; fuel_cost_pln?: number | null;
   /** Z importu historii (np. Tessie) */ import_id?: number | null; address?: string | null;
@@ -100,7 +101,20 @@ export interface CurveStats {
   minutes_10_80: number | null; minutes_20_80: number | null; temp_start: number | null; temp_max: number | null;
   energy_kwh: number | null; voltage: number | null; amps: number | null;
 }
+export interface SuperchargerSession {
+  id: number; vin: string; charge_id: number | null; started_at: string; ended_at: string | null; site: string | null; country: string | null;
+  currency: string | null; energy_kwh: number | null; price_per_kwh: number | null;
+  charging_cost: number | null; other_cost: number | null; total_cost: number | null; cost_pln: number | null;
+  invoices: { id: string; file_name: string | null }[];
+}
+export interface SuperchargerHistory {
+  access: { teslaConnected: boolean; granted: boolean; syncing: boolean; lastSyncAt: string | null; error: string | null };
+  sessions: number; energy_kwh: number; cost_pln: number; other_cost_pln: number; data: SuperchargerSession[];
+}
+
 export interface ChargeCurve {
+  /** Rachunki Tesli za to ładowanie (puste poza Superchargerami) */
+  superchargers: SuperchargerSession[];
   charge: Charge;
   /** detailed = próbki co ok. 20 s; battery = przybliżenie z próbek baterii co 10 min; none = brak danych */
   source: 'detailed' | 'battery' | 'none';

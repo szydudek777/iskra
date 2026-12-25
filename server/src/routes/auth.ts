@@ -12,7 +12,8 @@ import { mailConfigured, type MailLang } from '../lib/mail.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { completeLink, getSignup, readLink, recentSignups, requestReset, requestSignup, signupOpen } from '../lib/signup.js';
 import * as twoFactor from '../lib/twofactor.js';
-import { authorizeUrl, disconnectTesla, exchangeCode, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
+import { authorizeUrl, disconnectTesla, exchangeCode, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
+import { syncSuperchargers } from '../lib/superchargers.js';
 import { query } from '../db.js';
 import { config } from '../config.js';
 
@@ -152,23 +153,33 @@ export async function authRoutes(app: FastifyInstance) {
   });
 
   // Połączenie konta Tesli (OAuth). Wymaga zalogowania do aplikacji; tokeny trafiają do zalogowanego użytkownika.
-  app.get('/auth/tesla', async (req, reply) => {
-    if (!(await currentUser(req))) return reply.redirect('/');
-    const state = randomBytes(16).toString('hex');
+  // ?superchargers=1 prosi dodatkowo o historię Superchargerów; zwykłe ponowne połączenie zachowuje wcześniejszą zgodę.
+  app.get<{ Querystring: { superchargers?: string } }>('/auth/tesla', async (req, reply) => {
+    const user = await currentUser(req);
+    if (!user) return reply.redirect('/');
+    const asked = req.query.superchargers === '1';
+    const charging = asked || (await hasChargingScope(user.id));
+    const state = randomBytes(16).toString('hex') + (asked ? '-sc' : '');
     reply.setCookie('tesla_oauth_state', state, { path: '/auth/tesla', httpOnly: true, sameSite: 'lax', maxAge: 600, secure: config.publicUrl.startsWith('https') });
-    return reply.redirect(authorizeUrl(state));
+    return reply.redirect(authorizeUrl(state, { charging }));
   });
 
   app.get<{ Querystring: { code?: string; state?: string; error?: string } }>('/auth/tesla/callback', async (req, reply) => {
     const user = await currentUser(req);
     if (!user) return reply.redirect('/');
     const { code, state, error } = req.query;
+    const fromCharges = !!state?.endsWith('-sc') && state === req.cookies.tesla_oauth_state;
+    if (error && fromCharges) return reply.redirect('/charges?superchargers=denied');
     if (error) return reply.redirect(`/settings?tesla_error=${encodeURIComponent(error)}`);
     if (!code || !state || state !== req.cookies.tesla_oauth_state) return reply.code(400).send('Nieprawidłowy stan OAuth');
     reply.clearCookie('tesla_oauth_state', { path: '/auth/tesla' });
     await exchangeCode(user.id, code);
     let taken = 0;
     try { taken = (await syncVehicles(user.id)).filter((v) => v.taken).length; } catch (e) { req.log.error(e); }
+    const granted = await hasChargingScope(user.id);
+    // Historia pobiera się w tle, strona Ładowania pokazuje postęp
+    if (granted) syncSuperchargers(user.id).catch((e) => req.log.warn(e));
+    if (fromCharges) return reply.redirect(`/charges?superchargers=${granted ? 'ok' : 'denied'}`);
     return reply.redirect(`/settings?tesla=ok${taken ? `&taken=${taken}` : ''}`);
   });
 }

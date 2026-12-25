@@ -102,7 +102,7 @@ const en = {
   "secT": "Your data under your control",
   "secMain": {
     "t": "Read-only. No commands to your car.",
-    "d": "Mileva does not ask for permission to control your Tesla, so it cannot unlock the doors, start charging, turn on climate control or wake the car. It only reads and analyses data. Even if someone took over our server, they could not send a command to your car through it."
+    "d": "Mileva only reads and analyses data. It does not ask for permission to control the doors or climate or to wake the car. The one exception is optional: Tesla provides Supercharger history with invoices only together with the charging management permission. You turn it on separately, and Mileva still only reads your bills."
   },
   "security": [
     {
@@ -192,7 +192,7 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDate": "Applies from 23 December 2026.",
+  "legalDate": { "terms": "Applies from 23 December 2026.", "privacy": "Applies from 25 December 2026." },
   "legalDesc": {
     "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
     "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."

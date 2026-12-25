@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { oneVin } from '../lib/access.js';
 import { downsample, findPlace, type Place } from '../lib/geo.js';
+import { sessionsOfCharge } from '../lib/superchargers.js';
 import { compareToTypical, curveBins, curveInsights, curveStats, typicalCurve, type CurveSample } from '../lib/chargeCurve.js';
 
 interface SampleRow {
@@ -69,6 +70,7 @@ export async function chargeCurveRoutes(app: FastifyInstance) {
     const t0 = samples[0]?.ts.getTime() ?? 0;
     return {
       charge: { ...ch, place: ch.lat != null && ch.lon != null ? findPlace(places, ch.lat, ch.lon)?.name ?? null : null },
+      superchargers: await sessionsOfCharge(id),
       source,
       points: downsample(samples, 600).map((s) => ({
         ts: s.ts, min: Math.round(((s.ts.getTime() - t0) / 60_000) * 10) / 10, soc: s.soc, power_kw: s.powerKw, temp: s.moduleTempMax ?? s.moduleTempMin ?? null,

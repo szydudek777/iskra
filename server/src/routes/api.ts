@@ -16,6 +16,7 @@ import { analyzeIdle } from '../lib/idle.js';
 import { avgPricePerKwh, avgWhPerKm } from '../lib/stats.js';
 import { fuelPricer } from '../lib/fuelPrices.js';
 import { chargeEfficiency, kmFromEnergy } from '../lib/costs.js';
+import { applyTeslaCosts, COST_SOURCE_SQL } from '../lib/superchargers.js';
 import { monthlyStats } from '../lib/monthly.js';
 import { isPeriod, periodBounds, resolvePeriod, warsawToday } from '../lib/period.js';
 import { bucketFor } from '../lib/chargeSeries.js';
@@ -181,7 +182,7 @@ export async function apiRoutes(app: FastifyInstance) {
     const range = req.query.period || req.query.days
       ? await resolvePeriod(req.query.period, Math.min(Math.max(Number(req.query.days ?? 30) || 30, 1), 3650)) : null;
     const r = await query(
-      `SELECT c.*, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min,
+      `SELECT c.*, EXTRACT(EPOCH FROM (c.ended_at - c.started_at))/60 AS duration_min, ${COST_SOURCE_SQL} AS cost_source,
               (SELECT name FROM places p WHERE p.user_id=$3 AND c.lat IS NOT NULL AND
                 6371000*2*asin(sqrt(power(sin(radians(p.lat-c.lat)/2),2)+cos(radians(c.lat))*cos(radians(p.lat))*power(sin(radians(p.lon-c.lon)/2),2))) <= p.radius_m LIMIT 1) AS place,
               -- Starsze ładowania nie mają energii baterii na starcie/końcu: bierzemy najbliższe próbki baterii
@@ -224,10 +225,11 @@ export async function apiRoutes(app: FastifyInstance) {
       if (ch.energy_added_kwh === null) return reply.code(400).send({ error: 'To ładowanie nie ma zapisanej energii, podaj kwotę' });
       await query('UPDATE charges SET cost_pln=$2, cost_manual=true WHERE id=$1', [ch.id, Number(ch.energy_added_kwh) * Number(price_per_kwh)]);
     } else if (cost_pln === null && (price_per_kwh === null || price_per_kwh === undefined)) {
-      // Przywróć koszt liczony z ceny miejsca / domyślnej
+      // Przywróć koszt automatyczny: z rachunku Tesli, a bez niego z ceny miejsca / domyślnej
       const place = ch.lat !== null ? findPlace(await placesList(req.user.id), ch.lat, ch.lon) : undefined;
       const price = place?.price_per_kwh ?? (ch.fast_charger ? config.defaultFastPricePerKwh : config.defaultPricePerKwh);
       await query('UPDATE charges SET cost_pln=$2, cost_manual=false WHERE id=$1', [ch.id, ch.energy_added_kwh !== null ? Number(ch.energy_added_kwh) * price : null]);
+      await applyTeslaCosts({ chargeId: ch.id });
     } else return reply.code(400).send({ error: 'Podaj kwotę w zł albo cenę za kWh' });
     return (await query('SELECT * FROM charges WHERE id=$1', [ch.id])).rows[0];
   });

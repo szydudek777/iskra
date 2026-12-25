@@ -10,10 +10,10 @@ export type ApiKind = 'data' | 'command' | 'wake' | 'auth' | 'partner';
 
 const VIN_RE = /^[A-Z0-9]{17}$/i;
 
-/** Adres bez parametrów i bez VIN-u, żeby zapytania o różne auta liczyły się razem. */
+/** Adres bez parametrów, bez VIN-u i bez numeru faktury, żeby zapytania o różne auta liczyły się razem. */
 export function normalizeEndpoint(path: string): string {
   const clean = path.split('?')[0].split('#')[0];
-  return clean.split('/').map((seg) => {
+  return clean.replace(/(\/dx\/charging\/invoice\/)[^/]+$/, '$1{id}').split('/').map((seg) => {
     let s = seg;
     try { s = decodeURIComponent(seg); } catch { /* zostaje jak jest */ }
     return VIN_RE.test(s) ? '{vin}' : seg;

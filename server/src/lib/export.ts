@@ -10,6 +10,7 @@ const BY_VIN: [string, string][] = [
   ['vehicle_state', 'SELECT vin, state, online, updated_at FROM vehicle_state WHERE vin = ANY($1::text[])'],
   ['drives', 'SELECT * FROM drives WHERE vin = ANY($1::text[]) ORDER BY started_at'],
   ['charges', 'SELECT * FROM charges WHERE vin = ANY($1::text[]) ORDER BY started_at'],
+  ['supercharger_sessions', 'SELECT * FROM supercharger_sessions WHERE vin = ANY($1::text[]) ORDER BY started_at'],
   ['imports', 'SELECT id, vin, source, kind, file_name, rows, first_at, last_at, created_at FROM imports WHERE vin = ANY($1::text[]) ORDER BY created_at'],
   ['charge_samples', 'SELECT * FROM charge_samples WHERE vin = ANY($1::text[]) ORDER BY ts'],
   ['positions', 'SELECT * FROM positions WHERE vin = ANY($1::text[]) ORDER BY ts'],

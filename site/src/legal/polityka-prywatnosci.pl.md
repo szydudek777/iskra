@@ -20,6 +20,7 @@ Podstawy prawne to art. 6 ust. 1 RODO: lit. a (zgoda), lit. b (umowa), lit. c (o
 | **Auta:** VIN, nazwa, model, wersja i kolor, oprogramowanie, gwarancja, historia serwisowa i specyfikacja | Pokazanie aut i ich szczegółów | b | Do usunięcia danych auta lub konta |
 | **Stan auta:** bateria, zasięg, ładowania, przebieg, jazdy, temperatury, zamki, okna, opony, tryb Sentry, klimatyzacja, łączność | Panel, historia, statystyki | b | Do usunięcia danych auta lub konta |
 | **Lokalizacja:** pozycje GPS, trasy, miejsca postoju i ładowania, zapisane miejsca (np. Dom) | Mapy, koszty ładowania w miejscach, pozycja na panelu | a | Do usunięcia historii położenia (także przy wycofaniu zgody) lub konta |
+| **Historia Superchargerów** (tylko gdy ją włączysz): daty, energia, opłaty, dane do pobrania faktur i, przy zgodzie na lokalizację, nazwa miejsca, także z okresu przed dodaniem auta. Samych faktur nie przechowujemy, pobieramy je z Tesli na Twoje żądanie | Prawdziwe koszty ładowania i faktury | b, a (miejsce) | Do usunięcia danych auta lub konta, a miejsce także do usunięcia historii położenia |
 | **Ustawienia:** ceny energii, porównanie z autem spalinowym | Wyliczanie kosztów, działanie aplikacji | b | Do usunięcia konta |
 | **Klucze API:** nazwa, początek i skrót klucza, uprawnienia, data ostatniego użycia | Dostęp Twoich integracji do Twoich danych | b | Do usunięcia konta |
 | **Powiadomienia** (funkcja obecnie wyłączona, nic nie wysyłamy): adres subskrypcji i typ przeglądarki, ustawienia i dziennik powiadomień z okresu, gdy działała | Możliwość przywrócenia powiadomień na urządzeniach, na których je włączono | f | Do usunięcia konta, a dziennik także do usunięcia danych auta. Na Twoją prośbę usuniemy je wcześniej |
@@ -36,7 +37,7 @@ Podanie e-maila i połączenie Konta Tesla jest dobrowolne, ale bez nich Mileva 
 1. Dokładną lokalizację auta zapisujemy tylko za Twoją wyraźną zgodą, o którą Mileva pyta po pierwszym zalogowaniu. Bez zgody pokazujemy baterię, ładowania, przebieg i zużycie energii, ale bez map i miejsc.
 2. Zgodę wycofasz w każdej chwili w Ustawieniach → Prywatność i dane. Możesz przy tym usunąć całą historię położenia. Wycofanie zgody nie wpływa na zgodność z prawem wcześniejszego przetwarzania.
 3. Jeżeli z Twojego auta korzystają inne osoby, Mileva zapisuje także ich trasy. Powiedz im o tym, zanim połączysz auto.
-4. Mileva prosi Teslę tylko o dostęp do odczytu danych auta i jego lokalizacji. Nie wysyła do auta poleceń, np. otwarcia drzwi. Do auta trafia jedynie podpisana konfiguracja wysyłania danych, którą włączasz sam po dodaniu klucza Milevy.
+4. Mileva prosi Teslę o dostęp do odczytu danych auta i jego lokalizacji. Jeśli sam włączysz historię Superchargerów, poprosi też o uprawnienie do zarządzania ładowaniem, bo Tesla nie udostępnia tej historii z węższym uprawnieniem. Mileva używa go tylko do odczytu historii i faktur. Nie wysyła do auta poleceń, np. otwarcia drzwi lub rozpoczęcia ładowania. Do auta trafia jedynie podpisana konfiguracja wysyłania danych, którą włączasz sam po dodaniu klucza Milevy.
 5. Konta połączone z Teslą przed 19 grudnia 2026 r. mogły przyznać Milevie także uprawnienia do poleceń. Mileva z nich nie korzysta. Możesz je cofnąć na swoim Koncie Tesla i połączyć je z Milevą ponownie.
 6. Dostęp Milevy do aut cofniesz w Ustawieniach, na Koncie Tesla albo usuwając klucz Milevy z auta. Przy odłączeniu w Ustawieniach decydujesz, czy usunąć zebraną historię.
 
@@ -82,4 +83,4 @@ Strona mileva-app.com nie używa plików cookie, analityki, reklam ani zewnętrz
 1. Dane chronimy m.in. przez szyfrowane połączenie, przechowywanie haseł i kluczy API tylko jako skrótów, szyfrowanie kluczy dostępu do Konta Tesla, logowanie dwuetapowe, blokadę po wielu nieudanych próbach, automatyczne wylogowanie oraz oddzielenie danych użytkowników.
 2. Jeżeli naruszenie ochrony danych może powodować wysokie ryzyko dla Twoich praw, poinformujemy Cię o nim bez zbędnej zwłoki.
 3. Politykę możemy zmienić, np. gdy dodamy funkcję lub dostawcę. O istotnych zmianach poinformujemy e-mailem co najmniej 14 dni wcześniej. Nowy sposób wykorzystania danych, który wymaga zgody, zacznie się dopiero po jej udzieleniu.
-4. Ta wersja obowiązuje od 23 grudnia 2026 r.
+4. Ta wersja obowiązuje od 25 grudnia 2026 r.
