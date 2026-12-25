@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Charge, Drive, Summary } from '../api';
+import type { Charge, Drive } from '../api';
 import { useApi } from '../hooks';
-import { useVehicle, useVinPath, vehicleName } from '../vehicle';
+import { useLive, useVehicle, useVinPath, vehicleName } from '../vehicle';
 import GuideVideo from '../components/GuideVideo';
 import { TourButton, useTour } from '../components/Tour';
 import { effColor, gearLabel, fmt, fmtDate, fmtDuration, monthName, place } from '../format';
@@ -15,7 +15,6 @@ import CarPhoto, { carLook, teslaRenders } from '../components/CarPhoto';
 import Tires from '../components/Tires';
 import { getLang, locale, plural, t } from '../i18n';
 
-interface LiveEvent { vin: string; online: boolean; driving: boolean; charging: boolean; summary: Summary; state: Record<string, unknown> }
 interface Month { month: string; wh_per_km: number | null; distance_km?: number | null }
 interface BatteryInfo { derived: { degradationPct: number | null; fullKwh: number | null; referenceKwh: number | null } }
 
@@ -39,14 +38,8 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused }: { 
   const { data: battery } = useApi<BatteryInfo>(useVinPath('/api/battery'));
   const lastId = drives?.find((d) => d.ended_at)?.id;
   const { data: lastDrive } = useApi<{ drive: Drive; points: { lat: number; lon: number }[] }>(lastId ? `/api/drives/${lastId}` : null);
-  const [live, setLive] = useState<Record<string, LiveEvent>>({});
+  const live = useLive();
   const [showRange, setShowRange] = useState(true);
-
-  useEffect(() => {
-    const es = new EventSource('/api/live');
-    es.onmessage = (m) => { const e = JSON.parse(m.data) as LiveEvent; setLive((l) => ({ ...l, [e.vin]: e })); };
-    return () => es.close();
-  }, []);
 
   // Energia ładowania w ostatnich 7 dniach (dzień po dniu)
   const week = useMemo(() => {
