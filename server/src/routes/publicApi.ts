@@ -5,6 +5,7 @@ import { HttpError, userVins } from '../lib/access.js';
 import { authenticateKey, bearer, type Scope } from '../lib/apiKeys.js';
 import * as S from '../lib/apiSchemas.js';
 import { batteryReport } from '../lib/batteryReport.js';
+import { buildBatteryDoc } from '../lib/batteryDoc.js';
 import { getVehicleDetails } from '../lib/details.js';
 import { paintName } from '../lib/carImage.js';
 import { chargeEfficiency } from '../lib/costs.js';
@@ -232,6 +233,16 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       lifetime_regen_kwh: c.lifetimeRegenKwh, lifetime_used_kwh: c.lifetimeUsedKwh, regen_share_pct: d.regenSharePct, tracking_since: d.trackingSince ?? null,
     };
   });
+
+  app.get<{ Params: { vin: string } }>(`/vehicles/:vin/battery/report`, {
+    config: { scope: 'vehicles:read' },
+    schema: {
+      summary: 'Raport baterii', tags: ['Auta'],
+      description: 'Dane raportu dla kupującego auto, te same co w PDF z aplikacji: pojemność i zasięg, zmiana w okresie pomiarów, kondycja według Tesli, gwarancja, nawyki ładowania i historia. '
+        + 'Tylko wartości podane przez auto albo Teslę, bez pojemności wpisanej w Ustawieniach. Zapytanie może trwać kilka sekund.',
+      params: S.vinParam, response: res(S.BatteryDoc),
+    },
+  }, async (req) => buildBatteryDoc(req.user.id, ownVin(req, req.params.vin)[0]));
 
   app.get<{ Params: { vin: string } }>(`/vehicles/:vin/details`, {
     config: { scope: 'vehicles:read' },

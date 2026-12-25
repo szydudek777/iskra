@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.47.0] - 2026-12-25
+
+### Nowe
+- Sprzedajesz auto? W zakładce Bateria pobierzesz raport baterii w PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Raport nie zawiera lokalizacji ani pełnego numeru VIN.
+
 ## [0.46.0] - 2026-12-25
 
 ### Nowe

@@ -2,6 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { batteryReport } from '../lib/batteryReport.js';
 import { oneVin, scope } from '../lib/access.js';
+import { buildBatteryDoc } from '../lib/batteryDoc.js';
+import { renderBatteryPdf } from '../lib/batteryPdf.js';
 
 const periodSql = (p?: string) => {
   const m = /^(\d{1,4})d$/.exec(p ?? '');
@@ -13,6 +15,16 @@ export async function batteryRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { vin?: string } }>('/api/battery', async (req, reply) => {
     const r = await batteryReport(oneVin(req, req.query.vin));
     return r ?? reply.code(404).send({ error: 'Brak auta' });
+  });
+
+  // Raport dla kupującego jako PDF: powstaje na żądanie, nic nie jest zapisywane ani udostępniane
+  app.get<{ Querystring: { vin?: string; lang?: string } }>('/api/battery/report.pdf', async (req, reply) => {
+    const vin = oneVin(req, req.query.vin);
+    if (!vin) return reply.code(404).send({ error: 'Brak auta' });
+    const lang = req.query.lang === 'en' ? 'en' : 'pl';
+    const doc = await buildBatteryDoc(req.user.id, vin);
+    const name = `${lang === 'en' ? 'battery-report' : 'raport-baterii'}-${doc.vehicle.vin_last6.replace(/\W/g, '')}-${doc.generated_at.slice(0, 10)}.pdf`;
+    return reply.type('application/pdf').header('content-disposition', `attachment; filename="${name}"`).send(await renderBatteryPdf(doc, lang));
   });
 
   // Historia dzienna: pojemność, temperatury, balans ogniw, przyrosty liczników (AC/DC/rekuperacja)
