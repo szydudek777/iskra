@@ -14,6 +14,9 @@ import { locationAllowed } from './privacy.js';
  */
 export const MAX_ROWS = 50_000;
 export const MAX_BYTES = 20 * 1024 * 1024;
+/** Szablony Tessie mają kilkanaście kolumn z krótkimi nazwami; dłuższy nagłówek to nie jest ich plik. */
+const MAX_COLUMNS = 200;
+const MAX_COLUMN_NAME = 200;
 const MI = 1.609344;
 const MAX_DURATION_MS = 30 * 86_400_000;
 
@@ -109,6 +112,9 @@ function reader(csv: Csv) {
 /** Rozpoznaje plik i zamienia wiersze na jazdy albo ładowania. Rzuca HttpError 400, gdy to nie jest plik z Tessie. */
 export function parseTessie(text: string, tz: string, now = new Date()): Parsed {
   const csv = parseCsv(text);
+  if (csv.header.length > MAX_COLUMNS || csv.header.some((h) => h.length > MAX_COLUMN_NAME)) {
+    throw new HttpError(400, 'Nie rozpoznaję tego pliku. Wybierz plik CSV z jazdami (Drives) albo ładowaniami (Charges) z Tessie.');
+  }
   const c = reader(csv);
   const times = c.has('started at') && c.has('ended at');
   const kind: Kind | null = !times ? null : c.has('starting odometer') || c.has('distance') ? 'drives' : c.has('energy added') ? 'charges' : null;
@@ -197,10 +203,18 @@ function same(a: Span, b: Span): boolean {
 
 /** Dzieli wiersze na nowe i takie, które już są w historii auta albo powtarzają się w pliku. */
 export function splitDuplicates<T extends Span>(rows: T[], existing: Span[]): { fresh: T[]; duplicates: number } {
-  const known = [...existing].sort((a, b) => +a.start - +b.start);
-  const longest = known.reduce((m, x) => Math.max(m, +x.end - +x.start), 0);
-  const inHistory = (r: Span) => {
-    const from = +r.start - Math.max(longest, 60_000);
+  // Historia w grupach o podobnym czasie trwania: jedna bardzo długa pozycja nie każe wtedy
+  // przeglądać dla każdego wiersza całych tygodni krótkich (przy dużym pliku trwało to minutami)
+  const groups = new Map<number, Span[]>();
+  for (const x of existing) {
+    const g = Math.ceil(Math.log2(Math.max(+x.end - +x.start, 60_000)));
+    const list = groups.get(g);
+    if (list) list.push(x); else groups.set(g, [x]);
+  }
+  for (const list of groups.values()) list.sort((a, b) => +a.start - +b.start);
+  const inHistory = (r: Span) => [...groups].some(([g, list]) => inGroup(r, list, 2 ** g));
+  const inGroup = (r: Span, known: Span[], longest: number) => {
+    const from = +r.start - longest;
     let lo = 0, hi = known.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (+known[mid].start < from) lo = mid + 1; else hi = mid; }
     for (let i = lo; i < known.length && +known[i].start <= +r.end + 60_000; i++) if (same(r, known[i])) return true;

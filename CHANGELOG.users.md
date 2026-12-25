@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.53.1] - 2026-12-25
+
+### Poprawki
+- Lepsza ochrona konta: skuteczniejsza weryfikacja dwuetapowa i blokada zgadywania haseł.
+
 ## [0.52.0] - 2026-12-25
 
 ### Nowe

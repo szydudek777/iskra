@@ -2,6 +2,20 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.53.1] - 2026-12-25
+
+### Poprawki
+- Bezpieczeństwo, ważne: osoba znająca hasło mogła ominąć weryfikację dwuetapową. Ciasteczko „czeka na kod” miało ten sam podpis co sesja i działało jak ona przez 5 minut. Teraz ma osobny podpis.
+- Błędne kody 2FA w Ustawieniach (nowe kody zapasowe, wyłączenie 2FA) liczą się do tej samej blokady co przy logowaniu.
+- Zgadywanie hasła: 30 prób na 15 minut na jedno konto, niezależnie od adresu IP. Potwierdzanie hasłem w Ustawieniach: 10 prób na 15 minut. Próby są liczone przed sprawdzeniem, więc wysłanie wielu naraz nie omija blokady, a sieć IPv6 /64 liczy się jako jeden adres.
+- Bardzo długi adres e-mail (także w formularzu „Poproś o dostęp”, bez logowania) albo spreparowany plik CSV z Tessie mogły zawiesić serwer na wiele sekund.
+- Wylogowanie, zmiana hasła, blokada konta i unieważnienie klucza API zamykają w ciągu 25 sekund także otwarty podgląd na żywo (`/api/live`, `/api/v1/stream`).
+- Trasy, które za każdym razem pytają Teslę (lista aut, wygląd, stan konfiguracji, włączenie telemetrii): 60 wywołań na godzinę na konto, żeby jedno konto nie wyczerpało wspólnego limitu kosztów.
+- Nazwa auta do 80 znaków, pojemność baterii do 300 kWh. Błędy programu nie pokazują już szczegółów.
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Nikt nie zostanie wylogowany. Pola i trasy publicznego API bez zmian.
+
 ## [0.53.0] - 2026-12-25
 
 ### Nowe

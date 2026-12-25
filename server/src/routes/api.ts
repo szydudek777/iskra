@@ -2,7 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { live } from '../ingest.js';
 import { downsample, findPlace, type Place } from '../lib/geo.js';
-import { assertOwns, oneVin, scope } from '../lib/access.js';
+import { assertOwns, HttpError, oneVin, scope } from '../lib/access.js';
+import { RateLimiter } from '../lib/rateLimit.js';
+import { currentUser } from '../lib/session.js';
 
 const placesList = async (userId: number) => (await query<Place>('SELECT * FROM places WHERE user_id=$1', [userId])).rows;
 import { segmentProfile, type PositionPoint } from '../lib/analysis.js';
@@ -31,6 +33,12 @@ const periodSql = (p?: string) => {
 };
 
 export async function apiRoutes(app: FastifyInstance) {
+  // Te trasy przy każdym wywołaniu pytają Teslę (płatne, a limit kosztów jest wspólny dla wszystkich kont)
+  const teslaCalls = new RateLimiter(60, 3600_000);
+  const teslaLimit = (userId: number) => {
+    if (!teslaCalls.hit(String(userId)).ok) throw new HttpError(429, 'Za dużo zapytań do Tesli w ciągu godziny. Spróbuj później');
+  };
+
   app.get('/api/vehicles', async (req) => {
     const r = await query(
       `SELECT v.*, s.state, s.online, s.updated_at FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
@@ -46,6 +54,7 @@ export async function apiRoutes(app: FastifyInstance) {
   });
 
   app.post('/api/vehicles/sync', async (req) => {
+    teslaLimit(req.user.id);
     const vehicles = await syncVehicles(req.user.id);
     // Wygląd nowych aut pobieramy w tle, żeby nie wydłużać odświeżania listy
     for (const v of vehicles) if (!v.taken) refreshLook(req.user.id, v.vin).catch((e) => console.warn('wygląd auta', v.vin, e.message));
@@ -55,6 +64,7 @@ export async function apiRoutes(app: FastifyInstance) {
   // Ponowne pobranie koloru, felg i wersji auta z Tesli (przycisk w Ustawieniach)
   app.post<{ Params: { vin: string } }>('/api/vehicles/:vin/look', async (req) => {
     assertOwns(req, req.params.vin);
+    teslaLimit(req.user.id);
     const online = (await query<{ online: boolean | null }>('SELECT online FROM vehicle_state WHERE vin=$1', [req.params.vin])).rows[0]?.online;
     return refreshLook(req.user.id, req.params.vin, !!online);
   });
@@ -70,6 +80,7 @@ export async function apiRoutes(app: FastifyInstance) {
   app.get<{ Params: { vin: string } }>('/api/vehicles/:vin/setup', async (req) => {
     const vin = req.params.vin;
     assertOwns(req, vin);
+    teslaLimit(req.user.id);
     const [keys, telemetry] = await Promise.all([
       keyStatus(req.user.id, [vin]).catch(() => ({} as Record<string, boolean | null>)),
       telemetryStatus(req.user.id, vin).catch((e) => ({ error: String((e as Error).message ?? e) })),
@@ -86,6 +97,7 @@ export async function apiRoutes(app: FastifyInstance) {
   });
   app.post<{ Params: { vin: string } }>('/api/vehicles/:vin/telemetry', async (req) => {
     assertOwns(req, req.params.vin);
+    teslaLimit(req.user.id);
     const r = await configureTelemetry(req.user.id, [req.params.vin]);
     const skipped = r.response?.skipped_vehicles ?? {};
     const reasons = Object.entries(skipped).filter(([, v]) => v?.includes(req.params.vin)).map(([k]) => k);
@@ -95,6 +107,8 @@ export async function apiRoutes(app: FastifyInstance) {
   app.patch<{ Params: { vin: string }; Body: { name?: string; battery_kwh?: number; look?: string; tesla_image?: boolean } }>('/api/vehicles/:vin', async (req) => {
     assertOwns(req, req.params.vin);
     const { name, battery_kwh, look, tesla_image } = req.body ?? {};
+    if (name != null && (typeof name !== 'string' || name.length > 80)) throw new HttpError(400, 'Nazwa auta może mieć najwyżej 80 znaków');
+    if (battery_kwh != null && !(typeof battery_kwh === 'number' && battery_kwh > 0 && battery_kwh <= 300)) throw new HttpError(400, 'Pojemność baterii: od 0 do 300 kWh');
     await query('UPDATE vehicles SET name=COALESCE($2,name), battery_kwh=COALESCE($3,battery_kwh) WHERE vin=$1', [req.params.vin, name?.trim() || null, battery_kwh ?? null]);
     // Puste = zdjęcie dobierane automatycznie po modelu i roczniku
     if (look !== undefined) await query('UPDATE vehicles SET look=$2 WHERE vin=$1', [req.params.vin, ['m3', 'my', 'myj'].includes(look) ? look : null]);
@@ -111,7 +125,10 @@ export async function apiRoutes(app: FastifyInstance) {
     const mine = new Set(req.vins);
     const onState = (e: { vin: string; state: Record<string, unknown> }) => { if (mine.has(e.vin)) send({ ...e, summary: snapshot(e.state) }); };
     live.on('state', onState);
-    const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25_000);
+    // Przy każdym pingu sprawdzamy sesję jeszcze raz: wylogowanie, zmiana hasła i blokada konta zamykają też otwarty podgląd
+    const ping = setInterval(() => {
+      currentUser(req).then((u) => { if (u) reply.raw.write(': ping\n\n'); else reply.raw.end(); }).catch((e) => req.log.warn(e));
+    }, 25_000);
     req.raw.on('close', () => { live.off('state', onState); clearInterval(ping); });
   });
 

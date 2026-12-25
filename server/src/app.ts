@@ -44,6 +44,8 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     }
     const code = (e as { statusCode?: number }).statusCode ?? 500;
     if (code >= 500) app.log.error(e);
+    // Błędy programu (np. TypeError) tylko w logu; komunikaty rzucane przez nas (Error) są dla użytkownika
+    if (code >= 500 && (e instanceof TypeError || e instanceof RangeError || e instanceof SyntaxError || e instanceof ReferenceError)) return reply.code(code).send({ error: 'Błąd serwera' });
     return reply.code(code).send({ error: (e as Error).message });
   });
   securityHeaders(app, { https: config.publicUrl.startsWith('https') });

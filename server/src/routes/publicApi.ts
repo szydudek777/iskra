@@ -18,7 +18,7 @@ import { driveSeries } from '../lib/driveSeries.js';
 import { driveHeatmap } from '../lib/heatmap.js';
 import { efficiencyReport } from '../lib/efficiency.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
-import { RateLimiter } from '../lib/rateLimit.js';
+import { ipKey, RateLimiter } from '../lib/rateLimit.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
 import { listImports } from '../lib/tessieImport.js';
 import { listNotifications } from '../lib/mailAlerts.js';
@@ -120,7 +120,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     reply.header('access-control-expose-headers', 'RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After');
     if (req.method === 'OPTIONS' || PUBLIC.has(req.url.split('?')[0])) return;
 
-    const ip = req.ip;
+    const ip = ipKey(req.ip);
     if (failedByIp.blocked(ip)) {
       reply.header('retry-after', 60);
       return fail(reply, 429, 'rate_limited', 'Za dużo nieudanych prób z tego adresu, spróbuj za minutę');
@@ -262,6 +262,11 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     },
   }, async (req) => getVehicleDetails(req.user.id, ownVin(req, req.params.vin)[0]));
 
+  const stillValid = async (req: FastifyRequest) => {
+    const a = await authenticateKey(bearer(req.headers.authorization) || '');
+    return !!a && a.key.scopes.includes('vehicles:read');
+  };
+
   // Strumień stanu na żywo (Server-Sent Events)
   app.get<{ Querystring: { vin?: string } }>(`/stream`, {
     config: { scope: 'vehicles:read' },
@@ -287,7 +292,10 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       reply.raw.write(`event: state\ndata: ${JSON.stringify({ vin: e.vin, ...vehicleState({ state: e.state, online: true, updated_at: new Date() }, withLoc) })}\n\n`);
     };
     live.on('state', onState);
-    const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25_000);
+    // Przy każdym pingu sprawdzamy klucz jeszcze raz: unieważniony albo wygasły zamyka też otwarty strumień
+    const ping = setInterval(() => {
+      stillValid(req).then((ok) => { if (ok) reply.raw.write(': ping\n\n'); else reply.raw.end(); }).catch((e) => req.log.warn(e));
+    }, 25_000);
     req.raw.on('close', () => {
       live.off('state', onState);
       clearInterval(ping);
