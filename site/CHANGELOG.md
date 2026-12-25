@@ -2,6 +2,12 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.10.2 (25 grudnia 2026)
+
+### Poprawki
+- Na telefonie i tablecie (do 1000 px) górne menu ma przycisk, który rozwija wszystkie pozycje: Funkcje, Bezpieczeństwo, Jak zacząć, Cennik, FAQ, a także „Zaloguj się” i „Poproś o dostęp”. Wcześniej widoczna była tylko pozycja „Funkcje”.
+- Pozycje menu na stronie błędu 404 prowadzą do sekcji strony głównej (wcześniej nie prowadziły donikąd).
+
 ## 0.10.1 (24 grudnia 2026)
 
 ### Poprawki

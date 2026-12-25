@@ -10,13 +10,15 @@ const t = lang === 'pl' ? pl : en;
 const home = PATHS[lang].home;
 /** Pierwsza pozycja („Funkcje”) prowadzi na podstronę funkcji, pozostałe do sekcji strony głównej. */
 const ids = ['funkcje', 'bezpieczenstwo', 'jak-zaczac', 'cennik', 'faq'];
+const onHome = Astro.url.pathname === home;
+const links = t.nav.map((label, i) => i === 0
+  ? { label, href: PATHS[lang].features, current: page === 'features' }
+  : { label, href: `${onHome ? '' : home}#${ids[i]}`, current: false });
 ---
 <header class="top">
   <Logo id="lh" href={home} />
   <nav class="nav" aria-label={t.menu}>
-    {t.nav.map((n, i) => i === 0
-      ? <a href={PATHS[lang].features} aria-current={page === 'features' ? 'page' : undefined}>{n}</a>
-      : <a href={`${page === 'home' ? '' : home}#${ids[i]}`}>{n}</a>)}
+    {links.map((l) => <a href={l.href} aria-current={l.current ? 'page' : undefined}>{l.label}</a>)}
   </nav>
   <div class="actions">
     <div class="lang" role="group" aria-label={t.langLabel}>
@@ -25,5 +27,20 @@ const ids = ['funkcje', 'bezpieczenstwo', 'jak-zaczac', 'cennik', 'faq'];
     </div>
     <a class="login" href={APP_URL}>{t.login}</a>
     <a class="btn white" href={accessUrl(lang)}>{t.try}</a>
+    {/* Do 1000 px zamiast poziomego menu. <details> działa też bez skryptu; menu.js tylko domyka listę. */}
+    <details class="mmenu" data-menu>
+      <summary aria-label={t.menu}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path class="open" d="M4 7h16M4 12h16M4 17h16" />
+          <path class="shut" d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </summary>
+      <nav class="mmenu-list" aria-label={t.menu}>
+        {links.map((l) => <a href={l.href} aria-current={l.current ? 'page' : undefined}>{l.label}</a>)}
+        <a class="sep" href={APP_URL}>{t.login}</a>
+        <a class="btn white" href={accessUrl(lang)}>{t.try}</a>
+      </nav>
+    </details>
   </div>
 </header>
+<script is:inline src="/menu.js" defer></script>
