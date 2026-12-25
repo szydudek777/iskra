@@ -81,6 +81,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
     <>
       <h1>{t('Ustawienia')}</h1>
       {params.get('tesla') === 'ok' && <p className="pill on">{t('Konto Tesli połączone')}</p>}
+      {params.get('tesla') === 'account' && <p className="error">{t('Na tym koncie Tesli nie ma żadnego z Twoich aut, więc zostało poprzednie połączenie. Wyloguj się z Tesli w przeglądarce albo użyj okna prywatnego i zaloguj się na konto, na którym są auta.')}</p>}
       {params.get('taken') && <p className="muted">{t('Auta przypisane już do innego konta w Milevie: {vins}. Nie zostały dodane.', { vins: params.get('taken') ?? '' })}</p>}
       {params.get('tesla_error') && <p className="error">{t('Błąd logowania do Tesli:')}{' '}{params.get('tesla_error')}</p>}
       {msg && <p className="muted">{msg}</p>}

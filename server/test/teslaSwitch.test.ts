@@ -22,6 +22,7 @@ describe.skipIf(!url)('zmiana aplikacji Tesli i adresu', () => {
   let userId = 0;
   let failDelete = false;
   let telemetryHost = '';
+  let account: { vin: string }[] | null = [{ vin: 'VIN1' }]; // auta na koncie, na które się logujemy; null = błąd Tesli
   const calls: { method: string; url: string; auth?: string; body: string }[] = [];
 
   beforeAll(async () => {
@@ -36,6 +37,10 @@ describe.skipIf(!url)('zmiana aplikacji Tesli i adresu', () => {
           return res.end(JSON.stringify({ access_token: `dostep-${client}`, refresh_token: `odswiez-${client}`, expires_in: 28800 }));
         }
         if (req.method === 'DELETE' && failDelete) { res.statusCode = 500; return res.end('{}'); }
+        if (req.url === '/api/1/vehicles') {
+          if (!account) { res.statusCode = 500; return res.end('{}'); }
+          return res.end(JSON.stringify({ response: account }));
+        }
         if (req.method === 'GET') return res.end(JSON.stringify({ response: { synced: true, config: { hostname: telemetryHost } } }));
         res.end(JSON.stringify({ response: { updated_vehicles: 1 } }));
       });
@@ -92,6 +97,26 @@ describe.skipIf(!url)('zmiana aplikacji Tesli i adresu', () => {
     calls.length = 0;
     await tel.configureTelemetry(userId, ['VIN1']);
     expect(calls.map((c) => c.method)).toEqual(['POST']);
+  });
+
+  it('logowanie na konto Tesli bez aut użytkownika nie podmienia działającego połączenia', async () => {
+    const token = async () => (await q('SELECT refresh_token, updated_at FROM tesla_accounts WHERE user_id=$1', [userId])).rows[0];
+    const before = await token();
+    for (const other of [[], [{ vin: 'OBCE' }]]) {
+      account = other;
+      await expect(lib.exchangeCode(userId, 'kod')).rejects.toBeInstanceOf(lib.WrongTeslaAccount);
+      expect(await token()).toEqual(before);
+    }
+    const login = (await app.inject({ method: 'POST', url: '/api/login', payload: { email: 'a@example.com', password: 'dlugie-haslo-123' } })).headers['set-cookie'];
+    const session = String([login].flat().find((c) => c?.startsWith('iskra_session='))).split(';')[0];
+    const back = async (state: string) => (await app.inject({ url: `/auth/tesla/callback?code=x&state=${state}`, headers: { cookie: `${session}; tesla_oauth_state=${state}`, host: 'nowy.example.pl' } })).headers.location;
+    expect(await back('abc')).toBe('/settings?tesla=account');
+    expect(await back('abc-sc')).toBe('/charges?superchargers=account');
+    account = null; // Tesla nie podała listy: nie blokujemy
+    await lib.exchangeCode(userId, 'kod');
+    account = [{ vin: 'VIN2' }]; // wystarczy jedno wspólne auto
+    await lib.exchangeCode(userId, 'kod');
+    expect(await token()).not.toEqual(before);
   });
 
   it('auto na poprzednim adresie telemetrii jest pokazywane jako włączone, na obcym nie', async () => {

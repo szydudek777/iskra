@@ -2,6 +2,15 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.49.1] - 2026-12-25
+
+### Poprawki
+- Ponowne łączenie z Teslą: gdy na koncie, na które się zalogowano, nie ma żadnego auta użytkownika, Mileva zostaje przy poprzednim połączeniu i podpowiada, co zrobić. Dotąd np. konto firmowe zapamiętane w przeglądarce podmieniało prywatne. Aby celowo przejść na inne konto, trzeba najpierw odłączyć obecne.
+- Superchargery: komunikat przy koncie firmowym podpowiada ponowne połączenie konta, na którym są auta.
+
+### Uwagi
+- Sprawdzenie to jedno dodatkowe zapytanie o listę aut przy ponownym łączeniu. Bez migracji.
+
 ## [0.48.1] - 2026-12-25
 
 ### Poprawki

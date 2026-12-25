@@ -12,7 +12,7 @@ import { mailConfigured, type MailLang } from '../lib/mail.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { completeLink, getSignup, readLink, recentSignups, requestReset, requestSignup, signupOpen } from '../lib/signup.js';
 import * as twoFactor from '../lib/twofactor.js';
-import { authorizeUrl, disconnectTesla, exchangeCode, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
+import { authorizeUrl, disconnectTesla, exchangeCode, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl, WrongTeslaAccount } from '../lib/tesla.js';
 import { syncSuperchargers } from '../lib/superchargers.js';
 import { query } from '../db.js';
 import { config } from '../config.js';
@@ -173,7 +173,10 @@ export async function authRoutes(app: FastifyInstance) {
     if (error) return reply.redirect(`/settings?tesla_error=${encodeURIComponent(error)}`);
     if (!code || !state || state !== req.cookies.tesla_oauth_state) return reply.code(400).send('Nieprawidłowy stan OAuth');
     reply.clearCookie('tesla_oauth_state', { path: '/auth/tesla' });
-    await exchangeCode(user.id, code);
+    try { await exchangeCode(user.id, code); } catch (e) {
+      if (!(e instanceof WrongTeslaAccount)) throw e;
+      return reply.redirect(fromCharges ? '/charges?superchargers=account' : '/settings?tesla=account');
+    }
     let taken = 0;
     try { taken = (await syncVehicles(user.id)).filter((v) => v.taken).length; } catch (e) { req.log.error(e); }
     const granted = await hasChargingScope(user.id);
