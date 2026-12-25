@@ -701,6 +701,8 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
 .report-card { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-top: 16px; }
 .report-card > div { flex: 1 1 320px; }
 .report-card p { margin: 6px 0 0; font-size: 13px; max-width: 70ch; }
+.report-card .switch-row { font-size: 14px; padding: 10px 0 0; cursor: pointer; }
+.report-card .switch-row input { flex: none; }
 
 /* Import historii z Tessie (Ustawienia) */
 .import-sample { list-style: none; margin: 0; padding: 0; font-size: 14px; }

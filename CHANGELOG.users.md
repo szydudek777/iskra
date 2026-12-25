@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.49.0] - 2026-12-25
+
+### Nowe
+- Raport baterii może zawierać pełny numer VIN. Zaznacz to przy przycisku „Pobierz PDF”, jeśli kupujący chce sprawdzić auto.
+
 ## [0.48.2] - 2026-12-25
 
 ### Poprawki

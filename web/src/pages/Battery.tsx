@@ -46,7 +46,8 @@ const round = (v: number | null, d = 1) => (v === null ? null : Number(v.toFixed
 
 /** Raport baterii w PDF dla kupującego auto. Serwer może najpierw odświeżać dane z Tesli, więc pokazujemy, że trwa praca. */
 function ReportCard() {
-  const path = useVinPath(`/api/battery/report.pdf?lang=${getLang()}`);
+  const [fullVin, setFullVin] = useState(false);
+  const path = useVinPath(`/api/battery/report.pdf?lang=${getLang()}${fullVin ? '&full_vin=1' : ''}`);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const download = async () => {
@@ -59,7 +60,8 @@ function ReportCard() {
     <div className="card report-card">
       <div>
         <b>{t('Sprzedajesz auto? Pobierz raport baterii')}</b>
-        <p className="muted">{t('PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Bez lokalizacji i pełnego numeru VIN.')}</p>
+        <p className="muted">{t('PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Bez lokalizacji.')}</p>
+        <label className="switch-row"><input type="checkbox" checked={fullVin} onChange={(e) => setFullVin(e.target.checked)} />{t('Umieść w raporcie pełny numer VIN (bez zaznaczenia: 6 ostatnich znaków)')}</label>
         {error && <p className="error">{error}</p>}
       </div>
       <button type="button" onClick={download} disabled={busy}>{busy ? t('Przygotowuję…') : t('Pobierz PDF')}</button>

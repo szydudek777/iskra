@@ -104,6 +104,11 @@ describe.skipIf(!url)('raport baterii: dostęp i treść', () => {
     expect(r.statusCode).toBe(200);
     expect(r.headers['content-type']).toBe('application/pdf');
     expect(r.headers['content-disposition']).toMatch(/battery-report-000301-\d{4}-\d\d-\d\d\.pdf/);
+    // Pełny VIN tylko na wyraźne życzenie; treść stron jest skompresowana, ale ten sam numer jest w polu „Temat” dokumentu
+    const full = await app.inject({ url: `/api/battery/report.pdf?vin=${VIN}&lang=en&full_vin=1`, headers: { cookie: ala } });
+    expect(full.statusCode).toBe(200);
+    expect(r.rawPayload.toString('latin1')).not.toContain(VIN);
+    expect(full.rawPayload.toString('latin1')).toContain(`VIN ${VIN}`);
     expect((await app.inject({ url: `/api/battery/report.pdf?vin=${VIN}` })).statusCode).toBe(401);
     expect((await app.inject({ url: `/api/battery/report.pdf?vin=${VIN}`, headers: { cookie: ola } })).statusCode).toBe(404);
   });
