@@ -2,6 +2,12 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.48.1] - 2026-12-25
+
+### Poprawki
+- Superchargery: Tesla odrzucała zapytanie o historię (błąd 400, niedozwolone sortowanie). Mileva nie prosi już o sortowanie, a gdy sesje nie przychodzą od najnowszej, czyta wszystkie strony.
+- Konto firmowe Tesli: zamiast „spróbuje ponownie za kilka godzin” widać, że Tesla nie udostępnia mu tej historii (błąd 404). Mileva nie ponawia wtedy zapytań sama; „Odśwież” nadal działa.
+
 ## [0.48.0] - 2026-12-25
 
 ### Nowe

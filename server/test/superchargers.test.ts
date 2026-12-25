@@ -44,7 +44,7 @@ describe.skipIf(!url)('historia Superchargerów', () => {
   let userId = 0, autoCharge = 0, manualCharge = 0, acCharge = 0;
   let cookie = '', bobCookie = '';
   let history: object[] = [];
-  let status = 200, pdf = '%PDF-1.7 test';
+  let status = 200, errorBody = '{"error":"x"}', pdf = '%PDF-1.7 test';
   let calls: string[] = [];
   const call = (c: string, path: string, method = 'GET', payload?: object) => app.inject({ method: method as 'GET', url: path, headers: { cookie: c }, payload });
   const cost = async (id: number) => (await q('SELECT cost_pln FROM charges WHERE id=$1', [id])).rows[0].cost_pln;
@@ -54,7 +54,8 @@ describe.skipIf(!url)('historia Superchargerów', () => {
       const u = new URL(req.url!, 'http://x');
       if (!u.pathname.includes('/dx/charging/')) { res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ response: [] })); }
       calls.push(u.pathname + u.search);
-      if (status !== 200) { res.statusCode = status; return res.end('{"error":"x"}'); }
+      if (status !== 200) { res.statusCode = status; return res.end(errorBody); }
+      if (u.searchParams.has('sortBy')) { res.statusCode = 400; return res.end('Invalid sort by parameter'); } // tak odpowiada prawdziwa Tesla
       if (u.pathname.includes('/invoice/')) { res.setHeader('content-type', 'application/pdf'); return res.end(pdf); }
       const size = Number(u.searchParams.get('pageSize')), from = (Number(u.searchParams.get('pageNo')) - 1) * size;
       res.setHeader('content-type', 'application/json');
@@ -132,6 +133,29 @@ describe.skipIf(!url)('historia Superchargerów', () => {
     expect(calls).toHaveLength(1);
     await call(cookie, `/api/charges/${manualCharge}`, 'PATCH', { cost_pln: null, price_per_kwh: null });
     expect(await cost(manualCharge)).toBe(60);
+  });
+
+  it('gdy Tesla podaje sesje od najstarszej, czyta wszystkie strony i nie gubi nowych', async () => {
+    const old = history;
+    history = [...old].reverse();
+    history.push(session(7, VIN, day(0.5)));
+    calls = [];
+    await sc.syncSuperchargers(userId);
+    expect(calls).toHaveLength(2);
+    expect((await q('SELECT 1 FROM supercharger_sessions WHERE session_id=$1', ['7'])).rowCount).toBe(1);
+    await q('DELETE FROM supercharger_sessions WHERE session_id=$1', ['7']);
+    history = old;
+  });
+
+  it('konto firmowe: osobny powód błędu i koniec automatycznych zapytań', async () => {
+    status = 404; errorBody = '{"error":"Could not get account by federation id"}';
+    await expect(sc.syncSuperchargers(userId)).rejects.toThrow('404');
+    status = 200; errorBody = '{"error":"x"}';
+    expect(await sc.superchargerAccess(userId)).toMatchObject({ granted: true, error: 'business' });
+    await q(`UPDATE tesla_accounts SET charging_checked_at = now() - interval '30 days'`);
+    expect(await sc.dueUsers()).toEqual([]);
+    await sc.syncSuperchargers(userId);
+    expect((await sc.superchargerAccess(userId)).error).toBeNull();
   });
 
   it('rachunek w euro: szacunek zostaje, gdy NBP nie odpowiada, a kurs uzupełnia następne pobranie', async () => {

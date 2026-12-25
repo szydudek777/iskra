@@ -135,7 +135,11 @@ export const COST_SOURCE_SQL = `CASE WHEN c.cost_manual THEN 'manual' WHEN c.cos
 
 const running = new Map<number, Promise<void>>();
 
-/** Pobiera historię z Tesli. Pierwszy raz całą, potem tylko najnowsze strony (do pierwszej już znanej sesji). */
+/**
+ * Pobiera historię z Tesli. Pierwszy raz całą, potem tylko najnowsze strony (do pierwszej już znanej sesji).
+ * Tesla nie opisuje kolejności ani dozwolonych wartości sortBy (chargeStartDateTime odrzuca), więc o nic nie prosimy,
+ * a gdy sesje nie idą od najnowszej, czytamy wszystkie strony.
+ */
 export function syncSuperchargers(userId: number): Promise<void> {
   let p = running.get(userId);
   if (!p) {
@@ -154,9 +158,9 @@ async function doSync(userId: number) {
   const first = acc.charging_synced_at === null;
   try {
     const seen = new Set<string>();
-    let received = 0;
+    let received = 0, newestFirst = true, last = Infinity;
     for (let pageNo = 1; pageNo <= MAX_PAGES; pageNo++) {
-      const q = new URLSearchParams({ pageNo: String(pageNo), pageSize: String(PAGE_SIZE), sortBy: 'chargeStartDateTime', sortOrder: 'DESC' });
+      const q = new URLSearchParams({ pageNo: String(pageNo), pageSize: String(PAGE_SIZE) });
       const { rows, total } = pageOf(await fleet(`${HISTORY}?${q}`, { userId }));
       received += rows.length;
       let fresh = 0, anyKnown = false;
@@ -166,10 +170,12 @@ async function doSync(userId: number) {
         const key = `${s.vin}|${s.sessionId}`;
         if (seen.has(key)) continue;
         seen.add(key); fresh++;
+        if (s.startedAt.getTime() > last) newestFirst = false;
+        last = s.startedAt.getTime();
         // Konto może mieć auta, których nie ma w Milevie (albo należą tu do innej osoby)
         if (own.has(s.vin) && !(await saveSession(s, acc.location_consent === true))) anyKnown = true;
       }
-      if (!fresh || (total !== null ? received >= total : rows.length < PAGE_SIZE) || (!first && anyKnown)) break;
+      if (!fresh || (total !== null ? received >= total : rows.length < PAGE_SIZE) || (!first && newestFirst && anyKnown)) break;
     }
     await fillPln(vins);
     await matchCharges(vins);
@@ -177,7 +183,9 @@ async function doSync(userId: number) {
     await query('UPDATE tesla_accounts SET charging_checked_at=now(), charging_synced_at=now(), charging_error=NULL WHERE user_id=$1', [userId]);
   } catch (e) {
     const denied = e instanceof FleetError && (e.status === 401 || e.status === 403);
-    await query('UPDATE tesla_accounts SET charging_checked_at=now(), charging_error=$2 WHERE user_id=$1', [userId, denied ? 'scope' : 'tesla']);
+    // Konto firmowe: Tesla nie prowadzi dla niego tej historii, więc nie ponawiamy zapytań
+    const business = e instanceof FleetError && e.status === 404 && /federation id/i.test(e.message);
+    await query('UPDATE tesla_accounts SET charging_checked_at=now(), charging_error=$2 WHERE user_id=$1', [userId, denied ? 'scope' : business ? 'business' : 'tesla']);
     throw e;
   }
 }
@@ -254,7 +262,7 @@ export async function superchargerInvoice(userId: number, vins: string[], id: nu
 export async function dueUsers(): Promise<number[]> {
   const rows = (await query<{ user_id: number; access_token: string }>(
     `SELECT a.user_id, a.access_token FROM tesla_accounts a
-     WHERE a.charging_error IS DISTINCT FROM 'scope' AND (
+     WHERE coalesce(a.charging_error, '') NOT IN ('scope', 'business') AND (
        a.charging_checked_at IS NULL OR a.charging_checked_at < now() - interval '7 days'
        OR (a.charging_error = 'tesla' AND a.charging_checked_at < now() - interval '6 hours')
        OR EXISTS (SELECT 1 FROM charges c JOIN vehicles v USING (vin) WHERE v.user_id = a.user_id AND c.fast_charger

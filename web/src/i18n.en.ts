@@ -1137,6 +1137,7 @@ const UI: Record<string, string> = {
   'Połącz historię Superchargerów, żeby zamiast szacunku widzieć kwoty z rachunków Tesli i pobierać faktury PDF. Pojawią się też ładowania sprzed dodania auta do Milevy.': 'Connect your Supercharger history to see the amounts Tesla billed instead of estimates and to download PDF invoices. Charges from before you added the car to Mileva will show up too.',
   'Tesla łączy tę historię z uprawnieniem do zarządzania ładowaniem i nie daje węższego. Mileva tylko odczytuje dane: nie włącza ani nie zatrzymuje ładowania. Zgodę cofniesz w każdej chwili na koncie Tesli.': 'Tesla ties this history to the charging management permission and offers nothing narrower. Mileva only reads data: it does not start or stop charging. You can withdraw the permission at any time in your Tesla account.',
   'Połącz historię Superchargerów': 'Connect Supercharger history',
+  'Tesla nie udostępnia tej historii dla kont firmowych. Rachunki i faktury znajdziesz w aplikacji Tesla.': 'Tesla does not provide this history for business accounts. You can find your bills and invoices in the Tesla app.',
   'Ostatnia próba pobrania historii z Tesli się nie udała. Mileva spróbuje ponownie za kilka godzin.': 'The last attempt to fetch the history from Tesla failed. Mileva will try again in a few hours.',
   'Brak ładowań na Superchargerach w wybranym okresie.': 'No Supercharger sessions in this period.',
   'w tym opłaty dodatkowe {v}': 'including extra fees {v}',
