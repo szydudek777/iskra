@@ -11,6 +11,23 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 ### Uwagi
 - Sprawdzenie to jedno dodatkowe zapytanie o listę aut przy ponownym łączeniu. Bez migracji.
 
+## [0.49.0] - 2026-12-25
+
+### Nowe
+- Bateria: przy „Pobierz PDF” jest checkbox, który umieszcza w raporcie pełny numer VIN. Domyślnie jest odznaczony i raport pokazuje 6 ostatnich znaków.
+
+### Uwagi
+- Bez migracji. Publiczne API bez nowych tras i pól: PDF nie jest dostępny w v1, a `battery/report` dotyczy auta, którego VIN jest w adresie zapytania.
+
+## [0.48.2] - 2026-12-25
+
+### Poprawki
+- Odzysk z rekuperacji pokazujemy tylko wtedy, gdy auto go przysyła: kafelek i seria na wykresie dziennym w Baterii, kafelek w Szczegółach auta i w raporcie PDF. Dotąd był tam zawsze pusty „–”.
+
+### Uwagi
+- Tesla opisuje licznik `LifetimeEnergyGainedRegen` w dokumentacji, ale żadne auto w bazie go nie przysłało (zgłoszenia 398 i 436 w teslamotors/fleet-telemetry). Nadal o niego prosimy, więc pole pojawi się samo, gdy Tesla zacznie go wysyłać.
+- Publiczne API bez zmian: `lifetime_regen_kwh`, `regen_kwh` i `regen_share_pct` zostają i mają wartość `null`.
+
 ## [0.48.1] - 2026-12-25
 
 ### Poprawki

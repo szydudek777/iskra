@@ -635,6 +635,8 @@ const UI: Record<string, string> = {
   'Średnio': 'Average',
   'Maksymalnie': 'Maximum',
   'Ładowanie AC / DC i odzysk z rekuperacji dziennie': 'AC / DC charging and regeneration per day',
+  'Ładowanie AC / DC dziennie': 'AC / DC charging per day',
+  'Ile energii trafiło do baterii każdego dnia: z ładowania wolnego (AC, np. w domu) i z szybkiego (DC, np. Supercharger).': 'How much energy went into the battery each day: from slow charging (AC, e.g. at home) and fast charging (DC, e.g. a Supercharger).',
   'Rekuperacja': 'Regeneration',
   'Co oznacza:': 'What it means:',
   'Skąd dane:': 'Data source:',
@@ -1149,7 +1151,8 @@ const UI: Record<string, string> = {
   'kwota z rachunku Tesli': 'amount billed by Tesla',
   'Koszt ładowania poza znanymi miejscami (np. na ładowarkach publicznych) wpisz ręcznie ołówkiem przy kwocie. Koszty Superchargerów mogą wpisywać się same z konta Tesli, zobacz sekcję na dole strony.': 'Enter the cost of charging outside known places (e.g. at public chargers) by hand with the pencil next to the amount. Supercharger costs can fill in automatically from your Tesla account, see the section at the bottom of the page.',
   'Sprzedajesz auto? Pobierz raport baterii': 'Selling your car? Download a battery report',
-  'PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Bez lokalizacji i pełnego numeru VIN.': 'A PDF for the buyer: capacity, range, change over time, health according to Tesla, warranty and charging habits. No location and no full VIN.',
+  'PDF dla kupującego: pojemność, zasięg, zmiana w czasie, kondycja według Tesli, gwarancja i nawyki ładowania. Bez lokalizacji.': 'A PDF for the buyer: capacity, range, change over time, health according to Tesla, warranty and charging habits. No location.',
+  'Umieść w raporcie pełny numer VIN (bez zaznaczenia: 6 ostatnich znaków)': 'Include the full VIN in the report (unticked: the last 6 characters)',
   'Przygotowuję…': 'Preparing…',
   'Pobierz PDF': 'Download PDF',
   // Import historii z Tessie

@@ -7,6 +7,16 @@ Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przyd
 ### Poprawki
 - Gdy przy ponownym łączeniu z Teslą zalogujesz się na konto bez Twoich aut, Mileva Cię ostrzeże i zostawi poprzednie połączenie.
 
+## [0.49.0] - 2026-12-25
+
+### Nowe
+- Raport baterii może zawierać pełny numer VIN. Zaznacz to przy przycisku „Pobierz PDF”, jeśli kupujący chce sprawdzić auto.
+
+## [0.48.2] - 2026-12-25
+
+### Poprawki
+- Pusty kafelek „Odzysk z rekuperacji” już się nie pokazuje. Tesla nie wysyła dziś tej wartości, a gdy zacznie, pole wróci samo.
+
 ## [0.48.1] - 2026-12-25
 
 ### Poprawki

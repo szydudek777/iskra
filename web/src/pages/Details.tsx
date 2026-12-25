@@ -243,7 +243,7 @@ export default function Details() {
         <Stat label={t('Przebieg')} value={fmt(life.odometer_km, 0, 'km')} />
         <Stat label={t('Naładowano łącznie')} value={fmt(life.lifetime_charged_kwh, 0, 'kWh')} sub={life.dc_share_pct !== null ? t('{p} na szybkich ładowarkach', { p: fmt(life.dc_share_pct, 0, '%') }) : undefined} />
         <Stat label={t('Zużyto łącznie')} value={fmt(life.lifetime_used_kwh, 0, 'kWh')} sub={life.lifetime_wh_per_km !== null ? t('średnio {v}', { v: fmt(life.lifetime_wh_per_km, 0, 'Wh/km') }) : undefined} />
-        <Stat label={t('Odzyskano z rekuperacji')} value={fmt(life.lifetime_regen_kwh, 0, 'kWh')} />
+        {life.lifetime_regen_kwh !== null && <Stat label={t('Odzyskano z rekuperacji')} value={fmt(life.lifetime_regen_kwh, 0, 'kWh')} />}
       </div>
       <h2>{t('Od dodania do Milevy')}{life.tracked_since ? ` (${day(life.tracked_since)})` : ''}</h2>
       <div className="grid">

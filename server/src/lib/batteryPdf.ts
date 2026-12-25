@@ -11,7 +11,7 @@ export type PdfLang = 'pl' | 'en';
 const FONTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../assets/fonts');
 
 const PL = {
-  title: 'Raport baterii', made: 'utworzono {d}', vin: 'VIN …{v}', odo: 'przebieg {v}',
+  title: 'Raport baterii', made: 'utworzono {d}', vin: 'VIN {v}', odo: 'przebieg {v}',
   full: 'Pojemność przy 100%', fullSub: 'według komputera baterii (BMS)', fullEst: 'szacunek z energii i poziomu naładowania',
   range: 'Zasięg przy 100%', rangeSub: 'idealny, według auta',
   soh: 'Kondycja według Tesli', sohSub: 'ocena z {d}', sohSubNo: 'ocena Tesli', sohNone: 'Tesla nie podała oceny',
@@ -39,7 +39,7 @@ const PL = {
   page: 'Strona {a} z {b}',
 };
 const EN: typeof PL = {
-  title: 'Battery report', made: 'created {d}', vin: 'VIN …{v}', odo: 'mileage {v}',
+  title: 'Battery report', made: 'created {d}', vin: 'VIN {v}', odo: 'mileage {v}',
   full: 'Capacity at 100%', fullSub: 'from the battery computer (BMS)', fullEst: 'estimated from energy and charge level',
   range: 'Range at 100%', rangeSub: 'ideal, as shown by the car',
   soh: 'Health according to Tesla', sohSub: 'rated on {d}', sohSubNo: 'Tesla’s rating', sohNone: 'no rating from Tesla',
@@ -88,8 +88,10 @@ const WORD: [string, boolean][] = [
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
 
-export async function renderBatteryPdf(d: BatteryDoc, lang: PdfLang): Promise<Buffer> {
+export async function renderBatteryPdf(d: BatteryDoc, lang: PdfLang, opts: { fullVin?: string } = {}): Promise<Buffer> {
   const T = lang === 'en' ? EN : PL;
+  // Domyślnie końcówka numeru; pełny VIN tylko wtedy, gdy właściciel zaznaczy to przy pobieraniu
+  const vin = opts.fullVin ?? `…${d.vehicle.vin_last6}`;
   const loc = lang === 'en' ? 'en-GB' : 'pl-PL';
   const num = (v: number | null, digits = 0, unit = '', sign = false) => (v === null ? '–'
     : `${new Intl.NumberFormat(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: sign ? 'exceptZero' : 'auto' }).format(v)}${unit ? `\u00a0${unit}` : ''}`);
@@ -99,7 +101,7 @@ export async function renderBatteryPdf(d: BatteryDoc, lang: PdfLang): Promise<Bu
   const monthName = (m: string) => { const s = date(`${m}-15T12:00:00Z`, { month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); };
   const vinText = (s: string) => (lang === 'en' ? VIN_EN[s] ?? s : VIN_PL[s] ?? s);
 
-  const doc = new PDFDocument({ size: 'A4', margin: 0, info: { Title: `Mileva: ${T.title}`, Author: 'Mileva', CreationDate: new Date(d.generated_at) }, lang: loc });
+  const doc = new PDFDocument({ size: 'A4', margin: 0, info: { Title: `Mileva: ${T.title}`, Subject: `VIN ${vin}`, Author: 'Mileva', CreationDate: new Date(d.generated_at) }, lang: loc });
   const chunks: Buffer[] = [];
   const done = new Promise<Buffer>((ok, bad) => { doc.on('data', (c: Buffer) => chunks.push(c)); doc.on('end', () => ok(Buffer.concat(chunks))); doc.on('error', bad); });
   doc.registerFont('r', path.join(FONTS, 'Inter_400Regular.ttf')).registerFont('b', path.join(FONTS, 'Inter_600SemiBold.ttf')).registerFont('h', path.join(FONTS, 'SpaceGrotesk_600SemiBold.ttf'));
@@ -121,7 +123,7 @@ export async function renderBatteryPdf(d: BatteryDoc, lang: PdfLang): Promise<Bu
   };
   const footer = (a: number) => {
     doc.moveTo(M, 806).lineTo(W - M, 806).lineWidth(0.6).stroke(LINE);
-    text(`mileva-app.com · VIN …${d.vehicle.vin_last6} · ${date(d.generated_at)}`, M, 813, { size: 8, color: MUTED });
+    text(`mileva-app.com · VIN ${vin} · ${date(d.generated_at)}`, M, 813, { size: 8, color: MUTED });
     text(fill(T.page, { a, b: 2 }), M, 813, { size: 8, color: MUTED, align: 'right' });
   };
   const tiles = (y: number, items: { label: string; value: string; sub?: string }[], h = 74) => {
@@ -141,7 +143,7 @@ export async function renderBatteryPdf(d: BatteryDoc, lang: PdfLang): Promise<Bu
   header(T.title, 104);
   text([[v.model ? `Tesla ${v.model}` : 'Tesla', v.year].filter(Boolean).join(' '), v.drive_unit && vinText(v.drive_unit), v.battery_label && vinText(v.battery_label)].filter(Boolean).join(' · '),
     M, 60, { font: 'b', size: 11, color: '#FFFFFF' });
-  text([fill(T.vin, { v: v.vin_last6 }), v.odometer_km !== null && fill(T.odo, { v: num(v.odometer_km, 0, 'km') }), fill(T.made, { d: date(d.generated_at) })].filter(Boolean).join(' · '),
+  text([fill(T.vin, { v: vin }), v.odometer_km !== null && fill(T.odo, { v: num(v.odometer_km, 0, 'km') }), fill(T.made, { d: date(d.generated_at) })].filter(Boolean).join(' · '),
     M, 79, { size: 9.5, color: '#B9C0E6' });
 
   let y = tiles(126, [
@@ -209,7 +211,8 @@ export async function renderBatteryPdf(d: BatteryDoc, lang: PdfLang): Promise<Bu
   y = heading(T.life, 96);
   y = tiles(y + 5, [
     { label: T.charged, value: num(l.charged_kwh, 0, 'kWh') }, { label: T.dc, value: pct(l.dc_share_pct), sub: T.dcSub },
-    { label: T.regen, value: num(l.regen_kwh, 0, 'kWh') }, { label: T.wh, value: num(l.wh_per_km, 0, 'Wh/km') },
+    // Auta dziś nie wysyłają licznika rekuperacji: kafelek tylko wtedy, gdy jest wartość
+    ...(l.regen_kwh !== null ? [{ label: T.regen, value: num(l.regen_kwh, 0, 'kWh') }] : []), { label: T.wh, value: num(l.wh_per_km, 0, 'Wh/km') },
   ], 66);
   y = heading(fill(T.habits, { n: c.days }), y + 20);
   y = c.charges ? tiles(y + 5, [

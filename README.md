@@ -12,7 +12,7 @@ Dane pochodzą z oficjalnego **Tesla Fleet API** i **Fleet Telemetry**. Auto sam
   - najczęstsze trasy (np. Dom → Praca) z porównaniem przejazdów: średni i najlepszy czas, najlepsze i najgorsze zużycie,
   - porównanie bieżącego przejazdu ze średnią dla tej trasy,
   - wpływ prędkości i temperatury zewnętrznej na zużycie.
-- **Bateria**: pojemność przy 100% i degradacja, zasięg przy 100%, temperatura modułów, balans ogniw (rozrzut napięć), stan BMS, napięcie, prąd i moc pakietu, grzałka, udział ładowania DC, odzysk z rekuperacji i pełne cykle. Do tego wykresy historii.
+- **Bateria**: pojemność przy 100% i degradacja, zasięg przy 100%, temperatura modułów, balans ogniw (rozrzut napięć), stan BMS, napięcie, prąd i moc pakietu, grzałka, udział ładowania DC, pełne cykle i odzysk z rekuperacji (tylko gdy auto go wysyła). Do tego wykresy historii.
 - **Wiele aut**: auto wybierasz w menu, a wszystkie zakładki pokazują dane wybranego auta.
 - **Interfejs** dopasowany do komputera, tabletu i telefonu. Możesz go dodać do ekranu głównego jak aplikację.
 - **Ładowania**: energia, moc maksymalna, czas i koszt w zł (cena zależy od miejsca: dom, praca albo domyślna AC/DC).

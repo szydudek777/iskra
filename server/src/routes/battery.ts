@@ -17,14 +17,15 @@ export async function batteryRoutes(app: FastifyInstance) {
     return r ?? reply.code(404).send({ error: 'Brak auta' });
   });
 
-  // Raport dla kupującego jako PDF: powstaje na żądanie, nic nie jest zapisywane ani udostępniane
-  app.get<{ Querystring: { vin?: string; lang?: string } }>('/api/battery/report.pdf', async (req, reply) => {
+  // Raport dla kupującego jako PDF: powstaje na żądanie, nic nie jest zapisywane ani udostępniane.
+  // full_vin=1: pełny numer VIN zamiast 6 ostatnich znaków
+  app.get<{ Querystring: { vin?: string; lang?: string; full_vin?: string } }>('/api/battery/report.pdf', async (req, reply) => {
     const vin = oneVin(req, req.query.vin);
     if (!vin) return reply.code(404).send({ error: 'Brak auta' });
     const lang = req.query.lang === 'en' ? 'en' : 'pl';
     const doc = await buildBatteryDoc(req.user.id, vin);
     const name = `${lang === 'en' ? 'battery-report' : 'raport-baterii'}-${doc.vehicle.vin_last6.replace(/\W/g, '')}-${doc.generated_at.slice(0, 10)}.pdf`;
-    return reply.type('application/pdf').header('content-disposition', `attachment; filename="${name}"`).send(await renderBatteryPdf(doc, lang));
+    return reply.type('application/pdf').header('content-disposition', `attachment; filename="${name}"`).send(await renderBatteryPdf(doc, lang, { fullVin: req.query.full_vin === '1' ? vin : undefined }));
   });
 
   // Historia dzienna: pojemność, temperatury, balans ogniw, przyrosty liczników (AC/DC/rekuperacja)

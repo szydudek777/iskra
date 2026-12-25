@@ -98,7 +98,7 @@ export const FEATURES: Record<Lang, FeaturesText> = {
       {
         id: 'bateria', nav: 'Bateria', k: 'Bateria', t: 'Kondycja baterii bez zgadywania.',
         d: 'Pojemność przy 100%, degradacja względem nowej baterii, liczba pełnych cykli i prognoza, na ile lat i kilometrów wystarczy bateria przy Twoim sposobie jazdy.',
-        p: ['Pojemność i degradacja w procentach', 'Pełne cykle i tempo zużycia baterii', 'Temperatura modułów i balans ogniw', 'Energia z ładowania DC i odzysk z hamowania'],
+        p: ['Pojemność i degradacja w procentach', 'Pełne cykle i tempo zużycia baterii', 'Temperatura modułów i balans ogniw', 'Udział szybkiego ładowania DC w całej energii'],
         img: 'bateria.jpg', alt: 'Ekran baterii: pojemność, degradacja, pełne cykle i prognoza żywotności',
       },
       {
@@ -201,7 +201,7 @@ export const FEATURES: Record<Lang, FeaturesText> = {
       {
         id: 'bateria', nav: 'Battery', k: 'Battery', t: 'Battery health without guesswork.',
         d: 'Capacity at 100%, degradation compared with a new battery, full cycles and a forecast of how many years and kilometres the battery will last at your pace.',
-        p: ['Capacity and degradation in percent', 'Full cycles and the pace of battery wear', 'Module temperature and cell balance', 'DC charging energy and regenerative braking'],
+        p: ['Capacity and degradation in percent', 'Full cycles and the pace of battery wear', 'Module temperature and cell balance', 'Share of DC fast charging in all energy'],
         img: 'bateria.jpg', alt: 'Battery screen: capacity, degradation, full cycles and lifetime forecast',
       },
       {
