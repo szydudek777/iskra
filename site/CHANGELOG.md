@@ -2,6 +2,15 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.13.2 (25 grudnia 2026)
+
+### Zmiany
+- Regulamin §5 (PL i EN): nowe konta mają 14 dni od połączenia Konta Tesla, potem historia zostaje, a nowe dane się nie zapisują.
+- Polityka prywatności (PL i EN): data końca okresu próbnego, język konta i przypomnienia mailowe.
+
+### Uwagi
+- Wdrożyć razem z aplikacją 0.53.0.
+
 ## 0.13.1 (25 grudnia 2026)
 
 ### Zmiany

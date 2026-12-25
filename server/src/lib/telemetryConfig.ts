@@ -60,7 +60,7 @@ export async function configureTelemetry(userId: number, vins: string[]) {
 }
 
 const deleteConfig = (vin: string, auth: { userId: number; token?: string }) =>
-  fleet(`/api/1/vehicles/${encodeURIComponent(vin)}/fleet_telemetry_config`, { method: 'DELETE', ...auth });
+  fleet(`/api/1/vehicles/${encodeURIComponent(vin)}/fleet_telemetry_config`, { method: 'DELETE', allowPaused: true, ...auth });
 
 /**
  * Po zmianie aplikacji w Tesla Developer: wyłącza w autach telemetrię poprzedniej aplikacji (auto wysyłałoby dane

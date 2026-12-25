@@ -170,6 +170,7 @@ export async function refreshLooksDue() {
   const r = await query<{ vin: string; user_id: number; online: boolean | null }>(
     `SELECT v.vin, v.user_id, s.online FROM vehicles v
      JOIN tesla_accounts t ON t.user_id = v.user_id
+     JOIN users u ON u.id = v.user_id AND NOT u.paused
      LEFT JOIN vehicle_state s USING (vin)
      WHERE v.look_checked_at IS NULL
         OR v.look_checked_at < now() - CASE

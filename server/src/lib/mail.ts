@@ -93,6 +93,41 @@ export function alertMail(lang: MailLang, title: string, body: string, publicUrl
   }, publicUrl);
 }
 
+const TRIAL = {
+  pl: {
+    soon: (d: number) => `Jeszcze ${d} dni. Twoja Tesla zdążyła się przyzwyczaić`,
+    tomorrow: 'Jutro kończy się Twój okres próbny w Milevie',
+    soonText: (d: number, day: string) => `Twój okres próbny w Milevie trwa do ${day}, zostały ${d} dni. Od początku sumiennie notujemy każdy kilometr i każdą kilowatogodzinę. Stylu jazdy nie oceniamy, choć wykres zużycia miewa własne zdanie.`,
+    tomorrowText: (day: string) => `Jutro, ${day}, jest ostatni dzień Twojego okresu próbnego w Milevie.`,
+    pause: 'Potem Mileva przestanie zapisywać nowe dane z auta. Dotychczasowa historia zostaje i nadal możesz ją przeglądać. Chcesz, żeby notowała dalej? Odpisz na tego maila.',
+    free: 'Potem nic się nie wyłączy: Mileva działa dalej bezpłatnie, dopóki nie uruchomimy płatności. Napiszemy o tym co najmniej 14 dni wcześniej.',
+    button: 'Otwórz Milevę',
+    note: 'Nic nie pobierzemy: nie mamy danych Twojej karty, a abonament nigdy nie zaczyna się sam.',
+  },
+  en: {
+    soon: (d: number) => `${d} days left. Your Tesla was just getting used to us`,
+    tomorrow: 'Your Mileva trial ends tomorrow',
+    soonText: (d: number, day: string) => `Your Mileva trial runs until ${day}, ${d} days from now. Since day one we have diligently noted every kilometre and every kilowatt-hour. We don't judge your driving style, although the consumption chart has opinions of its own.`,
+    tomorrowText: (day: string) => `Tomorrow, ${day}, is the last day of your Mileva trial.`,
+    pause: 'After that, Mileva will stop saving new data from your car. Your history so far stays and you can still browse it. Would you like it to keep taking notes? Just reply to this e-mail.',
+    free: 'After that, nothing is switched off: Mileva stays free until we launch payments. We will write to you at least 14 days before that.',
+    button: 'Open Mileva',
+    note: 'We will not charge you: we do not have your card details, and a subscription never starts by itself.',
+  },
+};
+
+/** Przypomnienie o końcu okresu próbnego: days = 1 to mail „jutro”, więcej to pierwszy, żartobliwy. lastDay w formacie RRRR-MM-DD. */
+export function trialMail(lang: MailLang, days: number, lastDay: string, afterEnd: 'pause' | 'free', publicUrl: string): MailContent {
+  const m = TRIAL[lang];
+  const day = new Date(`${lastDay}T12:00:00Z`).toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return render(lang, {
+    subject: days === 1 ? m.tomorrow : m.soon(days),
+    intro: `${days === 1 ? m.tomorrowText(day) : m.soonText(days, day)}\n\n${m[afterEnd]}`,
+    button: m.button, note: m.note,
+  }, publicUrl);
+}
+
+/** Pusty wiersz w `intro` zaczyna nowy akapit. */
 function render(lang: MailLang, m: Template, url: string): MailContent {
   const hello = lang === 'pl' ? 'Cześć,' : 'Hi,';
   const text = [hello, '', m.intro, '', ...(m.button ? [`${m.button}: ${url}`, ''] : []), m.note, '', 'Mileva', COMPANY[lang]].join('\n');
@@ -104,7 +139,7 @@ function render(lang: MailLang, m: Template, url: string): MailContent {
 <tr><td style="padding:20px 28px;background:#10163a;border-radius:16px 16px 0 0;color:#ffffff;font-size:22px;font-weight:700">Mileva</td></tr>
 <tr><td style="padding:24px 28px">
 <p style="margin:0 0 12px">${hello}</p>
-<p style="margin:0 0 20px">${esc(m.intro)}</p>
+${m.intro.split('\n\n').map((p) => `<p style="margin:0 0 20px">${esc(p)}</p>`).join('\n')}
 ${m.button ? `<p style="margin:0 0 10px"><a href="${esc(url)}" style="display:inline-block;padding:12px 24px;background:#4a6cf0;border-radius:12px;color:#ffffff;font-weight:600;text-decoration:none">${m.button}</a></p>
 <p style="margin:0 0 22px;font-size:13px;color:#5b6180;word-break:break-all">${esc(url)}</p>
 ` : ''}<p style="margin:0;font-size:13px;color:#5b6180">${esc(m.note)}</p>

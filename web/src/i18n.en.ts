@@ -5,6 +5,8 @@
 
 /** Teksty przysyłane przez serwer: komunikaty błędów, etykiety szczegółów auta, kosztów i powiadomień. */
 const SERVER: Record<string, string> = {
+  'Okres próbny się skończył, więc Mileva nie pobiera nowych danych z Tesli': 'Your trial has ended, so Mileva does not fetch new data from Tesla',
+  'Okres próbny tego konta jeszcze nie ruszył': 'This account’s trial has not started yet',
   // Błędy
   'Nieprawidłowe dane w zapytaniu': 'Invalid request data',
   'Błąd serwera': 'Server error',
@@ -1214,6 +1216,30 @@ const UI: Record<string, string> = {
   'Cofnąć ten import? Usuniemy z Milevy pozycje, które dodał: {n}. Reszta historii zostaje.': 'Undo this import? We’ll remove the entries it added to Mileva: {n}. The rest of your history stays.',
   'Import cofnięty.': 'Import undone.',
   'Najpierw połącz konto Tesli, żeby w Milevie było auto, do którego przypiszemy historię.': 'Connect your Tesla account first, so that Mileva has a car to attach the history to.',
+
+  // Okres próbny (0.53.0)
+  'Okres próbny: 14 dni, ruszy po połączeniu konta Tesli': 'Trial: 14 days, starts once you connect your Tesla account',
+  'Okres próbny się skończył. Historia zostaje, ale nowe dane się nie zapisują.': 'Your trial has ended. Your history stays, but new data is not saved.',
+  'Okres próbny się skończył. Mileva działa dalej bezpłatnie.': 'Your trial has ended. Mileva is still free to use.',
+  'Okres próbny: dziś jest ostatni dzień': 'Trial: today is the last day',
+  'Okres próbny do {day}, {left}': 'Trial until {day}, {left}',
+  'Okres próbny się skończył': 'Your trial has ended',
+  'Twoja historia zostaje i możesz ją dalej przeglądać, ale nowe dane z auta się nie zapisują. Chcesz korzystać dalej? Napisz do nas:': 'Your history stays and you can still browse it, but new data from your car is not saved. Want to continue? Write to us:',
+  'Wznowić zbieranie danych na wszystkich kontach po okresie próbnym? Koszty Fleet API idą na Twoje konto.': 'Resume data collection for all accounts past their trial? The Fleet API costs go to your account.',
+  'Wstrzymać zbieranie danych na wszystkich kontach po okresie próbnym?': 'Pause data collection for all accounts past their trial?',
+  'Okres próbny': 'Trial period',
+  'Po 14 dniach przestań zbierać nowe dane': 'Stop collecting new data after 14 days',
+  'Klient nadal się loguje i widzi swoją historię. Okres liczy się od pierwszego połączenia konta Tesli. Przypomnienia idą mailem 3 dni i 1 dzień przed końcem. Konta sprzed wersji 0.53.0 i administratorzy nie mają limitu.': 'The client can still sign in and see their history. The period starts when the Tesla account is first connected. Reminders go out by e-mail 3 days and 1 day before the end. Accounts from before version 0.53.0 and administrators have no limit.',
+  'bez limitu': 'no limit',
+  'próbny: czeka na połączenie Tesli': 'trial: waiting for the Tesla connection',
+  'próbny zakończony {day}, dane wstrzymane': 'trial ended {day}, data paused',
+  'próbny zakończony {day}': 'trial ended {day}',
+  'próbny do {day}': 'trial until {day}',
+  'Włączyć okres próbny dla {email}? Ruszy od dziś i potrwa 14 dni.': 'Turn the trial on for {email}? It starts today and lasts 14 days.',
+  'telemetria w trakcie zmiany': 'telemetry is being changed',
+  'Przedłuż o 7 dni': 'Extend by 7 days',
+  'Włącz okres próbny': 'Turn trial on',
+  'Bez limitu': 'No limit',
 };
 
 export const EN: Record<string, string> = { ...SERVER, ...UI };

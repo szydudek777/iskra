@@ -56,7 +56,7 @@
 
 ## §5. Fees and Subscription
 
-1. Until Subscription sales start, use of the Service is free of charge and the Provider does not collect payment details.
+1. Until Subscription sales start, use of the Service is free of charge and the Provider does not collect payment details. During this time a new User has full access for 14 days from connecting the Tesla Account. After that, the Service stops saving new Vehicle data, and the User can still browse and download the history collected so far. The Provider may extend this period free of charge. The limit does not apply to Accounts created before 25 December 2026.
 2. The Provider informs Users by e-mail about the start of sales and the prices at least 14 days in advance. A Subscription never starts by itself: it requires an explicit order with an obligation to pay. Paragraphs 3–9 apply from the day sales start.
 3. A new User may use the Service free of charge for 14 days, once per person. Further use requires a Subscription.
 4. Prices are given in the price list at mileva-app.com and on the order screen. They are gross prices including VAT. The fee depends on the number of Vehicles.
@@ -120,7 +120,7 @@
 1. The Provider may change these Terms for important reasons: a change in the law, in the terms of Tesla or the Payment Operator, in the features of the Service, or for security. It informs Users by e-mail at least 14 days before the change takes effect. A User who does not accept it may end the contract before that date.
 2. Polish law applies. This does not deprive the Consumer of the protection given by mandatory provisions of the country where they habitually reside.
 3. These Terms are available in Polish and English. In case of discrepancies the Polish version prevails, provided this does not infringe Consumer rights.
-4. These Terms apply from 23 December 2026.
+4. These Terms apply from 25 December 2026.
 
 ## Annex 1. Model withdrawal form
 

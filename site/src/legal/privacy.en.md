@@ -14,7 +14,7 @@ The legal bases are in Article 6(1) GDPR: (a) consent, (b) contract, (c) legal o
 
 | Data | Purpose | Basis | How long |
 | --- | --- | --- | --- |
-| **Account:** e-mail, name, password hash, encrypted two-step sign-in secret, backup code hashes, dates of account creation and last sign-in | Running the account, signing in, protection against break-ins | b, f | Until the account is deleted |
+| **Account:** e-mail, name, password hash, encrypted two-step sign-in secret, backup code hashes, dates of account creation and last sign-in, language, end of the trial period | Running the account, signing in, reminders about the end of the trial period, protection against break-ins | b, f | Until the account is deleted |
 | **Sessions:** identifiers of signed-out sessions | Invalidating a session after sign-out | f | 30 days at most |
 | **Tesla connection:** encrypted access keys to the Tesla Account (no password) | Obtaining your cars' data | b | Until the Tesla Account is disconnected or the account is deleted |
 | **Cars:** VIN, name, model, version and colour, software, warranty, service history and specification | Showing your cars and their details | b | Until the car's data or the account is deleted |
@@ -52,7 +52,7 @@ The application, database and backups run on a server in Milan, Italy. We serve 
 | **OVHcloud** (hosting) | Data stored on the server | Processor; server in Italy |
 | **Tesla, Inc.** and its companies | The fact that you connect your car to Mileva and our requests for car data | Separate controller; EU and USA |
 | **Tesla** (car image server) | Your browser's IP address and car version codes, without the VIN | Separate controller; EU and USA |
-| **Zoho** (e-mail and sending messages from the application) | E-mail address and content of correspondence with us, requests from the website form and messages sent by Mileva, e.g. with a link to set a new password or a notification about the car | Processor; data centre in the EU, remote access by technical support in India possible |
+| **Zoho** (e-mail and sending messages from the application) | E-mail address and content of correspondence with us, requests from the website form and messages sent by Mileva, e.g. with a link to set a new password, a notification about the car or a reminder about the end of the trial period | Processor; data centre in the EU, remote access by technical support in India possible |
 | **Payment operator** (once sales start) | Payment details | We will name it in this policy before sales start |
 | **Google Ireland Limited** (Google Analytics on mileva-app.com, only with your consent) | The website visit statistics described in §2 and your browser's IP address, without account or car data | Processor; EU and USA |
 

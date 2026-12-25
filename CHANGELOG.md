@@ -2,6 +2,23 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.53.0] - 2026-12-25
+
+### Nowe
+- Okres próbny dla nowych kont: 14 dni od pierwszego połączenia konta Tesli. Ile dni zostało, widać w menu konta i w Ustawieniach → Moje konto.
+- Maile z przypomnieniem 3 dni i 1 dzień przed końcem, po polsku albo angielsku (w języku aplikacji).
+- Po okresie próbnym klient nadal się loguje i widzi swoją historię, ale Mileva nie zapisuje nowych danych: wyłącza telemetrię w autach i nie wysyła zapytań do Tesli.
+- Publiczne API: `GET /api/v1/me` ma nowy obiekt `trial` z polami `status`, `last_day`, `days_left`, `data_paused`.
+
+### Administrator
+- Użytkownicy → Konta → Okres próbny: przełącznik, czy po 14 dniach przestać zbierać dane. Po wyłączeniu wstrzymane konta wracają, a telemetria w autach włącza się sama.
+- Przy każdym koncie: „Przedłuż o 7 dni” (wznawia też wstrzymane konto), „Bez limitu” i „Włącz okres próbny”.
+
+### Uwagi
+- Migracja `028_trial.sql`. Konta sprzed tej wersji i administratorzy nie mają limitu.
+- Wyłączenie lub włączenie telemetrii, które się nie uda, serwer ponawia co godzinę przez 3 dni. Przypomnienia wymagają podłączonej poczty.
+- Razem z aplikacją trzeba wdrożyć stronę 0.13.2 (regulamin i polityka prywatności).
+
 ## [0.52.0] - 2026-12-25
 
 ### Nowe
