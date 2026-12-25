@@ -2,6 +2,16 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.11.0 (25 grudnia 2026)
+
+### Nowe
+- Podstrona „Funkcje” (PL i EN) ma trzy nowe sekcje ze zrzutami: „Superchargery” (rachunki i faktury PDF), „Raport baterii” (PDF dla kupującego) i „Import z Tessie”. Są też w spisie na górze.
+- Strona główna: po jednym nowym punkcie przy każdym z trzech filarów (import z Tessie, rachunki i faktury z Superchargerów, raport baterii).
+- FAQ: cztery nowe pytania o raport baterii, faktury z Superchargerów, przeniesienie historii z Tessie i zalogowanie się na niewłaściwe konto Tesli. Odpowiedź o liczeniu kosztów wspomina o rachunkach z Superchargerów. Te same teksty są w llms-full.txt i w danych strukturalnych.
+
+### Uwagi
+- Zrzuty pokazują wymyślone dane z lokalnej kopii aplikacji 0.49.1.
+
 ## 0.10.4 (25 grudnia 2026)
 
 ### Poprawki
