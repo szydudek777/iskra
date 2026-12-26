@@ -22,6 +22,8 @@ interface Report {
 
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
 const tip = { background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 };
+const TEMP_COLOR = '#6EE7FF';
+const KM_COLOR = '#C9A6FF';
 const drivesWord = (n: number) => `${n} ${plural(n, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])}`;
 const dayName = (d: string, long = false) =>
   new Date(`${d}T12:00:00`).toLocaleDateString(locale(), long ? { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' });
@@ -63,7 +65,7 @@ function DriveCard({ label, d }: { label: string; d: DriveRef | null }) {
 
 /**
  * Zakładka „Zużycie” w Analizie: liczniki, zużycie Wh/km dzień po dniu albo miesiąc po miesiącu
- * z temperaturą na zewnątrz oraz zużycie według prędkości i temperatury, wszystko dla wybranego okresu.
+ * z temperaturą na zewnątrz i przejechanymi kilometrami oraz zużycie według prędkości i temperatury, wszystko dla wybranego okresu.
  */
 export default function ConsumptionTab({ period, onPick }: { period: string; onPick?: (period: string) => void }) {
   const { data } = useApi<Report>(useVinPath(`/api/stats/consumption?${periodQuery(period)}`));
@@ -71,10 +73,14 @@ export default function ConsumptionTab({ period, onPick }: { period: string; onP
   const s = data.summary;
   const daily = data.bucket === 'day';
   const narrow = typeof window !== 'undefined' && window.innerWidth < 700;
-  const rows = data.data.map((p) => ({
+  // Kilometry rysujemy od pierwszego do ostatniego dnia z jazdą: dzień postoju w środku to 0 km, a dni przyszłe i sprzed pierwszej jazdy zostają puste.
+  const first = data.data.findIndex((p) => p.drives > 0);
+  const last = data.data.reduce((acc, p, i) => (p.drives > 0 ? i : acc), -1);
+  const rows = data.data.map((p, i) => ({
     ...p, label: daily ? dayName(p.start) : monthName(p.start),
     wh: p.wh_per_km !== null ? Math.round(p.wh_per_km) : null,
     temp: p.avg_outside_temp_c !== null ? Math.round(p.avg_outside_temp_c * 10) / 10 : null,
+    km: first >= 0 && i >= first && i <= last ? Math.round(p.distance_km * 10) / 10 : null,
   }));
   const withData = rows.filter((r) => r.wh !== null).length;
   const labels = !narrow || withData <= 8;
@@ -112,22 +118,26 @@ export default function ConsumptionTab({ period, onPick }: { period: string; onP
                 <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
                 <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={8} />
                 <YAxis yAxisId="wh" {...axis} unit=" Wh" width={70} hide={narrow} />
-                <YAxis yAxisId="t" orientation="right" {...axis} unit="°C" width={50} hide={narrow} />
+                <YAxis yAxisId="t" orientation="right" {...axis} stroke={TEMP_COLOR} unit="°C" width={50} hide={narrow} />
+                <YAxis yAxisId="km" orientation="right" {...axis} stroke={KM_COLOR} unit=" km" width={64} domain={[0, 'auto']} hide={narrow} />
                 <Tooltip cursor={{ fill: 'rgba(255,255,255,.05)' }} contentStyle={tip}
                   labelFormatter={(_l, p) => {
                     const x = p?.[0]?.payload as (Point | undefined);
                     if (!x) return '';
                     return `${daily ? dayName(x.start, true) : monthName(x.start, true)} · ${drivesWord(x.drives)}`
-                      + (x.drives ? ` · ${fmt(x.distance_km, 0, 'km')} · ${fmt(x.energy_kwh, 1, 'kWh')}` : '');
+                      + (x.drives ? ` · ${fmt(x.energy_kwh, 1, 'kWh')}` : '');
                   }}
-                  formatter={(v, name) => [name === 'temp' ? `${fmt(Number(v), 1)}°C` : `${v} Wh/km`, name === 'temp' ? t('Temperatura na zewnątrz') : t('Zużycie')]} />
+                  formatter={(v, name) => (name === 'temp' ? [`${fmt(Number(v), 1)}°C`, t('Temperatura na zewnątrz')]
+                    : name === 'km' ? [fmt(Number(v), 1, 'km'), t('Przejechane')]
+                    : [`${v} Wh/km`, t('Zużycie')])} />
                 <Bar isAnimationActive={MOTION} yAxisId="wh" dataKey="wh" name="wh" fill="#4ADE80" radius={[6, 6, 0, 0]}
                   onClick={pick} style={onPick ? { cursor: 'pointer' } : undefined}>
                   {rows.map((r, i) => <Cell key={i} fill={effColor(r.wh)} />)}
                   {labels && <LabelList dataKey="wh" position="top" fill="#E6E9FF" fontSize={narrow || daily ? 10 : 11} />}
                 </Bar>
-                <Line isAnimationActive={MOTION} yAxisId="t" dataKey="temp" name="temp" stroke="#6EE7FF" strokeWidth={2} dot={{ r: 3 }} connectNulls />
-                <Legend wrapperStyle={{ fontSize: 13 }} formatter={(v) => (v === 'temp' ? t('Temperatura na zewnątrz (°C)') : t('Zużycie (Wh/km)'))} />
+                <Line isAnimationActive={MOTION} yAxisId="t" dataKey="temp" name="temp" stroke={TEMP_COLOR} strokeWidth={2} dot={{ r: 3 }} connectNulls />
+                <Line isAnimationActive={MOTION} yAxisId="km" dataKey="km" name="km" stroke={KM_COLOR} strokeWidth={2} dot={{ r: 3 }} />
+                <Legend wrapperStyle={{ fontSize: 13 }} formatter={(v) => (v === 'temp' ? t('Temperatura na zewnątrz (°C)') : v === 'km' ? t('Przejechane (km)') : t('Zużycie (Wh/km)'))} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>

@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.55.0] - 2026-12-26
+
+### Nowe
+- Analiza → Zużycie: wykres zużycia pokazuje też przejechane kilometry. To druga linia (fioletowa) z własną osią po prawej, dzień po dniu albo miesiąc po miesiącu. Dzień bez jazdy między jazdami ma 0 km, a dni przed pierwszą i po ostatniej jeździe okresu są puste. Kilometry są też w dymku po najechaniu.
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Publiczne API bez zmian: kilometry są już w `GET /api/v1/stats/consumption` (`data[].distance_km`).
+
 ## [0.53.3] - 2026-12-25
 
 ### Poprawki
