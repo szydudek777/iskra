@@ -1,11 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { HttpError } from '../lib/access.js';
-import { createOrder, handleNotification, markRefunded, userOrder, userOrders, validNip, type Invoice } from '../lib/orders.js';
+import { cancelTransfer, createOrder, handleNotification, markRefunded, markTransferPaid, pendingTransfer, userOrder, userOrders, validNip, type Invoice } from '../lib/orders.js';
 import { config } from '../config.js';
 import { p24Ready } from '../lib/p24.js';
 import { RateLimiter } from '../lib/rateLimit.js';
-import { getBilling, getSubscription, normCode, redeemCoupon, setBilling } from '../lib/subscription.js';
+import { getBilling, getSubscription, getTransferAccount, normCode, parseAccount, redeemCoupon, setBilling, setTransferAccount } from '../lib/subscription.js';
 import { refreshPauses } from '../lib/trial.js';
 
 const couponTries = new RateLimiter(10, 3600_000);
@@ -33,8 +33,9 @@ function parseInvoice(v: unknown): Invoice | null {
 
 /** Abonament zalogowanego użytkownika. */
 export async function subscriptionRoutes(app: FastifyInstance) {
-  const view = async (user: { id: number; is_admin: boolean }) => ({ ...(await getSubscription(user)), orders: await userOrders(user.id) });
-  app.get('/api/subscription', async (req) => view(req.user));
+  const view = async (user: { id: number; is_admin: boolean }, lang?: unknown) =>
+    ({ ...(await getSubscription(user)), pending: await pendingTransfer(user.id, lang === 'en' ? 'en' : 'pl'), orders: await userOrders(user.id) });
+  app.get<{ Querystring: { lang?: string } }>('/api/subscription', async (req) => view(req.user, req.query.lang));
 
   app.post<{ Body: { code?: unknown } }>('/api/subscription/coupon', async (req, reply) => {
     if (!couponTries.hit(String(req.user.id)).ok) return reply.code(429).send({ error: TOO_MANY });
@@ -43,12 +44,16 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     return view(req.user);
   });
 
-  app.post<{ Body: { amount?: unknown; acceptTerms?: unknown; startNow?: unknown; invoice?: unknown; lang?: unknown } }>('/api/subscription/order', async (req, reply) => {
+  app.post<{ Body: { amount?: unknown; method?: unknown; acceptTerms?: unknown; startNow?: unknown; invoice?: unknown; lang?: unknown } }>('/api/subscription/order', async (req, reply) => {
     const b = req.body ?? {};
     if (b.acceptTerms !== true || b.startNow !== true) return reply.code(400).send({ error: 'Zaznacz obie zgody, żeby zamówić' });
     if (!orderTries.hit(String(req.user.id)).ok) return reply.code(429).send({ error: TOO_MANY });
-    return createOrder(req.user, { amount: Number(b.amount), invoice: parseInvoice(b.invoice), lang: b.lang === 'en' ? 'en' : 'pl' });
+    return createOrder(req.user, { amount: Number(b.amount), method: b.method === 'transfer' ? 'transfer' : 'p24', invoice: parseInvoice(b.invoice), lang: b.lang === 'en' ? 'en' : 'pl' });
   });
+
+  // Nieopłacone zamówienie z przelewem można anulować bez kosztów
+  app.post<{ Params: { id: string } }>('/api/subscription/orders/:id/cancel', async (req, reply) =>
+    ((await cancelTransfer(req.user.id, Number(req.params.id))) ? { ok: true } : reply.code(404).send({ error: 'Nie znaleziono' })));
 
   app.get<{ Params: { id: string } }>('/api/subscription/orders/:id', async (req, reply) =>
     (await userOrder(req.user.id, Number(req.params.id))) ?? reply.code(404).send({ error: 'Nie znaleziono' }));
@@ -56,12 +61,18 @@ export async function subscriptionRoutes(app: FastifyInstance) {
 
 /** Panel administratora: sprzedaż, kupony i zamówienia. Dostęp sprawdza adminRoutes. */
 export async function adminBillingRoutes(app: FastifyInstance) {
-  const state = async () => ({ ...(await getBilling()), configured: p24Ready(), test: config.p24.test });
+  const state = async () => ({ ...(await getBilling()), configured: p24Ready(), test: config.p24.test, account: await getTransferAccount() });
   app.get('/api/admin/billing', state);
-  app.put<{ Body: { open?: unknown } }>('/api/admin/billing', async (req, reply) => {
-    const open = req.body?.open;
-    if (typeof open !== 'boolean') return reply.code(400).send({ error: 'Nieprawidłowe dane w zapytaniu' });
-    await setBilling({ open });
+  app.put<{ Body: { open?: unknown; account?: unknown } }>('/api/admin/billing', async (req, reply) => {
+    const { open, account } = req.body ?? {};
+    if (typeof open !== 'boolean' && typeof account !== 'string') return reply.code(400).send({ error: 'Nieprawidłowe dane w zapytaniu' });
+    if (typeof account === 'string') {
+      // Pusty numer wyłącza przelewy; literówkę wyłapie suma kontrolna
+      const digits = account.trim() ? parseAccount(account) : '';
+      if (digits === null) return reply.code(400).send({ error: 'Ten numer konta jest nieprawidłowy. Sprawdź, czy ma 26 cyfr i nie ma literówki.' });
+      await setTransferAccount(digits);
+    }
+    if (typeof open === 'boolean') await setBilling({ open });
     return state();
   });
 
@@ -93,11 +104,17 @@ export async function adminBillingRoutes(app: FastifyInstance) {
   });
 
   const orders = async () => (await query(
-    `SELECT o.id, o.user_id AS "userId", o.status, o.test, o.email, o.cars, o.list_grosz AS "listGrosz", o.amount_grosz AS "amountGrosz", c.code AS coupon,
+    `SELECT o.id, o.user_id AS "userId", o.status, o.method, o.test, o.email, o.cars, o.list_grosz AS "listGrosz", o.amount_grosz AS "amountGrosz", c.code AS coupon,
             o.period_from::text AS "from", o.period_to::text AS "to", o.p24_order_id AS "p24OrderId", o.paid_at AS "paidAt", o.created_at AS "createdAt",
             o.invoice_nip AS nip, o.invoice_name AS company, o.invoice_address AS address
-     FROM orders o LEFT JOIN coupons c ON c.id = o.coupon_id WHERE o.status IN ('paid','refunded') ORDER BY o.paid_at DESC LIMIT 500`)).rows;
+     FROM orders o LEFT JOIN coupons c ON c.id = o.coupon_id WHERE o.status IN ('paid','refunded') OR (o.method = 'transfer' AND o.status IN ('new','cancelled'))
+     ORDER BY o.status = 'new' DESC, coalesce(o.paid_at, o.created_at) DESC LIMIT 500`)).rows;
   app.get('/api/admin/orders', orders);
+  // Przelew dotarł na konto firmy
+  app.post<{ Params: { id: string } }>('/api/admin/orders/:id/paid', async (req, reply) => {
+    if (!(await markTransferPaid(Number(req.params.id)))) return reply.code(409).send({ error: 'Tego zamówienia nie można oznaczyć jako opłacone' });
+    return orders();
+  });
   app.post<{ Params: { id: string } }>('/api/admin/orders/:id/refunded', async (req, reply) => {
     if (!(await markRefunded(Number(req.params.id)))) return reply.code(409).send({ error: 'Tego zamówienia nie można oznaczyć jako zwrócone' });
     return orders();

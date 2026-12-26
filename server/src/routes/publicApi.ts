@@ -190,7 +190,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   const res = (schema: Record<string, unknown>) => ({ 200: schema, '4xx': S.ErrorBody });
 
   const trialView = (x: Trial) => ({ status: x.status, last_day: x.lastDay, days_left: x.daysLeft, data_paused: x.paused });
-  const accessView = (x: Access) => ({ status: x.status, paid_until: x.paidUntil, days_left: x.daysLeft });
+  const accessView = (x: Access) => ({ status: x.status, paid_until: x.paidUntil, days_left: x.daysLeft, grace_until: x.graceUntil });
 
   // --- Konto i klucz ---
   app.get(`/me`, {

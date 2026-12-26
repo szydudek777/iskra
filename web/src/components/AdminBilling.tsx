@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { fmtDate, zl } from '../format';
 import { useApi } from '../hooks';
 import { t } from '../i18n';
 import { trialDate } from '../trial';
 
-interface Billing { open: boolean; configured: boolean; test: boolean }
+interface Billing { open: boolean; configured: boolean; test: boolean; account: string }
 interface Coupon { id: number; code: string; kind: 'percent' | 'free'; percent: number | null; months: number; validTo: string; maxUses: number; uses: number; active: boolean; expired: boolean; note: string | null }
-interface Order { id: number; status: 'paid' | 'refunded'; test: boolean; email: string; cars: number; listGrosz: number; amountGrosz: number; coupon: string | null;
-  from: string | null; to: string | null; p24OrderId: number | null; paidAt: string; nip: string | null; company: string | null; address: string | null }
+interface Order { id: number; status: 'new' | 'cancelled' | 'paid' | 'refunded'; method: 'p24' | 'transfer'; createdAt: string; test: boolean; email: string; cars: number; listGrosz: number; amountGrosz: number; coupon: string | null;
+  from: string | null; to: string | null; p24OrderId: number | null; paidAt: string | null; nip: string | null; company: string | null; address: string | null }
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
 
@@ -19,6 +19,7 @@ export default function AdminBilling() {
   const orders = useApi<Order[]>('/api/admin/orders');
   const empty = { code: '', kind: 'percent', percent: '20', months: '3', validTo: inDays(60), maxUses: '100', note: '' };
   const [form, setForm] = useState(empty);
+  const [account, setAccount] = useState('');
   const [error, setError] = useState<string | null>(null);
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -26,6 +27,7 @@ export default function AdminBilling() {
     billing.reload(); coupons.reload(); orders.reload();
   };
   const b = billing.data;
+  useEffect(() => { if (b) setAccount(b.account.replace(/^(..)|(....)/g, '$& ').trim()); }, [b?.account]);
   const toggle = () => {
     if (!b!.open && !confirm(t('Włączyć abonament? Klienci zobaczą cennik i kupony, a po uruchomieniu płatności także zamówienie.'))) return;
     run(() => api('/api/admin/billing', { method: 'PUT', body: { open: !b!.open } }));
@@ -47,9 +49,14 @@ export default function AdminBilling() {
       {b && (
         <div className="card">
           <label className="switch-row"><input type="checkbox" checked={b.open} onChange={toggle} />{t('Klienci widzą abonament i kupony')}</label>
-          <p className="muted" style={{ fontSize: 13 }}>{!b.configured ? t('Przelewy24 nie jest jeszcze ustawione na serwerze (P24_* w pliku .env), więc zapłacić się nie da.')
-            : b.test ? t('Przelewy24 działa w trybie testowym. Płatność na niby zrobisz na swoim koncie administratora, klienci jeszcze nie mogą płacić.')
+          <p className="muted" style={{ fontSize: 13 }}>{!b.configured ? t('Przelewy24 nie jest jeszcze ustawione na serwerze (P24_* w pliku .env).')
+            : b.test ? t('Przelewy24 działa w trybie testowym. Płatność na niby zrobisz na swoim koncie administratora, klienci nie mogą jeszcze płacić przez Przelewy24.')
               : t('Przelewy24 przyjmuje prawdziwe płatności.')}</p>
+          <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(() => api('/api/admin/billing', { method: 'PUT', body: { account } })); }}>
+            <label className="field" style={{ width: 340, maxWidth: '100%' }}><span>{t('Konto firmy do przelewów')}</span><input inputMode="numeric" value={account} maxLength={40} placeholder="00 0000 0000 0000 0000 0000 0000" onChange={(e) => setAccount(e.target.value)} /></label>
+            <button type="submit" className="ghost">{t('Zapisz')}</button>
+          </form>
+          <p className="muted" style={{ fontSize: 13 }}>{b.account ? t('Klienci mogą płacić przelewem na to konto. Puste pole wyłącza przelewy.') : t('Bez numeru konta klienci nie mogą płacić przelewem.')}</p>
         </div>
       )}
 
@@ -84,19 +91,25 @@ export default function AdminBilling() {
 
       <h2>{t('Zamówienia')}</h2>
       <div className="card">
-        {!orders.data?.length ? <p className="muted" style={{ margin: 0 }}>{t('Nie ma jeszcze opłaconych zamówień.')}</p> : (
+        {!orders.data?.length ? <p className="muted" style={{ margin: 0 }}>{t('Nie ma jeszcze zamówień.')}</p> : (
           <table className="cards"><thead><tr><th>{t('Zamówienie')}</th><th>{t('Klient')}</th><th>{t('Okres')}</th><th>{t('Kwota')}</th><th>{t('Faktura')}</th><th /></tr></thead><tbody>
             {orders.data.map((o) => (
               <tr key={o.id}>
                 <td className="title"><div>{t('Nr {id}', { id: o.id })}{o.test && <span className="pill" style={{ marginLeft: 8, padding: '2px 8px' }}>{t('testowe')}</span>}</div>
-                  <div className="muted" style={{ fontSize: 13 }}>{fmtDate(o.paidAt)}{o.p24OrderId && ` · P24 ${o.p24OrderId}`}</div></td>
+                  <div className="muted" style={{ fontSize: 13 }}>{fmtDate(o.paidAt ?? o.createdAt)} · {o.method === 'transfer' ? t('przelew') : `P24 ${o.p24OrderId ?? ''}`}</div></td>
                 <td data-label={t('Klient')} style={{ overflowWrap: 'anywhere' }}>{o.email}</td>
                 <td data-label={t('Okres')}>{o.from && o.to ? `${trialDate(o.from)} – ${trialDate(o.to)}` : '—'}</td>
                 <td data-label={t('Kwota')}><b>{zl(o.amountGrosz / 100)}</b>{o.coupon && <span className="muted"> {o.coupon}</span>}</td>
                 <td data-label={t('Faktura')} style={{ whiteSpace: 'normal' }}>{o.nip ? <span style={{ fontSize: 13 }}>{o.company}<br />{o.address}<br />{t('NIP')} {o.nip}</span> : <span className="muted">{t('osoba prywatna')}</span>}</td>
-                <td>{o.status === 'refunded' ? <span className="muted">{t('zwrócone')}</span> : (
+                <td>{o.status === 'new' || o.status === 'cancelled' ? (
+                  <div className="admin-actions">
+                    <span className={o.status === 'new' ? 'pill' : 'muted'} style={{ fontSize: 13 }}>{o.status === 'new' ? t('czeka na przelew') : t('anulowane')}</span>
+                    <button className={o.status === 'new' ? '' : 'ghost'} onClick={() => {
+                      if (confirm(t('Czy {amount} od {email} jest już na koncie firmy? Włączymy opłacony miesiąc i wyślemy potwierdzenie.', { amount: zl(o.amountGrosz / 100), email: o.email }))) run(() => api(`/api/admin/orders/${o.id}/paid`, { method: 'POST' }));
+                    }}>{t('Oznacz jako opłacone')}</button>
+                  </div>) : o.status === 'refunded' ? <span className="muted">{t('zwrócone')}</span> : (
                   <div className="admin-actions"><button className="ghost" onClick={() => {
-                    if (confirm(t('Oznaczyć jako zwrócone? Pieniądze zwracasz osobno, w panelu Przelewy24. Tu skrócimy dostęp klienta o ten okres.'))) run(() => api(`/api/admin/orders/${o.id}/refunded`, { method: 'POST' }));
+                    if (confirm(t('Oznaczyć jako zwrócone? Pieniądze zwracasz osobno, w panelu Przelewy24 albo przelewem. Tu skrócimy dostęp klienta o ten okres.'))) run(() => api(`/api/admin/orders/${o.id}/refunded`, { method: 'POST' }));
                   }}>{t('Oznacz zwrot')}</button></div>)}</td>
               </tr>
             ))}

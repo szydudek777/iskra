@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { query } from '../db.js';
 import { HttpError } from './access.js';
-import { mailConfigured, orderMail, paidMail, trySendMail, type MailLang } from './mail.js';
+import { COMPANY_NAME, COMPANY_ADDRESS, mailConfigured, orderMail, paidMail, transferMail, trySendMail, type MailLang } from './mail.js';
 import { readNotification, registerPayment, verifyPayment } from './p24.js';
-import { extendAccess, getQuote, getSubscription, inTx, listPrice, salesOpen } from './subscription.js';
+import { extendAccess, getQuote, getSubscription, getTransferAccount, inTx, listPrice, salesOpen, startGrace, type PayMethod } from './subscription.js';
 import { refreshPauses } from './trial.js';
 import { validEmail, type User } from './users.js';
 
-/** Zamówienia abonamentu: założenie, płatność w Przelewy24, zwrot i przypomnienia o końcu opłaconego okresu. */
+/** Zamówienia abonamentu: założenie, płatność w Przelewy24 albo przelewem na konto firmy, zwrot i przypomnienia o końcu opłaconego okresu. */
 
 export interface Invoice { nip: string; name: string; address: string }
 
@@ -18,22 +18,45 @@ export function validNip(nip: string): boolean {
   return sum % 11 === Number(nip[9]);
 }
 
-/** Zakłada zamówienie i zwraca adres płatności. amount = kwota, którą klient widział na ekranie. */
-export async function createOrder(user: User, input: { amount: number; invoice: Invoice | null; lang: MailLang }, now = new Date()): Promise<{ id: number; url: string }> {
+/** Tytuł przelewu, po którym administrator rozpoznaje zamówienie. */
+const transferTitle = (id: number, lang: MailLang) => (lang === 'en' ? `Mileva order ${id}` : `Mileva zamówienie ${id}`);
+export const transferDetails = (o: { id: number; amountGrosz: number; account: string }, lang: MailLang) =>
+  ({ recipient: COMPANY_NAME, address: COMPANY_ADDRESS, account: o.account.replace(/^(..)|(....)/g, '$& ').trim(), title: transferTitle(o.id, lang), amountGrosz: o.amountGrosz });
+
+/** Zamówienie czekające na przelew (najwyżej jedno na konto). */
+export async function pendingTransfer(userId: number, lang: MailLang) {
+  const o = (await query<{ id: number; amountGrosz: number; account: string }>(
+    `SELECT id, amount_grosz AS "amountGrosz", transfer_account AS account FROM orders WHERE user_id=$1 AND method='transfer' AND status='new' ORDER BY id DESC LIMIT 1`, [userId])).rows[0];
+  return o ? { id: o.id, ...transferDetails(o, lang) } : null;
+}
+
+export const cancelTransfer = async (userId: number, id: number) =>
+  !!(await query(`UPDATE orders SET status='cancelled' WHERE id=$1 AND user_id=$2 AND method='transfer' AND status='new'`, [id, userId])).rowCount;
+
+/** Zakłada zamówienie i zwraca adres płatności (url = null przy przelewie: dane pokazuje ekran i mail). amount = kwota, którą klient widział na ekranie. */
+export async function createOrder(user: User, input: { amount: number; method: PayMethod; invoice: Invoice | null; lang: MailLang }, now = new Date()): Promise<{ id: number; url: string | null }> {
   const s = await getSubscription(user, now);
-  if (!s.canPay) throw new HttpError(409, 'Płatności nie są jeszcze dostępne');
+  if (!s.methods.includes(input.method)) throw new HttpError(409, 'Płatności nie są jeszcze dostępne');
   if (!validEmail(user.email)) throw new HttpError(409, 'Najpierw ustaw w Ustawieniach swój adres e-mail');
   const q = await getQuote(user.id, now);
   if (!q.cars) throw new HttpError(409, 'Najpierw połącz konto Tesli i dodaj auto');
   if (q.tooEarly) throw new HttpError(409, 'Kolejny miesiąc jest już opłacony');
   if (q.amountGrosz !== input.amount) throw new HttpError(409, 'Cena się zmieniła. Odśwież stronę i sprawdź kwotę.');
+  if (await pendingTransfer(user.id, input.lang)) throw new HttpError(409, 'Masz już zamówienie, które czeka na przelew');
+  const account = input.method === 'transfer' ? await getTransferAccount() : null;
   const sessionId = `mileva-${randomUUID()}`;
   const withCoupon = q.amountGrosz < q.listGrosz;
   const id = (await query<{ id: number }>(
-    `INSERT INTO orders (user_id, session_id, test, email, cars, list_grosz, amount_grosz, coupon_id, invoice_nip, invoice_name, invoice_address)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-    [user.id, sessionId, config.p24.test, user.email, q.cars, q.listGrosz, q.amountGrosz, withCoupon ? q.coupon!.id : null,
+    `INSERT INTO orders (user_id, session_id, method, transfer_account, test, email, cars, list_grosz, amount_grosz, coupon_id, invoice_nip, invoice_name, invoice_address)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+    [user.id, sessionId, input.method, account, input.method === 'p24' && config.p24.test, user.email, q.cars, q.listGrosz, q.amountGrosz, withCoupon ? q.coupon!.id : null,
       input.invoice?.nip ?? null, input.invoice?.name ?? null, input.invoice?.address ?? null])).rows[0].id;
+  if (account) {
+    await startGrace(user.id, now);
+    refreshPauses().catch((e) => console.error('płatność: wznowienie', e));
+    if (mailConfigured()) void trySendMail(user.email, transferMail(input.lang, id, transferDetails({ id, amountGrosz: q.amountGrosz, account }, input.lang), config.publicUrl));
+    return { id, url: null };
+  }
   try {
     const url = await registerPayment({
       sessionId, amount: q.amountGrosz, email: user.email, lang: input.lang,
@@ -56,7 +79,7 @@ export async function handleNotification(body: unknown, now = new Date()): Promi
   const n = readNotification(body);
   if (!n) return 400;
   const o = (await query<{ id: number; status: string; amount_grosz: number }>(
-    'SELECT id, status, amount_grosz FROM orders WHERE session_id=$1 AND test=$2', [n.sessionId, config.p24.test])).rows[0];
+    `SELECT id, status, amount_grosz FROM orders WHERE session_id=$1 AND test=$2 AND method='p24'`, [n.sessionId, config.p24.test])).rows[0];
   if (!o) return 404;
   if (o.status === 'paid' || o.status === 'refunded') return 200;
   if (n.amount !== o.amount_grosz || n.currency !== 'PLN') {
@@ -67,26 +90,38 @@ export async function handleNotification(body: unknown, now = new Date()): Promi
     console.error(`płatność: zamówienie ${o.id}:`, (e as Error).message);
     return 502;
   }
+  await completeOrder(o.id, n.orderId, now);
+  return 200;
+}
+
+/** Wpłata dotarła: zapisuje ją, przedłuża dostęp i wysyła potwierdzenie. false = zamówienie było już opłacone. */
+async function completeOrder(id: number, p24OrderId: number | null, now: Date): Promise<boolean> {
   const paid = await inTx(async (c) => {
-    const r = (await c.query(`SELECT user_id, coupon_id, status FROM orders WHERE id=$1 FOR UPDATE`, [o.id])).rows[0];
+    const r = (await c.query(`SELECT user_id, coupon_id, status, amount_grosz FROM orders WHERE id=$1 FOR UPDATE`, [id])).rows[0];
     if (r.status === 'paid' || r.status === 'refunded') return null;
     // Konto usunięte w trakcie płatności: wpłatę zapisujemy, a administrator zwraca ją w panelu Przelewy24
     const period = r.user_id ? await extendAccess(c, r.user_id, 1, now) : null;
     await c.query(`UPDATE orders SET status='paid', paid_at=$2, p24_order_id=$3, period_from=$4, period_to=$5 WHERE id=$1`,
-      [o.id, now, n.orderId, period?.from ?? null, period?.to ?? null]);
+      [id, now, p24OrderId, period?.from ?? null, period?.to ?? null]);
     if (r.user_id && r.coupon_id) await c.query('UPDATE coupon_uses SET months_left = greatest(months_left - 1, 0) WHERE user_id=$1 AND coupon_id=$2', [r.user_id, r.coupon_id]);
-    return { userId: r.user_id as number | null, period };
+    return { userId: r.user_id as number | null, grosz: r.amount_grosz as number, period };
   });
-  if (!paid) return 200;
-  if (!paid.period) { console.error(`płatność: zamówienie ${o.id} opłacone po usunięciu konta, do zwrotu`); return 200; }
+  if (!paid) return false;
+  if (!paid.period) { console.error(`płatność: zamówienie ${id} opłacone po usunięciu konta, do zwrotu`); return true; }
   // Pieniądze i dostęp są już zapisane: wznowienie danych i mail nie mogą zepsuć odpowiedzi dla Przelewy24
   refreshPauses().catch((e) => console.error('płatność: wznowienie', e));
   const u = (await query<{ email: string; lang: MailLang | null }>('SELECT email, lang FROM users WHERE id=$1', [paid.userId])).rows[0];
-  if (u && mailConfigured()) void trySendMail(u.email, orderMail(u.lang === 'en' ? 'en' : 'pl', { id: o.id, grosz: o.amount_grosz, ...paid.period }, config.publicUrl));
-  return 200;
+  if (u && mailConfigured()) void trySendMail(u.email, orderMail(u.lang === 'en' ? 'en' : 'pl', { id, grosz: paid.grosz, ...paid.period }, config.publicUrl));
+  return true;
 }
 
-/** Zwrot zrobiony w panelu Przelewy24: oznaczamy zamówienie i skracamy opłacony dostęp o jego okres. */
+/** Administrator zobaczył przelew na koncie firmy. Anulowane też można opłacić: przelew mógł już być w drodze. */
+export async function markTransferPaid(id: number, now = new Date()): Promise<boolean> {
+  const ok = (await query(`SELECT 1 FROM orders WHERE id=$1 AND method='transfer' AND status IN ('new','cancelled')`, [id])).rowCount;
+  return !!ok && completeOrder(id, null, now);
+}
+
+/** Zwrot zrobiony w panelu Przelewy24 albo przelewem: oznaczamy zamówienie i skracamy opłacony dostęp o jego okres. */
 export async function markRefunded(id: number): Promise<boolean> {
   const done = await inTx(async (c) => {
     const o = (await c.query(`UPDATE orders SET status='refunded', refunded_at=now() WHERE id=$1 AND status='paid' RETURNING user_id, period_to - period_from + 1 AS days`, [id])).rows[0];
@@ -97,7 +132,7 @@ export async function markRefunded(id: number): Promise<boolean> {
   return done;
 }
 
-const ORDER_COLS = `id, status, test, cars, list_grosz AS "listGrosz", amount_grosz AS "amountGrosz", period_from::text AS "from", period_to::text AS "to", created_at AS "createdAt", paid_at AS "paidAt"`;
+const ORDER_COLS = `id, status, method, test, cars, list_grosz AS "listGrosz", amount_grosz AS "amountGrosz", period_from::text AS "from", period_to::text AS "to", created_at AS "createdAt", paid_at AS "paidAt"`;
 /** Zamówienia konta; porzucone płatności pomijamy. */
 export const userOrders = async (userId: number) =>
   (await query(`SELECT ${ORDER_COLS} FROM orders WHERE user_id=$1 AND status IN ('paid','refunded') ORDER BY paid_at DESC LIMIT 100`, [userId])).rows;
@@ -126,5 +161,6 @@ export async function sendPaidMails(now = new Date()): Promise<number> {
   return sent;
 }
 
-/** Porzucone zamówienia (z danymi do faktury) kasujemy po 30 dniach. */
-export const pruneOrders = () => query(`DELETE FROM orders WHERE status IN ('new','failed') AND created_at < now() - interval '30 days'`);
+/** Nieopłacone zamówienia (z danymi do faktury) kasujemy po 30 dniach, a te z przelewem po 90, bo wpłata może się spóźnić. */
+export const pruneOrders = () => query(
+  `DELETE FROM orders WHERE status IN ('new','failed','cancelled') AND created_at < now() - CASE method WHEN 'transfer' THEN interval '90 days' ELSE interval '30 days' END`);

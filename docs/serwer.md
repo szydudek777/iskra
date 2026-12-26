@@ -190,9 +190,15 @@ Przy innej usłudze sprawdź, czy wymaga wpisu w SPF. Dopisz go do istniejącego
 - strona produktu: `accessUrl` w `site/src/lib/config.ts` na `${APP_URL}/signup` i teksty przycisków,
 - film „Pierwsze kroki”: bez fragmentów o haśle startowym.
 
-## Płatności (Przelewy24)
+## Płatności
 
-Bez `P24_*` w `.env` i bez włącznika w panelu klienci nie widzą abonamentu.
+Klienci widzą abonament dopiero po włączeniu go w *Użytkownicy → Abonament*. Mogą płacić zwykłym przelewem, przez Przelewy24 albo na oba sposoby.
+
+### Przelew na konto firmy
+
+Wpisz numer konta w *Użytkownicy → Abonament → Konto firmy do przelewów*. Zamówienie klienta pojawi się niżej z napisem „czeka na przelew”. Gdy wpłata dotrze (tytuł „Mileva zamówienie” i numer), sprawdź kwotę i kliknij „Oznacz jako opłacone”.
+
+### Przelewy24
 
 1. Test: załóż konto na https://sandbox.przelewy24.pl/panel/rejestracja.php (osobne od prawdziwego). **[VPS]** Wpisz do `.env` `P24_MERCHANT_ID`, `P24_CRC`, `P24_API_KEY` (klucz do raportów) i `P24_MODE=test`, potem uruchom aplikację ponownie (zob. „Aktualizacja aplikacji”).
 2. Na koncie administratora otwórz *menu konta → Abonament* i zapłać na niby. Po powrocie ekran ma pokazać „płatność dotarła”. Potem w *Użytkownicy → Abonament* pojawi się zamówienie z napisem „testowe”. Zobaczysz je tylko Ty: w trybie testowym klienci nie mogą płacić.

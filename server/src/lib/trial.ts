@@ -60,8 +60,8 @@ export async function setExempt(userId: number, exempt: boolean, now = new Date(
 /** Zaznacza konta do wstrzymania i do wznowienia. Od tej chwili ingest i zapytania do Tesli działają już według nowego stanu. */
 export async function markPauses(now = new Date()): Promise<number> {
   const { afterEnd } = await getTrialSettings();
-  // Konto działa dalej, dopóki trwa okres próbny albo opłacony (paid_until, zob. subscription.ts)
-  const want = `($2 AND ${ON_TRIAL} AND coalesce(u.trial_last_day < ${TODAY}, false) AND coalesce(u.paid_until < ${TODAY}, true))`;
+  // Konto działa dalej, dopóki trwa okres próbny, opłacony (paid_until) albo zapas na dojście przelewu (grace_until, zob. subscription.ts)
+  const want = `($2 AND ${ON_TRIAL} AND coalesce(u.trial_last_day < ${TODAY}, false) AND coalesce(greatest(u.paid_until, u.grace_until) < ${TODAY}, true))`;
   return (await query(`UPDATE users u SET paused = ${want}, pause_changed_at = $1, pause_pending = true WHERE u.paused <> ${want}`,
     [now, afterEnd === 'pause'])).rowCount ?? 0;
 }

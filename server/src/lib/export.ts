@@ -22,7 +22,7 @@ const BY_VIN: [string, string][] = [
 const BY_USER: [string, string][] = [
   ['places', 'SELECT name, lat, lon, price_per_kwh FROM places WHERE user_id=$1 ORDER BY id'],
   ['settings', 'SELECT key, value FROM user_settings WHERE user_id=$1 ORDER BY key'],
-  ['orders', `SELECT id, status, test, email, cars, list_grosz, amount_grosz, period_from::text AS period_from, period_to::text AS period_to, p24_order_id,
+  ['orders', `SELECT id, status, method, test, email, cars, list_grosz, amount_grosz, period_from::text AS period_from, period_to::text AS period_to, p24_order_id,
       invoice_nip, invoice_name, invoice_address, consent_at, created_at, paid_at, refunded_at FROM orders WHERE user_id=$1 ORDER BY id`],
   ['coupon', 'SELECT c.code, c.kind, c.percent, c.months, u.months_left, u.used_at FROM coupon_uses u JOIN coupons c ON c.id = u.coupon_id WHERE u.user_id=$1'],
   ['push_devices', 'SELECT user_agent, created_at FROM push_subscriptions WHERE user_id=$1 ORDER BY created_at'],

@@ -12,6 +12,8 @@ export interface MailContent { subject: string; text: string; html?: string; rep
 export const CONTACT_EMAIL = 'contact@mileva-app.com';
 
 /** Spółka prowadząca Milevę (stopka wiadomości, te same dane co na stronie produktu). */
+export const COMPANY_NAME = 'DDK Services Sp. z o.o.';
+export const COMPANY_ADDRESS = 'ul. Browarna 950, 34-382 Wieprz';
 const COMPANY = {
   pl: 'DDK Services Sp. z o.o., ul. Browarna 950, 34-382 Wieprz, KRS 0001084516, NIP 5532588947',
   en: 'DDK Services Sp. z o.o., ul. Browarna 950, 34-382 Wieprz, Poland, KRS 0001084516, VAT ID PL5532588947',
@@ -152,6 +154,23 @@ export function paidMail(lang: MailLang, days: number, lastDay: string, amount: 
       : `You have access to Mileva until ${day}. After that we will stop saving new data from your car, and your history will stay.\n\nThe next month costs ${price}${cheaper}. It starts after the current one, so you lose nothing by paying early.`,
     button: pl ? 'Opłać kolejny miesiąc' : 'Pay for the next month',
     note: pl ? 'Nic nie pobierzemy sami: każdy miesiąc zamawiasz osobno.' : 'We never charge you by ourselves: you order each month separately.',
+  }, `${publicUrl}/subscription`);
+}
+
+/** Zamówienie z przelewem: dane do wpłaty. */
+export function transferMail(lang: MailLang, id: number, d: { recipient: string; address: string; account: string; title: string; amountGrosz: number }, publicUrl: string): MailContent {
+  const price = mailPrice(lang, d.amountGrosz);
+  const terms = lang === 'pl' ? 'https://mileva-app.com/regulamin/' : 'https://mileva-app.com/en/terms/';
+  return render(lang, lang === 'pl' ? {
+    subject: `Zamówienie ${id}: dane do przelewu`,
+    intro: `Dziękujemy za zamówienie miesiąca dostępu do Milevy. Czekamy na przelew ${price} (brutto).\n\nOdbiorca: ${d.recipient}, ${d.address}\n\nNumer konta: ${d.account}\n\nTytuł: ${d.title}\n\nGdy przelew dotrze, włączymy opłacony miesiąc i napiszemy do Ciebie. Zwykle trwa to 1–2 dni robocze.`,
+    button: 'Zobacz zamówienie',
+    note: `Płatność jest jednorazowa i nie odnawia się sama. Zamówienie przyjęto na Twoje żądanie z rozpoczęciem usługi przed upływem 14 dni na odstąpienie. Nieopłacone zamówienie anulujesz w aplikacji. Regulamin i wzór odstąpienia: ${terms}`,
+  } : {
+    subject: `Order ${id}: bank transfer details`,
+    intro: `Thank you for ordering a month of access to Mileva. We are waiting for your transfer of ${price} (VAT included).\n\nRecipient: ${d.recipient}, ${d.address}\n\nAccount number: PL${d.account}\n\nTitle: ${d.title}\n\nOnce the transfer arrives, we will turn on the paid month and write to you. This usually takes 1–2 business days.`,
+    button: 'See the order',
+    note: `This is a one-time payment and it does not renew by itself. We accepted the order at your request to start the service before the 14-day withdrawal period ends. You can cancel an unpaid order in the app. Terms and withdrawal form: ${terms}`,
   }, `${publicUrl}/subscription`);
 }
 

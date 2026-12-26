@@ -7,13 +7,15 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 ### Nowe
 - Abonament (`/subscription`, w menu konta i w Ustawieniach): cena za auta na koncie, kupon, zamówienie miesiąca i historia płatności. Cennik brutto za miesiąc: pierwsze auto 19,90 zł, auta 2–5 po 18,99 zł, od szóstego po 17,99 zł.
 - Płatność jednorazowa przez Przelewy24 (BLIK, karta, przelew). Nie odnawia się sama. Nowy miesiąc zaczyna się po okresie próbnym albo po już opłaconym. Dostęp włączamy dopiero po sprawdzeniu podpisu i potwierdzeniu transakcji w Przelewy24.
+- Zwykły przelew na konto firmy: po zamówieniu klient widzi dane do przelewu i dostaje je mailem, a nieopłacone zamówienie może anulować. Dane zapisujemy jeszcze 3 dni po końcu dostępu, żeby przelew zdążył dojść (raz do czasu zapłaty).
 - Stan „opłacone do dnia”: po tym dniu nowe dane się nie zapisują, a historia zostaje. Wpłata wznawia zbieranie danych.
 - Kupony: rabat procentowy na kolejne opłacone miesiące albo darmowe miesiące. Jeden kupon na konto, darmowe miesiące raz na auto.
 - Maile: potwierdzenie płatności oraz przypomnienia 3 dni i 1 dzień przed końcem opłaconego okresu. Przypomnienia o końcu okresu próbnego podają cenę, gdy klient może już zapłacić.
-- Publiczne API: `GET /api/v1/me` ma nowe pole `subscription` (`status`, `paid_until`, `days_left`).
+- Publiczne API: `GET /api/v1/me` ma nowe pole `subscription` (`status`, `paid_until`, `days_left`, `grace_until`).
 
 ### Administrator
 - Użytkownicy → Abonament: włącznik dla klientów, kupony (kod, rabat lub miesiące, ważność, limit użyć) oraz opłacone zamówienia z danymi do faktury i oznaczaniem zwrotów. Fakturę i sam zwrot pieniędzy robi się poza Milevą.
+- Numer konta firmy wpisuje się w tej samej zakładce. Dopóki jest pusty, klienci nie widzą przelewu. Gdy wpłata dotrze na konto, zamówienie oznacza się jako opłacone.
 - W trybie testowym Przelewy24 zapłacić na niby może tylko administrator, więc klient nie dostanie tak darmowego dostępu.
 
 ### Uwagi

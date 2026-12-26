@@ -177,6 +177,7 @@ export const Subscription = obj({
   status: { type: 'string', enum: ['none', 'active', 'expired'], description: 'none (nic nie opłacono), active (dostęp opłacony), expired (opłacony okres minął)' },
   paid_until: { type: ['string', 'null'], format: 'date', description: 'Ostatni dzień opłaconego dostępu (czas polski), także z darmowych miesięcy z kuponu' },
   days_left: int('Ile dni opłaconego dostępu zostało; 0 = dziś jest ostatni dzień'),
+  grace_until: { type: ['string', 'null'], format: 'date', description: 'Po zamówieniu z przelewem: do kiedy zapisujemy dane mimo braku wpłaty (null = zapas nie działa)' },
 }, 'Opłacony dostęp konta');
 
 export const Notification = obj({

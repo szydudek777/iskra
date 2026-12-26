@@ -43,7 +43,7 @@ export interface Me {
   /** Okres próbny; paused = nowe dane z aut się nie zapisują */
   trial?: { status: 'none' | 'waiting' | 'active' | 'ended'; lastDay: string | null; daysLeft: number | null; paused: boolean };
   /** Abonament: available = ekran abonamentu jest dostępny dla tego konta */
-  subscription?: { available: boolean; status: 'none' | 'active' | 'expired'; paidUntil: string | null; daysLeft: number | null };
+  subscription?: { available: boolean; status: 'none' | 'active' | 'expired'; paidUntil: string | null; daysLeft: number | null; /** Zapas na dojście przelewu */ graceUntil: string | null };
 }
 
 export interface Summary {

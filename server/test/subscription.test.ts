@@ -10,7 +10,7 @@ process.env.SESSION_SECRET ??= 'test';
 const smtp = vi.hoisted(() => ({ sendMail: vi.fn() }));
 vi.mock('nodemailer', () => ({ default: { createTransport: () => smtp } }));
 
-const { discounted, listPrice } = await import('../src/lib/subscription.js');
+const { discounted, listPrice, parseAccount } = await import('../src/lib/subscription.js');
 const { validNip } = await import('../src/lib/orders.js');
 const { trialMail } = await import('../src/lib/mail.js');
 
@@ -21,6 +21,11 @@ describe('cennik', () => {
   it('rabat od sumy, zaokrąglony do grosza', () => {
     expect(discounted(3889, 20)).toBe(3111);
     expect(discounted(1990, 20)).toBe(1592);
+  });
+  it('numer konta z sumą kontrolną', () => {
+    expect(parseAccount('PL32 1020 1234 0000 0000 0000 0042')).toBe('32102012340000000000000042');
+    expect(parseAccount('32102012340000000000000024')).toBeNull();
+    expect(parseAccount('123')).toBeNull();
   });
   it('NIP z cyfrą kontrolną', () => {
     expect(validNip('5532588947')).toBe(true);
@@ -99,20 +104,20 @@ describe.skipIf(!url)('abonament', () => {
 
   it('domyślnie wyłączony; włącza go tylko administrator', async () => {
     await set(ala, -1);
-    expect(await sub()).toMatchObject({ available: false, canPay: false, status: 'none' });
+    expect(await sub()).toMatchObject({ available: false, methods: [], status: 'none' });
     expect((await order(3889)).statusCode).toBe(409);
     expect((await call(cAla, '/api/admin/billing', 'PUT', { open: true })).statusCode).toBe(403);
-    expect((await call(admin, '/api/admin/billing', 'PUT', { open: true })).json()).toEqual({ open: true, configured: true, test: false });
-    expect(await sub()).toMatchObject({ available: true, canPay: true, quote: { cars: 2, listGrosz: 3889, amountGrosz: 3889, coupon: null } });
+    expect((await call(admin, '/api/admin/billing', 'PUT', { open: true })).json()).toEqual({ open: true, configured: true, test: false, account: '' });
+    expect(await sub()).toMatchObject({ available: true, methods: ['p24'], quote: { cars: 2, listGrosz: 3889, amountGrosz: 3889, coupon: null } });
   });
 
   it('w trybie testowym płaci tylko administrator, więc nikt nie dostanie dostępu za darmo', async () => {
     config.p24.test = true;
-    expect(await sub()).toMatchObject({ available: true, canPay: false });
+    expect(await sub()).toMatchObject({ available: true, methods: [] });
     expect((await order(3889)).statusCode).toBe(409);
-    expect(await sub(admin)).toMatchObject({ available: true, canPay: true, test: true });
+    expect(await sub(admin)).toMatchObject({ available: true, methods: ['p24'], test: true });
     config.p24.test = false;
-    expect(await sub(admin)).toMatchObject({ available: false, canPay: false });
+    expect(await sub(admin)).toMatchObject({ available: false, methods: [] });
   });
 
   it('zamówienie: zgody, zgodna kwota, NIP i podpis rejestracji', async () => {
@@ -200,6 +205,54 @@ describe.skipIf(!url)('abonament', () => {
     expect(r.paidUntil).toBe((await db.query(`SELECT ((trial_last_day + 1 + interval '1 month')::date - 1)::text AS d FROM users WHERE id=$1`, [ola])).rows[0].d);
     await db.query('DELETE FROM coupon_uses WHERE user_id=$1', [ola]);
     expect((await redeem('TWORCA', cOla)).json().error).toBe('Ten kod został już wykorzystany');
+  });
+
+  it('przelew: dostępny po wpisaniu konta, 3 dni zapasu raz, dostęp po oznaczeniu wpłaty przez administratora', async () => {
+    const account = '32102012340000000000000042';
+    await db.query('UPDATE users SET grace_until=NULL, trial_exempt=false WHERE id=$1', [ola]);
+    await set(ola, -1);
+    await trial.refreshPauses();
+    const pay = () => order(1990, cOla, { method: 'transfer' });
+    expect((await pay()).statusCode).toBe(409);
+    expect((await call(admin, '/api/admin/billing', 'PUT', { account: '32102012340000000000000043' })).statusCode).toBe(400);
+    expect((await call(admin, '/api/admin/billing', 'PUT', { account: '32 1020 1234 0000 0000 0000 0042' })).json()).toMatchObject({ open: true, account });
+    config.p24.test = true; // zanim ruszy Przelewy24, przelew jest jedyną metodą
+    expect(await sub(cOla)).toMatchObject({ methods: ['transfer'], pending: null });
+    const { id, url: to } = (await pay()).json();
+    expect(to).toBeNull();
+    expect(requests).toHaveLength(0);
+    expect(await sub(cOla)).toMatchObject({ status: 'none', graceUntil: await plus('3 days'),
+      pending: { id, account: '32 1020 1234 0000 0000 0000 0042', title: `Mileva zamówienie ${id}`, amountGrosz: 1990, recipient: 'DDK Services Sp. z o.o.' } });
+    expect(smtp.sendMail.mock.calls[0][0].text).toContain('32 1020 1234 0000 0000 0000 0042');
+    await vi.waitFor(async () => expect((await call(cOla, '/api/me')).json().trial.paused).toBe(false));
+    expect((await pay()).statusCode).toBe(409);
+
+    // Anulowanie i nowe zamówienie nie dają kolejnych dni zapasu
+    await db.query(`UPDATE users SET grace_until = grace_until - 4 WHERE id=$1`, [ola]);
+    expect((await call(cAla, `/api/subscription/orders/${id}/cancel`, 'POST')).statusCode).toBe(404);
+    expect((await call(cOla, `/api/subscription/orders/${id}/cancel`, 'POST')).statusCode).toBe(200);
+    const second = (await pay()).json().id;
+    await trial.refreshPauses();
+    expect(await sub(cOla)).toMatchObject({ graceUntil: null, pending: { id: second } });
+    expect((await call(cOla, '/api/me')).json().trial.paused).toBe(true);
+
+    expect((await call(cOla, `/api/admin/orders/${second}/paid`, 'POST')).statusCode).toBe(403);
+    const list = (await call(admin, `/api/admin/orders/${second}/paid`, 'POST')).json();
+    expect(list.find((o: { id: number }) => o.id === second)).toMatchObject({ status: 'paid', method: 'transfer', from: await plus('0 days') });
+    expect((await call(admin, `/api/admin/orders/${second}/paid`, 'POST')).statusCode).toBe(409);
+    expect(await sub(cOla)).toMatchObject({ status: 'active', pending: null });
+    // Następne zamówienie, złożone przed końcem: zapas liczy się od końca opłaconego okresu
+    await set(ola, -40, 2);
+    const third = (await pay()).json().id;
+    expect((await db.query('SELECT grace_until::text AS d FROM users WHERE id=$1', [ola])).rows[0].d).toBe(await plus('5 days'));
+    expect((await sub(cOla)).graceUntil).toBeNull();
+    // Przelew bywa w drodze, gdy klient anuluje: administrator nadal może go przyjąć
+    await call(cOla, `/api/subscription/orders/${third}/cancel`, 'POST');
+    expect((await call(admin, `/api/admin/orders/${third}/paid`, 'POST')).statusCode).toBe(200);
+    await db.query('DELETE FROM orders WHERE user_id=$1', [ola]);
+    await call(admin, '/api/admin/billing', 'PUT', { account: '' });
+    config.p24.test = false;
+    expect((await sub(cOla)).methods).toEqual(['p24']);
   });
 
   it('przypomnienia przed końcem opłaconego okresu; maile o końcu próby nie idą do osób, które zapłaciły', async () => {

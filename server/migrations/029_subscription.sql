@@ -1,7 +1,9 @@
--- 0.54.0: abonament. Dostęp opłacamy za miesiąc z góry (Przelewy24); płatność nie odnawia się sama.
+-- 0.54.0: abonament. Dostęp opłacamy za miesiąc z góry (Przelewy24 albo przelew na konto firmy); płatność nie odnawia się sama.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS paid_until date;          -- ostatni dzień opłaconego (lub darmowego z kuponu) dostępu, czas polski; null = nic nie opłacono
 ALTER TABLE users ADD COLUMN IF NOT EXISTS paid_mail3_for date;      -- dla jakiego końca poszło przypomnienie „3 dni”
 ALTER TABLE users ADD COLUMN IF NOT EXISTS paid_mail1_for date;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS grace_until date;         -- po zamówieniu z przelewem: do kiedy zbieramy dane bez wpłaty; null = zapas niewykorzystany (wpłata go odnawia)
 
 CREATE TABLE IF NOT EXISTS coupons (
   id          bigserial PRIMARY KEY,
@@ -36,8 +38,10 @@ CREATE TABLE IF NOT EXISTS coupon_free_cars (
 CREATE TABLE IF NOT EXISTS orders (
   id            bigserial PRIMARY KEY,
   user_id       int REFERENCES users(id) ON DELETE SET NULL,
-  session_id    text NOT NULL UNIQUE,                                -- nasz numer transakcji w Przelewy24
-  status        text NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'failed', 'paid', 'refunded')),
+  session_id    text NOT NULL UNIQUE,                                -- nasz numer transakcji (dla Przelewy24)
+  status        text NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'failed', 'cancelled', 'paid', 'refunded')),
+  method        text NOT NULL DEFAULT 'p24' CHECK (method IN ('p24', 'transfer')),
+  transfer_account text,                                             -- numer konta pokazany klientowi przy tym zamówieniu
   test          boolean NOT NULL,                                    -- płatność w trybie testowym (sandbox)
   email         text NOT NULL,
   cars          int NOT NULL,
