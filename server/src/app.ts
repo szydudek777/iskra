@@ -6,6 +6,7 @@ import { config } from './config.js';
 import { HttpError, userVins } from './lib/access.js';
 import { accountRoutes, authRoutes } from './routes/auth.js';
 import { siteRoutes } from './routes/site.js';
+import { p24Routes, subscriptionRoutes } from './routes/billing.js';
 import { adminRoutes } from './routes/admin.js';
 import { apiRoutes } from './routes/api.js';
 import { batteryRoutes } from './routes/battery.js';
@@ -63,6 +64,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   app.get('/healthz', async () => ({ ok: true }));
   await app.register(authRoutes);
   await app.register(siteRoutes);
+  await app.register(p24Routes);
   // Publiczne API dla integracji: klucze API zamiast ciasteczka sesji, własne limity i dokumentacja
   const v1Routes: V1Route[] = [];
   app.decorate('v1Routes', v1Routes);
@@ -89,6 +91,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     await secured.register(featureRoutes);
     await secured.register(superchargerRoutes);
     await secured.register(importRoutes);
+    await secured.register(subscriptionRoutes);
   });
   return app;
 }

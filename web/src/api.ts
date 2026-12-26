@@ -42,6 +42,8 @@ export interface Me {
     locationConsent?: boolean | null };
   /** Okres próbny; paused = nowe dane z aut się nie zapisują */
   trial?: { status: 'none' | 'waiting' | 'active' | 'ended'; lastDay: string | null; daysLeft: number | null; paused: boolean };
+  /** Abonament: available = ekran abonamentu jest dostępny dla tego konta */
+  subscription?: { available: boolean; status: 'none' | 'active' | 'expired'; paidUntil: string | null; daysLeft: number | null };
 }
 
 export interface Summary {

@@ -1,6 +1,7 @@
 import { config } from '../config.js';
 import { query } from '../db.js';
 import { userVins } from './access.js';
+import { getQuote, salesOpen } from './subscription.js';
 import { mailConfigured, trialMail, trySendMail, type MailLang } from './mail.js';
 import { getSetting, setSetting } from './settings.js';
 import { configureTelemetry, removeTelemetry } from './telemetryConfig.js';
@@ -59,7 +60,8 @@ export async function setExempt(userId: number, exempt: boolean, now = new Date(
 /** Zaznacza konta do wstrzymania i do wznowienia. Od tej chwili ingest i zapytania do Tesli działają już według nowego stanu. */
 export async function markPauses(now = new Date()): Promise<number> {
   const { afterEnd } = await getTrialSettings();
-  const want = `($2 AND ${ON_TRIAL} AND coalesce(u.trial_last_day < ${TODAY}, false))`;
+  // Konto działa dalej, dopóki trwa okres próbny albo opłacony (paid_until, zob. subscription.ts)
+  const want = `($2 AND ${ON_TRIAL} AND coalesce(u.trial_last_day < ${TODAY}, false) AND coalesce(u.paid_until < ${TODAY}, true))`;
   return (await query(`UPDATE users u SET paused = ${want}, pause_changed_at = $1, pause_pending = true WHERE u.paused <> ${want}`,
     [now, afterEnd === 'pause'])).rowCount ?? 0;
 }
@@ -108,15 +110,18 @@ export async function sendTrialMails(now = new Date()): Promise<number> {
   const hour = Number(now.toLocaleString('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', hourCycle: 'h23' }));
   if (!mailConfigured() || hour < 9 || hour >= 20) return 0;
   const { afterEnd } = await getTrialSettings();
+  const sales = await salesOpen();
   let sent = 0;
   // Dwa dni przed końcem nadrabiamy pierwsze przypomnienie, gdyby poprzedniego dnia serwer lub poczta nie działały
   for (const [col, from, to] of [['trial_mail3_for', 2, 3], ['trial_mail1_for', 1, 1]] as const) {
     const rows = (await query<{ id: number; email: string; lang: MailLang | null; last_day: string; days: number }>(
       `SELECT u.id, u.email, u.lang, u.trial_last_day::text AS last_day, u.trial_last_day - ${TODAY} AS days FROM users u
-       WHERE ${ON_TRIAL} AND NOT u.disabled AND u.email LIKE '%@%' AND u.trial_last_day - ${TODAY} BETWEEN $2 AND $3 AND u.${col} IS DISTINCT FROM u.trial_last_day`,
+       WHERE ${ON_TRIAL} AND NOT u.disabled AND u.email LIKE '%@%' AND u.trial_last_day - ${TODAY} BETWEEN $2 AND $3 AND u.${col} IS DISTINCT FROM u.trial_last_day
+         AND coalesce(u.paid_until <= u.trial_last_day, true)`,
       [now, from, to])).rows;
     for (const u of rows) {
-      if (!(await trySendMail(u.email, trialMail(u.lang === 'en' ? 'en' : 'pl', u.days, u.last_day, afterEnd, config.publicUrl)))) continue;
+      const price = sales ? (await getQuote(u.id, now)).amountGrosz || null : null;
+      if (!(await trySendMail(u.email, trialMail(u.lang === 'en' ? 'en' : 'pl', u.days, u.last_day, afterEnd, config.publicUrl, price)))) continue;
       await query(`UPDATE users SET ${col}=$2 WHERE id=$1`, [u.id, u.last_day]);
       sent++;
     }
@@ -124,8 +129,8 @@ export async function sendTrialMails(now = new Date()): Promise<number> {
   return sent;
 }
 
-/** Co godzinę: wstrzymanie i wznowienie kont oraz przypomnienia. */
-export function startTrialJobs() {
+/** Co godzinę: wstrzymanie i wznowienie kont oraz przypomnienia; also = dodatkowe zadania (abonament). */
+export function startTrialJobs(also: () => Promise<unknown> = async () => undefined) {
   let busy = false;
   const run = async () => {
     if (busy) return;
@@ -134,6 +139,7 @@ export function startTrialJobs() {
       await markPauses();
       await applyPauses();
       await sendTrialMails();
+      await also();
     } catch (e) { console.error('okres próbny', e); } finally { busy = false; }
   };
   const first = setTimeout(run, 60_000);

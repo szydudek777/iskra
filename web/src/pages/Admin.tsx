@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useApi } from '../hooks';
 import { fmt, fmtDate, zl } from '../format';
+import AdminBilling from '../components/AdminBilling';
 import ApiUsage from '../components/ApiUsage';
 import TeslaBill, { type MonthBill } from '../components/TeslaBill';
 import { plural, t } from '../i18n';
@@ -17,11 +18,14 @@ interface AdminUser {
   api_cost_month_pln: number;
   vehicles: { vin: string; name: string | null; online: boolean | null; updated_at: string | null }[];
   /** Okres próbny: dni do końca (ujemne po końcu, null = nie ruszył); paused = nowe dane się nie zapisują */
+  /** Abonament: ostatni opłacony dzień */
+  paid_until: string | null; paid_active: boolean;
   trial_exempt: boolean; trial_last_day: string | null; trial_days_left: number | null; paused: boolean; pause_pending: boolean;
 }
 
 const TABS = [
   { path: '/admin', label: 'Konta' },
+  { path: '/admin/billing', label: 'Abonament' },
   { path: '/admin/api', label: 'Zapytania do Tesli' },
 ];
 
@@ -29,7 +33,7 @@ const TABS = [
 export default function Admin({ myId }: { myId: number }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const tab = pathname.startsWith('/admin/api') ? '/admin/api' : '/admin';
+  const tab = ['/admin/api', '/admin/billing'].find((x) => pathname.startsWith(x)) ?? '/admin';
   return (
     <>
       <h1>{t('Użytkownicy')}</h1>
@@ -39,7 +43,7 @@ export default function Admin({ myId }: { myId: number }) {
             onClick={() => navigate(x.path)}>{t(x.label)}</button>
         ))}
       </div>
-      {tab === '/admin/api' ? <ApiUsage /> : <Accounts myId={myId} />}
+      {tab === '/admin/api' ? <ApiUsage /> : tab === '/admin/billing' ? <AdminBilling /> : <Accounts myId={myId} />}
     </>
   );
 }
@@ -117,6 +121,7 @@ function TrialCard({ onChange }: { onChange: () => void }) {
 /** Okres próbny konta w tabeli administratora. */
 function trialLabel(u: AdminUser): string {
   if (u.trial_exempt) return t('bez limitu');
+  if (u.paid_active) return t('opłacone do {day}', { day: trialDate(u.paid_until!) });
   if (u.trial_days_left === null || !u.trial_last_day) return t('próbny: czeka na połączenie Tesli');
   if (u.trial_days_left < 0) return u.paused ? t('próbny zakończony {day}, dane wstrzymane', { day: trialDate(u.trial_last_day) }) : t('próbny zakończony {day}', { day: trialDate(u.trial_last_day) });
   return t('próbny do {day}', { day: trialDate(u.trial_last_day) });

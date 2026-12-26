@@ -715,3 +715,6 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
 .import-row { gap: 12px; padding: 10px 0; border-top: 1px solid var(--glass-line); }
 .import-row button { flex: none; }
 .import-card section h3 { margin: 24px 0 12px; }
+
+/* 0.54.0: abonament */
+.text-link { color: var(--c1); text-decoration: underline; }

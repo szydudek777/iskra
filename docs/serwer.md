@@ -190,6 +190,17 @@ Przy innej usłudze sprawdź, czy wymaga wpisu w SPF. Dopisz go do istniejącego
 - strona produktu: `accessUrl` w `site/src/lib/config.ts` na `${APP_URL}/signup` i teksty przycisków,
 - film „Pierwsze kroki”: bez fragmentów o haśle startowym.
 
+## Płatności (Przelewy24)
+
+Bez `P24_*` w `.env` i bez włącznika w panelu klienci nie widzą abonamentu.
+
+1. Test: załóż konto na https://sandbox.przelewy24.pl/panel/rejestracja.php (osobne od prawdziwego). **[VPS]** Wpisz do `.env` `P24_MERCHANT_ID`, `P24_CRC`, `P24_API_KEY` (klucz do raportów) i `P24_MODE=test`, potem uruchom aplikację ponownie (zob. „Aktualizacja aplikacji”).
+2. Na koncie administratora otwórz *menu konta → Abonament* i zapłać na niby. Po powrocie ekran ma pokazać „płatność dotarła”. Potem w *Użytkownicy → Abonament* pojawi się zamówienie z napisem „testowe”. Zobaczysz je tylko Ty: w trybie testowym klienci nie mogą płacić.
+3. Zanim włączysz prawdziwe płatności: umowa z Przelewy24 i zweryfikowana strona, nowy regulamin i cennik na stronie produktu, ustalone faktury i kasa fiskalna.
+4. Wpisz dane prawdziwego konta i `P24_MODE=live`, uruchom aplikację ponownie, włącz *Użytkownicy → Abonament → Klienci widzą abonament i kupony*. Zrób jedną prawdziwą płatność na zwykłym koncie i zwróć ją w panelu Przelewy24.
+
+Przelewy24 wysyła potwierdzenia na `https://<adres aplikacji>/api/p24/status`, więc ten adres musi być dostępny z internetu. Zwrot robi się w panelu Przelewy24, a w Milevie oznacza się go przy zamówieniu, żeby skrócić dostęp.
+
 ## Nowy adres aplikacji i nowa aplikacja w Tesla Developer
 
 Tesla wymaga, żeby auta wysyłały dane na domenę zarejestrowaną dla aplikacji („hostname domain does not match with partner account”). Dlatego nowa domena dostaje drugi odbiornik telemetrii (`telemetry-app`, port 8443), a stary pod `DOMAIN` działa dla aut, które nie są jeszcze przełączone. Stara domena musi do tego czasu wskazywać na serwer.

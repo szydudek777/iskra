@@ -10,6 +10,7 @@ import { PRICE_PLN } from '../lib/pricing.js';
 import { mailConfigured } from '../lib/mail.js';
 import { getSignup, recentSignups, setSignup } from '../lib/signup.js';
 import { extendTrial, getTrialSettings, refreshPauses, setExempt, setTrialSettings } from '../lib/trial.js';
+import { adminBillingRoutes } from './billing.js';
 import { forgetVehicles } from '../ingest.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
 
@@ -19,6 +20,8 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!req.user?.is_admin) return reply.code(403).send({ error: 'Tylko dla administratora' });
   });
 
+  await app.register(adminBillingRoutes);
+
   // Pełna historia zmian (z uwagami technicznymi); użytkownicy mają osobną, CHANGELOG.users.md, wbudowaną w stronę
   app.get('/api/admin/changelog', async () => ({
     markdown: await readFile(new URL('../../../CHANGELOG.md', import.meta.url), 'utf8'),
@@ -27,7 +30,8 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get('/api/admin/users', async () => {
     const rows = (await query<{ api_cost_month_pln: number }>(
     `SELECT u.id, u.email, u.name, u.is_admin, u.disabled, u.must_change_password, u.totp_enabled, u.created_at, u.last_login_at,
-            u.trial_exempt, u.trial_last_day::text AS trial_last_day, u.paused, u.pause_pending,
+            u.trial_exempt, u.trial_last_day::text AS trial_last_day, u.paused, u.pause_pending, u.paid_until::text AS paid_until,
+            coalesce(u.paid_until >= (now() AT TIME ZONE 'Europe/Warsaw')::date, false) AS paid_active,
             u.trial_last_day - (now() AT TIME ZONE 'Europe/Warsaw')::date AS trial_days_left,
             EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_connected,
             (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id) AS api_calls,

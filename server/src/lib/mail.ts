@@ -101,7 +101,9 @@ const TRIAL = {
     tomorrowText: (day: string) => `Jutro, ${day}, jest ostatni dzień Twojego okresu próbnego w Milevie.`,
     pause: 'Potem Mileva przestanie zapisywać nowe dane z auta. Dotychczasowa historia zostaje i nadal możesz ją przeglądać. Chcesz, żeby notowała dalej? Odpisz na tego maila.',
     free: 'Potem nic się nie wyłączy: Mileva działa dalej bezpłatnie, dopóki nie uruchomimy płatności. Napiszemy o tym co najmniej 14 dni wcześniej.',
+    price: (zl: string) => `Potem przestaniemy zapisywać nowe dane z auta, a Twoja historia zostanie. Chcesz, żebyśmy notowali dalej? Opłać kolejny miesiąc: ${zl} za wszystkie Twoje auta.`,
     button: 'Otwórz Milevę',
+    pay: 'Zobacz abonament',
     note: 'Nic nie pobierzemy: nie mamy danych Twojej karty, a abonament nigdy nie zaczyna się sam.',
   },
   en: {
@@ -111,20 +113,63 @@ const TRIAL = {
     tomorrowText: (day: string) => `Tomorrow, ${day}, is the last day of your Mileva trial.`,
     pause: 'After that, Mileva will stop saving new data from your car. Your history so far stays and you can still browse it. Would you like it to keep taking notes? Just reply to this e-mail.',
     free: 'After that, nothing is switched off: Mileva stays free until we launch payments. We will write to you at least 14 days before that.',
+    price: (zl: string) => `After that, we will stop saving new data from your car, and your history so far stays. Would you like us to keep taking notes? Pay for the next month: ${zl} for all your cars.`,
     button: 'Open Mileva',
+    pay: 'See the subscription',
     note: 'We will not charge you: we do not have your card details, and a subscription never starts by itself.',
   },
 };
 
-/** Przypomnienie o końcu okresu próbnego: days = 1 to mail „jutro”, więcej to pierwszy, żartobliwy. lastDay w formacie RRRR-MM-DD. */
-export function trialMail(lang: MailLang, days: number, lastDay: string, afterEnd: 'pause' | 'free', publicUrl: string): MailContent {
+const mailDay = (lang: MailLang, day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const mailPrice = (lang: MailLang, grosz: number) => (lang === 'pl' ? `${(grosz / 100).toFixed(2).replace('.', ',')} zł` : `PLN ${(grosz / 100).toFixed(2)}`);
+
+/**
+ * Przypomnienie o końcu okresu próbnego: days = 1 to mail „jutro”, więcej to pierwszy, żartobliwy. lastDay w formacie RRRR-MM-DD.
+ * price = cena miesiąca w groszach, gdy klient może już zapłacić.
+ */
+export function trialMail(lang: MailLang, days: number, lastDay: string, afterEnd: 'pause' | 'free', publicUrl: string, price: number | null = null): MailContent {
   const m = TRIAL[lang];
-  const day = new Date(`${lastDay}T12:00:00Z`).toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const day = mailDay(lang, lastDay);
+  const pay = afterEnd === 'pause' && price !== null;
   return render(lang, {
     subject: days === 1 ? m.tomorrow : m.soon(days),
-    intro: `${days === 1 ? m.tomorrowText(day) : m.soonText(days, day)}\n\n${m[afterEnd]}`,
-    button: m.button, note: m.note,
-  }, publicUrl);
+    intro: `${days === 1 ? m.tomorrowText(day) : m.soonText(days, day)}\n\n${pay ? m.price(mailPrice(lang, price)) : m[afterEnd]}`,
+    button: pay ? m.pay : m.button, note: m.note,
+  }, pay ? `${publicUrl}/subscription` : publicUrl);
+}
+
+/** Przypomnienie o końcu opłaconego okresu. amount = cena następnego miesiąca, list = cena bez rabatu (w groszach). */
+export function paidMail(lang: MailLang, days: number, lastDay: string, amount: number, list: number, publicUrl: string): MailContent {
+  const day = mailDay(lang, lastDay), price = mailPrice(lang, amount), full = mailPrice(lang, list);
+  const pl = lang === 'pl';
+  const cheaper = amount < list ? (pl ? ` z rabatem (bez niego ${full})` : ` with your discount (${full} without it)`) : '';
+  return render(lang, {
+    subject: days === 1 ? (pl ? 'Jutro kończy się Twój opłacony dostęp do Milevy' : 'Your paid access to Mileva ends tomorrow')
+      : (pl ? `Twój dostęp do Milevy kończy się za ${days} dni` : `Your access to Mileva ends in ${days} days`),
+    intro: pl
+      ? `Dostęp do Milevy masz do ${day}. Potem przestaniemy zapisywać nowe dane z auta, a historia zostanie.\n\nKolejny miesiąc kosztuje ${price}${cheaper}. Zacznie się po obecnym, więc płacąc wcześniej, nic nie tracisz.`
+      : `You have access to Mileva until ${day}. After that we will stop saving new data from your car, and your history will stay.\n\nThe next month costs ${price}${cheaper}. It starts after the current one, so you lose nothing by paying early.`,
+    button: pl ? 'Opłać kolejny miesiąc' : 'Pay for the next month',
+    note: pl ? 'Nic nie pobierzemy sami: każdy miesiąc zamawiasz osobno.' : 'We never charge you by ourselves: you order each month separately.',
+  }, `${publicUrl}/subscription`);
+}
+
+/** Potwierdzenie opłaconego zamówienia (umowa na odległość wymaga potwierdzenia na trwałym nośniku). */
+export function orderMail(lang: MailLang, o: { id: number; grosz: number; from: string; to: string }, publicUrl: string): MailContent {
+  const price = mailPrice(lang, o.grosz), from = mailDay(lang, o.from), to = mailDay(lang, o.to);
+  const terms = lang === 'pl' ? 'https://mileva-app.com/regulamin/' : 'https://mileva-app.com/en/terms/';
+  return render(lang, lang === 'pl' ? {
+    subject: `Dziękujemy za płatność. Zamówienie ${o.id}`,
+    intro: `Twoja płatność ${price} (brutto) dotarła. Dostęp do Milevy masz opłacony od ${from} do ${to}.\n\nPłatność nie odnawia się sama. Przypomnimy Ci mailem przed końcem okresu.`,
+    button: 'Zobacz abonament',
+    note: `Zamówienie przyjęto na Twoje żądanie z rozpoczęciem usługi przed upływem 14 dni na odstąpienie. Od umowy możesz odstąpić w ciągu 14 dni od zamówienia, pisząc na ${CONTACT_EMAIL}; zapłacisz wtedy tylko za wykorzystane dni. Regulamin i wzór odstąpienia: ${terms}`,
+  } : {
+    subject: `Thank you for your payment. Order ${o.id}`,
+    intro: `We have received your payment of ${price} (VAT included). Your access to Mileva is paid from ${from} to ${to}.\n\nThe payment does not renew by itself. We will remind you by e-mail before the period ends.`,
+    button: 'See the subscription',
+    note: `We accepted the order at your request to start the service before the 14-day withdrawal period ends. You can withdraw within 14 days of ordering by writing to ${CONTACT_EMAIL}; you then pay only for the days used. Terms and withdrawal form: ${terms}`,
+  }, `${publicUrl}/subscription`);
 }
 
 /** Pusty wiersz w `intro` zaczyna nowy akapit. */
