@@ -1,6 +1,6 @@
 /**
  * Dane strukturalne schema.org (JSON-LD) dla wyszukiwarek i asystentów AI.
- * Ceny (offers) pochodzą z src/lib/pricing.ts.
+ * Ceny (offers) pochodzą z src/lib/pricing.ts. W obu językach w złotych, bo tylko w nich można dziś zapłacić.
  */
 import { APP_URL, COMPANY, CONTACT_EMAIL, SITE_URL } from './config';
 import { PATHS, type Lang } from './paths';

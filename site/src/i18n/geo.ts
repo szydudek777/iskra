@@ -9,10 +9,13 @@
  * O innych aplikacjach piszemy tylko to, co da się sprawdzić na ich stronach.
  */
 
-import { prices } from '../lib/pricing';
+import { prices, pricesEur } from '../lib/pricing';
 
 const PL = prices('pl');
-const EN = prices('en');
+const EN = pricesEur();
+const EN_PLN = prices('en');
+/** Dopisek do każdej ceny w euro, dopóki aplikacja przyjmuje tylko złotówki. */
+const UNTIL_EUR = `Payments in euro open later; until then you pay in Polish złoty: ${EN_PLN[0]}, ${EN_PLN[1]} and ${EN_PLN[2]} respectively.`;
 
 export interface Faq { q: string; a: string; link?: 'compare' | 'api' | 'price'; }
 export interface Fact { k: string; v: string; }
@@ -44,7 +47,7 @@ export const FACTS: Record<'pl' | 'en', Fact[]> = {
     { k: 'Access to the car', v: 'Read-only. Mileva does not send commands to the car.' },
     { k: 'Your data', v: 'Everyone sees only their own cars. Export or delete your account at any time.' },
     { k: 'Integrations', v: 'REST API v1 available on request after contacting us, e.g. for Home Assistant and spreadsheets.' },
-    { k: 'Pricing model', v: `${EN[0]} a month for the first car, ${EN[1]} for each car from the second to the fifth and ${EN[2]} for each car from the sixth. Prices include VAT. The first 14 days are free, no card needed.` },
+    { k: 'Pricing model', v: `${EN[0]} a month for the first car, ${EN[1]} for each car from the second to the fifth and ${EN[2]} for each car from the sixth. Prices include VAT. ${UNTIL_EUR} The first 14 days are free, no card needed.` },
   ],
 };
 
@@ -86,7 +89,7 @@ export const FAQ_EN: Faq[] = [
   { q: 'Can I download Supercharger invoices in Mileva?', a: 'Yes, if you connect the Supercharger history from your Tesla account. You see the place, energy, price per kWh and amount of every charge, including those from before you added the car to Mileva, and you can download PDF invoices. Tesla does not provide this history to business accounts.' },
   { q: 'Can I bring my history over from Tessie?', a: 'Yes. In Settings you can load drives and charges from CSV files exported from Tessie. You see a preview before anything is saved, duplicates are skipped, and you can undo every import. The files do not contain routes, charging curves or idle periods, so those do not carry over.' },
   { q: 'Can I add more than one car?', a: 'Yes. One account can hold many Tesla vehicles, and you switch between them in one click. You pay per car, and additional cars cost less.' },
-  { q: 'How much does Mileva cost?', a: `${EN[0]} a month for the first car, ${EN[1]} for each car from the second to the fifth and ${EN[2]} for each car from the sixth. Prices include VAT and every feature. The first 14 days are free, with no card needed. We accept payments from 29 January 2027 at the earliest.`, link: 'price' },
+  { q: 'How much does Mileva cost?', a: `${EN[0]} a month for the first car, ${EN[1]} for each car from the second to the fifth and ${EN[2]} for each car from the sixth. Prices include VAT and every feature. ${UNTIL_EUR} The first 14 days are free, with no card needed. We accept payments from 29 January 2027 at the earliest.`, link: 'price' },
   { q: 'Does Mileva have an API for Home Assistant?', a: 'Yes, on request. The REST API v1 gives read access to your data: cars, drives, charging sessions and statistics, and each API key has scopes you choose. Write to us and we will send you access and the documentation, with examples for Home Assistant, curl, JavaScript and Python.', link: 'api' },
   { q: 'How is Mileva different from Tessie, TeslaFi and TeslaMate?', a: 'Mileva focuses on statistics and analytics rather than controlling the car. It runs in the browser, in Polish and English, with costs in PLN, and does not need your own server. Details are on the comparison page.', link: 'compare' },
   { q: 'Where is my data?', a: 'On Mileva\u2019s server. You can export it or delete your account with its history at any time. We erase the data immediately, and it leaves our backups within 14 days at the latest. Location is stored only with your consent.' },
@@ -173,7 +176,7 @@ export const COMPARE: Record<'pl' | 'en', Compare> = {
       { k: 'Costs in PLN and comparison with a combustion car', v: ['Yes, with fuel prices from the EC Oil Bulletin', 'Check with the provider', 'Check with the provider', 'Charging costs you configure', 'Check with the provider'] },
       { k: 'Public API', v: ['On request (REST v1)', 'Yes', 'Check with the provider', 'Data in your database and MQTT', 'Check with the provider'] },
       { k: 'Needs technical skills', v: ['No', 'No', 'No', 'Yes: installing and maintaining a server', 'No'] },
-      { k: 'Pricing model', v: [`Subscription, ${EN[0]} a month, extra cars cost less, 14 days free`, 'Subscription', 'Subscription', 'Free, you pay for your own server', 'Subscription'] },
+      { k: 'Pricing model', v: [`Subscription, ${EN[0]} (for now ${EN_PLN[0]}) a month, extra cars cost less, 14 days free`, 'Subscription', 'Subscription', 'Free, you pay for your own server', 'Subscription'] },
     ],
     asOf: 'As of December 2026, based on the providers\u2019 websites. Prices and features of other apps may change, so check their current websites before you choose. App names belong to their owners.',
     whenK: 'Which to choose',

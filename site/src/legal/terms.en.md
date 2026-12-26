@@ -64,7 +64,7 @@
    2. second to fifth Vehicle: PLN 18.99 each,
    3. from the sixth Vehicle: PLN 17.99 each.
 
-   For example, the fee for three Vehicles is PLN 57.88 per month. The same price list is published at mileva-app.com, and the User sees the total before placing an order.
+   For example, the fee for three Vehicles is PLN 57.88 per month. The same price list is published at mileva-app.com. The euro prices shown in the English version of the website will apply once the Provider makes payment in euro available. Until then the fee is charged in Polish złoty. The User sees the currency and the total before placing an order.
 5. The billing period lasts one month and is paid in advance. It starts when the free period or the previous paid period ends or, if they have already ended, on the day the Provider records the payment. The price depends on the number of Vehicles at the time of the order. A Vehicle added later is covered at no extra charge until the end of the paid period.
 6. The payment is a one-off and does not renew by itself. Before the paid period ends, the Provider sends an e-mail reminder. If the Service introduces automatic renewal, it will work only for a User who expressly turns it on. They can turn it off at any time in the Account settings, and access then lasts until the end of the paid period. A failed automatic charge may be retried for 14 days.
 7. The User sees the available payment methods before placing an order. They may include:
@@ -137,7 +137,7 @@
 1. The Provider may change these Terms for important reasons: a change in the law, in the terms of Tesla or the Payment Operator, in the features of the Service, or for security. It informs Users by e-mail at least 14 days before the change takes effect. A User who does not accept it may end the contract before that date.
 2. Polish law applies. This does not deprive the Consumer of the protection given by mandatory provisions of the country where they habitually reside.
 3. These Terms are available in Polish and English. In case of discrepancies the Polish version prevails, provided this does not infringe Consumer rights.
-4. These Terms apply from 26 December 2026.
+4. These Terms apply from 27 December 2026.
 
 ## Annex 1. Model withdrawal form
 
