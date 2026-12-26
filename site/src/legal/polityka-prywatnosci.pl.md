@@ -26,7 +26,7 @@ Podstawy prawne to art. 6 ust. 1 RODO: lit. a (zgoda), lit. b (umowa), lit. c (o
 | **Powiadomienia mailowe** (tylko gdy je włączysz): wybrane rodzaje, język oraz dziennik wysłanych wiadomości z nazwą auta i treścią, np. o otwartym aucie, poziomie baterii lub zakończonym ładowaniu, bez lokalizacji | Wysyłanie wybranych przez Ciebie powiadomień na adres konta | b | Do usunięcia konta, a dziennik także do usunięcia danych auta |
 | **Powiadomienia w przeglądarce** (obecnie wyłączone, nic tak nie wysyłamy): adres subskrypcji i typ przeglądarki, ustawienia i dziennik z okresu, gdy działały | Możliwość przywrócenia powiadomień na urządzeniach, na których je włączono | f | Do usunięcia konta, a dziennik także do usunięcia danych auta. Na Twoją prośbę usuniemy je wcześniej |
 | **Statystyki zapytań do Tesli:** czas, rodzaj i wynik zapytania, dzienna liczba sygnałów z auta | Kontrola kosztów, które płacimy Tesli, wykrywanie awarii | f | 400 dni; po usunięciu konta bez powiązania z Tobą i z VIN |
-| **Płatności** (od uruchomienia sprzedaży): dane do faktury, historia transakcji, bez danych karty | Rozliczenia i obowiązki podatkowe | b, c | 5 lat od końca roku, w którym minął termin płatności podatku |
+| **Płatności** (od uruchomienia sprzedaży): dane do faktury, zamówienia i historia wpłat, a przy przelewie także imię i nazwisko nadawcy, numer jego rachunku i tytuł przelewu. Danych karty nie zbieramy | Rozliczenia i obowiązki podatkowe | b, c | Opłacone zamówienia: 5 lat od końca roku, w którym minął termin płatności podatku. Nieopłacone: do 90 dni |
 | **Korespondencja:** adres e-mail i treść wiadomości do nas, także z formularza „Poproś o dostęp” (imię i wiadomość są nieobowiązkowe) | Odpowiedzi, zakładanie kont, reklamacje, obrona przed roszczeniami | b, f | Do 3 lat od zakończenia sprawy |
 | **Logi techniczne:** adres IP, czas, wywołany adres bez parametrów, błędy | Bezpieczeństwo i usuwanie awarii | f | Logi aplikacji kasujemy przy jej aktualizacji; pozostałe do usunięcia przy pracach na serwerze, nie dłużej, niż są potrzebne do tego celu |
 | **Kopie zapasowe bazy** | Odtworzenie danych po awarii | f | 14 dni |
@@ -53,7 +53,8 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 | **Tesla, Inc.** i jej spółki | Informację, że łączysz auto z Milevą, oraz nasze zapytania o dane auta | Odrębny administrator; UE i USA |
 | **Tesla** (serwer obrazków auta) | Adres IP Twojej przeglądarki i kody wersji auta, bez VIN | Odrębny administrator; UE i USA |
 | **Zoho** (poczta e-mail i wysyłka wiadomości z aplikacji) | Adres e-mail i treść korespondencji z nami, zgłoszeń z formularza na stronie oraz wiadomości wysyłanych przez Milevę, np. z linkiem do nowego hasła, z powiadomieniem o aucie lub z przypomnieniem o końcu okresu próbnego | Podmiot przetwarzający; centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
-| **Operator płatności** (od uruchomienia sprzedaży) | Dane do płatności | Podamy jego nazwę w tej Polityce przed uruchomieniem sprzedaży |
+| **Bank, który prowadzi nasz rachunek** (gdy płacisz przelewem) | Dane z przelewu: nadawca, numer rachunku, kwota i tytuł | Odrębny administrator; Polska |
+| **Operator płatności** (gdy udostępnimy płatności BLIK lub kartą) | Dane do płatności | Podamy jego nazwę w tej Polityce, zanim udostępnimy te płatności |
 | **Google Ireland Limited** (Google Analytics na mileva-app.com, tylko za Twoją zgodą) | Statystyki odwiedzin strony opisane w §2 i adres IP Twojej przeglądarki, bez danych konta i auta | Podmiot przetwarzający; UE i USA |
 
 1. Do 21 grudnia 2026 r. aplikacja działała na serwerze OVHcloud w Singapurze. Kopia danych z tego dnia pozostaje tam wyłącznie na wypadek awarii po przeprowadzce. Usuniemy ją najpóźniej 4 stycznia 2027 r.
@@ -83,11 +84,11 @@ Aplikacja używa tylko plików niezbędnych do działania i nie ma w niej Google
 2. **Masz też prawo sprzeciwu** wobec przetwarzania opartego na naszym prawnie uzasadnionym interesie.
 3. W Ustawieniach → Prywatność i dane sam pobierzesz swoje dane w jednym pliku, wycofasz zgodę na lokalizację i usuniesz konto. W pozostałych sprawach napisz na contact@mileva-app.com. Odpowiemy w ciągu miesiąca.
 4. Możesz złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych ([uodo.gov.pl](https://uodo.gov.pl)) albo do organu nadzorczego w państwie, w którym mieszkasz.
-5. Usunięcie konta działa od razu: kasujemy konto, auta, całą ich historię, miejsca, ustawienia i klucze API. W statystykach zapytań do Tesli zostaje losowy identyfikator zamiast VIN. Z kopii zapasowych dane znikają najpóźniej po 14 dniach.
+5. Usunięcie konta działa od razu: kasujemy konto, auta, całą ich historię, miejsca, ustawienia i klucze API. Zostają tylko dane opłaconych zamówień, których wymagają przepisy podatkowe. W statystykach zapytań do Tesli zostaje losowy identyfikator zamiast VIN. Z kopii zapasowych dane znikają najpóźniej po 14 dniach.
 
 ## §7. Bezpieczeństwo i zmiany Polityki
 
 1. Dane chronimy m.in. przez szyfrowane połączenie, przechowywanie haseł i kluczy API tylko jako skrótów, szyfrowanie kluczy dostępu do Konta Tesla, logowanie dwuetapowe, blokadę po wielu nieudanych próbach, automatyczne wylogowanie oraz oddzielenie danych użytkowników.
 2. Jeżeli naruszenie ochrony danych może powodować wysokie ryzyko dla Twoich praw, poinformujemy Cię o nim bez zbędnej zwłoki.
 3. Politykę możemy zmienić, np. gdy dodamy funkcję lub dostawcę. O istotnych zmianach poinformujemy e-mailem co najmniej 14 dni wcześniej. Nowy sposób wykorzystania danych, który wymaga zgody, zacznie się dopiero po jej udzieleniu.
-4. Ta wersja obowiązuje od 25 grudnia 2026 r.
+4. Ta wersja obowiązuje od 26 grudnia 2026 r.

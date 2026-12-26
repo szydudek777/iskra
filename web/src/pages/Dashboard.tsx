@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Charge, Drive } from '../api';
+import type { Charge, Drive, Me } from '../api';
 import { useApi } from '../hooks';
 import { useLive, useVehicle, useVinPath, vehicleName } from '../vehicle';
 import GuideVideo from '../components/GuideVideo';
@@ -27,7 +27,7 @@ const today = () => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-export default function Dashboard({ teslaConnected, teslaReconnect, paused }: { teslaConnected: boolean; teslaReconnect?: boolean; paused?: boolean }) {
+export default function Dashboard({ teslaConnected, teslaReconnect, paused, subscription }: { teslaConnected: boolean; teslaReconnect?: boolean; paused?: boolean; subscription?: Me['subscription'] }) {
   const { vehicles, vehicle } = useVehicle();
   const tour = useTour();
   const navigate = useNavigate();
@@ -104,7 +104,16 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused }: { 
 
   return (
     <>
-      {paused && (
+      {paused && subscription?.available && (
+        <div className="card row between" style={{ marginBottom: 16 }}>
+          <div>
+            <b>{subscription.status === 'expired' ? t('Opłacony dostęp się skończył') : t('Okres próbny się skończył')}</b>
+            <p className="muted" style={{ margin: '6px 0 0' }}>{t('Twoja historia zostaje, ale nie zapisujemy nowych danych z auta. Zaczniemy znowu, gdy opłacisz dostęp.')}</p>
+          </div>
+          <Link to="/subscription"><button>{t('Zobacz abonament')}</button></Link>
+        </div>
+      )}
+      {paused && !subscription?.available && (
         <div className="card" style={{ marginBottom: 16 }}>
           <b>{t('Okres próbny się skończył')}</b>
           <p className="muted" style={{ margin: '6px 0 0' }}>{t('Twoja historia zostaje i możesz ją dalej przeglądać, ale nowe dane z auta się nie zapisują. Chcesz korzystać dalej? Napisz do nas:')}{' '}<a href="mailto:contact@mileva-app.com" style={{ color: 'var(--c1)', textDecoration: 'underline' }}>contact@mileva-app.com</a></p>

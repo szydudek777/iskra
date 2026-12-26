@@ -17,7 +17,7 @@ const pl = {
   "h1a": "Cała historia Twojej Tesli",
   "h1b": "w jednym miejscu.",
   "sub": "Statystyki i analizy każdej jazdy, każdego ładowania i każdej złotówki, zbierane automatycznie. Po polsku, w przeglądarce, bez instalowania.",
-  "trialNote": "Niczego nie instalujesz. Działa na komputerze, tablecie i telefonie.",
+  "trialNote": "14 dni za darmo, bez podawania karty. Niczego nie instalujesz. Działa na komputerze, tablecie i telefonie.",
   "probK": "Znasz to?",
   "probT1": "Aplikacja w aucie pokazuje teraz.",
   "probT2": "Mileva pokazuje wszystko, co było.",
@@ -131,7 +131,7 @@ const pl = {
   "steps": [
     {
       "t": "Poproś o dostęp",
-      "d": "Wypełnij krótki formularz, a założymy Ci konto. Pierwsze 14 dni za darmo."
+      "d": "Wypełnij krótki formularz, a założymy Ci konto. Pierwsze 14 dni za darmo, bez podawania karty."
     },
     {
       "t": "Połącz konto Tesla",
@@ -148,7 +148,7 @@ const pl = {
   "apiCta": "Napisz w sprawie API",
   "priceK": "Cennik",
   "priceT": "Płacisz za auto. Kolejne auta taniej.",
-  "priceSub": "Wszystkie funkcje w każdym abonamencie. Pierwsze 14 dni za darmo.",
+  "priceSub": "Pierwsze 14 dni za darmo, bez podawania karty. Płacisz dopiero, gdy zdecydujesz się na abonament.",
   "cars": "Liczba aut",
   "tiers": ["Pierwsze auto", "Auta od 2. do 5., za każde", "Od 6. auta, za każde"],
   "total": "Razem miesięcznie",
@@ -164,7 +164,7 @@ const pl = {
   "faqT": "Najczęstsze pytania",
   "faq": FAQ_PL,
   "ctaT": "Zacznij zbierać historię swojej Tesli",
-  "ctaSub": "14 dni za darmo. Bez instalowania aplikacji.",
+  "ctaSub": "14 dni za darmo, bez podawania karty. Bez instalowania aplikacji.",
   "aboutK": "Mileva w skrócie",
   "aboutT": "Najważniejsze fakty",
   "faqMore": { "compare": "Zobacz porównanie", "api": "Napisz do nas", "price": "Przejdź do cennika" },
@@ -189,7 +189,7 @@ const pl = {
   "menu": "Menu",
   "close": "Zamknij",
   "footNav": "Stopka",
-  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 25 grudnia 2026 r." },
+  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 26 grudnia 2026 r." },
   "legalDesc": {
     "terms": "Zasady korzystania z Milevy: konto, połączenie z Teslą, opłaty, odstąpienie od umowy i reklamacje.",
     "privacy": "Jakie dane zbiera Mileva, po co, jak długo, gdzie są przechowywane i jakie masz prawa."

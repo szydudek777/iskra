@@ -54,6 +54,19 @@ export const config = {
     /** Adres nadawcy; puste = SMTP_USER */
     from: opt('SMTP_FROM', ''),
   },
+  /** Przelewy24 (abonament). Bez numeru sprzedawcy, klucza CRC lub klucza API płatności są wyłączone. */
+  p24: {
+    merchantId: Number(opt('P24_MERCHANT_ID', '') || 0),
+    /** Numer sklepu; puste = numer sprzedawcy */
+    posId: Number(opt('P24_POS_ID', '') || 0),
+    crc: opt('P24_CRC', ''),
+    /** Klucz do API (w panelu Przelewy24: „klucz do raportów”) */
+    apiKey: opt('P24_API_KEY', ''),
+    /** Tryb testowy (sandbox) działa, dopóki nie ustawisz P24_MODE=live */
+    test: opt('P24_MODE', 'test') !== 'live',
+    /** Adres API do testów automatycznych; puste = sandbox albo produkcja według P24_MODE */
+    url: opt('P24_URL', ''),
+  },
   /** Domyślna cena prądu (zł/kWh), gdy ładowanie nie jest w znanym miejscu */
   defaultPricePerKwh: Number(opt('DEFAULT_PRICE_PER_KWH', '1.10')),
   defaultFastPricePerKwh: Number(opt('DEFAULT_FAST_PRICE_PER_KWH', '2.40')),

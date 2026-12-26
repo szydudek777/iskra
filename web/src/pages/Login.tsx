@@ -81,7 +81,7 @@ function useAuthOptions() {
   return opts;
 }
 
-const LEGAL = {
+export const LEGAL = {
   pl: { terms: 'https://mileva-app.com/regulamin/', privacy: 'https://mileva-app.com/polityka-prywatnosci/' },
   en: { terms: 'https://mileva-app.com/en/terms/', privacy: 'https://mileva-app.com/en/privacy/' },
 };

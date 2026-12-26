@@ -14,6 +14,7 @@ import { completeLink, getSignup, readLink, recentSignups, requestReset, request
 import * as twoFactor from '../lib/twofactor.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, giveChargingConsent, hasChargingConsent, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl, WrongTeslaAccount } from '../lib/tesla.js';
 import { syncSuperchargers } from '../lib/superchargers.js';
+import { getAccess, subscriptionVisible } from '../lib/subscription.js';
 import { getTrial, startTrial } from '../lib/trial.js';
 import { query } from '../db.js';
 import { config } from '../config.js';
@@ -155,6 +156,7 @@ export async function authRoutes(app: FastifyInstance) {
       user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password, twoFactor: u.totp_enabled,
         locationConsent: u.location_consent },
       trial: await getTrial(u.id),
+      subscription: { available: await subscriptionVisible(u), ...(await getAccess(u.id)) },
       teslaConnected: await hasTeslaAccount(u.id),
       teslaReconnect: await needsReconnect(u.id),
       teslaConfigured: !!config.tesla.clientId,

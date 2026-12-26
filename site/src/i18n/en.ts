@@ -17,7 +17,7 @@ const en = {
   "h1a": "Your Tesla's whole history",
   "h1b": "in one place.",
   "sub": "Statistics and analytics for every drive, every charge and every cent, collected automatically. In your browser, in English or Polish, nothing to install.",
-  "trialNote": "Nothing to install. Works on desktop, tablet and phone.",
+  "trialNote": "14 days free, no card needed. Nothing to install. Works on desktop, tablet and phone.",
   "probK": "Sound familiar?",
   "probT1": "The car's app shows now.",
   "probT2": "Mileva shows everything that came before.",
@@ -131,7 +131,7 @@ const en = {
   "steps": [
     {
       "t": "Request access",
-      "d": "Fill in a short form and we will create your account. The first 14 days are free."
+      "d": "Fill in a short form and we will create your account. The first 14 days are free, no card needed."
     },
     {
       "t": "Connect your Tesla account",
@@ -148,7 +148,7 @@ const en = {
   "apiCta": "Ask about the API",
   "priceK": "Pricing",
   "priceT": "Pay per car. Extra cars cost less.",
-  "priceSub": "Every feature in every subscription. The first 14 days are free.",
+  "priceSub": "The first 14 days are free, no card needed. You only pay once you decide to subscribe.",
   "cars": "Number of cars",
   "tiers": ["First car", "Cars 2 to 5, each", "From the 6th car, each"],
   "total": "Total per month",
@@ -164,7 +164,7 @@ const en = {
   "faqT": "Frequently asked questions",
   "faq": FAQ_EN,
   "ctaT": "Start building your Tesla's history",
-  "ctaSub": "14 days free. No app to install.",
+  "ctaSub": "14 days free, no card needed. No app to install.",
   "aboutK": "Mileva at a glance",
   "aboutT": "Key facts",
   "faqMore": { "compare": "See the comparison", "api": "Contact us", "price": "Go to pricing" },
@@ -189,7 +189,7 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 25 December 2026." },
+  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 26 December 2026." },
   "legalDesc": {
     "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
     "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."
