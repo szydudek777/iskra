@@ -21,7 +21,8 @@ Wymaga Node 22.23 lub nowszego.
 
 | Plik | Co zawiera |
 |---|---|
-| `src/i18n/pl.ts`, `src/i18n/en.ts` | Wszystkie teksty strony. Ceny (`pFirst`, `pNext`) są puste, więc strona pokazuje „Cenę podamy przed startem sprzedaży”. Po wpisaniu kwot (np. `19,90`) wraca kalkulator. |
+| `src/i18n/pl.ts`, `src/i18n/en.ts` | Wszystkie teksty strony. |
+| `src/lib/pricing.ts` | **Kwoty cennika** dla kalkulatora, FAQ, llms.txt i danych strukturalnych. Te same kwoty są w §5 regulaminu (PL i EN): zmieniaj je razem. |
 | `src/lib/config.ts` | Adres aplikacji (`app.mileva-app.com`), dokumentacji API i e-mail kontaktowy. |
 | `src/lib/brand.ts` | Kształty logo, kopia `web/src/components/brand.ts`. |
 | `src/pages/poradnik/`, `src/lib/guides.ts` | Poradnik (tylko po polsku): artykuły i ich lista (menu, mapa witryny, llms.txt). |
@@ -30,7 +31,7 @@ Wymaga Node 22.23 lub nowszego.
 | `src/components/Home.astro` | Strona główna (wspólna dla PL i EN). |
 | `src/styles/global.css` | Wygląd. |
 | `public/img/` | Zrzuty ekranu. Do podmiany na zrzuty z danych demo przed startem. |
-| `public/calc.js` | Kalkulator ceny za liczbę aut. Gdy kwoty będą liczbami (np. `19,90`), sam policzy sumę. |
+| `public/calc.js` | Kalkulator ceny za liczbę aut według progów z `src/lib/pricing.ts`. |
 | `public/_headers` | Nagłówki bezpieczeństwa (CSP, HSTS) dla Cloudflare Pages. Na VPS te same nagłówki ustawia Caddy (`deploy/caddy/Caddyfile`). |
 
 ## Wdrożenie na VPS (obecny sposób)
