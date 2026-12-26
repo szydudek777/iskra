@@ -14,7 +14,7 @@ const en = {
   "how": "How it works",
   "eyebrow": "An app for Tesla owners",
   "pos": "Your place for Tesla statistics and analytics",
-  "h1a": "Your Tesla's whole history",
+  "h1a": "Your car's whole history",
   "h1b": "in one place.",
   "sub": "Statistics and analytics for every drive, every charge and every cent, collected automatically. In your browser, in English or Polish, nothing to install.",
   "trialNote": "14 days free, no card needed. Nothing to install. Works on desktop, tablet and phone.",

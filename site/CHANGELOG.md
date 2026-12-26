@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.14.2 (26 grudnia 2026)
+
+### Zmiany
+- Nagłówek strony głównej bez nazwy Tesla: „Cała historia Twojego auta w jednym miejscu.” (EN: „Your car's whole history in one place.”).
+
 ## 0.14.1 (26 grudnia 2026)
 
 ### Zmiany
