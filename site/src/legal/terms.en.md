@@ -12,7 +12,7 @@
    5. **Tesla Account** means the User's account in Tesla's systems to which their car is assigned,
    6. **Vehicle** means a Tesla car connected to the Account,
    7. **Tesla API** means the Tesla Fleet API and the Fleet Telemetry service from which the Service obtains Vehicle data,
-   8. **Subscription** means paid, renewable access to the Service for a billing period,
+   8. **Subscription** means paid access to the Service for a billing period,
    9. **Payment Operator** means the entity that handles Subscription payments, named at the time of purchase.
 
 ## §2. Scope of services and technical requirements
@@ -33,8 +33,8 @@
 
 ## §3. Account and connection to the Tesla Account
 
-1. The Provider creates an Account on request sent to contact@mileva-app.com. Before creating it, the Provider refers the person to these Terms and the [Privacy Policy](/en/privacy/).
-2. The contract for the provision of services by electronic means is concluded for an indefinite period when the User first signs in and sets their own password.
+1. The Provider creates an Account on request sent through the form at mileva-app.com or to contact@mileva-app.com. Before creating it, the Provider refers the person to these Terms and the [Privacy Policy](/en/privacy/). When the Service offers sign-up, a person can also create an Account themselves by giving an e-mail address, accepting these Terms and setting a password through a link sent by e-mail.
+2. The contract for the provision of services by electronic means is concluded for an indefinite period when the User sets their own password for the Account.
 3. The User must be an adult with full legal capacity.
 4. The User connects the Account to the Tesla Account on Tesla's sign-in page. The Service never learns the Tesla Account password. It receives only access keys within the scope accepted by the User.
 5. The User connects only Vehicles they are entitled to connect. They inform people who use those Vehicles that the Service collects Vehicle data and, once consent is given, location.
@@ -56,21 +56,32 @@
 
 ## §5. Fees and Subscription
 
-1. Until Subscription sales start, use of the Service is free of charge and the Provider does not collect payment details. During this time a new User has full access for 14 days from connecting the Tesla Account. After that, the Service stops saving new Vehicle data, and the User can still browse and download the history collected so far. The Provider may extend this period free of charge. The limit does not apply to Accounts created before 25 December 2026.
-2. The Provider informs Users by e-mail about the start of sales and the prices at least 14 days in advance. A Subscription never starts by itself: it requires an explicit order with an obligation to pay. Paragraphs 3–9 apply from the day sales start.
-3. A new User may use the Service free of charge for 14 days, once per person. Further use requires a Subscription.
-4. Prices are given in the price list at mileva-app.com and on the order screen. They are gross prices including VAT. The fee depends on the number of Vehicles.
-5. The Subscription renews automatically for the same period until the User turns renewal off. They can do so at any time in the Account settings. Access then lasts until the end of the paid period.
-6. Payments are handled by the Payment Operator. The Provider does not store payment card details. The seller of the Subscription is the Provider, unless it is clearly stated before the order is placed that the Payment Operator is the seller. The User receives a sales document for every payment.
-7. If a payment for the next period fails, it may be retried for 14 days. After that, access to the Service is suspended until the Subscription is paid.
-8. The Provider may change the Subscription price for important reasons: a change in Tesla API fees, in server or payment handling costs, in tax law or in the inflation rate. It informs Users by e-mail at least 30 days in advance.
-9. The new price applies from the first billing period after that date. A User who does not accept it may turn renewal off beforehand at no extra cost.
+1. Until Subscription sales start, use of the Service is free of charge and the Provider does not collect payment details. Sales start on 29 January 2027 at the earliest. Paragraphs 4–10 apply from the day they start.
+2. A new User has full access free of charge for 14 days from connecting the Tesla Account, once per person and without giving card details. The Provider may extend this period free of charge. The limit does not apply to Accounts created before 25 December 2026.
+3. After the free or paid period, the Service stops saving new Vehicle data, and the User can still browse and download the history collected so far. A Subscription never starts by itself: it requires an order placed with a button that clearly states the obligation to pay.
+4. The Subscription price for one month is the sum of the fees for all Vehicles on the Account. These are gross prices including VAT:
+   1. first Vehicle: PLN 19.90,
+   2. second to fifth Vehicle: PLN 18.99 each,
+   3. from the sixth Vehicle: PLN 17.99 each.
+
+   For example, the fee for three Vehicles is PLN 57.88 per month. The same price list is published at mileva-app.com, and the User sees the total before placing an order.
+5. The billing period lasts one month and is paid in advance. It starts when the free period or the previous paid period ends or, if they have already ended, on the day of payment. The price depends on the number of Vehicles at the time of the order. A Vehicle added later is covered at no extra charge until the end of the paid period.
+6. The payment is a one-off and does not renew by itself. Before the paid period ends, the Provider sends an e-mail reminder. If the Service introduces automatic renewal, it will work only for a User who expressly turns it on. They can turn it off at any time in the Account settings, and access then lasts until the end of the paid period. A failed automatic charge may be retried for 14 days.
+7. Payments are handled by the Payment Operator. The User sees the available methods, such as BLIK, card and bank transfer, when ordering. The Provider does not store payment card details. The seller of the Subscription is the Provider. The User receives a sales document for every payment.
+8. The Provider may change the price list for important reasons: a change in Tesla API fees, in server or payment handling costs, in tax law or in the inflation rate. It informs Users by e-mail at least 30 days in advance. The change does not affect periods already paid for.
+9. The new price applies to a User only after they expressly agree to it: by ordering the next period at the new price or, with automatic renewal, by accepting it in the Service. No reply does not mean consent. The Subscription then ends with the paid period, at no extra cost.
+10. The Provider may offer promotional codes. The type and value of the benefit, its duration, the deadline for entering the code and the limit on uses are given together with the code. In addition:
+    1. one code can be used per Account, and codes cannot be combined,
+    2. a percentage discount lowers the total fee for all Vehicles for the stated number of consecutive paid months, after which the list price applies,
+    3. before paying, the User sees the discounted price, the price without the discount and the day the discount ends,
+    4. free months extend access without giving card details, and the same Vehicle can benefit from them once; when they end nothing is charged, and further access requires an order,
+    5. a code cannot be exchanged for money.
 
 ## §6. Right of withdrawal
 
 1. A Consumer may withdraw from the contract for use of the Service and from the Subscription contract within 14 days of its conclusion, without giving a reason.
 2. It is enough to send a statement to contact@mileva-app.com or by post to the Provider's address before that period ends. The template in Annex 1 may be used but is not obligatory. The Provider promptly confirms receipt by e-mail.
-3. If the Consumer expressly requested that the Subscription start before the end of the withdrawal period, they pay for the period up to withdrawal, in proportion to the price. The Provider refunds the rest.
+3. If, when ordering, the Consumer expressly requested that the Subscription start before the end of the withdrawal period, they pay for the period up to withdrawal, in proportion to the price. The Provider refunds the rest.
 4. The refund is made promptly, at the latest within 14 days of receiving the statement, using the same payment method as the Consumer used, unless they agree to another one.
 
 ## §7. Rules of use
@@ -98,7 +109,7 @@
 
 ## §9. Complaints and disputes
 
-1. Complaints may be sent to contact@mileva-app.com or by post to the Provider's address. Please give the Account e-mail address and describe the problem.
+1. Complaints, including those about payments, may be sent to contact@mileva-app.com or by post to the Provider's address. Please give the Account e-mail address and describe the problem.
 2. The Provider replies by e-mail within 14 days of receiving the complaint.
 3. A Consumer may use out-of-court dispute resolution, in particular the help of a municipal or district consumer ombudsman or a provincial inspectorate of the Trade Inspection. Information is available at [uokik.gov.pl](https://uokik.gov.pl).
 
@@ -112,15 +123,15 @@
 1. The User may end the contract at any time and without giving a reason by deleting the Account in the Service settings or by writing to the Provider.
 2. The Provider may terminate the contract for important reasons, in particular if the Service is being closed, with 30 days' notice. It then refunds the fee for the unused Subscription period.
 3. If the User grossly breaches these Terms and does not stop despite a request, the Provider may terminate the contract with immediate effect.
-4. Deleting the Account immediately erases the data of the User and their Vehicles. It disappears from backups within 14 days at the latest. We keep longer only the data required by law. The User can download their data before deleting the Account.
-5. If access was suspended because of non-payment, data is kept for 90 days. The Provider sends an e-mail reminder before deleting it.
+4. Deleting the Account immediately erases the data of the User and their Vehicles. It disappears from backups within 14 days at the latest. We keep longer only the data required by law, such as tax records of paid orders. The User can download their data before deleting the Account.
+5. Not paying for the next period does not end the contract or delete data. The history collected so far remains available until the Account is deleted.
 
 ## §12. Final provisions
 
 1. The Provider may change these Terms for important reasons: a change in the law, in the terms of Tesla or the Payment Operator, in the features of the Service, or for security. It informs Users by e-mail at least 14 days before the change takes effect. A User who does not accept it may end the contract before that date.
 2. Polish law applies. This does not deprive the Consumer of the protection given by mandatory provisions of the country where they habitually reside.
 3. These Terms are available in Polish and English. In case of discrepancies the Polish version prevails, provided this does not infringe Consumer rights.
-4. These Terms apply from 25 December 2026.
+4. These Terms apply from 26 December 2026.
 
 ## Annex 1. Model withdrawal form
 
