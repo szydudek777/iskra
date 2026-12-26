@@ -5,9 +5,14 @@
  * więc zmieniasz je w jednym miejscu.
  *
  * Zasady: „dla właścicieli aut Tesla”, nigdy „aplikacja Tesla”; bez opinii i recenzji;
- * cen nie podajemy, dopóki są szkicem (cennik ma wartości [XX]).
+ * kwoty zawsze z src/lib/pricing.ts.
  * O innych aplikacjach piszemy tylko to, co da się sprawdzić na ich stronach.
  */
+
+import { prices } from '../lib/pricing';
+
+const PL = prices('pl');
+const EN = prices('en');
 
 export interface Faq { q: string; a: string; link?: 'compare' | 'api' | 'price'; }
 export interface Fact { k: string; v: string; }
@@ -28,7 +33,7 @@ export const FACTS: Record<'pl' | 'en', Fact[]> = {
     { k: 'Dostęp do auta', v: 'Tylko odczyt. Mileva nie wysyła komend do auta.' },
     { k: 'Twoje dane', v: 'Każdy widzi tylko swoje auta. Eksport i usunięcie konta w każdej chwili.' },
     { k: 'Integracje', v: 'REST API v1 udostępniane na życzenie, po kontakcie z nami, np. do Home Assistant i arkuszy.' },
-    { k: 'Opłaty', v: 'Abonament miesięczny za każde auto, kolejne auta taniej. Pierwsze 14 dni za darmo.' },
+    { k: 'Opłaty', v: `${PL[0]} miesięcznie za pierwsze auto, ${PL[1]} za każde auto od drugiego do piątego i ${PL[2]} za każde od szóstego. Ceny brutto. Pierwsze 14 dni za darmo.` },
   ],
   en: [
     { k: 'What it is', v: 'A web app for Tesla statistics and analytics: drive and charging history, costs, battery.' },
@@ -39,7 +44,7 @@ export const FACTS: Record<'pl' | 'en', Fact[]> = {
     { k: 'Access to the car', v: 'Read-only. Mileva does not send commands to the car.' },
     { k: 'Your data', v: 'Everyone sees only their own cars. Export or delete your account at any time.' },
     { k: 'Integrations', v: 'REST API v1 available on request after contacting us, e.g. for Home Assistant and spreadsheets.' },
-    { k: 'Pricing model', v: 'Monthly subscription per car, with a discount for additional cars. The first 14 days are free.' },
+    { k: 'Pricing model', v: `${EN[0]} a month for the first car, ${EN[1]} for each car from the second to the fifth and ${EN[2]} for each car from the sixth. Prices include VAT. The first 14 days are free.` },
   ],
 };
 
@@ -57,14 +62,14 @@ export const FAQ_PL: Faq[] = [
   { q: 'Czy w Milevie pobiorę faktury z Superchargerów?', a: 'Tak, jeśli połączysz historię Superchargerów z konta Tesli. Zobaczysz miejsce, energię, cenę za kWh i kwotę każdego ładowania, także sprzed dodania auta do Milevy, i pobierzesz faktury PDF. Tesla nie udostępnia tej historii kontom firmowym.' },
   { q: 'Czy przeniosę historię z Tessie?', a: 'Tak. W Ustawieniach wczytasz jazdy i ładowania z plików CSV wyeksportowanych z Tessie. Przed zapisem zobaczysz podgląd, powtórzenia są pomijane, a każdy import możesz cofnąć. Pliki nie zawierają przebiegu tras, krzywych ładowania ani postojów, więc te dane się nie przeniosą.' },
   { q: 'Czy mogę dodać wiele aut?', a: 'Tak. Na jednym koncie możesz mieć wiele aut Tesla i przełączać się między nimi jednym kliknięciem. Płacisz za każde auto, kolejne auta są tańsze.' },
-  { q: 'Ile kosztuje Mileva?', a: 'Płacisz miesięczny abonament za każde auto, a kolejne auta są tańsze. Wszystkie funkcje są w każdym abonamencie, a pierwsze 14 dni są za darmo. Kwoty podamy w cenniku przed startem sprzedaży.', link: 'price' },
+  { q: 'Ile kosztuje Mileva?', a: `${PL[0]} miesięcznie za pierwsze auto, ${PL[1]} za każde auto od drugiego do piątego i ${PL[2]} za każde od szóstego. To ceny brutto, a wszystkie funkcje są w każdym abonamencie. Pierwsze 14 dni są za darmo, bez podawania karty. Płatności przyjmujemy najwcześniej od 29 stycznia 2027 r.`, link: 'price' },
   { q: 'Czy Mileva ma API do Home Assistant?', a: 'Tak, na życzenie. REST API v1 udostępnia Twoje dane do odczytu: auta, jazdy, ładowania i statystyki, a klucz API ma zakresy, które sam wybierasz. Napisz do nas, a prześlemy dostęp i dokumentację z przykładami dla Home Assistant, curl, JavaScriptu i Pythona.', link: 'api' },
   { q: 'Czym Mileva różni się od Tessie, TeslaFi i TeslaMate?', a: 'Mileva skupia się na statystykach i analizach, a nie na sterowaniu autem. Działa w przeglądarce, po polsku, z kosztami w złotówkach, i nie wymaga własnego serwera. Szczegóły są na stronie porównania.', link: 'compare' },
   { q: 'Gdzie są moje dane?', a: 'Na serwerze Milevy. W każdej chwili pobierzesz eksport albo usuniesz konto razem z historią. Dane kasujemy od razu, a z kopii zapasowych znikają najpóźniej po 14 dniach. Lokalizację zapisujemy tylko za Twoją zgodą.' },
   { q: 'Czy dostanę fakturę VAT?', a: 'Tak, za każdą płatność, także na firmę.' },
   { q: 'Co, jeśli przy ponownym łączeniu zaloguję się na niewłaściwe konto Tesli?', a: 'Mileva to sprawdzi. Jeśli na tym koncie nie ma żadnego z Twoich aut, zobaczysz ostrzeżenie, a poprzednie połączenie zostanie bez zmian.' },
   { q: 'Co jeśli Tesla zmieni zasady dostępu do danych?', a: 'Mileva korzysta z API udostępnianego przez Teslę. Jeśli dostęp zostanie przerwany na dłużej niż 7 dni, zwracamy proporcjonalną część opłaty.' },
-  { q: 'Jak zrezygnować?', a: 'W Ustawieniach, jednym kliknięciem. Abonament działa do końca opłaconego okresu.' },
+  { q: 'Jak zrezygnować?', a: 'Wystarczy nie opłacić kolejnego miesiąca, bo abonament nie odnawia się sam. Dostęp działa do końca opłaconego okresu, a potem nadal możesz przeglądać i pobrać zebraną historię. Konto z danymi usuniesz w Ustawieniach.' },
 ];
 
 export const FAQ_EN: Faq[] = [
@@ -81,14 +86,14 @@ export const FAQ_EN: Faq[] = [
   { q: 'Can I download Supercharger invoices in Mileva?', a: 'Yes, if you connect the Supercharger history from your Tesla account. You see the place, energy, price per kWh and amount of every charge, including those from before you added the car to Mileva, and you can download PDF invoices. Tesla does not provide this history to business accounts.' },
   { q: 'Can I bring my history over from Tessie?', a: 'Yes. In Settings you can load drives and charges from CSV files exported from Tessie. You see a preview before anything is saved, duplicates are skipped, and you can undo every import. The files do not contain routes, charging curves or idle periods, so those do not carry over.' },
   { q: 'Can I add more than one car?', a: 'Yes. One account can hold many Tesla vehicles, and you switch between them in one click. You pay per car, and additional cars cost less.' },
-  { q: 'How much does Mileva cost?', a: 'You pay a monthly subscription per car, and additional cars cost less. Every plan includes all features, and the first 14 days are free. We will publish the amounts in the pricing section before sales start.', link: 'price' },
+  { q: 'How much does Mileva cost?', a: `${EN[0]} a month for the first car, ${EN[1]} for each car from the second to the fifth and ${EN[2]} for each car from the sixth. Prices include VAT and every feature. The first 14 days are free, with no card needed. We accept payments from 29 January 2027 at the earliest.`, link: 'price' },
   { q: 'Does Mileva have an API for Home Assistant?', a: 'Yes, on request. The REST API v1 gives read access to your data: cars, drives, charging sessions and statistics, and each API key has scopes you choose. Write to us and we will send you access and the documentation, with examples for Home Assistant, curl, JavaScript and Python.', link: 'api' },
   { q: 'How is Mileva different from Tessie, TeslaFi and TeslaMate?', a: 'Mileva focuses on statistics and analytics rather than controlling the car. It runs in the browser, in Polish and English, with costs in PLN, and does not need your own server. Details are on the comparison page.', link: 'compare' },
   { q: 'Where is my data?', a: 'On Mileva\u2019s server. You can export it or delete your account with its history at any time. We erase the data immediately, and it leaves our backups within 14 days at the latest. Location is stored only with your consent.' },
   { q: 'Will I get a VAT invoice?', a: 'Yes, for every payment, including for companies.' },
   { q: 'What if I reconnect with the wrong Tesla account?', a: 'Mileva checks for that. If the account has none of your cars, you see a warning and the previous connection stays in place.' },
   { q: 'What if Tesla changes the rules for data access?', a: 'Mileva uses the API Tesla provides. If access is interrupted for more than 7 days, we refund a pro-rata part of your fee.' },
-  { q: 'How do I cancel?', a: 'In Settings, in one click. Your subscription runs until the end of the paid period.' },
+  { q: 'How do I cancel?', a: 'Simply do not pay for the next month, because the subscription does not renew by itself. It runs until the end of the paid period, and afterwards you can still browse and download your history. You can delete your account and data in Settings.' },
 ];
 
 /**
@@ -131,7 +136,7 @@ export const COMPARE: Record<'pl' | 'en', Compare> = {
       { k: 'Koszty w złotówkach i porównanie z autem spalinowym', v: ['Tak, z cenami paliwa z Biuletynu Naftowego KE', 'Sprawdź u producenta', 'Sprawdź u producenta', 'Koszty ładowań do ustawienia', 'Sprawdź u producenta'] },
       { k: 'Publiczne API', v: ['Na życzenie (REST v1)', 'Tak', 'Sprawdź u producenta', 'Dane w Twojej bazie i MQTT', 'Sprawdź u producenta'] },
       { k: 'Wymaga wiedzy technicznej', v: ['Nie', 'Nie', 'Nie', 'Tak: instalacja i utrzymanie serwera', 'Nie'] },
-      { k: 'Model płatności', v: ['Abonament za auto, 14 dni za darmo', 'Abonament', 'Abonament', 'Darmowy, płacisz za własny serwer', 'Abonament'] },
+      { k: 'Model płatności', v: [`Abonament ${PL[0]} miesięcznie, kolejne auta taniej, 14 dni za darmo`, 'Abonament', 'Abonament', 'Darmowy, płacisz za własny serwer', 'Abonament'] },
     ],
     asOf: 'Stan na grudzień 2026, na podstawie stron producentów. Ceny i funkcje innych aplikacji mogą się zmienić, więc przed wyborem sprawdź ich aktualne strony. Nazwy aplikacji należą do ich właścicieli.',
     whenK: 'Co wybrać',
@@ -168,7 +173,7 @@ export const COMPARE: Record<'pl' | 'en', Compare> = {
       { k: 'Costs in PLN and comparison with a combustion car', v: ['Yes, with fuel prices from the EC Oil Bulletin', 'Check with the provider', 'Check with the provider', 'Charging costs you configure', 'Check with the provider'] },
       { k: 'Public API', v: ['On request (REST v1)', 'Yes', 'Check with the provider', 'Data in your database and MQTT', 'Check with the provider'] },
       { k: 'Needs technical skills', v: ['No', 'No', 'No', 'Yes: installing and maintaining a server', 'No'] },
-      { k: 'Pricing model', v: ['Subscription per car, 14 days free', 'Subscription', 'Subscription', 'Free, you pay for your own server', 'Subscription'] },
+      { k: 'Pricing model', v: [`Subscription, ${EN[0]} a month, extra cars cost less, 14 days free`, 'Subscription', 'Subscription', 'Free, you pay for your own server', 'Subscription'] },
     ],
     asOf: 'As of December 2026, based on the providers\u2019 websites. Prices and features of other apps may change, so check their current websites before you choose. App names belong to their owners.',
     whenK: 'Which to choose',

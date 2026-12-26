@@ -1,9 +1,10 @@
 /**
  * Dane strukturalne schema.org (JSON-LD) dla wyszukiwarek i asystentów AI.
- * Ceny (offers) dopiszemy, gdy cennik przestanie być szkicem.
+ * Ceny (offers) pochodzą z src/lib/pricing.ts.
  */
 import { APP_URL, COMPANY, CONTACT_EMAIL, SITE_URL } from './config';
 import { PATHS, type Lang } from './paths';
+import { SALES_FROM, TIERS } from './pricing';
 import { DEFINITION, FAQ_PL, FAQ_EN } from '../i18n/geo';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
@@ -48,6 +49,15 @@ export function appNode(lang: Lang) {
     audience: { '@type': 'Audience', audienceType: lang === 'pl' ? 'Właściciele aut Tesla' : 'Tesla owners', geographicArea: { '@type': 'Place', name: 'Europe' } },
     featureList: [...t.pillars.flatMap((p) => p.p), ...t.extras.map((e) => e.t)],
     isAccessibleForFree: false,
+    offers: {
+      '@type': 'Offer', url: `${abs(PATHS[lang].home)}#cennik`, price: TIERS[0].price.toFixed(2), priceCurrency: 'PLN', validFrom: SALES_FROM,
+      seller: { '@id': ORG_ID },
+      priceSpecification: TIERS.map((t, i) => ({
+        '@type': 'UnitPriceSpecification', price: t.price.toFixed(2), priceCurrency: 'PLN', valueAddedTaxIncluded: true,
+        unitText: lang === 'pl' ? 'auto za miesiąc' : 'car per month',
+        eligibleQuantity: { '@type': 'QuantitativeValue', minValue: t.from, ...(TIERS[i + 1] ? { maxValue: TIERS[i + 1].from - 1 } : {}) },
+      })),
+    },
     publisher: { '@id': ORG_ID },
   };
 }

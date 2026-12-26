@@ -2,6 +2,19 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.14.0 (26 grudnia 2026)
+
+### Nowe
+- Cennik (PL i EN): 19,90 zł za pierwsze auto, 18,99 zł za auta 2–5, 17,99 zł od szóstego, brutto za miesiąc, z kalkulatorem do 10 aut. Kwoty są też w FAQ, faktach, porównaniu, llms.txt i danych strukturalnych, wszystkie z `src/lib/pricing.ts`.
+
+### Zmiany
+- Regulamin (PL i EN), obowiązuje od 26 grudnia 2026 r.: cennik, płatność za miesiąc z góry bez automatycznego odnawiania, kody promocyjne, samodzielna rejestracja, zmiana ceny tylko za wyraźną zgodą, historia zostaje po braku płatności.
+- FAQ „Jak zrezygnować?”: abonament nie odnawia się sam.
+
+### Uwagi
+- Przyciski nadal prowadzą do formularza „Poproś o dostęp”. Rejestracja rusza 15 stycznia, płatności najwcześniej 29 stycznia 2027 r.
+- Przed sprzedażą brakuje jeszcze: telefonu kontaktowego, nazwy operatora płatności w regulaminie i polityce oraz znaków płatności w stopce.
+
 ## 0.13.3 (26 grudnia 2026)
 
 ### Zmiany

@@ -12,7 +12,7 @@
    5. **Konto Tesla** – konto Użytkownika w systemach Tesli, do którego przypisany jest jego samochód,
    6. **Pojazd** – samochód marki Tesla połączony z Kontem,
    7. **API Tesli** – interfejs Tesla Fleet API i usługa Fleet Telemetry, z których Serwis pobiera dane Pojazdu,
-   8. **Subskrypcja** – odpłatny, odnawialny dostęp do Serwisu na okres rozliczeniowy,
+   8. **Subskrypcja** – odpłatny dostęp do Serwisu na okres rozliczeniowy,
    9. **Operator Płatności** – podmiot obsługujący płatności za Subskrypcję, wskazany przy zakupie.
 
 ## §2. Zakres usług i wymagania techniczne
@@ -33,8 +33,8 @@
 
 ## §3. Konto i połączenie z Kontem Tesla
 
-1. Konto zakłada Usługodawca na prośbę wysłaną na adres contact@mileva-app.com. Przed założeniem Konta wskazuje osobie zainteresowanej ten Regulamin i [Politykę prywatności](/polityka-prywatnosci/).
-2. Umowa o świadczenie usług drogą elektroniczną zostaje zawarta na czas nieoznaczony z chwilą pierwszego zalogowania i ustawienia własnego hasła.
+1. Konto zakłada Usługodawca na prośbę wysłaną przez formularz na stronie mileva-app.com lub na adres contact@mileva-app.com. Przed założeniem Konta wskazuje osobie zainteresowanej ten Regulamin i [Politykę prywatności](/polityka-prywatnosci/). Gdy Serwis udostępnia rejestrację, Konto można też założyć samodzielnie: trzeba podać adres e-mail, zaakceptować Regulamin i ustawić hasło przez link wysłany e-mailem.
+2. Umowa o świadczenie usług drogą elektroniczną zostaje zawarta na czas nieoznaczony z chwilą ustawienia własnego hasła do Konta.
 3. Użytkownikiem może być osoba pełnoletnia, mająca pełną zdolność do czynności prawnych.
 4. Użytkownik łączy Konto z Kontem Tesla na stronie logowania Tesli. Serwis nie poznaje hasła do Konta Tesla. Otrzymuje tylko klucze dostępu w zakresie zaakceptowanym przez Użytkownika.
 5. Użytkownik łączy z Kontem wyłącznie Pojazdy, do których ma prawo. Informuje osoby korzystające z tych Pojazdów, że Serwis zbiera ich dane, a po wyrażeniu zgody także lokalizację.
@@ -56,21 +56,32 @@
 
 ## §5. Opłaty i Subskrypcja
 
-1. Do dnia uruchomienia sprzedaży Subskrypcji korzystanie z Serwisu jest bezpłatne, a Usługodawca nie zbiera danych do płatności. Nowy Użytkownik ma w tym czasie pełny dostęp przez 14 dni od połączenia Konta Tesla. Potem Serwis przestaje zapisywać nowe dane Pojazdów, a Użytkownik nadal może przeglądać i pobrać zebraną historię. Usługodawca może bezpłatnie przedłużyć ten okres. Ograniczenie nie dotyczy Kont założonych przed 25 grudnia 2026 r.
-2. O uruchomieniu sprzedaży i cenach Usługodawca informuje Użytkowników e-mailem co najmniej 14 dni wcześniej. Subskrypcja nigdy nie zaczyna się sama: wymaga wyraźnego zamówienia z obowiązkiem zapłaty. Postanowienia ust. 3–9 stosuje się od dnia uruchomienia sprzedaży.
-3. Nowy Użytkownik może korzystać z Serwisu bezpłatnie przez 14 dni, raz na osobę. Dalsze korzystanie wymaga Subskrypcji.
-4. Ceny podaje cennik na stronie mileva-app.com i ekran zamówienia. Są to ceny brutto, z podatkiem VAT. Opłata zależy od liczby Pojazdów.
-5. Subskrypcja odnawia się automatycznie na kolejny taki sam okres, dopóki Użytkownik nie wyłączy odnowienia. Może to zrobić w każdej chwili w ustawieniach Konta. Dostęp trwa wtedy do końca opłaconego okresu.
-6. Płatności obsługuje Operator Płatności. Usługodawca nie przechowuje danych kart płatniczych. Sprzedawcą Subskrypcji jest Usługodawca, chyba że przed złożeniem zamówienia wyraźnie wskazano, że jest nim Operator Płatności. Użytkownik otrzymuje dokument sprzedaży do każdej płatności.
-7. Jeżeli płatność za kolejny okres się nie powiedzie, może być ponawiana przez 14 dni. Potem dostęp do Serwisu zostaje wstrzymany do czasu opłacenia Subskrypcji.
-8. Usługodawca może zmienić cenę Subskrypcji z ważnych przyczyn: zmiany opłat za API Tesli, kosztów serwerów lub obsługi płatności, zmiany przepisów podatkowych albo wskaźnika inflacji. Informuje o tym e-mailem co najmniej 30 dni wcześniej.
-9. Nowa cena obowiązuje od pierwszego okresu rozliczeniowego po tym terminie. Użytkownik, który jej nie akceptuje, może wcześniej wyłączyć odnowienie bez dodatkowych kosztów.
+1. Do dnia uruchomienia sprzedaży Subskrypcji korzystanie z Serwisu jest bezpłatne, a Usługodawca nie zbiera danych do płatności. Sprzedaż rusza nie wcześniej niż 29 stycznia 2027 r. Ust. 4–10 stosuje się od dnia jej uruchomienia.
+2. Nowy Użytkownik ma pełny, bezpłatny dostęp przez 14 dni od połączenia Konta Tesla, raz na osobę i bez podawania danych karty. Usługodawca może bezpłatnie przedłużyć ten okres. Ograniczenie nie dotyczy Kont założonych przed 25 grudnia 2026 r.
+3. Po okresie bezpłatnym lub opłaconym Serwis przestaje zapisywać nowe dane Pojazdów, a Użytkownik nadal może przeglądać i pobrać zebraną historię. Subskrypcja nigdy nie zaczyna się sama: wymaga zamówienia złożonego przyciskiem, który wyraźnie wskazuje na obowiązek zapłaty.
+4. Cena Subskrypcji za jeden miesiąc jest sumą opłat za wszystkie Pojazdy na Koncie. Są to ceny brutto, z podatkiem VAT:
+   1. pierwszy Pojazd: 19,90 zł,
+   2. od drugiego do piątego Pojazdu: 18,99 zł za każdy,
+   3. od szóstego Pojazdu: 17,99 zł za każdy.
+
+   Na przykład za trzy Pojazdy opłata wynosi 57,88 zł miesięcznie. Ten sam cennik jest na stronie mileva-app.com, a łączną kwotę Użytkownik widzi przed złożeniem zamówienia.
+5. Okres rozliczeniowy trwa miesiąc i jest opłacany z góry. Zaczyna się po zakończeniu okresu bezpłatnego lub poprzedniego opłaconego okresu, a jeżeli już się one skończyły, w dniu płatności. Cena zależy od liczby Pojazdów w chwili zamówienia. Pojazd dodany później jest objęty Subskrypcją bez dopłaty do końca opłaconego okresu.
+6. Płatność jest jednorazowa i nie odnawia się sama. Przed końcem opłaconego okresu Usługodawca wysyła przypomnienie e-mailem. Jeżeli Serwis udostępni automatyczne odnawianie, będzie ono działać tylko u Użytkownika, który wyraźnie je włączy. Może je wyłączyć w każdej chwili w ustawieniach Konta, a dostęp trwa wtedy do końca opłaconego okresu. Nieudane automatyczne obciążenie może być ponawiane przez 14 dni.
+7. Płatności obsługuje Operator Płatności. Dostępne metody, np. BLIK, kartę i przelew, Użytkownik widzi przy zamówieniu. Usługodawca nie przechowuje danych kart płatniczych. Sprzedawcą Subskrypcji jest Usługodawca. Użytkownik otrzymuje dokument sprzedaży do każdej płatności.
+8. Usługodawca może zmienić cennik z ważnych przyczyn: zmiany opłat za API Tesli, kosztów serwerów lub obsługi płatności, zmiany przepisów podatkowych albo wskaźnika inflacji. Informuje o tym e-mailem co najmniej 30 dni wcześniej. Zmiana nie dotyczy okresów już opłaconych.
+9. Nowa cena obowiązuje Użytkownika dopiero po jego wyraźnej zgodzie: gdy zamówi kolejny okres po nowej cenie, a przy automatycznym odnawianiu, gdy zaakceptuje ją w Serwisie. Brak odpowiedzi nie oznacza zgody. Subskrypcja kończy się wtedy z upływem opłaconego okresu, bez dodatkowych kosztów.
+10. Usługodawca może udostępniać kody promocyjne. Rodzaj i wysokość korzyści, czas jej trwania, termin wpisania kodu i limit użyć podaje razem z kodem. Ponadto:
+    1. na jednym Koncie można użyć jednego kodu, a kody nie łączą się ze sobą,
+    2. rabat procentowy obniża łączną opłatę za wszystkie Pojazdy przez podaną liczbę kolejnych opłaconych miesięcy, a potem obowiązuje cena z cennika,
+    3. przed zapłatą Użytkownik widzi cenę z rabatem, cenę bez rabatu i dzień, w którym rabat się kończy,
+    4. bezpłatne miesiące przedłużają dostęp bez podawania danych karty, a ten sam Pojazd może z nich skorzystać raz; po ich upływie nic nie jest pobierane, a dalszy dostęp wymaga zamówienia,
+    5. kodu nie można wymienić na pieniądze.
 
 ## §6. Prawo odstąpienia od umowy
 
 1. Konsument może odstąpić od umowy o korzystanie z Serwisu oraz od umowy Subskrypcji w ciągu 14 dni od jej zawarcia, bez podawania przyczyny.
 2. Wystarczy wysłać oświadczenie na adres contact@mileva-app.com albo listem na adres Usługodawcy przed upływem tego terminu. Można użyć wzoru z załącznika nr 1, ale nie jest to obowiązkowe. Usługodawca niezwłocznie potwierdza e-mailem otrzymanie oświadczenia.
-3. Jeżeli Konsument wyraźnie zażądał rozpoczęcia Subskrypcji przed upływem terminu na odstąpienie, płaci za okres do chwili odstąpienia, proporcjonalnie do ceny. Resztę opłaty Usługodawca zwraca.
+3. Jeżeli Konsument przy zamówieniu wyraźnie zażądał rozpoczęcia Subskrypcji przed upływem terminu na odstąpienie, płaci za okres do chwili odstąpienia, proporcjonalnie do ceny. Resztę opłaty Usługodawca zwraca.
 4. Zwrot następuje niezwłocznie, najpóźniej w ciągu 14 dni od otrzymania oświadczenia, tym samym sposobem płatności, którego użył Konsument, chyba że zgodzi się on na inny.
 
 ## §7. Zasady korzystania
@@ -98,7 +109,7 @@
 
 ## §9. Reklamacje i spory
 
-1. Reklamację można wysłać na adres contact@mileva-app.com albo listem na adres Usługodawcy. Prosimy podać adres e-mail Konta i opis problemu.
+1. Reklamację, także dotyczącą płatności, można wysłać na adres contact@mileva-app.com albo listem na adres Usługodawcy. Prosimy podać adres e-mail Konta i opis problemu.
 2. Usługodawca odpowiada e-mailem w ciągu 14 dni od otrzymania reklamacji.
 3. Konsument może skorzystać z pozasądowych sposobów rozwiązywania sporów, w szczególności z pomocy miejskiego lub powiatowego rzecznika konsumentów albo wojewódzkiego inspektoratu Inspekcji Handlowej. Informacje są na stronie [uokik.gov.pl](https://uokik.gov.pl).
 
@@ -112,15 +123,15 @@
 1. Użytkownik może w każdej chwili i bez podania przyczyny rozwiązać umowę, usuwając Konto w ustawieniach Serwisu lub pisząc do Usługodawcy.
 2. Usługodawca może wypowiedzieć umowę z ważnych przyczyn, w szczególności gdy kończy działanie Serwisu, z zachowaniem 30-dniowego terminu. Zwraca wtedy opłatę za niewykorzystany okres Subskrypcji.
 3. Jeżeli Użytkownik rażąco narusza Regulamin i nie przestaje mimo wezwania, Usługodawca może wypowiedzieć umowę ze skutkiem natychmiastowym.
-4. Usunięcie Konta kasuje od razu dane Użytkownika i jego Pojazdów. Z kopii zapasowych znikają one najpóźniej po 14 dniach. Dłużej przechowujemy tylko dane, których wymagają przepisy. Przed usunięciem Konta Użytkownik może pobrać swoje dane.
-5. Jeżeli dostęp został wstrzymany z powodu braku płatności, dane są przechowywane przez 90 dni. Przed ich usunięciem Usługodawca wysyła przypomnienie e-mailem.
+4. Usunięcie Konta kasuje od razu dane Użytkownika i jego Pojazdów. Z kopii zapasowych znikają one najpóźniej po 14 dniach. Dłużej przechowujemy tylko dane, których wymagają przepisy, np. podatkowe dane opłaconych zamówień. Przed usunięciem Konta Użytkownik może pobrać swoje dane.
+5. Brak płatności za kolejny okres nie rozwiązuje umowy i nie usuwa danych. Zebrana historia pozostaje dostępna do czasu usunięcia Konta.
 
 ## §12. Postanowienia końcowe
 
 1. Usługodawca może zmienić Regulamin z ważnych przyczyn: zmiany przepisów, zmiany warunków Tesli lub Operatora Płatności, zmiany funkcji Serwisu albo względów bezpieczeństwa. Informuje o tym e-mailem co najmniej 14 dni przed wejściem zmiany w życie. Użytkownik, który jej nie akceptuje, może rozwiązać umowę przed tym terminem.
 2. Stosuje się prawo polskie. Nie pozbawia to Konsumenta ochrony, którą dają mu bezwzględnie obowiązujące przepisy państwa jego zwykłego pobytu.
 3. Regulamin jest dostępny w języku polskim i angielskim. W razie rozbieżności rozstrzyga wersja polska, o ile nie narusza to praw Konsumenta.
-4. Regulamin obowiązuje od 25 grudnia 2026 r.
+4. Regulamin obowiązuje od 26 grudnia 2026 r.
 
 ## Załącznik nr 1. Wzór odstąpienia od umowy
 

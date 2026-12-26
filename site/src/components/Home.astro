@@ -11,6 +11,7 @@ import { PATHS, type Lang } from '../lib/paths';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
 import { DEFINITION, FACTS } from '../i18n/geo';
+import { TIERS, prices } from '../lib/pricing';
 import { appNode, faqNode, pageNode } from '../lib/schema';
 
 interface Props { lang: Lang; }
@@ -161,9 +162,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
 
 <section id="cennik" class="pricing" aria-labelledby="cena">
   <div class="center" style="max-width: 700px; margin-bottom: 44px"><p class="kicker">{t.priceK}</p><h2 id="cena" class="h2">{t.priceT}</h2><p class="sub">{t.priceSub}</p></div>
-  {/* Dopóki cena nie jest ustalona (puste pFirst), zamiast kalkulatora jest zapowiedź. */}
-  {t.pFirst ? (
-    <div class="price-box" data-calc data-first={t.pFirst} data-next={t.pNext} data-unit={t.perMonth}>
+  <div class="price-box" data-calc data-tiers={JSON.stringify(TIERS)}>
     <div class="price-l">
       <p class="label" id="cars-label">{t.cars}</p>
       <div class="stepper">
@@ -172,8 +171,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
         <button type="button" data-inc aria-label={t.plus}>+</button>
       </div>
       <div class="rows">
-        <div><span>{t.first}</span><span>{t.pFirst} {t.perMonth}</span></div>
-        <div><span>{t.next}</span><span>{t.pNext} {t.perMonth}</span></div>
+        {t.tiers.map((name, i) => <div><span>{name}</span><span>{prices(lang)[i]}</span></div>)}
       </div>
       <ul class="checks">
         {t.incl.map((a) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{a}</span></li>)}
@@ -181,25 +179,11 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
     </div>
     <div class="price-r">
       <p class="label">{t.total}</p>
-      <p class="total" data-total aria-live="polite">{t.pFirst} {t.perMonth}</p>
-      <p class="y">{t.yearly}</p>
+      <p class="total" data-total aria-live="polite">{prices(lang)[0]}</p>
+      <p class="y">{t.payNote}</p>
       <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
     </div>
   </div>
-  ) : (
-  <div class="price-box">
-    <div class="price-l">
-      <ul class="checks plain">
-        {t.incl.map((a) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{a}</span></li>)}
-      </ul>
-    </div>
-    <div class="price-r">
-      <p class="total">{t.priceSoon}</p>
-      <p class="y">{t.priceSoonD}</p>
-      <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
-    </div>
-  </div>
-  )}
   <p class="fine">{t.priceFoot}</p>
 </section>
 
@@ -238,5 +222,5 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
 </div>
 </div>
 
-{t.pFirst && <script is:inline src="/calc.js" defer></script>}
+<script is:inline src="/calc.js" defer></script>
 </Base>
