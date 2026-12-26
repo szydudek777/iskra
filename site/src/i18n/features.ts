@@ -145,7 +145,7 @@ export const FEATURES: Record<Lang, FeaturesText> = {
     },
     moreK: 'Także w Milevie',
     more: [
-      { t: 'Kilka aut na jednym koncie', d: 'Przełączasz się między autami jednym kliknięciem.' },
+      { t: 'Wiele aut na jednym koncie', d: 'Przełączasz się między autami jednym kliknięciem.' },
       { t: 'Miejsca i ceny prądu', d: 'Dom, praca, ulubione ładowarki: każde miejsce z własną ceną za kWh.' },
       { t: 'Szczegóły auta', d: 'Konfiguracja fabryczna, chemia baterii, gwarancja i historia serwisu.' },
       { t: 'Eksport danych', d: 'Cała historia do pobrania w każdej chwili.' },
@@ -266,7 +266,7 @@ export const FEATURES: Record<Lang, FeaturesText> = {
     },
     moreK: 'Also in Mileva',
     more: [
-      { t: 'Several cars, one account', d: 'Switch between cars with one click.' },
+      { t: 'Many cars, one account', d: 'Switch between cars with one click.' },
       { t: 'Places and electricity prices', d: 'Home, work, favourite chargers: each place with its own price per kWh.' },
       { t: 'Car details', d: 'Factory configuration, battery chemistry, warranty and service history.' },
       { t: 'Data export', d: 'Download your whole history at any time.' },

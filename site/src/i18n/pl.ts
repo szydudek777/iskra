@@ -93,7 +93,7 @@ const pl = {
       "d": "Wersje oprogramowania auta z datą instalacji."
     },
     {
-      "t": "Kilka aut na jednym koncie",
+      "t": "Wiele aut na jednym koncie",
       "d": "Przełączasz się między autami jednym kliknięciem."
     },
     {

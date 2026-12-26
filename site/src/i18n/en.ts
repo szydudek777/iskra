@@ -93,7 +93,7 @@ const en = {
       "d": "Your car's software versions with installation dates."
     },
     {
-      "t": "Several cars, one account",
+      "t": "Many cars, one account",
       "d": "Switch between cars in one click."
     },
     {
