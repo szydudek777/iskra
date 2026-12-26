@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.13.3 (26 grudnia 2026)
+
+### Zmiany
+- „Kilka aut” zamienione na „wiele aut” (PL i EN): strona główna, strona Funkcje i odpowiedź w FAQ (także w llms-full.txt i danych dla wyszukiwarek).
+
 ## 0.13.2 (25 grudnia 2026)
 
 ### Zmiany
