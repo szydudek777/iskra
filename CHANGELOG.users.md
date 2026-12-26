@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.55.0] - 2026-12-26
+
+### Nowe
+- Na wykresie zużycia w Analizie widać też, ile kilometrów przejechano danego dnia. Łatwiej zauważyć, że krótkie trasy zużywają więcej prądu na kilometr.
+
 ## [0.53.2] - 2026-12-25
 
 ### Poprawki
