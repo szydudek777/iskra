@@ -135,6 +135,8 @@ export async function deleteVehicles(userId: number): Promise<string[]> {
 export async function deleteUser(id: number): Promise<string[]> {
   return inTx(async (c) => {
     const vins = await deleteVehiclesTx(c, id);
+    // Opłacone zamówienia zostają bez przypisania do konta (dokumenty sprzedaży), reszta znika
+    await c.query(`DELETE FROM orders WHERE user_id=$1 AND status IN ('new','failed','cancelled')`, [id]);
     await c.query('DELETE FROM users WHERE id=$1', [id]);
     return vins;
   });

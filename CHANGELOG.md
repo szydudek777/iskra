@@ -2,6 +2,26 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.54.0] - 2026-12-26
+
+### Nowe
+- Abonament (`/subscription`, w menu konta i w Ustawieniach): cena za auta na koncie, kupon, zamówienie miesiąca i historia płatności. Cennik brutto za miesiąc: pierwsze auto 19,90 zł, auta 2–5 po 18,99 zł, od szóstego po 17,99 zł.
+- Płatność jednorazowa przez Przelewy24 (BLIK, karta, przelew). Nie odnawia się sama. Nowy miesiąc zaczyna się po okresie próbnym albo po już opłaconym. Dostęp włączamy dopiero po sprawdzeniu podpisu i potwierdzeniu transakcji w Przelewy24.
+- Zwykły przelew na konto firmy: po zamówieniu klient widzi dane do przelewu i dostaje je mailem, a nieopłacone zamówienie może anulować. Dane zapisujemy jeszcze 3 dni po końcu dostępu, żeby przelew zdążył dojść (raz do czasu zapłaty).
+- Stan „opłacone do dnia”: po tym dniu nowe dane się nie zapisują, a historia zostaje. Wpłata wznawia zbieranie danych.
+- Kupony: rabat procentowy na kolejne opłacone miesiące albo darmowe miesiące. Jeden kupon na konto, darmowe miesiące raz na auto.
+- Maile: potwierdzenie płatności oraz przypomnienia 3 dni i 1 dzień przed końcem opłaconego okresu. Przypomnienia o końcu okresu próbnego podają cenę, gdy klient może już zapłacić.
+- Publiczne API: `GET /api/v1/me` ma nowe pole `subscription` (`status`, `paid_until`, `days_left`, `grace_until`).
+
+### Administrator
+- Użytkownicy → Abonament: włącznik dla klientów, kupony (kod, rabat lub miesiące, ważność, limit użyć) oraz opłacone zamówienia z danymi do faktury i oznaczaniem zwrotów. Fakturę i sam zwrot pieniędzy robi się poza Milevą.
+- Numer konta firmy wpisuje się w tej samej zakładce. Dopóki jest pusty, klienci nie widzą przelewu. Gdy wpłata dotrze na konto, zamówienie oznacza się jako opłacone.
+- W trybie testowym Przelewy24 zapłacić na niby może tylko administrator, więc klient nie dostanie tak darmowego dostępu.
+
+### Uwagi
+- Migracja 029. Nowe zmienne `P24_MERCHANT_ID`, `P24_POS_ID`, `P24_CRC`, `P24_API_KEY`, `P24_MODE` (domyślnie `test`). Bez nich i bez włącznika w panelu klienci nie widzą żadnej zmiany. Kolejność uruchamiania: `docs/serwer.md`, sekcja „Płatności”.
+- Eksport danych obejmuje zamówienia i kupon. Po usunięciu konta zostają opłacone zamówienia (dokumenty sprzedaży), a porzucone kasujemy.
+
 ## [0.53.3] - 2026-12-25
 
 ### Poprawki

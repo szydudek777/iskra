@@ -12,7 +12,8 @@ const initials = (name: string) => {
 };
 
 /** Zalogowane konto w prawym górnym rogu: kto jest zalogowany, ustawienia konta i wylogowanie. */
-export default function AccountMenu({ user, trial, onLogout }: { user: NonNullable<Me['user']>; trial?: Me['trial']; onLogout: () => void }) {
+export default function AccountMenu({ me, onLogout }: { me: Me; onLogout: () => void }) {
+  const user = me.user!;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -52,9 +53,10 @@ export default function AccountMenu({ user, trial, onLogout }: { user: NonNullab
             <small>{t('Zalogowano jako')}</small>
             <b>{label}</b>
             {user.name && <span>{user.email}</span>}
-            {trialText(trial) && <span className="account-trial">{trialText(trial)}</span>}
+            {trialText(me) && <span className="account-trial">{trialText(me)}</span>}
           </div>
           <Link to="/settings#account" onClick={() => setOpen(false)}><Icon name="user" size={20} />{t('Moje konto')}</Link>
+          {me.subscription?.available && <Link to="/subscription" onClick={() => setOpen(false)}><Icon name="card" size={20} />{t('Abonament')}</Link>}
           <button type="button" disabled={busy} onClick={logout}><Icon name="logout" size={20} />{t('Wyloguj')}</button>
           {error && <p className="error" role="alert">{error}</p>}
         </div>

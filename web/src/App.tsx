@@ -25,6 +25,7 @@ import Changelog from './pages/Changelog';
 import Activity from './pages/Activity';
 import Software from './pages/Software';
 import Details from './pages/Details';
+import Subscription from './pages/Subscription';
 import { APP_VERSION } from './changelog';
 import { useIdleLogout } from './idle';
 import { getLang, LangSwitch, t } from './i18n';
@@ -157,13 +158,13 @@ export default function App() {
             <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /></Link>
             <VehicleSwitcher />
             <Link to="/settings" data-tour="nav:/settings" className="icon-btn" aria-label={t('Ustawienia')}><Icon name="gear" /></Link>
-            {me.user && <AccountMenu user={me.user} trial={me.trial} onLogout={refresh} />}
+            {me.user && <AccountMenu me={me} onLogout={refresh} />}
           </header>
           <main className="main">
             {/* Komputer: konto w prawym rogu na wysokości tytułu strony, bez osobnego paska */}
-            {me.user && <AccountMenu user={me.user} trial={me.trial} onLogout={refresh} />}
+            {me.user && <AccountMenu me={me} onLogout={refresh} />}
             <Routes>
-              <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} paused={!!me.trial?.paused} />} />
+              <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} paused={!!me.trial?.paused} subscription={me.subscription} />} />
               <Route path="/drives" element={<Drives />} />
               <Route path="/drives/:id" element={<DriveDetail />} />
               <Route path="/battery" element={<Battery />} />
@@ -176,6 +177,7 @@ export default function App() {
               <Route path="/activity" element={<Activity />} />
               <Route path="/software" element={<Software />} />
               <Route path="/details" element={<Details />} />
+              {me.subscription?.available && <Route path="/subscription" element={<Subscription onChange={refresh} />} />}
               {/* Ekrany dla niezalogowanych: zalogowana osoba trafia na Panel */}
               <Route path="/signup" element={<Navigate to="/" replace />} />
               <Route path="/forgot-password" element={<Navigate to="/" replace />} />

@@ -23,6 +23,7 @@ import { currentUser } from '../lib/session.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
 import { listImports } from '../lib/tessieImport.js';
 import { listNotifications } from '../lib/mailAlerts.js';
+import { getAccess, type Access } from '../lib/subscription.js';
 import { getTrial, type Trial } from '../lib/trial.js';
 import { avgPricePerKwh } from '../lib/stats.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
@@ -189,6 +190,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   const res = (schema: Record<string, unknown>) => ({ 200: schema, '4xx': S.ErrorBody });
 
   const trialView = (x: Trial) => ({ status: x.status, last_day: x.lastDay, days_left: x.daysLeft, data_paused: x.paused });
+  const accessView = (x: Access) => ({ status: x.status, paid_until: x.paidUntil, days_left: x.daysLeft, grace_until: x.graceUntil });
 
   // --- Konto i klucz ---
   app.get(`/me`, {
@@ -204,6 +206,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
         }),
         vehicles: { type: 'integer', description: 'Liczba aut na koncie' },
         trial: S.Trial,
+        subscription: S.Subscription,
       })),
     },
   }, async (req) => ({
@@ -211,6 +214,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     key: { name: req.apiKey!.name, scopes: req.apiKey!.scopes, expires_at: req.apiKey!.expires_at },
     vehicles: req.vins.length,
     trial: trialView(await getTrial(req.user.id)),
+    subscription: accessView(await getAccess(req.user.id)),
   }));
 
   // --- Auta ---

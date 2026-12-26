@@ -234,7 +234,8 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
           <p style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{t('Zalogowano jako')}{' '}<b>{me.user?.name ?? me.user?.email}</b>{me.user?.name && <span className="muted"> ({me.user.email})</span>}</p>
           <button className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onLogout(); }}>{t('Wyloguj')}</button>
         </div>
-        {trialText(me.trial) && <p style={{ margin: '10px 0 0' }}>{trialText(me.trial)}</p>}
+        {trialText(me) && <p style={{ margin: '10px 0 0' }}>{trialText(me)}</p>}
+        {me.subscription?.available && <p style={{ margin: '10px 0 0' }}><Link to="/subscription" className="text-link">{t('Abonament i płatności')}</Link></p>}
         {me.user && !me.user.email.includes('@') && <p className="error" style={{ fontSize: 13 }}>{t('Logujesz się loginem „')}{me.user.email}{t('”. Ustaw poniżej swój adres e-mail, który będzie loginem.')}</p>}
         <div className="account-grid">
           <section>
