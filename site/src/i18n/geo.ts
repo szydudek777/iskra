@@ -33,7 +33,7 @@ export const FACTS: Record<'pl' | 'en', Fact[]> = {
     { k: 'Dostęp do auta', v: 'Tylko odczyt. Mileva nie wysyła komend do auta.' },
     { k: 'Twoje dane', v: 'Każdy widzi tylko swoje auta. Eksport i usunięcie konta w każdej chwili.' },
     { k: 'Integracje', v: 'REST API v1 udostępniane na życzenie, po kontakcie z nami, np. do Home Assistant i arkuszy.' },
-    { k: 'Opłaty', v: `${PL[0]} miesięcznie za pierwsze auto, ${PL[1]} za każde auto od drugiego do piątego i ${PL[2]} za każde od szóstego. Ceny brutto. Pierwsze 14 dni za darmo.` },
+    { k: 'Opłaty', v: `${PL[0]} miesięcznie za pierwsze auto, ${PL[1]} za każde auto od drugiego do piątego i ${PL[2]} za każde od szóstego. Ceny brutto. Pierwsze 14 dni za darmo, bez podawania karty.` },
   ],
   en: [
     { k: 'What it is', v: 'A web app for Tesla statistics and analytics: drive and charging history, costs, battery.' },
@@ -44,7 +44,7 @@ export const FACTS: Record<'pl' | 'en', Fact[]> = {
     { k: 'Access to the car', v: 'Read-only. Mileva does not send commands to the car.' },
     { k: 'Your data', v: 'Everyone sees only their own cars. Export or delete your account at any time.' },
     { k: 'Integrations', v: 'REST API v1 available on request after contacting us, e.g. for Home Assistant and spreadsheets.' },
-    { k: 'Pricing model', v: `${EN[0]} a month for the first car, ${EN[1]} for each car from the second to the fifth and ${EN[2]} for each car from the sixth. Prices include VAT. The first 14 days are free.` },
+    { k: 'Pricing model', v: `${EN[0]} a month for the first car, ${EN[1]} for each car from the second to the fifth and ${EN[2]} for each car from the sixth. Prices include VAT. The first 14 days are free, no card needed.` },
   ],
 };
 

@@ -2,6 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.14.1 (26 grudnia 2026)
+
+### Zmiany
+- Informacja, że 14 dni próby nie wymaga podania karty (PL i EN): góra strony, cennik, pierwszy krok, dół strony, formularz „Poproś o dostęp” i fakty.
+
 ## 0.14.0 (26 grudnia 2026)
 
 ### Nowe
