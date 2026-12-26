@@ -14,7 +14,7 @@ const pl = {
   "how": "Jak to działa",
   "eyebrow": "Aplikacja dla właścicieli aut Tesla",
   "pos": "Twoje miejsce na statystyki i analizy Tesli",
-  "h1a": "Cała historia Twojej Tesli",
+  "h1a": "Cała historia Twojego auta",
   "h1b": "w jednym miejscu.",
   "sub": "Statystyki i analizy każdej jazdy, każdego ładowania i każdej złotówki, zbierane automatycznie. Po polsku, w przeglądarce, bez instalowania.",
   "trialNote": "14 dni za darmo, bez podawania karty. Niczego nie instalujesz. Działa na komputerze, tablecie i telefonie.",
