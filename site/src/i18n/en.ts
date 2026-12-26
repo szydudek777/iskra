@@ -1,5 +1,8 @@
 /** Teksty strony (EN). Kluczowe hasła pochodzą z dokumentu „Mileva – Lean Canvas i plan przekazu”. */
 import { FAQ_EN } from './geo';
+import { prices } from '../lib/pricing';
+const PLN = prices('en');
+
 const en = {
   "nav": [
     "Features",
@@ -152,6 +155,7 @@ const en = {
   "cars": "Number of cars",
   "tiers": ["First car", "Cars 2 to 5, each", "From the 6th car, each"],
   "total": "Total per month",
+  "eurNote": "Payments in euro open later. Until then you pay in Polish złoty:",
   "payNote": "You pay for one month in advance. Nothing renews by itself: we e-mail you a reminder before the month ends.",
   "incl": [
     "Every feature and update",
@@ -159,7 +163,7 @@ const en = {
     "Cancel at any time",
     "Email support"
   ],
-  "priceFoot": "Prices per month, including VAT. We accept payments from 29 January 2027 at the earliest.",
+  "priceFoot": `Prices per month, including VAT. We accept payments in Polish złoty from 29 January 2027 at the earliest: ${PLN[0]} for the first car, ${PLN[1]} for each of cars 2 to 5 and ${PLN[2]} for each car from the 6th.`,
   "faqK": "FAQ",
   "faqT": "Frequently asked questions",
   "faq": FAQ_EN,
@@ -189,7 +193,7 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 26 December 2026." },
+  "legalDate": { "terms": "Applies from 27 December 2026.", "privacy": "Applies from 26 December 2026." },
   "legalDesc": {
     "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
     "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."

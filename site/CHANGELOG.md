@@ -2,6 +2,17 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.15.0 (27 grudnia 2026)
+
+### Nowe
+- Wersja angielska pokazuje ceny w euro: €5.00 za pierwsze auto, €4.80 za auta 2–5, €4.50 od szóstego. Obok jest informacja, że płatności w euro ruszą później, i kwota w złotych.
+
+### Zmiany
+- Regulamin §5 ust. 4 (PL i EN), obowiązuje od 27 grudnia 2026 r.: do uruchomienia płatności w euro opłata jest pobierana w złotych.
+
+### Uwagi
+- Dane strukturalne zostają w złotych w obu językach, bo tylko w tej walucie można dziś zapłacić.
+
 ## 0.14.1 (26 grudnia 2026)
 
 ### Zmiany

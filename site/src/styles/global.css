@@ -160,6 +160,7 @@ section { scroll-margin-top: 16px; }
 .rows div { display: flex; justify-content: space-between; gap: 12px; }
 .price-l .checks { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); } .price-l .checks li { font-size: 14.5px; color: var(--soft); }
 .total { font-family: var(--display); margin: 14px 0 6px; font-size: clamp(30px, 3.6vw, 42px); font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+.price-r .pln { margin: 0 0 14px; font-size: 14.5px; color: var(--soft); } .price-r .pln b { color: var(--ink); white-space: nowrap; }
 .price-r .y { margin: 0 0 26px; font-size: 14.5px; color: var(--soft); }
 .price-r .btn { margin-top: auto; text-align: center; }
 .fine { text-align: center; margin: 18px 0 0; font-size: 13px; color: #8a93ba; }

@@ -11,7 +11,7 @@ import { PATHS, type Lang } from '../lib/paths';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
 import { DEFINITION, FACTS } from '../i18n/geo';
-import { TIERS, prices } from '../lib/pricing';
+import { TIERS, prices, pricesEur } from '../lib/pricing';
 import { appNode, faqNode, pageNode } from '../lib/schema';
 
 interface Props { lang: Lang; }
@@ -28,6 +28,8 @@ const pilImg = [
 const apiMail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(lang === 'pl' ? 'Dostęp do API Milevy' : 'Mileva API access')}`;
 const faqHref = { compare: PATHS[lang].compare, api: apiMail, price: '#cennik' };
 const jsonld = [pageNode(lang, PATHS[lang].home, t.metaTitle, t.metaDesc), appNode(lang), faqNode(lang)];
+/** Ceny w tabelce: złote po polsku, euro po angielsku */
+const shown = lang === 'pl' ? prices('pl') : pricesEur();
 const n2 = (i: number) => String(i + 1).padStart(2, '0');
 ---
 <Base lang={lang} title={t.metaTitle} description={t.metaDesc} alt={{ pl: PATHS.pl.home, en: PATHS.en.home }} jsonld={jsonld}>
@@ -171,7 +173,7 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
         <button type="button" data-inc aria-label={t.plus}>+</button>
       </div>
       <div class="rows">
-        {t.tiers.map((name, i) => <div><span>{name}</span><span>{prices(lang)[i]}</span></div>)}
+        {t.tiers.map((name, i) => <div><span>{name}</span><span>{shown[i]}</span></div>)}
       </div>
       <ul class="checks">
         {t.incl.map((a) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{a}</span></li>)}
@@ -179,7 +181,8 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
     </div>
     <div class="price-r">
       <p class="label">{t.total}</p>
-      <p class="total" data-total aria-live="polite">{prices(lang)[0]}</p>
+      <p class="total" data-total aria-live="polite">{shown[0]}</p>
+      {lang === 'en' && <p class="pln">{en.eurNote} <b data-total-pln>{prices('en')[0]}</b></p>}
       <p class="y">{t.payNote}</p>
       <a class="btn grad" href={accessUrl(lang)}>{t.tryLong}</a>
     </div>

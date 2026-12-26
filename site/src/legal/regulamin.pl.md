@@ -64,7 +64,7 @@
    2. od drugiego do piątego Pojazdu: 18,99 zł za każdy,
    3. od szóstego Pojazdu: 17,99 zł za każdy.
 
-   Na przykład za trzy Pojazdy opłata wynosi 57,88 zł miesięcznie. Ten sam cennik jest na stronie mileva-app.com, a łączną kwotę Użytkownik widzi przed złożeniem zamówienia.
+   Na przykład za trzy Pojazdy opłata wynosi 57,88 zł miesięcznie. Ten sam cennik jest na stronie mileva-app.com. Ceny w euro podane w angielskiej wersji strony zaczną obowiązywać, gdy Usługodawca udostępni płatność w euro. Do tego czasu opłata jest pobierana w złotych. Walutę i łączną kwotę Użytkownik widzi przed złożeniem zamówienia.
 5. Okres rozliczeniowy trwa miesiąc i jest opłacany z góry. Zaczyna się po zakończeniu okresu bezpłatnego lub poprzedniego opłaconego okresu, a jeżeli już się one skończyły, w dniu, w którym Usługodawca odnotuje wpłatę. Cena zależy od liczby Pojazdów w chwili zamówienia. Pojazd dodany później jest objęty Subskrypcją bez dopłaty do końca opłaconego okresu.
 6. Płatność jest jednorazowa i nie odnawia się sama. Przed końcem opłaconego okresu Usługodawca wysyła przypomnienie e-mailem. Jeżeli Serwis udostępni automatyczne odnawianie, będzie ono działać tylko u Użytkownika, który wyraźnie je włączy. Może je wyłączyć w każdej chwili w ustawieniach Konta, a dostęp trwa wtedy do końca opłaconego okresu. Nieudane automatyczne obciążenie może być ponawiane przez 14 dni.
 7. Dostępne sposoby płatności Użytkownik widzi przed złożeniem zamówienia. Mogą to być:
@@ -137,7 +137,7 @@
 1. Usługodawca może zmienić Regulamin z ważnych przyczyn: zmiany przepisów, zmiany warunków Tesli lub Operatora Płatności, zmiany funkcji Serwisu albo względów bezpieczeństwa. Informuje o tym e-mailem co najmniej 14 dni przed wejściem zmiany w życie. Użytkownik, który jej nie akceptuje, może rozwiązać umowę przed tym terminem.
 2. Stosuje się prawo polskie. Nie pozbawia to Konsumenta ochrony, którą dają mu bezwzględnie obowiązujące przepisy państwa jego zwykłego pobytu.
 3. Regulamin jest dostępny w języku polskim i angielskim. W razie rozbieżności rozstrzyga wersja polska, o ile nie narusza to praw Konsumenta.
-4. Regulamin obowiązuje od 26 grudnia 2026 r.
+4. Regulamin obowiązuje od 27 grudnia 2026 r.
 
 ## Załącznik nr 1. Wzór odstąpienia od umowy
 
