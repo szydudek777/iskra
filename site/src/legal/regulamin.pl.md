@@ -13,7 +13,7 @@
    6. **Pojazd** – samochód marki Tesla połączony z Kontem,
    7. **API Tesli** – interfejs Tesla Fleet API i usługa Fleet Telemetry, z których Serwis pobiera dane Pojazdu,
    8. **Subskrypcja** – odpłatny dostęp do Serwisu na okres rozliczeniowy,
-   9. **Operator Płatności** – podmiot obsługujący płatności za Subskrypcję, wskazany przy zakupie.
+   9. **Operator Płatności** – podmiot obsługujący płatności za Subskrypcję inne niż zwykły przelew na rachunek Usługodawcy, wskazany przy zakupie.
 
 ## §2. Zakres usług i wymagania techniczne
 
@@ -65,9 +65,15 @@
    3. od szóstego Pojazdu: 17,99 zł za każdy.
 
    Na przykład za trzy Pojazdy opłata wynosi 57,88 zł miesięcznie. Ten sam cennik jest na stronie mileva-app.com, a łączną kwotę Użytkownik widzi przed złożeniem zamówienia.
-5. Okres rozliczeniowy trwa miesiąc i jest opłacany z góry. Zaczyna się po zakończeniu okresu bezpłatnego lub poprzedniego opłaconego okresu, a jeżeli już się one skończyły, w dniu płatności. Cena zależy od liczby Pojazdów w chwili zamówienia. Pojazd dodany później jest objęty Subskrypcją bez dopłaty do końca opłaconego okresu.
+5. Okres rozliczeniowy trwa miesiąc i jest opłacany z góry. Zaczyna się po zakończeniu okresu bezpłatnego lub poprzedniego opłaconego okresu, a jeżeli już się one skończyły, w dniu, w którym Usługodawca odnotuje wpłatę. Cena zależy od liczby Pojazdów w chwili zamówienia. Pojazd dodany później jest objęty Subskrypcją bez dopłaty do końca opłaconego okresu.
 6. Płatność jest jednorazowa i nie odnawia się sama. Przed końcem opłaconego okresu Usługodawca wysyła przypomnienie e-mailem. Jeżeli Serwis udostępni automatyczne odnawianie, będzie ono działać tylko u Użytkownika, który wyraźnie je włączy. Może je wyłączyć w każdej chwili w ustawieniach Konta, a dostęp trwa wtedy do końca opłaconego okresu. Nieudane automatyczne obciążenie może być ponawiane przez 14 dni.
-7. Płatności obsługuje Operator Płatności. Dostępne metody, np. BLIK, kartę i przelew, Użytkownik widzi przy zamówieniu. Usługodawca nie przechowuje danych kart płatniczych. Sprzedawcą Subskrypcji jest Usługodawca. Użytkownik otrzymuje dokument sprzedaży do każdej płatności.
+7. Dostępne sposoby płatności Użytkownik widzi przed złożeniem zamówienia. Mogą to być:
+   1. przelew na rachunek bankowy Usługodawcy; numer rachunku, kwotę i tytuł przelewu Użytkownik widzi po złożeniu zamówienia i dostaje e-mailem,
+   2. płatność przez Operatora Płatności, np. BLIK lub kartą, gdy Usługodawca ją udostępni; Usługodawca nie przechowuje danych kart płatniczych.
+
+   Po zamówieniu z płatnością przelewem Serwis zapisuje dane Pojazdów jeszcze do 3 dni po końcu okresu bezpłatnego lub opłaconego, żeby przelew zdążył dotrzeć. Te dni są bezpłatne i przysługują raz do czasu zapłaty. Jeżeli wpłata nie dotrze w tym czasie, zapisywanie nowych danych zostaje wstrzymane do dnia jej odnotowania, a historia pozostaje dostępna. Nieopłacone zamówienie Użytkownik może bez kosztów anulować w Serwisie, a po 90 dniach wygasa ono samo.
+
+   Sprzedawcą Subskrypcji jest Usługodawca. Użytkownik otrzymuje dokument sprzedaży do każdej płatności.
 8. Usługodawca może zmienić cennik z ważnych przyczyn: zmiany opłat za API Tesli, kosztów serwerów lub obsługi płatności, zmiany przepisów podatkowych albo wskaźnika inflacji. Informuje o tym e-mailem co najmniej 30 dni wcześniej. Zmiana nie dotyczy okresów już opłaconych.
 9. Nowa cena obowiązuje Użytkownika dopiero po jego wyraźnej zgodzie: gdy zamówi kolejny okres po nowej cenie, a przy automatycznym odnawianiu, gdy zaakceptuje ją w Serwisie. Brak odpowiedzi nie oznacza zgody. Subskrypcja kończy się wtedy z upływem opłaconego okresu, bez dodatkowych kosztów.
 10. Usługodawca może udostępniać kody promocyjne. Rodzaj i wysokość korzyści, czas jej trwania, termin wpisania kodu i limit użyć podaje razem z kodem. Ponadto:
@@ -82,7 +88,7 @@
 1. Konsument może odstąpić od umowy o korzystanie z Serwisu oraz od umowy Subskrypcji w ciągu 14 dni od jej zawarcia, bez podawania przyczyny.
 2. Wystarczy wysłać oświadczenie na adres contact@mileva-app.com albo listem na adres Usługodawcy przed upływem tego terminu. Można użyć wzoru z załącznika nr 1, ale nie jest to obowiązkowe. Usługodawca niezwłocznie potwierdza e-mailem otrzymanie oświadczenia.
 3. Jeżeli Konsument przy zamówieniu wyraźnie zażądał rozpoczęcia Subskrypcji przed upływem terminu na odstąpienie, płaci za okres do chwili odstąpienia, proporcjonalnie do ceny. Resztę opłaty Usługodawca zwraca.
-4. Zwrot następuje niezwłocznie, najpóźniej w ciągu 14 dni od otrzymania oświadczenia, tym samym sposobem płatności, którego użył Konsument, chyba że zgodzi się on na inny.
+4. Zwrot następuje niezwłocznie, najpóźniej w ciągu 14 dni od otrzymania oświadczenia, tym samym sposobem płatności, którego użył Konsument, chyba że zgodzi się on na inny. Wpłatę dokonaną przelewem Usługodawca zwraca na rachunek, z którego przyszła.
 
 ## §7. Zasady korzystania
 
@@ -131,7 +137,7 @@
 1. Usługodawca może zmienić Regulamin z ważnych przyczyn: zmiany przepisów, zmiany warunków Tesli lub Operatora Płatności, zmiany funkcji Serwisu albo względów bezpieczeństwa. Informuje o tym e-mailem co najmniej 14 dni przed wejściem zmiany w życie. Użytkownik, który jej nie akceptuje, może rozwiązać umowę przed tym terminem.
 2. Stosuje się prawo polskie. Nie pozbawia to Konsumenta ochrony, którą dają mu bezwzględnie obowiązujące przepisy państwa jego zwykłego pobytu.
 3. Regulamin jest dostępny w języku polskim i angielskim. W razie rozbieżności rozstrzyga wersja polska, o ile nie narusza to praw Konsumenta.
-4. Regulamin obowiązuje od 26 grudnia 2026 r.
+4. Regulamin obowiązuje od 27 grudnia 2026 r.
 
 ## Załącznik nr 1. Wzór odstąpienia od umowy
 

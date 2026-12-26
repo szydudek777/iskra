@@ -26,7 +26,7 @@ The legal bases are in Article 6(1) GDPR: (a) consent, (b) contract, (c) legal o
 | **E-mail notifications** (only if you turn them on): selected types, language and a log of sent messages with the car's name and the text, e.g. about an unlocked car, battery level or finished charging, without location | Sending the notifications you chose to the account address | b | Until the account is deleted; the log also until the car's data is deleted |
 | **Browser notifications** (currently turned off, we send nothing this way): subscription address and browser type, settings and log from when they worked | Being able to restore notifications on devices where they were turned on | f | Until the account is deleted; the log also until the car's data is deleted. We will delete them earlier at your request |
 | **Statistics of requests to Tesla:** time, type and result of the request, daily number of signals from the car | Controlling the costs we pay Tesla, detecting failures | f | 400 days; after account deletion with no link to you or the VIN |
-| **Payments** (once sales start): invoice details, transaction history, no card details | Settlements and tax obligations | b, c | 5 years from the end of the year in which the tax was due |
+| **Payments** (once sales start): invoice details, orders and payment history and, for bank transfers, the sender's name, account number and transfer reference. We do not collect card details | Settlements and tax obligations | b, c | Paid orders: 5 years from the end of the year in which the tax was due. Unpaid orders: up to 90 days |
 | **Correspondence:** e-mail address and content of messages to us, including those from the “Request access” form (name and message are optional) | Replies, creating accounts, complaints, defence against claims | b, f | Up to 3 years after the matter is closed |
 | **Technical logs:** IP address, time, requested address without parameters, errors | Security and fixing failures | f | Application logs are erased when the application is updated; others until removed during server work, no longer than needed for this purpose |
 | **Database backups** | Restoring data after a failure | f | 14 days |
@@ -53,7 +53,8 @@ The application, database and backups run on a server in Milan, Italy. We serve 
 | **Tesla, Inc.** and its companies | The fact that you connect your car to Mileva and our requests for car data | Separate controller; EU and USA |
 | **Tesla** (car image server) | Your browser's IP address and car version codes, without the VIN | Separate controller; EU and USA |
 | **Zoho** (e-mail and sending messages from the application) | E-mail address and content of correspondence with us, requests from the website form and messages sent by Mileva, e.g. with a link to set a new password, a notification about the car or a reminder about the end of the trial period | Processor; data centre in the EU, remote access by technical support in India possible |
-| **Payment operator** (once sales start) | Payment details | We will name it in this policy before sales start |
+| **The bank that holds our account** (when you pay by bank transfer) | Transfer details: sender, account number, amount and reference | Separate controller; Poland |
+| **Payment operator** (once we offer BLIK or card payments) | Payment details | We will name it in this policy before we offer these payments |
 | **Google Ireland Limited** (Google Analytics on mileva-app.com, only with your consent) | The website visit statistics described in §2 and your browser's IP address, without account or car data | Processor; EU and USA |
 
 1. Until 21 December 2026 the application ran on an OVHcloud server in Singapore. A copy of the data from that day remains there solely in case of a failure after the move. We will delete it by 4 January 2027 at the latest.
@@ -83,11 +84,11 @@ The application uses only cookies that are necessary for it to work and does not
 2. **You also have the right to object** to processing based on our legitimate interest.
 3. In Settings → Privacy and data you can download your data in one file, withdraw location consent and delete your account yourself. For other matters write to contact@mileva-app.com. We will reply within one month.
 4. You can lodge a complaint with the President of the Polish Personal Data Protection Office ([uodo.gov.pl](https://uodo.gov.pl)) or with the supervisory authority in the country where you live.
-5. Account deletion takes effect immediately: we erase the account, cars, their entire history, places, settings and API keys. In the statistics of requests to Tesla, a random identifier replaces the VIN. Data disappears from backups within 14 days at the latest.
+5. Account deletion takes effect immediately: we erase the account, cars, their entire history, places, settings and API keys. Only the data of paid orders required by tax law remains. In the statistics of requests to Tesla, a random identifier replaces the VIN. Data disappears from backups within 14 days at the latest.
 
 ## §7. Security and changes to this policy
 
 1. We protect data with measures including an encrypted connection, storing passwords and API keys only as hashes, encrypting Tesla Account access keys, two-step sign-in, lockout after repeated failed attempts, automatic sign-out and separation of users' data.
 2. If a personal data breach is likely to result in a high risk to your rights, we will inform you without undue delay.
 3. We may change this policy, for example when we add a feature or a provider. We will announce material changes by e-mail at least 14 days in advance. Any new use of data that requires consent will start only after you give it.
-4. This version applies from 25 December 2026.
+4. This version applies from 27 December 2026.
