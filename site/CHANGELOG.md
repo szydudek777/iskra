@@ -6,8 +6,8 @@ Strona ma własną numerację wersji, niezależną od aplikacji.
 
 ### Zmiany
 - Informacja, że 14 dni próby nie wymaga podania karty (PL i EN): góra strony, cennik, pierwszy krok, dół strony, formularz „Poproś o dostęp” i fakty.
-- Regulamin (PL i EN), obowiązuje od 27 grudnia 2026 r.: płatność przelewem na rachunek spółki, a operator płatności dopiero po jego uruchomieniu; do 3 dni zapasu na dojście przelewu; anulowanie nieopłaconego zamówienia; zwrot przelewem.
-- Polityka prywatności (PL i EN), obowiązuje od 27 grudnia 2026 r.: dane z przelewu, bank jako odbiorca, czas przechowywania zamówień, także po usunięciu konta.
+- Regulamin (PL i EN), obowiązuje od 26 grudnia 2026 r.: płatność przelewem na rachunek spółki, a operator płatności dopiero po jego uruchomieniu; do 3 dni zapasu na dojście przelewu; anulowanie nieopłaconego zamówienia; zwrot przelewem.
+- Polityka prywatności (PL i EN), obowiązuje od 26 grudnia 2026 r.: dane z przelewu, bank jako odbiorca, czas przechowywania zamówień, także po usunięciu konta.
 
 ## 0.14.0 (26 grudnia 2026)
 

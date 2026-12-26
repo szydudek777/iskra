@@ -189,7 +189,7 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDate": { "terms": "Applies from 27 December 2026.", "privacy": "Applies from 27 December 2026." },
+  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 26 December 2026." },
   "legalDesc": {
     "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
     "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."

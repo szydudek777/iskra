@@ -137,7 +137,7 @@
 1. The Provider may change these Terms for important reasons: a change in the law, in the terms of Tesla or the Payment Operator, in the features of the Service, or for security. It informs Users by e-mail at least 14 days before the change takes effect. A User who does not accept it may end the contract before that date.
 2. Polish law applies. This does not deprive the Consumer of the protection given by mandatory provisions of the country where they habitually reside.
 3. These Terms are available in Polish and English. In case of discrepancies the Polish version prevails, provided this does not infringe Consumer rights.
-4. These Terms apply from 27 December 2026.
+4. These Terms apply from 26 December 2026.
 
 ## Annex 1. Model withdrawal form
 
