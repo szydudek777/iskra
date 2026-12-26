@@ -131,7 +131,7 @@
 1. Usługodawca może zmienić Regulamin z ważnych przyczyn: zmiany przepisów, zmiany warunków Tesli lub Operatora Płatności, zmiany funkcji Serwisu albo względów bezpieczeństwa. Informuje o tym e-mailem co najmniej 14 dni przed wejściem zmiany w życie. Użytkownik, który jej nie akceptuje, może rozwiązać umowę przed tym terminem.
 2. Stosuje się prawo polskie. Nie pozbawia to Konsumenta ochrony, którą dają mu bezwzględnie obowiązujące przepisy państwa jego zwykłego pobytu.
 3. Regulamin jest dostępny w języku polskim i angielskim. W razie rozbieżności rozstrzyga wersja polska, o ile nie narusza to praw Konsumenta.
-4. Regulamin obowiązuje od 28 grudnia 2026 r.
+4. Regulamin obowiązuje od 26 grudnia 2026 r.
 
 ## Załącznik nr 1. Wzór odstąpienia od umowy
 
