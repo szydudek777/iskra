@@ -159,13 +159,15 @@ export function RequestLink({ kind }: { kind: 'signup' | 'reset' }) {
 /** Ekran z linku w mailu: ustawienie hasła przy zakładaniu konta albo po „Nie pamiętam hasła”. Token jest w adresie po #. */
 export function SetPassword({ onDone }: { onDone: () => void }) {
   const [token] = useState(() => location.hash.slice(1));
-  const [link, setLink] = useState<{ kind: 'signup' | 'reset'; email: string } | null>(null);
+  const [link, setLink] = useState<{ kind: 'signup' | 'reset' | 'invite'; email: string } | null>(null);
   const [f, setF] = useState({ password: '', repeat: '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState(false);
+  const [terms, setTerms] = useState(false);
+  const legal = LEGAL[getLang()];
   useEffect(() => {
-    api<{ kind: 'signup' | 'reset'; email: string }>('/api/account-link', { method: 'POST', body: { token } })
+    api<{ kind: 'signup' | 'reset' | 'invite'; email: string }>('/api/account-link', { method: 'POST', body: { token } })
       .then(setLink).catch((e) => setError((e as Error).message));
   }, [token]);
   const submit = async (e: React.FormEvent) => {
@@ -173,7 +175,7 @@ export function SetPassword({ onDone }: { onDone: () => void }) {
     if (f.password !== f.repeat) return setError(t('Hasła się różnią'));
     setBusy(true); setError(null);
     try {
-      const r = await api<{ ok: boolean; twoFactor?: boolean }>('/api/account-link/password', { method: 'POST', body: { token, password: f.password, lang: getLang() } });
+      const r = await api<{ ok: boolean; twoFactor?: boolean }>('/api/account-link/password', { method: 'POST', body: { token, password: f.password, lang: getLang(), ...(link?.kind === 'invite' ? { acceptTerms: terms } : {}) } });
       if (r.twoFactor) { setCode(true); return; }
       resetIdle(); onDone();
     } catch (err) { setError((err as Error).message); setBusy(false); }
@@ -197,7 +199,7 @@ export function SetPassword({ onDone }: { onDone: () => void }) {
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-card-head">
           <Logo className="logo" />
-          <div><h2>{link.kind === 'signup' ? t('Witaj w Milevie!') : t('Nowe hasło')}</h2><p className="muted">{link.kind === 'signup' ? t('Adres potwierdzony. Ustaw hasło, którym będziesz się logować.') : t('Ustaw nowe hasło do konta.')}</p></div>
+          <div><h2>{link.kind === 'reset' ? t('Nowe hasło') : t('Witaj w Milevie!')}</h2><p className="muted">{link.kind === 'reset' ? t('Ustaw nowe hasło do konta.') : t('Adres potwierdzony. Ustaw hasło, którym będziesz się logować.')}</p></div>
         </div>
         <label className="field"><span>{t('E-mail (login)')}</span><input type="email" autoComplete="username" value={link.email} readOnly /></label>
         <label className="field"><span>{t('Hasło (min. 8 znaków)')}</span>
@@ -206,8 +208,14 @@ export function SetPassword({ onDone }: { onDone: () => void }) {
         <label className="field"><span>{t('Powtórz hasło')}</span>
           <input type="password" autoComplete="new-password" value={f.repeat} onChange={(e) => setF({ ...f, repeat: e.target.value })} required />
         </label>
+        {link.kind === 'invite' && (
+          <label className="switch-row auth-terms">
+            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} required />
+            <span>{t('Akceptuję')} <a href={legal.terms} target="_blank" rel="noreferrer">{t('regulamin')}</a>. {t('Zasady przetwarzania danych opisuje')} <a href={legal.privacy} target="_blank" rel="noreferrer">{t('polityka prywatności')}</a>.</span>
+          </label>
+        )}
         {error && <div className="error" role="alert">{error}</div>}
-        <button type="submit" className="auth-submit" disabled={busy}>{busy ? t('Zapisywanie…') : link.kind === 'signup' ? t('Załóż konto') : t('Ustaw hasło')}</button>
+        <button type="submit" className="auth-submit" disabled={busy}>{busy ? t('Zapisywanie…') : link.kind === 'reset' ? t('Ustaw hasło') : link.kind === 'invite' ? t('Dołącz do floty') : t('Załóż konto')}</button>
       </form>
     </AuthScreen>
   );

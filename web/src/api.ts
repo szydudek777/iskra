@@ -50,7 +50,9 @@ export interface Me {
     /** Zgoda na zapis lokalizacji: null = jeszcze nie zapytano */
     locationConsent?: boolean | null;
     /** Wersja dla firm: panel floty */
-    fleet?: boolean };
+    fleet?: boolean;
+    /** Osoba z firmy: jej rola i nazwa konta firmy (null = firma nie ma już dostępu) */
+    company?: { role: 'manager' | 'viewer'; name: string | null } | null };
   /** Okres próbny; paused = nowe dane z aut się nie zapisują */
   trial?: { status: 'none' | 'waiting' | 'active' | 'ended'; lastDay: string | null; daysLeft: number | null; paused: boolean };
   /** Abonament: available = ekran abonamentu jest dostępny dla tego konta */

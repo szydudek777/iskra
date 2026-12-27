@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { roleLabel } from '../components/FleetTeam';
 import { api } from '../api';
 import { Pending, SkelRows } from '../components/Loading';
 import { useApi } from '../hooks';
@@ -22,7 +23,7 @@ interface AdminUser {
   /** Abonament: ostatni opłacony dzień */
   paid_until: string | null; paid_active: boolean;
   /** Wersja dla firm: panel floty */
-  fleet: boolean;
+  fleet: boolean; fleet_role: 'manager' | 'viewer' | null; /** Firma, której auta ogląda ta osoba */ fleet_company: string | null;
   trial_exempt: boolean; trial_last_day: string | null; trial_days_left: number | null; paused: boolean; pause_pending: boolean;
 }
 
@@ -220,6 +221,7 @@ function Accounts({ myId }: { myId: number }) {
               <td className="title">
                 <div>{u.name ?? u.email}{u.is_admin && <span className="pill on" style={{ marginLeft: 8, padding: '2px 8px' }}>{t('admin')}</span>}{u.totp_enabled && <span className="pill on" style={{ marginLeft: 8, padding: '2px 8px' }} title={t('Weryfikacja dwuetapowa włączona')}>{t('2FA')}</span>}</div>
                 {u.fleet && <div className="muted" style={{ fontSize: 13 }}>{t('wersja dla firm')}</div>}
+                {u.fleet_role && <div className="muted" style={{ fontSize: 13 }}>{t('{role} w firmie {name}', { role: roleLabel(u.fleet_role), name: u.fleet_company ?? '' })}</div>}
                 {u.name && <div className="muted" style={{ fontSize: 13 }}>{u.email}</div>}
                 {u.disabled && <div className="error" style={{ fontSize: 13 }}>{t('zablokowane')}</div>}
                 {!u.disabled && u.must_change_password && <div className="muted" style={{ fontSize: 13 }}>{t('czeka na pierwsze logowanie')}</div>}
@@ -243,8 +245,8 @@ function Accounts({ myId }: { myId: number }) {
                   <button className="ghost" onClick={() => reset(u)}>{t('Nowe hasło')}</button>
                   {u.totp_enabled && <button className="ghost" onClick={() => off2fa(u)}>{t('Wyłącz 2FA')}</button>}
                   {!u.is_admin && !u.trial_exempt && u.trial_last_day && <button className="ghost" onClick={() => extend(u)}>{t('Przedłuż o 7 dni')}</button>}
-                  {!u.is_admin && <button className="ghost" onClick={() => exempt(u)}>{u.trial_exempt ? t('Włącz okres próbny') : t('Bez limitu')}</button>}
-                  <button className="ghost" onClick={() => fleet(u)}>{u.fleet ? t('Wyłącz flotę') : t('Włącz flotę')}</button>
+                  {!u.is_admin && !u.fleet_role && <button className="ghost" onClick={() => exempt(u)}>{u.trial_exempt ? t('Włącz okres próbny') : t('Bez limitu')}</button>}
+                  {!u.fleet_role && <button className="ghost" onClick={() => fleet(u)}>{u.fleet ? t('Wyłącz flotę') : t('Włącz flotę')}</button>}
                   <button className="ghost" onClick={() => toggle(u)}>{u.disabled ? t('Odblokuj') : t('Zablokuj')}</button>
                   <button className="ghost" onClick={() => remove(u)}>{t('Usuń')}</button>
                 </div>

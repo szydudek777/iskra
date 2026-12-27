@@ -13,6 +13,7 @@ import { ipKey, RateLimiter } from '../lib/rateLimit.js';
 import { completeLink, getSignup, readLink, recentSignups, requestReset, requestSignup, signupOpen } from '../lib/signup.js';
 import * as twoFactor from '../lib/twofactor.js';
 import { fleetVisible } from '../lib/fleet.js';
+import { fleetOwner } from '../lib/fleetTeam.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, giveChargingConsent, hasChargingConsent, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl, WrongTeslaAccount } from '../lib/tesla.js';
 import { syncSuperchargers } from '../lib/superchargers.js';
 import { getAccess, subscriptionVisible } from '../lib/subscription.js';
@@ -107,11 +108,13 @@ export async function authRoutes(app: FastifyInstance) {
   });
 
   // Ustawienie hasła z linku: zakłada konto albo zmienia hasło, a potem loguje (z drugim krokiem, jeśli konto go wymaga)
-  app.post<{ Body: { token?: string; password?: string; lang?: string } }>('/api/account-link/password', async (req, reply) => {
+  app.post<{ Body: { token?: string; password?: string; lang?: string; acceptTerms?: boolean } }>('/api/account-link/password', async (req, reply) => {
     if (!linkPerIp.hit(ipKey(req.ip)).ok) return reply.code(429).send({ error: TOO_MANY });
     const password = req.body?.password;
     if (typeof password !== 'string' || password.length < MIN_PASSWORD) return reply.code(400).send({ error: `Hasło musi mieć co najmniej ${MIN_PASSWORD} znaków` });
     if (password.length > 200) return reply.code(400).send({ error: 'Hasło jest za długie' });
+    const link = await readLink(String(req.body?.token ?? ''));
+    if (link?.kind === 'invite' && req.body?.acceptTerms !== true) return reply.code(400).send({ error: 'Zaakceptuj regulamin, żeby założyć konto' });
     const r = await completeLink(String(req.body?.token ?? ''), password, mailLang(req.body?.lang));
     if (!r.ok) {
       if (r.reason === 'closed') return reply.code(403).send({ error: 'Rejestracja jest teraz wyłączona' });
@@ -152,13 +155,16 @@ export async function authRoutes(app: FastifyInstance) {
     if (!u) return { loggedIn: false, teslaConfigured: !!config.tesla.clientId };
     const { lang } = req.query;
     if (lang === 'pl' || lang === 'en') await query('UPDATE users SET lang=$2 WHERE id=$1 AND lang IS DISTINCT FROM $2', [u.id, lang]);
+    // Osoba z firmy: kogo auta ogląda. owner = null, gdy firma nie ma już wersji dla firm
+    const owner = await fleetOwner(u);
     return {
       loggedIn: true,
       user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password, twoFactor: u.totp_enabled,
-        locationConsent: u.location_consent, fleet: await fleetVisible(u) },
+        locationConsent: u.location_consent, fleet: u.fleet_role ? !!owner : await fleetVisible(u),
+        company: u.fleet_role ? { role: u.fleet_role, name: owner ? owner.name ?? owner.email : null } : null },
       trial: await getTrial(u.id),
-      subscription: { available: await subscriptionVisible(u), ...(await getAccess(u.id)) },
-      teslaConnected: await hasTeslaAccount(u.id),
+      subscription: { available: !u.fleet_role && await subscriptionVisible(u), ...(await getAccess(u.id)) },
+      teslaConnected: await hasTeslaAccount(owner?.id ?? u.id),
       teslaReconnect: await needsReconnect(u.id),
       teslaConfigured: !!config.tesla.clientId,
       keyUrl: virtualKeyUrl(),
@@ -170,6 +176,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { superchargers?: string } }>('/auth/tesla', async (req, reply) => {
     const user = await currentUser(req);
     if (!user) return reply.redirect('/');
+    if (user.fleet_owner_id) return reply.redirect('/'); // osoba z firmy nie podłącza aut
     const asked = req.query.superchargers === '1';
     const charging = asked || (await hasChargingConsent(user.id));
     const state = randomBytes(16).toString('hex') + (asked ? '-sc' : '');
@@ -180,6 +187,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { code?: string; state?: string; error?: string } }>('/auth/tesla/callback', async (req, reply) => {
     const user = await currentUser(req);
     if (!user) return reply.redirect('/');
+    if (user.fleet_owner_id) return reply.redirect('/');
     const { code, state, error } = req.query;
     const fromCharges = !!state?.endsWith('-sc') && state === req.cookies.tesla_oauth_state;
     if (error && fromCharges) return reply.redirect('/charges?superchargers=denied');

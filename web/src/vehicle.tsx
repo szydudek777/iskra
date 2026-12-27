@@ -8,11 +8,13 @@ interface Ctx {
   vehicle: Vehicle | null;
   /** Lista aut się nie wczytała i nie ma czego pokazać */
   failure: { message: string; status: number } | null;
+  /** Osoba z firmy: tylko odczyt, bez przycisków zmieniających dane */
+  readOnly: boolean;
   select: (vin: string) => void;
   reload: () => void;
 }
 
-const VehicleContext = createContext<Ctx>({ vehicles: null, vin: null, vehicle: null, failure: null, select: () => {}, reload: () => {} });
+const VehicleContext = createContext<Ctx>({ vehicles: null, vin: null, vehicle: null, failure: null, readOnly: false, select: () => {}, reload: () => {} });
 const KEY = 'iskra.vin';
 
 export interface LiveEvent { vin: string; online: boolean; driving: boolean; charging: boolean; summary: Summary; state: Record<string, unknown> }
@@ -22,20 +24,22 @@ const LiveContext = createContext<Record<string, LiveEvent>>({});
 export const useLive = () => useContext(LiveContext);
 
 /** Lista aut i aktualnie wybrane auto (zapamiętane w przeglądarce). */
-export function VehicleProvider({ children }: { children: ReactNode }) {
+export function VehicleProvider({ role = null, children }: { /** Rola osoby z firmy; podgląd nie ma dostępu do pojedynczych aut */ role?: 'manager' | 'viewer' | null; children: ReactNode }) {
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
   const [vin, setVin] = useState<string | null>(() => localStorage.getItem(KEY));
 
   const [failure, setFailure] = useState<Ctx['failure']>(null);
   const reload = useCallback(() => {
     setFailure(null);
+    if (role === 'viewer') { setVehicles([]); return; }
     api<Vehicle[]>('/api/vehicles').then(setVehicles).catch((e) => setFailure({ message: String(e.message ?? e), status: e instanceof ApiError ? e.status : 0 }));
-  }, []);
+  }, [role]);
   useEffect(() => { reload(); }, [reload]);
 
   // Jeden podgląd na żywo dla całej aplikacji (menu i Panel)
   const [live, setLive] = useState<Record<string, LiveEvent>>({});
   useEffect(() => {
+    if (role) return; // podgląd na żywo ma tylko właściciel aut
     const es = new EventSource('/api/live');
     let opened = false;
     es.onmessage = (m) => { const e = JSON.parse(m.data) as LiveEvent; setLive((l) => ({ ...l, [e.vin]: e })); };
@@ -45,7 +49,7 @@ export function VehicleProvider({ children }: { children: ReactNode }) {
       opened = true;
     };
     return () => es.close();
-  }, []);
+  }, [role]);
 
   // Gdy zapamiętanego auta nie ma na liście, wybierz pierwsze
   useEffect(() => {
@@ -54,7 +58,7 @@ export function VehicleProvider({ children }: { children: ReactNode }) {
 
   const select = useCallback((v: string) => { localStorage.setItem(KEY, v); setVin(v); }, []);
   const vehicle = useMemo(() => vehicles?.find((v) => v.vin === vin) ?? null, [vehicles, vin]);
-  return <VehicleContext.Provider value={{ vehicles, vin: vehicle?.vin ?? null, vehicle, failure: vehicles ? null : failure, select, reload }}><LiveContext.Provider value={live}>{children}</LiveContext.Provider></VehicleContext.Provider>;
+  return <VehicleContext.Provider value={{ vehicles, vin: vehicle?.vin ?? null, vehicle, failure: vehicles ? null : failure, readOnly: !!role, select, reload }}><LiveContext.Provider value={live}>{children}</LiveContext.Provider></VehicleContext.Provider>;
 }
 
 export const useVehicle = () => useContext(VehicleContext);

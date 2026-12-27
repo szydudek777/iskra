@@ -61,6 +61,9 @@ const SIDE_EXTRA: NavItem[] = [
 // Wersja dla firm: tylko konta z włączoną flotą
 const FLEET_NAV: NavItem = { to: '/fleet', label: 'Flota', icon: 'car' };
 
+// Osoba z firmy z rolą „Podgląd”
+const VIEWER_NAV: NavItem[] = [FLEET_NAV, { to: '/settings', label: 'Ustawienia', icon: 'gear' }];
+
 // Funkcje tylko dla administratora: osobna sekcja na dole menu
 const ADMIN_NAV: NavItem[] = [
   { to: '/admin', label: 'Użytkownicy', icon: 'users', end: true },
@@ -156,13 +159,16 @@ export default function App() {
   if (!me.loggedIn && pathname === '/forgot-password') return <RequestLink key="reset" kind="reset" />;
   if (!me.loggedIn) return <Login onLogin={refresh} />;
   if (me.user?.mustChangePassword) return <ChangePassword forced onDone={refresh} />;
-  if (me.user && me.user.locationConsent == null) return <LocationConsentScreen onDone={refresh} />;
+  if (me.user && me.user.locationConsent == null && !me.user.company) return <LocationConsentScreen onDone={refresh} />;
   if (toDocs) return null;
   const isAdmin = !!me.user?.isAdmin;
   const fleet = !!me.user?.fleet;
+  // Osoba z firmy: podgląd widzi tylko panel floty, manager także ekrany aut (do odczytu)
+  const role = me.user?.company?.role ?? null;
+  const viewer = role === 'viewer';
 
   return (
-    <VehicleProvider>
+    <VehicleProvider role={role}>
       <TourProvider me={me}>
       <ScrollToTop />
       <Aurora />
@@ -171,8 +177,8 @@ export default function App() {
         {/* Komputer i tablet: boczne menu z wyborem auta */}
         <aside className="sidebar">
           <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /><span className="brand-word"><Wordmark /></span></Link>
-          <div className="sidebar-switcher"><VehicleSwitcher /></div>
-          <nav className="side-nav">{navLinks([NAV[0], ...(fleet ? [FLEET_NAV] : []), ...NAV.slice(1), ...SIDE_EXTRA])}</nav>
+          {!viewer && <div className="sidebar-switcher"><VehicleSwitcher /></div>}
+          <nav className="side-nav">{navLinks(viewer ? VIEWER_NAV : [NAV[0], ...(fleet ? [FLEET_NAV] : []), ...NAV.slice(1), ...SIDE_EXTRA])}</nav>
           {/* Funkcje administratora oddzielone od funkcji użytkownika, na dole menu */}
           {isAdmin && (
             <div className="side-admin">
@@ -190,7 +196,7 @@ export default function App() {
           {/* Telefon i tablet: górny pasek z wyborem auta i kontem */}
           <header className="topbar">
             <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /></Link>
-            <VehicleSwitcher />
+            {viewer ? <span className="topbar-gap" /> : <VehicleSwitcher />}
             <Link to="/settings" data-tour="nav:/settings" className="icon-btn" aria-label={t('Ustawienia')}><Icon name="gear" /></Link>
             {me.user && <AccountMenu me={me} onLogout={refresh} />}
           </header>
@@ -203,21 +209,26 @@ export default function App() {
                 <PageBoundary key={pathname}>
                   <Suspense fallback={<PageLoading />}>
                     <Routes>
-                      <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} paused={!!me.trial?.paused} subscription={me.subscription} />} />
-                      {fleet && <Route path="/fleet" element={<Fleet />} />}
+                      {viewer ? <Route path="/" element={<Navigate to="/fleet" replace />} /> : <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} paused={!!me.trial?.paused} subscription={me.subscription} />} />}
+                      {(fleet || role) && <Route path="/fleet" element={<Fleet role={role} />} />}
+                      {!viewer && <>
                       <Route path="/drives" element={<Drives />} />
                       <Route path="/drives/:id" element={<DriveDetail />} />
                       <Route path="/battery" element={<Battery />} />
                       <Route path="/charges" element={<Charges />} />
                       <Route path="/charges/:id" element={<ChargeDetail />} />
                       <Route path="/analysis" element={<Analysis />} />
+                      </>}
                       <Route path="/settings" element={<Settings me={me} onLogout={refresh} />} />
                       <Route path="/changelog" element={<Changelog isAdmin={isAdmin} />} />
                       {isAdmin && <Route path="/admin/*" element={<Admin myId={me.user!.id} />} />}
+                      {!viewer && <>
                       <Route path="/activity" element={<Activity />} />
                       <Route path="/software" element={<Software />} />
                       <Route path="/details" element={<Details />} />
+                      </>}
                       {me.subscription?.available && <Route path="/subscription" element={<Subscription onChange={refresh} />} />}
+                      {viewer && <Route path="*" element={<Navigate to="/fleet" replace />} />}
                       {/* Ekrany dla niezalogowanych: zalogowana osoba trafia na Panel */}
                       <Route path="/signup" element={<Navigate to="/" replace />} />
                       <Route path="/forgot-password" element={<Navigate to="/" replace />} />
@@ -231,8 +242,8 @@ export default function App() {
 
         {/* Telefon: dolny pasek zakładek */}
         <nav className="tabbar">
-          {navLinks(TAB_MAIN)}
-          <MoreMenu isAdmin={isAdmin} fleet={fleet} />
+          {navLinks(viewer ? VIEWER_NAV : TAB_MAIN)}
+          {!viewer && <MoreMenu isAdmin={isAdmin} fleet={fleet} />}
         </nav>
       </div>
       </TourProvider>
