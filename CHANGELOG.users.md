@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.58.1] - 2026-12-27
+
+### Poprawki
+- Na iPhonie pola dat w filtrach mieszczą się na ekranie i nie nakładają się na siebie.
+
 ## [0.58.0] - 2026-12-27
 
 ### Nowe
