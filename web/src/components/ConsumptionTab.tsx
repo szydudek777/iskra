@@ -1,6 +1,7 @@
 import { MOTION } from '../motion';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, LabelList, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Pending, SkelSection } from './Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDate, monthName } from '../format';
@@ -68,8 +69,8 @@ function DriveCard({ label, d }: { label: string; d: DriveRef | null }) {
  * z temperaturą na zewnątrz i przejechanymi kilometrami oraz zużycie według prędkości i temperatury, wszystko dla wybranego okresu.
  */
 export default function ConsumptionTab({ period, onPick }: { period: string; onPick?: (period: string) => void }) {
-  const { data } = useApi<Report>(useVinPath(`/api/stats/consumption?${periodQuery(period)}`));
-  if (!data) return null;
+  const { data, ...state } = useApi<Report>(useVinPath(`/api/stats/consumption?${periodQuery(period)}`));
+  if (!data) return <Pending of={state}><SkelSection stats={4} /></Pending>;
   const s = data.summary;
   const daily = data.bucket === 'day';
   const narrow = typeof window !== 'undefined' && window.innerWidth < 700;

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { zl } from '../format';
+import { Pending, SkelRows } from '../components/Loading';
 import { useApi } from '../hooks';
 import { getLang, plural, t } from '../i18n';
 import { trialDate } from '../trial';
@@ -151,7 +152,7 @@ function OrderForm({ sub, onStale, onOrdered }: { sub: Sub; onStale: () => void;
 /** Abonament: cena za auta na koncie, kupon, zamówienie miesiąca i historia płatności. */
 export default function Subscription({ onChange }: { onChange: () => void }) {
   const [params] = useSearchParams();
-  const { data: sub, error, reload } = useApi<Sub>(`/api/subscription?lang=${getLang()}`);
+  const { data: sub, reload, ...state } = useApi<Sub>(`/api/subscription?lang=${getLang()}`);
   const refresh = () => { reload(); onChange(); };
   const orderId = params.get('order');
   const q = sub?.quote;
@@ -161,7 +162,7 @@ export default function Subscription({ onChange }: { onChange: () => void }) {
     <>
       <div className="page-head"><h1>{t('Abonament')}</h1><Link to="/settings" className="muted">{t('← Ustawienia')}</Link></div>
       {orderId && <PaymentResult key={orderId} id={orderId} onPaid={refresh} />}
-      {error && <p className="error">{error}</p>}
+      {!sub && <Pending of={state}><SkelRows n={4} /></Pending>}
       {sub && q && (
         <>
           {sub.test && <p className="pill">{t('Tryb testowy: płatności są na niby')}</p>}

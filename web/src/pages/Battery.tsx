@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MOTION } from '../motion';
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Pending, SkelLine, SkelSection, SkelStats, SkelTitle } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { downloadFile } from '../api';
@@ -70,10 +71,9 @@ function ReportCard() {
 }
 
 export default function Battery() {
-  const { data, error } = useApi<BatteryResp>(useVinPath('/api/battery'));
+  const { data, ...state } = useApi<BatteryResp>(useVinPath('/api/battery'));
   const { data: hist } = useApi<Day[]>(useVinPath('/api/battery/history?period=365d'));
-  if (error) return <p className="error">{error}</p>;
-  if (!data) return null;
+  if (!data) return <><h1>{t('Bateria')}</h1><Pending of={state}><SkelLine w={240} /><SkelTitle /><SkelStats /><SkelTitle /><SkelStats n={3} /><SkelSection stats={4} /></Pending></>;
   const { current: c, derived: d } = data;
   const days = (hist ?? []).map((h) => ({
     ...h, label: dayLabel(h.day),

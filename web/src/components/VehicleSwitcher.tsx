@@ -17,7 +17,9 @@ export default function VehicleSwitcher() {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  if (!vehicles?.length || !vehicle) return <div className="switcher empty">{t('Brak aut')}</div>;
+  // Lista aut jeszcze się wczytuje: puste miejsce, a nie „Brak aut”
+  if (!vehicles) return <div className="switcher empty" aria-busy="true">&nbsp;</div>;
+  if (!vehicles.length || !vehicle) return <div className="switcher empty">{t('Brak aut')}</div>;
   const many = vehicles.length > 1;
   const online = (v: Vehicle) => live[v.vin]?.online ?? v.online;
   const soc = (v: Vehicle) => fmt((live[v.vin]?.summary ?? v.summary).soc, 0, '%');

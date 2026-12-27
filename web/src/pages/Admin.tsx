@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import { Pending, SkelRows } from '../components/Loading';
 import { useApi } from '../hooks';
 import { fmt, fmtDate, zl } from '../format';
 import AdminBilling from '../components/AdminBilling';
@@ -129,7 +130,7 @@ function trialLabel(u: AdminUser): string {
 
 /** Konta: zakładanie, reset hasła, blokada i usuwanie. */
 function Accounts({ myId }: { myId: number }) {
-  const { data: users, reload, error } = useApi<AdminUser[]>('/api/admin/users');
+  const { data: users, reload, ...state } = useApi<AdminUser[]>('/api/admin/users');
   const { data: month } = useApi<{ days: number; elapsed: number }>('/api/admin/month-days');
   const { data: bill } = useApi<MonthBill>('/api/admin/month-bill');
   const monthDays = month && `${month.days} ${plural(month.days, ['dzień', 'dni', 'dni'], ['day', 'days'])}`;
@@ -178,7 +179,7 @@ function Accounts({ myId }: { myId: number }) {
 
   return (
     <>
-      {error && <p className="error">{error}</p>}
+      {!users && <Pending of={state}><SkelRows n={6} /></Pending>}
       {msg && <p className="error">{msg}</p>}
 
       {secret && (

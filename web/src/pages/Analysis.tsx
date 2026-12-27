@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
+import { Pending, SkelRows } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { periodQuery } from '../periods';
@@ -28,7 +29,7 @@ type Tab = (typeof TABS)[number]['key'];
 
 function RoutesTab({ period, onPick }: { period: string; onPick: (period: string) => void }) {
   const q = periodQuery(period);
-  const { data: routes } = useApi<RouteRow[]>(useVinPath(`/api/routes?${q}`));
+  const { data: routes, ...state } = useApi<RouteRow[]>(useVinPath(`/api/routes?${q}`));
   return (
     <>
       <DrivesChart period={period} onPick={onPick} />
@@ -36,6 +37,7 @@ function RoutesTab({ period, onPick }: { period: string; onPick: (period: string
       <DrivesHeatmap period={period} />
 
       <h2>{t('Najczęstsze trasy')}</h2>
+      {!routes && <Pending of={state}><SkelRows n={5} /></Pending>}
       {routes && !routes.length && <p className="muted">{t('Brak tras przejechanych co najmniej dwa razy w wybranym okresie. Dodaj miejsca (dom, praca) w Ustawieniach, żeby lepiej je grupować.')}</p>}
       {routes && routes.length > 0 && (
         <div className="card flush">

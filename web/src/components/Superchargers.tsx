@@ -47,7 +47,7 @@ export function InvoiceLinks({ s }: { s: SuperchargerSession }) {
 export default function Superchargers({ period, onSynced }: { period: string; onSynced: () => void }) {
   const [params] = useSearchParams();
   const back = params.get('superchargers');
-  const { data, error, reload } = useApi<SuperchargerHistory>(useVinPath(`/api/superchargers?${periodQuery(period)}`));
+  const { data, reload } = useApi<SuperchargerHistory>(useVinPath(`/api/superchargers?${periodQuery(period)}`));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -67,7 +67,6 @@ export default function Superchargers({ period, onSynced }: { period: string; on
   const ready = !!data;
   useEffect(() => { if (back && ready) box.current?.scrollIntoView({ block: 'start' }); }, [back, ready]);
 
-  if (error) return <p className="error">{error}</p>;
   if (!data || !data.access.teslaConnected) return null;
   const { access } = data;
 

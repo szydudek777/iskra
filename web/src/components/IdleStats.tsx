@@ -1,5 +1,6 @@
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { MOTION } from '../motion';
+import { Pending, SkelSection } from './Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate, fmtDuration, monthName } from '../format';
@@ -24,8 +25,8 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** Postoje: kiedy zaparkowane auto spało, kiedy było wybudzone i ile baterii ubyło (drenaż). */
 export default function IdleStats({ period }: { period: string }) {
-  const { data } = useApi<Idle>(useVinPath(`/api/stats/idle?${periodQuery(period)}`));
-  if (!data) return null;
+  const { data, ...state } = useApi<Idle>(useVinPath(`/api/stats/idle?${periodQuery(period)}`));
+  if (!data) return <Pending of={state}><SkelSection /></Pending>;
   const s = data.summary;
   const hasConn = s.asleepHours + s.awakeHours > 0;
 

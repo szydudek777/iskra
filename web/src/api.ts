@@ -5,24 +5,33 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public raw = message, public data: Record<string, unknown> = {}) { super(message); }
 }
 
+/** fetch, który brak połączenia zgłasza czytelnym komunikatem (przeglądarka podaje własny, np. „Failed to fetch”). */
+const request = (path: string, init: RequestInit) => fetch(path, init).catch(() => {
+  const raw = 'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.';
+  throw new ApiError(0, tServer(raw), raw);
+});
+/** Komunikat z odpowiedzi z błędem; bez niego (np. trwa restart serwera i odpowiada pośrednik) piszemy, co zrobić. */
+const errorText = (res: Response, data: { error?: string }) =>
+  data.error ?? (res.status >= 500 ? 'Serwer chwilowo nie odpowiada. Spróbuj ponownie za chwilę.' : res.statusText);
+
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const res = await fetch(path, {
+  const res = await request(path, {
     method: init.method ?? 'GET',
     headers: init.body !== undefined ? { 'content-type': 'application/json' } : undefined,
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     credentials: 'same-origin',
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, tServer(data.error ?? res.statusText), data.error ?? res.statusText, data);
+  if (!res.ok) throw new ApiError(res.status, tServer(errorText(res, data)), errorText(res, data), data);
   return data as T;
 }
 
 /** Pobiera plik z API i zapisuje go pod nazwą podaną przez serwer. */
 export async function downloadFile(path: string): Promise<void> {
-  const res = await fetch(path, { credentials: 'same-origin' });
+  const res = await request(path, { credentials: 'same-origin' });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, tServer(data.error ?? res.statusText), data.error ?? res.statusText, data);
+    throw new ApiError(res.status, tServer(errorText(res, data)), errorText(res, data), data);
   }
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement('a');

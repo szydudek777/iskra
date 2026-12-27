@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { APP_VERSION, USER_RELEASES, parseChangelog } from '../changelog';
+import { USER_RELEASES, parseChangelog } from '../changelog';
+import { APP_VERSION } from '../version';
+import { Pending, SkelRows } from '../components/Loading';
 import { useApi } from '../hooks';
 import { getLang, locale, t } from '../i18n';
 
@@ -13,7 +15,7 @@ const fmtDate = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDat
 export default function Changelog({ isAdmin }: { isAdmin: boolean }) {
   const [params, setParams] = useSearchParams();
   const full = isAdmin && params.get('view') !== 'users';
-  const { data, error } = useApi<{ markdown: string }>(full ? '/api/admin/changelog' : null);
+  const { data, ...state } = useApi<{ markdown: string }>(full ? '/api/admin/changelog' : null);
   const fullReleases = useMemo(() => (data ? parseChangelog(data.markdown) : []), [data]);
   const releases = full ? fullReleases : USER_RELEASES;
   return (
@@ -33,7 +35,7 @@ export default function Changelog({ isAdmin }: { isAdmin: boolean }) {
       <p className="muted">{t('Na serwerze działa wersja')}{' '}<span className="version-chip">v{APP_VERSION}</span></p>
       {isAdmin && !full && <p className="muted" style={{ fontSize: 13 }}>{t('Tak „Co nowego” widzą użytkownicy.')}</p>}
       {getLang() !== 'pl' && <p className="muted" style={{ fontSize: 13 }}>{t('Opisy zmian są dostępne tylko po polsku.')}</p>}
-      {full && error && <p className="error">{error}</p>}
+      {full && !data && <Pending of={state}><SkelRows n={6} /></Pending>}
 
       <div className="releases">
         {releases.map((r, i) => (

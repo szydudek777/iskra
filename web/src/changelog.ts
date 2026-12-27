@@ -1,7 +1,5 @@
 import raw from '../../CHANGELOG.users.md?raw';
 
-export const APP_VERSION = __APP_VERSION__;
-
 export interface Release { version: string; date: string | null; sections: { title: string; items: string[] }[] }
 
 /** Prosty parser formatu „## [wersja] - data / ### Sekcja / - punkt”. */

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Pending, SkelSection } from './Loading';
 import { useApi } from '../hooks';
 import { fmt, fmtDate, zl } from '../format';
 import Stat from './Stat';
@@ -50,7 +51,7 @@ export default function ApiUsage() {
   const [preset, setPreset] = useState<string | null>('30');
   const [range, setRange] = useState(PRESETS[2].range());
   const [draft, setDraft] = useState(range);
-  const { data, error } = useApi<UsageReport>(`/api/admin/api-usage?from=${range.from}&to=${range.to}`);
+  const { data, ...state } = useApi<UsageReport>(`/api/admin/api-usage?from=${range.from}&to=${range.to}`);
 
   const pick = (p: typeof PRESETS[number]) => { const r = p.range(); setPreset(p.key); setRange(r); setDraft(r); };
   const chart = useMemo(() => (data?.days ?? []).map((d) => ({ label: dayLabel(d.day), calls: d.calls, errors: d.errors, signals: d.signals })), [data]);
@@ -67,7 +68,7 @@ export default function ApiUsage() {
         <label>{t('Do')}<input type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></label>
         <button type="button" onClick={() => { setPreset(null); setRange(draft); }}>{t('Pokaż')}</button>
       </div>
-      {error && <p className="error">{error}</p>}
+      {!data && <Pending of={state}><SkelSection stats={4} /></Pending>}
       {data && tot && (
         <>
           <div className="grid" style={{ marginBottom: 14 }}>
