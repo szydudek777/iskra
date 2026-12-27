@@ -8,12 +8,13 @@ interface Props { lang: Lang; /** 'guide': poradnik, tylko po polsku; przełącz
 const { lang, page } = Astro.props;
 const t = lang === 'pl' ? pl : en;
 const home = PATHS[lang].home;
-/** Pierwsza pozycja („Funkcje”) prowadzi na podstronę funkcji, pozostałe do sekcji strony głównej. */
-const ids = ['funkcje', 'bezpieczenstwo', 'jak-zaczac', 'cennik', 'faq'];
+/** Dwie pierwsze pozycje („Funkcje”, „Dla firm”) prowadzą na podstrony, pozostałe do sekcji strony głównej. */
+const subpages = ['features', 'business'] as const;
+const ids = ['bezpieczenstwo', 'jak-zaczac', 'cennik', 'faq'];
 const onHome = Astro.url.pathname === home;
-const links = t.nav.map((label, i) => i === 0
-  ? { label, href: PATHS[lang].features, current: page === 'features' }
-  : { label, href: `${onHome ? '' : home}#${ids[i]}`, current: false });
+const links = t.nav.map((label, i) => i < subpages.length
+  ? { label, href: PATHS[lang][subpages[i]], current: page === subpages[i] }
+  : { label, href: `${onHome ? '' : home}#${ids[i - subpages.length]}`, current: false });
 ---
 <header class="top">
   <Logo id="lh" href={home} />
@@ -27,7 +28,7 @@ const links = t.nav.map((label, i) => i === 0
     </div>
     <a class="login" href={APP_URL}>{t.login}</a>
     <a class="btn white" href={accessUrl(lang)}>{t.try}</a>
-    {/* Do 1000 px zamiast poziomego menu. <details> działa też bez skryptu; menu.js tylko domyka listę. */}
+    {/* Do 1140 px zamiast poziomego menu. <details> działa też bez skryptu; menu.js tylko domyka listę. */}
     <details class="mmenu" data-menu>
       <summary aria-label={t.menu}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">

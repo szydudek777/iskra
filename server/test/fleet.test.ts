@@ -104,7 +104,7 @@ describe.skipIf(!url)('panel floty', () => {
     for (const who of [boss, admin]) expect((await call(who, '/api/fleet')).statusCode).toBe(404);
     expect((await call(boss, '/api/admin/fleet', 'PUT', { enabled: true })).statusCode).toBe(403);
     expect((await call(admin, '/api/admin/fleet', 'PUT', { enabled: 'tak' })).statusCode).toBe(400);
-    expect((await call(admin, '/api/admin/fleet', 'PUT', { enabled: true })).json()).toEqual({ enabled: true });
+    expect((await call(admin, '/api/admin/fleet', 'PUT', { enabled: true })).json()).toEqual({ enabled: true, self_service: false });
     expect((await call(boss, '/api/me')).json().user.fleet).toBe(true);
     expect((await call(admin, '/api/me')).json().user.fleet).toBe(true);
     expect((await call(other, '/api/me')).json().user.fleet).toBe(false);
@@ -119,6 +119,53 @@ describe.skipIf(!url)('panel floty', () => {
     expect(r.json().vehicles.map((v: { vin: string }) => v.vin)).toEqual(['A', 'B', 'C']);
     expect((await call(other, '/api/fleet')).statusCode).toBe(404);
     expect((await call(boss, '/api/fleet?period=zly')).statusCode).toBe(400);
+  });
+
+  it('użytkownik sam włącza flotę, gdy administrator na to pozwoli, i widzi w niej dotychczasowe auta', async () => {
+    const self = (enabled: unknown, who = other) => call(who, '/api/account/fleet', 'PUT', { enabled });
+    expect((await call(other, '/api/me')).json().user.fleetSelf).toBeNull();
+    expect((await self(true)).statusCode).toBe(404);
+    expect((await call(admin, '/api/admin/fleet', 'PUT', { self_service: true })).json()).toEqual({ enabled: true, self_service: true });
+    expect((await call(other, '/api/me')).json().user).toMatchObject({ fleet: false, fleetSelf: { tiers: [{ from: 1, grosz: 2990 }, { from: 4, grosz: 2690 }, { from: 11, grosz: 2490 }] } });
+    expect((await self('tak')).statusCode).toBe(400);
+    expect((await self(true)).statusCode).toBe(200);
+    expect((await call(other, '/api/fleet')).json().vehicles.map((v: { vin: string }) => v.vin)).toEqual(['X']);
+    expect((await self(false)).statusCode).toBe(200);
+    expect((await call(other, '/api/fleet')).statusCode).toBe(404);
+    expect((await call(admin, '/api/admin/fleet', 'PUT', { self_service: false })).json()).toEqual({ enabled: true, self_service: false });
+  });
+
+  it('wybór aut: odznaczone auto znika z panelu i raportu, ale zostaje na koncie; cudzego nie da się zmienić', async () => {
+    const pick = (vin: string, in_fleet: unknown, who = boss) => call(who, `/api/fleet/vehicles/${vin}`, 'PUT', { in_fleet });
+    expect((await pick('X', false)).statusCode).toBe(404);
+    expect((await pick('A', false, other)).statusCode).toBe(404);
+    expect((await pick('B', 'nie')).statusCode).toBe(400);
+    expect((await pick('B', false)).statusCode).toBe(200);
+    const r = (await call(boss, '/api/fleet?period=2026-12')).json();
+    expect(r.vehicles.map((v: { vin: string }) => v.vin)).toEqual(['A', 'C']);
+    expect(r.totals.distance_km).toBe(250);
+    expect((await call(boss, '/api/vehicles')).json().map((v: { vin: string; in_fleet: boolean }) => [v.vin, v.in_fleet])).toEqual([['A', true], ['B', false], ['C', true]]);
+    await pick('B', true);
+  });
+
+  it('pozycja: zaparkowane auto ma położenie i nazwę miejsca, auto w trasie i bez zgody nie', async () => {
+    const loc = (lat: number) => JSON.stringify({ Location: { latitude: lat, longitude: 21 } });
+    await q(`UPDATE vehicle_state SET state = state || $1::jsonb WHERE vin='A'`, [loc(52)]);
+    await q(`UPDATE vehicle_state SET state = state || $1::jsonb WHERE vin='B'`, [loc(50)]);
+    await q(`INSERT INTO places (name, lat, lon, radius_m, user_id) VALUES ('Biuro', 52, 21, 150, $1)`, [bossId]);
+    await q(`INSERT INTO drives (vin, started_at) VALUES ('B', now())`);
+    const pos = async () => (await call(boss, '/api/fleet?period=2026-12')).json().positions;
+    expect(await pos()).toEqual([
+      { vin: 'A', moving: false, location: { lat: 52, lon: 21, place: 'Biuro' } }, { vin: 'B', moving: true, location: null }, { vin: 'C', moving: false, location: null }]);
+    await q(`DELETE FROM drives WHERE ended_at IS NULL`);
+    expect((await pos())[1]).toEqual({ vin: 'B', moving: false, location: { lat: 50, lon: 21, place: null } });
+    // Auto online na biegu D jeszcze przed zapisaniem jazdy; po utracie łączności stary bieg już nie świadczy o jeździe
+    await q(`UPDATE vehicle_state SET online=true, state = state || '{"Gear":"D"}' WHERE vin='B'`);
+    expect((await pos())[1].moving).toBe(true);
+    await q(`UPDATE vehicle_state SET online=false WHERE vin='B'`);
+    expect((await pos())[1].moving).toBe(false);
+    const csv = await call(boss, '/api/fleet/report.csv?period=2026-12');
+    expect(csv.body).not.toContain('Biuro');
   });
 
   it('daje raport PDF i CSV pod nazwą z datami', async () => {
@@ -137,6 +184,10 @@ describe.skipIf(!url)('panel floty', () => {
     expect(basic.vehicles[0].soc_pct).toBeNull();
     expect(basic.attention.some((a: { code: string }) => a.code === 'no_data')).toBe(false);
     expect((await get(['history:read', 'vehicles:read'])).json().vehicles[0]).toMatchObject({ soc_pct: 80, capacity_kwh: 72 });
+    expect(basic.vehicles[0]).toMatchObject({ moving: null, parked_location: null });
+    expect((await get(['history:read', 'location:read'])).json().vehicles[0]).toMatchObject({ moving: null, parked_location: null });
+    expect((await get(['history:read', 'vehicles:read'])).json().vehicles[0]).toMatchObject({ moving: false, parked_location: null });
+    expect((await get(['history:read', 'vehicles:read', 'location:read'])).json().vehicles[0]).toMatchObject({ moving: false, parked_location: { lat: 52, lon: 21, place: 'Biuro' } });
     expect((await get(['vehicles:read'])).statusCode).toBe(403);
   });
 });

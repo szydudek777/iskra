@@ -51,6 +51,8 @@ export interface Me {
     locationConsent?: boolean | null;
     /** Wersja dla firm: panel floty */
     fleet?: boolean;
+    /** Konto może samo włączyć i wyłączyć flotę; tiers = cennik dla firm (netto za auto) */
+    fleetSelf?: { tiers: { from: number; grosz: number }[] } | null;
     /** Osoba z firmy: jej rola i nazwa konta firmy (null = firma nie ma już dostępu) */
     company?: { role: 'manager' | 'viewer'; name: string | null } | null };
   /** Okres próbny; paused = nowe dane z aut się nie zapisują */
@@ -76,6 +78,8 @@ export interface Vehicle {
   vin: string; name: string | null; battery_kwh: number | null; look: string | null;
   online: boolean; /** null = auto nie wysłało jeszcze żadnych danych */ updated_at: string | null; state: Record<string, unknown>; summary: Summary;
   /** Adresy wizualizacji z konfiguratora Tesli, do wypróbowania po kolei (pusta lista = zdjęcie z Wikimedii) */
+  /** Czy auto należy do floty (wersja dla firm) */
+  in_fleet: boolean;
   tesla_images?: string[]; paint_name?: string | null; tesla_image?: boolean;
 }
 

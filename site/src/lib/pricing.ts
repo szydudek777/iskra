@@ -11,6 +11,16 @@ export const TIERS = [
   { from: 6, price: 17.99 },
 ] as const;
 
+/**
+ * Cennik dla firm (podstrona „Dla firm”): cena NETTO za auto i miesiąc. Inaczej niż wyżej, stawka zależy od liczby aut
+ * i obowiązuje dla wszystkich aut na koncie. Te same kwoty są w aplikacji: server/src/lib/subscription.ts (FLEET_TIERS).
+ */
+export const FLEET_TIERS = [
+  { from: 1, price: 29.9 },
+  { from: 4, price: 26.9 },
+  { from: 11, price: 24.9 },
+] as const;
+
 /** Dzień, od którego najwcześniej przyjmujemy płatności. */
 export const SALES_FROM = '2027-01-29';
 

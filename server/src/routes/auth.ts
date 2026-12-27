@@ -12,11 +12,11 @@ import { mailConfigured, type MailLang } from '../lib/mail.js';
 import { ipKey, RateLimiter } from '../lib/rateLimit.js';
 import { completeLink, getSignup, readLink, recentSignups, requestReset, requestSignup, signupOpen } from '../lib/signup.js';
 import * as twoFactor from '../lib/twofactor.js';
-import { fleetVisible } from '../lib/fleet.js';
+import { fleetSelfService, fleetVisible } from '../lib/fleet.js';
 import { fleetOwner } from '../lib/fleetTeam.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, giveChargingConsent, hasChargingConsent, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl, WrongTeslaAccount } from '../lib/tesla.js';
 import { syncSuperchargers } from '../lib/superchargers.js';
-import { getAccess, subscriptionVisible } from '../lib/subscription.js';
+import { FLEET_TIERS, getAccess, subscriptionVisible } from '../lib/subscription.js';
 import { getTrial, startTrial } from '../lib/trial.js';
 import { query } from '../db.js';
 import { config } from '../config.js';
@@ -161,6 +161,8 @@ export async function authRoutes(app: FastifyInstance) {
       loggedIn: true,
       user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password, twoFactor: u.totp_enabled,
         locationConsent: u.location_consent, fleet: u.fleet_role ? !!owner : await fleetVisible(u),
+        // Ceny pokazujemy przed włączeniem floty, bo zmienia ona cennik abonamentu
+        fleetSelf: await fleetSelfService(u) ? { tiers: FLEET_TIERS } : null,
         company: u.fleet_role ? { role: u.fleet_role, name: owner ? owner.name ?? owner.email : null } : null },
       trial: await getTrial(u.id),
       subscription: { available: !u.fleet_role && await subscriptionVisible(u), ...(await getAccess(u.id)) },

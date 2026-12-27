@@ -1,0 +1,95 @@
+---
+/** Podstrona „Dla firm” (PL i EN): panel floty, raporty, role i ceny netto. Teksty: src/i18n/business.ts. */
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { accessUrl } from '../lib/config';
+import { PATHS, type Lang } from '../lib/paths';
+import { BUSINESS } from '../i18n/business';
+import { breadcrumb, pageNode } from '../lib/schema';
+import pl from '../i18n/pl';
+import en from '../i18n/en';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = lang === 'pl' ? pl : en;
+const b = BUSINESS[lang];
+const path = PATHS[lang].business;
+const img = (file: string) => `/img/firmy/${lang}/${file}`;
+const n2 = (i: number) => String(i + 1).padStart(2, '0');
+const jsonld = [
+  pageNode(lang, path, b.metaTitle, b.metaDesc),
+  breadcrumb(lang, [{ name: 'Mileva', path: PATHS[lang].home }, { name: b.navLabel, path }]),
+];
+const check = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="#6EE7FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+---
+<Base lang={lang} title={b.metaTitle} description={b.metaDesc} alt={{ pl: PATHS.pl.business, en: PATHS.en.business }} jsonld={jsonld}>
+<a class="skip" href="#tresc">{t.skip}</a>
+<div class="page"><div class="glow g1" aria-hidden="true"></div><div class="glow g2" aria-hidden="true"></div><div class="wrap">
+<Header lang={lang} page="business" />
+<main id="tresc" class="feat biz">
+  <div class="center">
+    <p class="kicker">{b.kicker}</p>
+    <h1>{b.title}</h1>
+    <p class="lead">{b.lead}</p>
+    <div class="hero-row">
+      <a class="btn grad" href={accessUrl(lang)}>{b.cta}</a>
+      <a class="btn ghost" href="#cennik">{b.priceCta}</a>
+    </div>
+    <p class="fine">{b.trial}</p>
+  </div>
+  <a class="shot" href={img('panel.jpg')}><img src={img('panel.jpg')} width="1600" height="1000" alt={b.heroAlt} decoding="async" /></a>
+  <p class="feat-demo">{b.demoNote}</p>
+
+  <div class="pillar-list feat-list">
+    {b.sections.map((x, i) => (
+      <section id={x.id} class="pillar" aria-labelledby={`${x.id}-t`}>
+        <div class="text">
+          <p class="pk"><b>{n2(i)}</b>{x.k}</p>
+          <h2 id={`${x.id}-t`}>{x.t}</h2>
+          <p>{x.d}</p>
+          <ul class="checks">
+            {x.p.map((y) => <li><Fragment set:html={check} /><span>{y}</span></li>)}
+          </ul>
+        </div>
+        <a class="img" href={img(x.img)}><img src={img(x.img)} width="1600" height="1000" alt={x.alt} loading="lazy" decoding="async" /></a>
+      </section>
+    ))}
+  </div>
+
+  <h2 class="extras-k">{b.sameK}</h2>
+  <div class="grid cols4">
+    {b.same.map((m) => <div class="card extra"><h3>{m.t}</h3><p>{m.d}</p></div>)}
+  </div>
+  <p class="extras-more"><a href={PATHS[lang].features}>{b.all} →</a></p>
+
+  <section class="steps" aria-labelledby="kroki-t">
+    <div class="center" style="max-width: 720px; margin-bottom: 44px"><p class="kicker">{b.stepK}</p><h2 id="kroki-t" class="h2">{b.stepT}</h2></div>
+    <ol class="grid cols3" style="list-style: none; margin: 0; padding: 0">
+      {b.steps.map((s, i) => <li class="card step"><b class="grad-text">{i + 1}</b><h3>{s.t}</h3><p>{s.d}</p></li>)}
+    </ol>
+  </section>
+
+  <section id="cennik" class="pricing" aria-labelledby="cennik-t">
+    <div class="center" style="max-width: 700px; margin-bottom: 36px"><p class="kicker">{b.priceK}</p><h2 id="cennik-t" class="h2">{b.priceT}</h2></div>
+    <dl class="card fleet-price">
+      {b.tiers.map((x) => <div><dt>{x.cars}</dt><dd><b>{x.price}</b> {b.per}</dd></div>)}
+    </dl>
+    <p class="fine">{b.priceNote}</p>
+  </section>
+
+  <section class="faq" aria-labelledby="pytania-t">
+    <div class="center" style="margin-bottom: 36px"><h2 id="pytania-t" class="h2">{b.faqT}</h2></div>
+    <div class="faq-list">
+      {b.faq.map((f, i) => <details class="card" open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+    </div>
+  </section>
+
+  <div class="card guide-cta feat-cta">
+    <h2>{b.ctaT}</h2>
+    <p>{b.ctaD}</p>
+    <div class="cta-row"><a class="btn grad" href={accessUrl(lang)}>{b.cta}</a></div>
+  </div>
+</main>
+<Footer lang={lang} />
+</div></div>
+</Base>

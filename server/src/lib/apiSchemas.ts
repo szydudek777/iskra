@@ -452,6 +452,12 @@ export const Fleet = obj({
     software_version: str('Wersja oprogramowania auta (wymaga zakresu vehicles:read, inaczej null)'),
     capacity_kwh: num('Pojemność baterii przy 100%, kWh (wymaga zakresu vehicles:read, inaczej null)'),
     capacity_pct: num('Pojemność baterii względem nowej, % (wymaga zakresu vehicles:read, inaczej null)'),
+    moving: { type: ['boolean', 'null'], description: 'Czy auto jest w trasie (wymaga zakresu vehicles:read, inaczej null)' },
+    parked_location: obj({
+      lat: { type: 'number', description: 'Szerokość geograficzna' },
+      lon: { type: 'number', description: 'Długość geograficzna' },
+      place: str('Nazwa zapisanego miejsca, np. Biuro'),
+    }, 'Gdzie auto stoi: ostatnie znane położenie na postoju (wymaga zakresów vehicles:read i location:read). Null także w trasie i bez zgody na zapis lokalizacji', true),
     ...fleetSums,
   }) },
   attention: { type: 'array', description: 'Auta do sprawdzenia', items: obj({

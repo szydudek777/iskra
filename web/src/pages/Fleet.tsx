@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { downloadFile } from '../api';
 import { Pending, SkelRows, SkelStats, SkelTitle } from '../components/Loading';
+import FleetCars from '../components/FleetCars';
 import FleetTeam from '../components/FleetTeam';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
 import Stat from '../components/Stat';
 import { fmt, fmtDate, zl } from '../format';
 import { useApi } from '../hooks';
+import { lazyPage } from '../lazyPage';
 import { getLang, plural, t } from '../i18n';
 import { periodQuery, rangeLabel } from '../periods';
 import { useVehicle, vehicleName } from '../vehicle';
@@ -20,7 +22,12 @@ interface Car extends Sums {
   software: string | null; full_kwh: number | null; capacity_pct: number | null;
 }
 interface Attention { vin: string; name: string | null; code: 'no_data' | 'tires' | 'high_consumption' | 'idle_loss'; value: number | null }
-interface FleetResp { from: string; to: string; totals: Sums; previous: Sums | null; vehicles: Car[]; attention: Attention[] }
+/** location: tylko gdy auto stoi i zapisujemy lokalizację */
+interface Position { vin: string; moving: boolean; location: { lat: number; lon: number; place: string | null } | null }
+interface FleetResp { /** null = rola bez dostępu do lokalizacji */ positions: Position[] | null; from: string; to: string; totals: Sums; previous: Sums | null; vehicles: Car[]; attention: Attention[] }
+
+// Mapa jest ciężka, więc pobiera się osobno
+const FleetMap = lazyPage(() => import('../components/FleetMap'));
 
 type SortKey = 'name' | 'soc_pct' | 'odometer_km' | 'distance_km' | 'wh_per_km' | 'cost_pln' | 'cost_per_100km_pln' | 'capacity_pct' | 'software';
 const COLS: { key: SortKey; label: string }[] = [
@@ -64,12 +71,12 @@ function ReportCard({ period }: { period: string }) {
   );
 }
 
-/** Panel floty (wersja dla firm): wszystkie auta konta w jednym widoku. */
+/** Panel floty (wersja dla firm): auta wybrane do floty w jednym widoku. */
 export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = konto firmy */ role?: 'manager' | 'viewer' | null }) {
   // Podgląd nie ma dostępu do pojedynczych aut, więc nazwy aut nie są wtedy przyciskami
   const cars = role !== 'viewer';
   const [period, setPeriod] = usePeriod();
-  const { data, ...state } = useApi<FleetResp>(`/api/fleet?${periodQuery(period)}`);
+  const { data, reload, ...state } = useApi<FleetResp>(`/api/fleet?${periodQuery(period)}`);
   const { vehicles, select } = useVehicle();
   const navigate = useNavigate();
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'name', desc: false });
@@ -78,6 +85,18 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
   // Wejście w auto wybiera je w całej aplikacji i otwiera jego Panel
   const open = (vin: string) => { select(vin); navigate('/'); };
   const sortBy = (key: SortKey) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' }));
+
+  const [focus, setFocus] = useState<string | null>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const positions = new Map(data?.positions?.map((p) => [p.vin, p]));
+  const parked = (data?.vehicles ?? []).flatMap((v) => { const l = positions.get(v.vin)?.location; return l ? [{ vin: v.vin, name: name(v), ...l }] : []; });
+  const showOnMap = (vin: string) => { setFocus(vin); mapRef.current?.scrollIntoView({ block: 'center' }); };
+  const position = (vin: string) => {
+    const p = positions.get(vin);
+    if (p?.moving) return t('w trasie');
+    if (!p?.location) return '–';
+    return <button type="button" className="row-btn text-link" onClick={(e) => { e.stopPropagation(); showOnMap(vin); }}>{p.location.place ?? t('pokaż na mapie')}</button>;
+  };
 
   const rows = [...(data?.vehicles ?? [])].sort((a, b) => {
     const x = sort.key === 'name' ? name(a) : a[sort.key], y = sort.key === 'name' ? name(b) : b[sort.key];
@@ -123,25 +142,36 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
             )}
           </div>
 
+          {parked.length > 0 && (
+            <div ref={mapRef}>
+              <div className="between"><h2>{t('Gdzie stoją auta')}</h2>{focus && parked.length > 1 && <button type="button" className="row-btn text-link" onClick={() => setFocus(null)}>{t('Pokaż wszystkie')}</button>}</div>
+              <Suspense fallback={<div className="card map" aria-busy="true" />}><FleetMap cars={parked} focus={focus} /></Suspense>
+              <p className="muted" style={{ fontSize: 13 }}>{t('Ostatnie znane miejsce postoju. Aut w trasie nie pokazujemy na mapie.')}</p>
+            </div>
+          )}
+
           <h2>{t('Auta')}</h2>
           <label className="fleet-sort">{t('Sortuj')}
             <select value={sort.key} onChange={(e) => { const key = e.target.value as SortKey; setSort({ key, desc: key !== 'name' }); }}>
               {COLS.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
             </select>
           </label>
-          {!rows.length ? <p className="muted">{t('Na koncie nie ma jeszcze aut.')}</p> : (
+          {!rows.length ? <p className="muted">{vehicles?.length ? t('Żadne auto nie należy jeszcze do floty.') : t('Na koncie nie ma jeszcze aut.')}</p> : (
             <div className="card flush">
               <table className="cards">
-                <thead><tr>{COLS.map((c) => (
+                <thead><tr>{COLS.flatMap((c) => [
                   <th key={c.key} aria-sort={sort.key === c.key ? (sort.desc ? 'descending' : 'ascending') : undefined}>
                     <button type="button" className="row-btn th-sort" onClick={() => sortBy(c.key)}>{t(c.label)}<span aria-hidden="true">{sort.key === c.key ? (sort.desc ? ' ↓' : ' ↑') : ''}</span></button>
-                  </th>
-                ))}</tr></thead>
+                  </th>,
+                  // Pozycja obok nazwy: szeroka tabela przewija się w bok i ostatnie kolumny są schowane
+                  c.key === 'name' && data.positions && <th key="pos">{t('Pozycja')}</th>,
+                ])}</tr></thead>
                 <tbody>
                   {rows.map((v) => (
                     <tr key={v.vin} className={cars ? 'click' : undefined} onClick={cars ? () => open(v.vin) : undefined}>
                       <td className="title">{cars ? <button type="button" className="row-btn" onClick={(e) => { e.stopPropagation(); open(v.vin); }}>{name(v)}</button> : name(v)}
                         <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{v.updated_at ? t('dane z {d}', { d: fmtDate(v.updated_at) }) : t('brak danych')}</div></td>
+                      {data.positions && <td data-label={t('Pozycja')}>{position(v.vin)}</td>}
                       <td data-label={t('Bateria')}>{pct(v.soc_pct)}</td>
                       <td data-label={t('Przebieg')}>{fmt(v.odometer_km, 0, 'km')}</td>
                       <td data-label={t('Dystans')}>{fmt(v.distance_km, 0, 'km')}</td>
@@ -158,6 +188,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
           )}
           <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.')}</p>
           <ReportCard period={period} />
+          {!role && <FleetCars onChange={reload} />}
           {!role && <FleetTeam />}
         </>
       )}

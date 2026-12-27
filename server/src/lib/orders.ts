@@ -4,7 +4,7 @@ import { query } from '../db.js';
 import { HttpError } from './access.js';
 import { COMPANY_NAME, COMPANY_ADDRESS, mailConfigured, orderMail, paidMail, transferMail, trySendMail, type MailLang } from './mail.js';
 import { readNotification, registerPayment, verifyPayment } from './p24.js';
-import { extendAccess, getQuote, getSubscription, getTransferAccount, inTx, listPrice, salesOpen, startGrace, type PayMethod } from './subscription.js';
+import { extendAccess, getQuote, getSubscription, getTransferAccount, inTx, salesOpen, startGrace, type PayMethod } from './subscription.js';
 import { refreshPauses } from './trial.js';
 import { validEmail, type User } from './users.js';
 
@@ -41,6 +41,7 @@ export async function createOrder(user: User, input: { amount: number; method: P
   const q = await getQuote(user.id, now);
   if (!q.cars) throw new HttpError(409, 'Najpierw połącz konto Tesli i dodaj auto');
   if (q.tooEarly) throw new HttpError(409, 'Kolejny miesiąc jest już opłacony');
+  if (q.netGrosz !== null && !input.invoice) throw new HttpError(400, 'Podaj dane firmy do faktury');
   if (q.amountGrosz !== input.amount) throw new HttpError(409, 'Cena się zmieniła. Odśwież stronę i sprawdź kwotę.');
   if (await pendingTransfer(user.id, input.lang)) throw new HttpError(409, 'Masz już zamówienie, które czeka na przelew');
   const account = input.method === 'transfer' ? await getTransferAccount() : null;
@@ -153,7 +154,7 @@ export async function sendPaidMails(now = new Date()): Promise<number> {
     for (const u of rows) {
       const q = await getQuote(u.id, now);
       if (!q.cars) continue;
-      if (!(await trySendMail(u.email, paidMail(u.lang === 'en' ? 'en' : 'pl', u.days, u.last_day, q.amountGrosz, listPrice(q.cars), config.publicUrl)))) continue;
+      if (!(await trySendMail(u.email, paidMail(u.lang === 'en' ? 'en' : 'pl', u.days, u.last_day, q.amountGrosz, q.listGrosz, config.publicUrl)))) continue;
       await query(`UPDATE users SET ${col}=$2 WHERE id=$1`, [u.id, u.last_day]);
       sent++;
     }

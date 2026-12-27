@@ -3,6 +3,7 @@ import { FAQ_PL } from './geo';
 const pl = {
   "nav": [
     "Funkcje",
+    "Dla firm",
     "Bezpieczeństwo",
     "Jak zacząć",
     "Cennik",
@@ -101,6 +102,12 @@ const pl = {
       "d": "Dane w Home Assistant, Skrótach na iPhonie i arkuszach. Dostęp po kontakcie z nami."
     }
   ],
+  "splitK": "Dla kogo",
+  "splitT": "Jedno auto czy cała flota",
+  "split": [
+    { "t": "Dla Ciebie", "d": "Historia jazd, ładowań, kosztów i baterii Twojej Tesli. Także wielu aut na jednym koncie.", "a": "Zobacz funkcje" },
+    { "t": "Dla firm", "d": "To samo dla każdego auta, a do tego panel całej floty, raporty dla księgowości i dostęp dla zespołu.", "a": "Zobacz wersję dla firm" }
+  ],
   "secK": "Bezpieczeństwo",
   "secT": "Twoje dane pod kontrolą",
   "secMain": {
@@ -173,7 +180,8 @@ const pl = {
     "Regulamin",
     "Polityka prywatności",
     "Kontakt",
-    "Porównanie z innymi aplikacjami"
+    "Porównanie z innymi aplikacjami",
+    "Dla firm"
   ],
   "disc": "Mileva jest niezależną aplikacją i nie jest powiązana z Tesla, Inc. ani przez nią sponsorowana. Tesla jest znakiem towarowym Tesla, Inc.",
   "copy": "© 2026 Mileva",

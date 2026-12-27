@@ -10,13 +10,17 @@ process.env.SESSION_SECRET ??= 'test';
 const smtp = vi.hoisted(() => ({ sendMail: vi.fn() }));
 vi.mock('nodemailer', () => ({ default: { createTransport: () => smtp } }));
 
-const { discounted, listPrice, parseAccount } = await import('../src/lib/subscription.js');
+const { discounted, fleetNet, listPrice, parseAccount, withVat } = await import('../src/lib/subscription.js');
 const { validNip } = await import('../src/lib/orders.js');
 const { trialMail } = await import('../src/lib/mail.js');
 
 describe('cennik', () => {
   it('19,90 zł za pierwsze auto, 18,99 zł za auta 2–5, 17,99 zł od szóstego', () => {
     expect([0, 1, 2, 5, 6, 7].map(listPrice)).toEqual([0, 1990, 3889, 9586, 11385, 13184]);
+  });
+  it('firmy: 29,90 zł netto za auto do 3 aut, 26,90 zł netto za każde przy 4–10, 24,90 zł od 11', () => {
+    expect([0, 1, 2, 3, 4, 10, 11].map(fleetNet)).toEqual([0, 2990, 5980, 8970, 10760, 26900, 27390]);
+    expect([1, 3, 10].map((n) => withVat(fleetNet(n)))).toEqual([3678, 11033, 33087]);
   });
   it('rabat od sumy, zaokrąglony do grosza', () => {
     expect(discounted(3889, 20)).toBe(3111);
@@ -253,6 +257,25 @@ describe.skipIf(!url)('abonament', () => {
     await call(admin, '/api/admin/billing', 'PUT', { account: '' });
     config.p24.test = false;
     expect((await sub(cOla)).methods).toEqual(['p24']);
+  });
+
+  it('cennik dla firm: tylko konto z flotą przy włączonym przełączniku, zawsze z danymi do faktury', async () => {
+    await set(ala, -1);
+    await db.query('UPDATE users SET fleet=true WHERE id=$1', [ala]);
+    expect((await sub()).quote).toMatchObject({ amountGrosz: 3889, netGrosz: null });
+    await call(admin, '/api/admin/fleet', 'PUT', { enabled: true });
+    expect(await sub()).toMatchObject({ tiers: [{ from: 1, grosz: 2990 }, { from: 4, grosz: 2690 }, { from: 11, grosz: 2490 }], quote: { netGrosz: 5980, listGrosz: 7355, amountGrosz: 7355 } });
+    expect((await sub(cOla)).quote).toMatchObject({ amountGrosz: 1990, netGrosz: null });
+    expect((await order(7355)).json().error).toBe('Podaj dane firmy do faktury');
+    expect((await order(7355, cAla, { invoice: { nip: '5532588947', name: 'Firma', address: 'Ulica 1' } })).statusCode).toBe(200);
+    expect(requests.at(-1)!.body.amount).toBe(7355);
+    // Rabat od kwoty netto, VAT od kwoty po rabacie
+    await db.query('UPDATE coupon_uses SET months_left=1 WHERE user_id=$1', [ala]);
+    expect((await sub()).quote).toMatchObject({ netGrosz: 4784, listGrosz: 7355, amountGrosz: 5884 });
+    await db.query('UPDATE coupon_uses SET months_left=0 WHERE user_id=$1', [ala]);
+    await call(admin, '/api/admin/fleet', 'PUT', { enabled: false });
+    await db.query('UPDATE users SET fleet=false WHERE id=$1', [ala]);
+    await db.query(`DELETE FROM orders WHERE user_id=$1 AND status='new' AND amount_grosz=7355`, [ala]);
   });
 
   it('przypomnienia przed końcem opłaconego okresu; maile o końcu próby nie idą do osób, które zapłaciły', async () => {

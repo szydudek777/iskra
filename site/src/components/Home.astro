@@ -117,6 +117,15 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
   <p class="extras-more"><a href={PATHS[lang].features}>{t.allFeatures} →</a></p>
 </section>
 
+<section id="dla-kogo" class="split" aria-labelledby="dla-kogo-t">
+  <div class="center" style="max-width: 720px; margin-bottom: 36px"><p class="kicker">{t.splitK}</p><h2 id="dla-kogo-t" class="h2">{t.splitT}</h2></div>
+  <div class="grid cols3">
+    {t.split.map((x, i) => (
+      <div class="card"><h3>{x.t}</h3><p>{x.d}</p><a href={PATHS[lang][i === 0 ? 'features' : 'business']}>{x.a} →</a></div>
+    ))}
+  </div>
+</section>
+
 <section id="bezpieczenstwo" class="security" aria-labelledby="bezp">
   <div class="card sec-box">
     <div class="sec-intro"><p class="kicker">{t.secK}</p><h2 id="bezp" class="h2">{t.secT}</h2><p>{t.secNote}</p></div>

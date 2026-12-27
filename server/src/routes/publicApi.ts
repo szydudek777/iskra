@@ -15,7 +15,7 @@ import { chargeSummary } from '../lib/chargeSummary.js';
 import { chargeSeries } from '../lib/chargeSeries.js';
 import { COST_SOURCE_SQL, listSuperchargers, superchargerAccess, superchargerInvoice } from '../lib/superchargers.js';
 import { driveSeries } from '../lib/driveSeries.js';
-import { fleetReport, fleetVisible, requireFleet } from '../lib/fleet.js';
+import { fleetPositions, fleetReport, fleetVins, fleetVisible, requireFleet } from '../lib/fleet.js';
 import { driveHeatmap } from '../lib/heatmap.js';
 import { efficiencyReport } from '../lib/efficiency.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
@@ -551,7 +551,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     config: { scope: 'history:read' },
     schema: {
       summary: 'Raport floty', tags: ['Statystyki'],
-      description: 'Wersja dla firm: wszystkie auta konta obok siebie, suma, poprzedni okres i lista aut do sprawdzenia. Bieżący stan aut (bateria, przebieg, oprogramowanie) tylko z zakresem vehicles:read. Bez lokalizacji. Konto bez wersji dla firm dostaje 404.',
+      description: 'Wersja dla firm: auta wybrane do floty obok siebie, suma, poprzedni okres i lista aut do sprawdzenia. Bieżący stan aut (bateria, przebieg, oprogramowanie) tylko z zakresem vehicles:read, a miejsce postoju także z zakresem location:read. Konto bez wersji dla firm dostaje 404.',
       querystring: { type: 'object', properties: {
         days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' }, period: S.periodQuery,
       } },
@@ -559,13 +559,15 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     },
   }, async (req) => {
     await requireFleet(req.user);
-    const r = await fleetReport(req.vins, await periodOf(req.query));
+    const r = await fleetReport(await fleetVins(req.user.id), await periodOf(req.query));
     const now = !!req.apiKey?.scopes.includes('vehicles:read');
+    const pos = new Map(now ? (await fleetPositions(req.user.id, r.vehicles.map((v) => v.vin))).map((p) => [p.vin, p]) : []);
     return {
       ...r,
       vehicles: r.vehicles.map((v) => ({
         ...v, updated_at: now ? v.updated_at : null, soc_pct: now ? v.soc_pct : null, odometer_km: now ? v.odometer_km : null,
         software_version: now ? v.software : null, capacity_kwh: now ? v.full_kwh : null, capacity_pct: now ? v.capacity_pct : null,
+        moving: pos.get(v.vin)?.moving ?? null, parked_location: hasLoc(req) ? pos.get(v.vin)?.location ?? null : null,
       })),
       attention: r.attention.filter((a) => now || (a.code !== 'no_data' && a.code !== 'tires')).map((a) => ({
         vin: a.vin, code: a.code, days: a.code === 'no_data' ? a.value : null,

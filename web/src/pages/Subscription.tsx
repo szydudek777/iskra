@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { zl } from '../format';
+import { fleetTier } from '../components/FleetSelf';
 import { Pending, SkelRows } from '../components/Loading';
 import { useApi } from '../hooks';
 import { getLang, plural, t } from '../i18n';
@@ -14,7 +15,7 @@ interface Transfer { id: number; recipient: string; address: string; account: st
 interface Sub {
   methods: Method[]; test: boolean; graceUntil: string | null; pending: Transfer | null; status: 'none' | 'active' | 'expired'; paidUntil: string | null;
   tiers: { from: number; grosz: number }[];
-  quote: { cars: number; listGrosz: number; amountGrosz: number; from: string; to: string; tooEarly: boolean; discountTo: string | null;
+  quote: { cars: number; listGrosz: number; amountGrosz: number; /** Netto w cenniku dla firm; null = osoba prywatna */ netGrosz: number | null; from: string; to: string; tooEarly: boolean; discountTo: string | null;
     coupon: { code: string; kind: 'percent' | 'free'; percent: number | null; months: number; monthsLeft: number } | null };
   orders: Order[];
 }
@@ -105,7 +106,9 @@ function OrderForm({ sub, onStale, onOrdered }: { sub: Sub; onStale: () => void;
   const method = sub.methods.includes(chosen) ? chosen : sub.methods[0];
   const [terms, setTerms] = useState(false);
   const [startNow, setStartNow] = useState(false);
-  const [company, setCompany] = useState(false);
+  const fleet = q.netGrosz !== null;
+  const [wantsInvoice, setCompany] = useState(false);
+  const company = fleet || wantsInvoice;
   const [inv, setInv] = useState({ nip: '', name: '', address: '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -132,7 +135,7 @@ function OrderForm({ sub, onStale, onOrdered }: { sub: Sub; onStale: () => void;
           ))}
         </div>
       )}
-      <label className="switch-row"><input type="checkbox" checked={company} onChange={(e) => setCompany(e.target.checked)} />{t('Chcę fakturę na firmę')}</label>
+      {!fleet && <label className="switch-row"><input type="checkbox" checked={company} onChange={(e) => setCompany(e.target.checked)} />{t('Chcę fakturę na firmę')}</label>}
       {company && <div className="stack-form" style={{ margin: '4px 0 10px' }}>{field('nip', t('NIP'))}{field('name', t('Nazwa firmy'))}{field('address', t('Adres firmy'))}</div>}
       <label className="switch-row">
         <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} required />
@@ -172,7 +175,7 @@ export default function Subscription({ onChange }: { onChange: () => void }) {
               <>
                 <div className="between"><span>{t('Miesiąc dostępu, {cars}', { cars: carsText(q.cars) })}</span>
                   <span style={{ whiteSpace: 'nowrap' }}>{discounted && <s className="muted" style={{ marginRight: 8 }}>{price(q.listGrosz)}</s>}<b style={{ fontSize: 22 }}>{price(q.amountGrosz)}</b></span></div>
-                <p className="muted" style={{ margin: '6px 0 0', fontSize: 13 }}>{t('Cena brutto. Okres od {from} do {to}.', { from: trialDate(q.from), to: trialDate(q.to) })} {t('Auto dodane w trakcie miesiąca nie wymaga dopłaty.')}</p>
+                <p className="muted" style={{ margin: '6px 0 0', fontSize: 13 }}>{q.netGrosz !== null && <>{t('{price} netto + 23% VAT.', { price: price(q.netGrosz) })} </>}{t('Cena brutto. Okres od {from} do {to}.', { from: trialDate(q.from), to: trialDate(q.to) })} {t('Auto dodane w trakcie miesiąca nie wymaga dopłaty.')}</p>
                 {discounted && <p style={{ margin: '10px 0 0' }}>{t('Kupon {code}: {percent}% taniej do {day}, jeśli płacisz bez przerwy. Potem {price} za miesiąc.', { code: c!.code, percent: c!.percent!, day: trialDate(q.discountTo!), price: price(q.listGrosz) })}</p>}
                 {c?.kind === 'free' && <p style={{ margin: '10px 0 0' }}>{t('Kupon {code}: dodaliśmy darmowe miesiące ({n}).', { code: c.code, n: c.months })}</p>}
               </>
@@ -197,9 +200,9 @@ export default function Subscription({ onChange }: { onChange: () => void }) {
           <h2>{t('Cennik')}</h2>
           <div className="card">
             {sub.tiers.map((x, i) => (
-              <div key={x.from} className="between" style={{ padding: '6px 0' }}>
-                <span>{i === 0 ? t('Pierwsze auto') : sub.tiers[i + 1] ? t('Auta od {a}. do {b}.', { a: x.from, b: sub.tiers[i + 1].from - 1 }) : t('Każde auto od {a}.', { a: x.from })}</span>
-                <span>{t('{price} za miesiąc', { price: price(x.grosz) })}</span>
+              <div key={x.from} className="between" style={{ padding: '6px 0', gap: 12 }}>
+                <span style={{ flex: 'none' }}>{q.netGrosz !== null ? fleetTier(sub.tiers, i) : i === 0 ? t('Pierwsze auto') : sub.tiers[i + 1] ? t('Auta od {a}. do {b}.', { a: x.from, b: sub.tiers[i + 1].from - 1 }) : t('Każde auto od {a}.', { a: x.from })}</span>
+                <span style={{ textAlign: 'right' }}>{q.netGrosz !== null ? t('{price} netto za auto miesięcznie', { price: price(x.grosz) }) : t('{price} za miesiąc', { price: price(x.grosz) })}</span>
               </div>
             ))}
           </div>
