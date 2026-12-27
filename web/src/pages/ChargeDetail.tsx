@@ -3,6 +3,7 @@ import { Area, AreaChart, CartesianGrid, Legend, Line, LineChart, ResponsiveCont
 import { MOTION } from '../motion';
 import type { ChargeCurve } from '../api';
 import { useApi } from '../hooks';
+import { useBackToList } from '../listReturn';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
 import { InvoiceLinks, money } from '../components/Superchargers';
 import Stat from '../components/Stat';
@@ -15,6 +16,7 @@ const tip = { contentStyle: { background: 'rgba(16,21,52,.95)', border: '1px sol
 export const CURVE_COLORS = { mine: '#6EE7FF', typical: '#A99BFF' };
 
 export default function ChargeDetail() {
+  const back = useBackToList();
   const { id } = useParams();
   const { data, error } = useApi<ChargeCurve>(`/api/charges/${id}/curve`);
   if (error) return <p className="error">{error}</p>;
@@ -36,7 +38,7 @@ export default function ChargeDetail() {
 
   return (
     <>
-      <p><Link to="/charges" className="muted">{t('← Ładowania')}</Link></p>
+      <p><Link to="/charges" className="muted" onClick={back}>{t('← Ładowania')}</Link></p>
       <h1>{t('Krzywa ładowania')}</h1>
       <p className="muted">
         {place(c.place, c.lat, c.lon, c.address)}{fast && <span className="pill" style={{ marginLeft: 6 }}>DC</span>} · {fmtDate(c.started_at)} – {fmtDate(c.ended_at)}

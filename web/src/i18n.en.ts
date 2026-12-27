@@ -977,8 +977,6 @@ const UI: Record<string, string> = {
   'Połącz ponownie konto Tesli': 'Reconnect your Tesla account',
   'Połącz z Teslą': 'Connect to Tesla',
   'Odśwież listę aut': 'Refresh car list',
-  'Odłączyć konto Tesli? Auta przestaną wysyłać dane do Milevy do czasu ponownego połączenia i włączenia telemetrii.': 'Disconnect the Tesla account? The cars will stop sending data to Mileva until you reconnect and turn telemetry back on.',
-  'Usunąć też całą historię aut (jazdy, ładowania, baterię)?\n\nOK = usuń historię, Anuluj = zostaw historię.': 'Also delete all car history (drives, charges, battery)?\n\nOK = delete history, Cancel = keep history.',
   'Odłącz': 'Disconnect',
   'Logujesz się na stronie Tesli. Aplikacja nie widzi Twojego hasła, dostaje tylko token z wybranymi uprawnieniami.': 'You sign in on Tesla\'s website. The app never sees your password, it only gets a token with the permissions you chose.',
   'Nazwa': 'Name',
@@ -1366,6 +1364,21 @@ const UI: Record<string, string> = {
   'anulowane': 'cancelled',
   'Oznacz jako opłacone': 'Mark as paid',
   'Czy {amount} od {email} jest już na koncie firmy? Włączymy opłacony miesiąc i wyślemy potwierdzenie.': 'Is {amount} from {email} already in the company account? We will turn on the paid month and send a confirmation.',
+  // 0.56.0: okna potwierdzenia i lista jazd
+  'Usunąć miejsce „{name}”?': 'Delete the place “{name}”?',
+  'Usuń miejsce': 'Delete place',
+  'Usuń miejsce {name}': 'Delete the place {name}',
+  'Jazdy i ładowania zostaną, ale zamiast nazwy miejsca pokażą adres lub współrzędne.': 'Drives and charges will stay, but they will show an address or coordinates instead of the place name.',
+  'Kolejne ładowania w tym miejscu policzymy po cenie domyślnej, a nie {price}.': 'We’ll use the default price for future charges here instead of {price}.',
+  'Odłączyć konto Tesli?': 'Disconnect the Tesla account?',
+  'Auta przestaną wysyłać dane do Milevy do czasu ponownego połączenia i włączenia telemetrii.': 'The cars will stop sending data to Mileva until you reconnect and turn telemetry back on.',
+  'Co zrobić z historią aut?': 'What should happen to the car history?',
+  'Zostaw historię': 'Keep the history',
+  'Usuń całą historię: jazdy, ładowania i baterię. Tego nie da się cofnąć.': 'Delete all history: drives, charges and battery. This cannot be undone.',
+  'Odłącz i usuń historię': 'Disconnect and delete history',
+  'Filtry': 'Filters',
+  'Pokaż więcej': 'Show more',
+  'Widać {a} z {b}': 'Showing {a} of {b}',
 };
 
 export const EN: Record<string, string> = { ...SERVER, ...UI };

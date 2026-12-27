@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Drive } from '../api';
 import { useApi } from '../hooks';
+import { useBackToList } from '../listReturn';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
 import Stat from '../components/Stat';
 import RouteMap, { type Seg } from '../components/RouteMap';
@@ -19,6 +20,7 @@ interface Detail {
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
 
 export default function DriveDetail() {
+  const back = useBackToList();
   const { id } = useParams();
   const { data, error } = useApi<Detail>(`/api/drives/${id}`);
   if (error) return <p className="error">{error}</p>;
@@ -31,7 +33,7 @@ export default function DriveDetail() {
 
   return (
     <>
-      <p><Link to="/drives" className="muted">{t('← Jazdy')}</Link></p>
+      <p><Link to="/drives" className="muted" onClick={back}>{t('← Jazdy')}</Link></p>
       <h1>{place(d.start_place, d.start_lat, d.start_lon, d.start_address)} → {place(d.end_place, d.end_lat, d.end_lon, d.end_address)}</h1>
       <p className="muted">{fmtDate(d.started_at)} – {fmtDate(d.ended_at)}{d.tag && <span className="pill" style={{ marginLeft: 8, padding: '4px 10px' }}>{d.tag}</span>}</p>
       <div className="grid">

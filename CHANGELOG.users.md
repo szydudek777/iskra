@@ -2,6 +2,16 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.56.0] - 2026-12-27
+
+### Nowe
+- Lista jazd jest krótsza i łatwiej ją przewijać. Kolejne jazdy pokażesz przyciskiem „Pokaż więcej”.
+- Na telefonie filtry jazd są zwinięte, więc od razu widać jazdy.
+- Zanim usuniesz miejsce, Mileva zapyta, czy na pewno. Przy odłączaniu Tesli wyraźnie wybierasz, czy zostawić historię aut.
+
+### Poprawki
+- Po powrocie ze szczegółów jazdy lub ładowania wracasz do tego samego miejsca na liście.
+
 ## [0.55.0] - 2026-12-26
 
 ### Nowe
