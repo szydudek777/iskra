@@ -95,7 +95,7 @@ export default function Superchargers({ period, onSynced }: { period: string; on
           {back === 'denied' && <p className="error" style={{ marginTop: 0 }}>{t('Tesla nie przekazała zgody na historię ładowań. Spróbuj ponownie i zostaw zaznaczone uprawnienie do zarządzania ładowaniem.')}</p>}
           <p style={{ marginTop: 0 }}>{t('Połącz historię Superchargerów, żeby zamiast szacunku widzieć kwoty z rachunków Tesli i pobierać faktury PDF. Pojawią się też ładowania sprzed dodania auta do Milevy.')}</p>
           <p className="muted" style={{ fontSize: 13 }}>{t('Tesla łączy tę historię z uprawnieniem do zarządzania ładowaniem i nie daje węższego. Mileva tylko odczytuje dane: nie włącza ani nie zatrzymuje ładowania. Zgodę cofniesz w każdej chwili na koncie Tesli.')}</p>
-          <a href="/auth/tesla?superchargers=1"><button type="button">{t('Połącz historię Superchargerów')}</button></a>
+          <a href="/auth/tesla?superchargers=1" className="btn">{t('Połącz historię Superchargerów')}</a>
         </div>
       ) : (
         <>

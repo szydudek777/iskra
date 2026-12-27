@@ -2,6 +2,17 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.58.0] - 2026-12-27
+
+### Nowe
+- Jazdę lub ładowanie z listy otworzysz teraz także w nowej karcie, więc łatwiej porównać dwie obok siebie.
+- Każdy ekran ma własny tytuł na karcie przeglądarki. Szybciej znajdziesz właściwą kartę i zakładkę.
+- Po listach i wyborze auta możesz poruszać się samą klawiaturą.
+- Okna i menu otwierają się płynniej.
+
+### Poprawki
+- Napisy na kolorowych przyciskach są czytelniejsze.
+
 ## [0.57.0] - 2026-12-27
 
 ### Nowe

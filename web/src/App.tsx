@@ -16,6 +16,7 @@ import { APP_VERSION } from './version';
 import { LoadErrors } from './loadErrors';
 import { LoadError, PageLoading } from './components/Loading';
 import { lazyPage, PageBoundary } from './lazyPage';
+import { pathTitle, usePageTitle } from './pageTitle';
 import { useIdleLogout } from './idle';
 import { getLang, LangSwitch, t } from './i18n';
 
@@ -137,6 +138,11 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [inApp]);
 
+  usePageTitle(!me ? null
+    : pathname === '/set-password' ? t('Nowe hasło')
+    : me.loggedIn ? (me.user?.mustChangePassword ? t('Nowe hasło') : me.user?.locationConsent == null ? t('Lokalizacja auta') : pathTitle(pathname))
+    : pathname === '/signup' ? t('Załóż konto') : pathname === '/forgot-password' ? t('Nie pamiętam hasła') : t('Logowanie'));
+
   // Awaria serwera przy starcie to nie wylogowanie: zamiast ekranu logowania pokazujemy błąd
   if (!me) return <><Aurora /><div className="boot">{failure ? <LoadError {...failure} onRetry={refresh} /> : <Logo />}</div></>;
   // Link z maila działa także wtedy, gdy na tym urządzeniu ktoś jest już zalogowany
@@ -154,6 +160,7 @@ export default function App() {
       <TourProvider me={me}>
       <ScrollToTop />
       <Aurora />
+      <a href="#main" className="btn skip-link" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>{t('Przejdź do treści')}</a>
       <div className="layout">
         {/* Komputer i tablet: boczne menu z wyborem auta */}
         <aside className="sidebar">
@@ -181,7 +188,7 @@ export default function App() {
             <Link to="/settings" data-tour="nav:/settings" className="icon-btn" aria-label={t('Ustawienia')}><Icon name="gear" /></Link>
             {me.user && <AccountMenu me={me} onLogout={refresh} />}
           </header>
-          <main className="main" tabIndex={-1}>
+          <main id="main" className="main" tabIndex={-1}>
             {/* Komputer: konto w prawym rogu na wysokości tytułu strony, bez osobnego paska */}
             {me.user && <AccountMenu me={me} onLogout={refresh} />}
             {/* Klucz z adresu: nowy ekran od razu pokazuje zarys, zamiast czekać na starym, aż pobierze się jego kod */}

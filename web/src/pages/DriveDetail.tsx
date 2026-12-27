@@ -4,6 +4,7 @@ import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, T
 import type { Drive } from '../api';
 import { Pending, SkelLine, SkelStats } from '../components/Loading';
 import { useApi } from '../hooks';
+import { usePageTitle } from '../pageTitle';
 import { useBackToList } from '../listReturn';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
 import Stat from '../components/Stat';
@@ -24,6 +25,7 @@ export default function DriveDetail() {
   const back = useBackToList();
   const { id } = useParams();
   const { data, ...state } = useApi<Detail>(`/api/drives/${id}`);
+  usePageTitle(data ? `${t('Jazda')} ${fmtDate(data.drive.started_at)}` : null);
   if (!data) return <><p><Link to="/drives" className="muted" onClick={back}>{t('← Jazdy')}</Link></p><Pending of={state}><h1><SkelLine w="70%" h={30} /></h1><SkelStats n={6} /><div className="skel-gap" /><div className="card map" /></Pending></>;
   const { drive: d, points, segments, sameRoute, costs } = data;
   const t0 = points.length ? new Date(points[0].ts).getTime() : 0;

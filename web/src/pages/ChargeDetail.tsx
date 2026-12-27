@@ -4,6 +4,7 @@ import { MOTION } from '../motion';
 import type { ChargeCurve } from '../api';
 import { Pending, SkelChart, SkelStats } from '../components/Loading';
 import { useApi } from '../hooks';
+import { usePageTitle } from '../pageTitle';
 import { useBackToList } from '../listReturn';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
 import { InvoiceLinks, money } from '../components/Superchargers';
@@ -20,6 +21,7 @@ export default function ChargeDetail() {
   const back = useBackToList();
   const { id } = useParams();
   const { data, ...state } = useApi<ChargeCurve>(`/api/charges/${id}/curve`);
+  usePageTitle(data ? `${t('Ładowanie')} ${fmtDate(data.charge.started_at)}` : null);
   if (!data) return <><p><Link to="/charges" className="muted" onClick={back}>{t('← Ładowania')}</Link></p><h1>{t('Krzywa ładowania')}</h1><Pending of={state}><SkelStats /><div className="skel-gap" /><SkelChart /></Pending></>;
   const { charge: c, stats: s, source, points, bins, typical, comparison, insights, superchargers } = data;
   const fast = !!c.fast_charger;

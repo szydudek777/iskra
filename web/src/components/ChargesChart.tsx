@@ -72,7 +72,8 @@ export default function ChargesChart({ period, onPick, table = false }: { period
             <tbody>
               {[...data.data].reverse().filter((m) => m.charges > 0).map((m) => (
                 <tr key={m.start} className={onPick ? 'click' : undefined} onClick={onPick ? () => onPick(keyOf(m.start)) : undefined}>
-                  <td className="title">{long(m.start)}</td>
+                  {/* Kliknięcie przycisku obsługuje wiersz; przycisk daje dostęp z klawiatury */}
+                  <td className="title">{onPick ? <button type="button" className="row-btn">{long(m.start)}</button> : long(m.start)}</td>
                   <td data-label={t('Ładowania')}>{m.charges}</td>
                   <td data-label={t('Dodana energia')}><b>{fmt(m.energy_added_kwh, 0, 'kWh')}</b></td>
                   <td data-label={t('W tym DC')}>{m.dc_kwh ? fmt(m.dc_kwh, 0, 'kWh') : '–'}</td>

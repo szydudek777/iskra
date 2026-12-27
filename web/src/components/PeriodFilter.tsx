@@ -29,6 +29,7 @@ export function usePeriod(): [string, (k: string) => void] {
 export default function PeriodFilter({ value, onChange }: { value: string; onChange: (k: string) => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
   const [from, to] = isRangeKey(value) ? value.split('..') : ['', ''];
   const [a, setA] = useState(from);
   const [b, setB] = useState(to);
@@ -37,7 +38,7 @@ export default function PeriodFilter({ value, onChange }: { value: string; onCha
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); more.current?.focus(); } };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
@@ -54,7 +55,7 @@ export default function PeriodFilter({ value, onChange }: { value: string; onCha
       {QUICK_PERIODS.map((p) => (
         <button key={p.key} type="button" className={`chip ${value === p.key ? 'active' : ''}`} onClick={() => pick(p.key)}>{t(p.l)}</button>
       ))}
-      <button type="button" className={`chip period-more ${specific ? 'active' : ''}`} aria-haspopup="dialog" aria-expanded={open}
+      <button ref={more} type="button" className={`chip period-more ${specific ? 'active' : ''}`} aria-haspopup="dialog" aria-expanded={open}
         onClick={() => { setA(from); setB(to); setOpen(!open); }}>
         {specific ? periodLabel(value) : t('Konkretny okres')} <span aria-hidden="true">▾</span>
       </button>

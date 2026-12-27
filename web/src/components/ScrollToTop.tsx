@@ -8,6 +8,8 @@ export default function ScrollToTop() {
   const { pathname, hash } = useLocation();
   const navType = useNavigationType();
   useLayoutEffect(() => {
+    // Kliknięty link zniknął razem ze starym ekranem: kolejny Tab ma iść od treści nowego, a nie od początku menu
+    if (navType !== 'POP' && document.activeElement === document.body) document.getElementById('main')?.focus({ preventScroll: true });
     if (navType === 'POP' || hash) return;
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -76,7 +76,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
         </p>
         <div className="row">
           <TourButton />
-          <Link to="/settings"><button className="ghost">{t('Przejdź do ustawień')}</button></Link>
+          <Link to="/settings" className="btn ghost">{t('Przejdź do ustawień')}</Link>
         </div>
         <h3 style={{ marginTop: 24 }}>{t('Pierwsze kroki z Milevą')}</h3>
         <GuideVideo />
@@ -119,7 +119,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
             <b>{subscription.status === 'expired' ? t('Opłacony dostęp się skończył') : t('Okres próbny się skończył')}</b>
             <p className="muted" style={{ margin: '6px 0 0' }}>{t('Twoja historia zostaje, ale nie zapisujemy nowych danych z auta. Zaczniemy znowu, gdy opłacisz dostęp.')}</p>
           </div>
-          <Link to="/subscription"><button>{t('Zobacz abonament')}</button></Link>
+          <Link to="/subscription" className="btn">{t('Zobacz abonament')}</Link>
         </div>
       )}
       {paused && !subscription?.available && (
@@ -131,7 +131,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
       {teslaReconnect && (
         <div className="card row between" style={{ marginBottom: 16 }}>
           <span>{t('Połącz ponownie konto Tesli')}</span>
-          <Link to="/settings"><button>{t('Przejdź do ustawień')}</button></Link>
+          <Link to="/settings" className="btn">{t('Przejdź do ustawień')}</Link>
         </div>
       )}
       {/* Auto dodane, ale bez żadnych danych: zwykle brakuje klucza albo telemetrii (np. po przejściu na telefon) */}

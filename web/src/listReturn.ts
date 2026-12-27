@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+/** Stan linku do szczegółów: dzięki niemu „← Lista” działa jak „Wstecz”. */
+export const FROM_LIST = { fromList: true };
+
 /** Co pamiętamy o liście: ile pozycji było widać oraz otwarty wiersz i jego wysokość na ekranie. */
 interface Saved { shown: number; row?: { id: number; top: number } }
 // Klucz wpisu w historii przeglądarki: „Wstecz” wraca do tego samego klucza, a nowe wejście na listę ma nowy.
@@ -26,6 +29,8 @@ export function useListReturn(page: number, ready: boolean) {
       if (el) window.scrollBy({ top: el.getBoundingClientRect().top - r.top, behavior: 'instant' as ScrollBehavior });
     };
     place();
+    // Klawiatura i czytnik ekranu też wracają do otwartego wiersza, a nie na początek strony
+    document.querySelector<HTMLElement>(`[data-row="${r.id}"] a`)?.focus({ preventScroll: true });
     // Karty i wykresy nad listą wczytują się osobno i ją przesuwają: poprawiamy, dopóki użytkownik sam nie ruszy strony
     const ro = new ResizeObserver(place);
     ro.observe(document.body);
@@ -37,11 +42,24 @@ export function useListReturn(page: number, ready: boolean) {
   }, [ready]);
 
   const more = useCallback(() => { saved.set(key, { shown: shown + page }); redraw((n) => n + 1); }, [key, shown, page]);
-  const open = useCallback((path: string, id: number, el: HTMLElement) => {
-    saved.set(key, { shown, row: { id, top: el.getBoundingClientRect().top } });
-    nav(path, { state: { fromList: true } });
-  }, [key, shown, nav]);
-  return { shown, more, open };
+  /**
+   * Atrybuty wiersza `<tr>`: kliknięcie w dowolnym miejscu otwiera szczegóły, a z Ctrl/⌘ lub środkowym przyciskiem w nowej karcie.
+   * W wierszu musi być też zwykły `<Link state={FROM_LIST}>`: dla klawiatury, czytnika ekranu i menu pod prawym przyciskiem.
+   */
+  const rowProps = (path: string, id: number) => ({
+    'data-row': id,
+    className: 'click',
+    onClick: (e: React.MouseEvent<HTMLElement>) => {
+      const onLink = !!(e.target as HTMLElement).closest('a');
+      if (e.metaKey || e.ctrlKey || e.shiftKey) { if (!onLink) window.open(path, '_blank'); return; }
+      saved.set(key, { shown, row: { id, top: e.currentTarget.getBoundingClientRect().top } });
+      if (!onLink) nav(path, { state: FROM_LIST });
+    },
+    onAuxClick: (e: React.MouseEvent<HTMLElement>) => {
+      if (e.button === 1 && !(e.target as HTMLElement).closest('a, button, form')) window.open(path, '_blank');
+    },
+  });
+  return { shown, more, rowProps };
 }
 
 /** Link „← Lista” na stronie szczegółów: gdy przyszliśmy z listy, działa jak „Wstecz” (zostają filtry i miejsce na liście). */
