@@ -57,6 +57,9 @@ export async function revokeKey(userId: number, id: number): Promise<boolean> {
   return (r.rowCount ?? 0) > 0;
 }
 
+/** Unieważnia wszystkie klucze konta. */
+export const revokeAllKeys = (userId: number) => query('UPDATE api_keys SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL', [userId]);
+
 export type KeyAuth = { user: User; key: { id: number; name: string; scopes: Scope[]; expires_at: Date | null } };
 
 /**

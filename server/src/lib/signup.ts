@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { revokeAllKeys } from './apiKeys.js';
 import { pool, query } from '../db.js';
 import { mailConfigured, mailContent, trySendMail, type MailLang } from './mail.js';
 import { hashToken, newToken } from './linkToken.js';
@@ -79,6 +80,8 @@ export async function completeLink(token: string, password: string, lang: MailLa
     const taken = (await query<{ user_id: number }>('DELETE FROM account_links WHERE token_hash=$1 AND expires_at > now() RETURNING user_id', [hashToken(token)])).rows[0];
     if (!taken) return { ok: false, reason: 'invalid' };
     const user = await setPassword(taken.user_id, password, false);
+    // Reset to typowa reakcja na włamanie: klucz API utworzony przez kogoś obcego nie może go przeżyć (zwykła zmiana hasła w Ustawieniach kluczy nie rusza)
+    await revokeAllKeys(user.id);
     await query('UPDATE users SET email_verified_at=coalesce(email_verified_at, now()) WHERE id=$1', [user.id]);
     void trySendMail(user.email, mailContent('changed', lang, config.publicUrl));
     return { ok: true, kind: 'reset', user };

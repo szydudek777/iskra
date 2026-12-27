@@ -43,15 +43,19 @@ export async function createOrder(user: User, input: { amount: number; method: P
   if (q.tooEarly) throw new HttpError(409, 'Kolejny miesiąc jest już opłacony');
   if (q.netGrosz !== null && !input.invoice) throw new HttpError(400, 'Podaj dane firmy do faktury');
   if (q.amountGrosz !== input.amount) throw new HttpError(409, 'Cena się zmieniła. Odśwież stronę i sprawdź kwotę.');
-  if (await pendingTransfer(user.id, input.lang)) throw new HttpError(409, 'Masz już zamówienie, które czeka na przelew');
   const account = input.method === 'transfer' ? await getTransferAccount() : null;
   const sessionId = `mileva-${randomUUID()}`;
   const withCoupon = q.amountGrosz < q.listGrosz;
-  const id = (await query<{ id: number }>(
-    `INSERT INTO orders (user_id, session_id, method, transfer_account, test, email, cars, list_grosz, amount_grosz, coupon_id, invoice_nip, invoice_name, invoice_address)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
-    [user.id, sessionId, input.method, account, input.method === 'p24' && config.p24.test, user.email, q.cars, q.listGrosz, q.amountGrosz, withCoupon ? q.coupon!.id : null,
-      input.invoice?.nip ?? null, input.invoice?.name ?? null, input.invoice?.address ?? null])).rows[0].id;
+  const id = await inTx(async (c) => {
+    // Zamówienia jednego konta po kolei: wysłane naraz nie założą kilku czekających na przelew
+    await c.query('SELECT 1 FROM users WHERE id=$1 FOR UPDATE', [user.id]);
+    if ((await c.query(`SELECT 1 FROM orders WHERE user_id=$1 AND method='transfer' AND status='new'`, [user.id])).rowCount) throw new HttpError(409, 'Masz już zamówienie, które czeka na przelew');
+    return (await c.query<{ id: number }>(
+      `INSERT INTO orders (user_id, session_id, method, transfer_account, test, email, cars, list_grosz, amount_grosz, coupon_id, invoice_nip, invoice_name, invoice_address)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+      [user.id, sessionId, input.method, account, input.method === 'p24' && config.p24.test, user.email, q.cars, q.listGrosz, q.amountGrosz, withCoupon ? q.coupon!.id : null,
+        input.invoice?.nip ?? null, input.invoice?.name ?? null, input.invoice?.address ?? null])).rows[0].id;
+  });
   if (account) {
     await startGrace(user.id, now);
     refreshPauses().catch((e) => console.error('płatność: wznowienie', e));

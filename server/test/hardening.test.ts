@@ -65,7 +65,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('obejście logowania', () => {
     await q('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
     await (await import('../src/migrate.js')).migrate();
     const { createUser } = await import('../src/lib/users.js');
-    for (const n of ['ola', 'jan', 'ewa']) await createUser({ email: `${n}@example.com`, password: `haslo-${n}-1` });
+    for (const n of ['ola', 'jan', 'ewa', 'iga']) await createUser({ email: `${n}@example.com`, password: `haslo-${n}-1` });
     app = await (await import('../src/app.js')).buildApp({ logger: false });
   });
   afterAll(async () => { await app?.close(); await pool?.end(); });
@@ -101,6 +101,29 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('obejście logowania', () => {
     const confirm = await Promise.all(Array.from({ length: 15 }, () => call('POST', '/api/account/email', session, { email: 'x@example.com', current: 'zle' })));
     expect(count(confirm, 400)).toBe(10);
     expect((await call('POST', '/api/account/delete', session, { current: 'haslo-ewa-1' })).statusCode).toBe(429);
+  });
+
+  it('zalogowanie na własne konto nie zeruje pomyłek przy cudzych, a przy swoim tak', async () => {
+    const guess = (n: number, from: string, email = `cel${n}@example.com`) => login(email, 'zle', from);
+    for (let i = 0; i < 4; i++) expect((await guess(i, '10.8.0.1')).statusCode).toBe(401);
+    expect((await login('ewa@example.com', 'haslo-ewa-1', '10.8.0.1')).statusCode).toBe(200);
+    expect((await guess(5, '10.8.0.1')).statusCode).toBe(401);
+    expect((await guess(6, '10.8.0.1')).statusCode).toBe(429);
+    for (let round = 0; round < 3; round++) {
+      for (let i = 0; i < 4; i++) expect((await guess(0, '10.8.0.2', 'ewa@example.com')).statusCode).toBe(401);
+      expect((await login('ewa@example.com', 'haslo-ewa-1', '10.8.0.2')).statusCode).toBe(200);
+    }
+  });
+
+  it('kod przy włączaniu weryfikacji dwuetapowej ma limit prób, a dziwny podpis ciasteczka nie jest błędem serwera', async () => {
+    const value = cookie(await login('iga@example.com', 'haslo-iga-1'));
+    const session = `iskra_session=${value}`;
+    expect((await call('POST', '/api/account/2fa/setup', session, { current: 'haslo-iga-1' })).statusCode).toBe(200);
+    const tries = await Promise.all(Array.from({ length: 15 }, () => call('POST', '/api/account/2fa/enable', session, { code: 'zlykod' })));
+    expect(count(tries, 400)).toBe(10);
+    expect(count(tries, 429)).toBe(5);
+    const odd = await call('GET', '/api/me', `iskra_session=${value.slice(0, -1)}%C4%85`);
+    expect([odd.statusCode, odd.json().loggedIn]).toEqual([200, false]);
   });
 
   it('wylogowanie i unieważnienie klucza zamykają otwarty podgląd na żywo', async () => {

@@ -23,7 +23,7 @@ import { config } from '../config.js';
 import { HttpError } from '../lib/access.js';
 
 // Blokada po 5 nieudanych próbach z jednego adresu IP (5 minut)
-const failed = new Map<string, { n: number; until: number; at: number }>();
+const failed = new Map<string, { n: number; until: number; at: number; /** Czy próby dotyczyły różnych kont */ mixed: boolean; account: string }>();
 // Stare wpisy (ostatnia próba ponad godzinę temu) usuwamy, żeby mapa nie rosła bez końca
 setInterval(() => {
   const old = Date.now() - 3600_000;
@@ -39,6 +39,8 @@ const linkPerIp = new RateLimiter(30, 600_000);
 const failedPerAccount = new RateLimiter(30, 15 * 60_000);
 // Potwierdzanie hasłem w Ustawieniach: przejęta sesja nie pozwoli zgadnąć hasła
 const confirmPerUser = new RateLimiter(10, 15 * 60_000);
+// Kod przy włączaniu weryfikacji dwuetapowej
+const enablePerUser = new RateLimiter(10, 15 * 60_000);
 const TOO_MANY_CODES = 'Za dużo błędnych kodów, spróbuj za kilka minut';
 const TOO_MANY = 'Za dużo prób, spróbuj za chwilę';
 const LINK_INVALID = 'Link wygasł albo został już użyty';
@@ -53,11 +55,16 @@ export async function authRoutes(app: FastifyInstance) {
     if ((f && f.until > Date.now()) || failedPerAccount.blocked(account)) return reply.code(429).send({ error: TOO_MANY });
     // Próbę liczymy przed sprawdzeniem hasła, żeby wiele zapytań wysłanych naraz nie ominęło blokady
     const n = (f?.n ?? 0) + 1;
-    failed.set(ip, { n, until: n >= 5 ? Date.now() + 5 * 60_000 : 0, at: Date.now() });
+    const mixed = !!f && (f.mixed || f.account !== account);
+    failed.set(ip, { n, until: n >= 5 ? Date.now() + 5 * 60_000 : 0, at: Date.now(), mixed, account });
     failedPerAccount.hit(account);
     const user = await authenticate(account, String(req.body?.password ?? ''));
     if (!user) return reply.code(401).send({ error: 'Zły e-mail lub hasło' });
-    failed.delete(ip);
+    // Zalogowanie zeruje tylko pomyłki przy tym samym koncie. Inaczej wystarczyłoby co kilka prób wejść na własne konto,
+    // żeby bez blokady zgadywać hasła do cudzych; wtedy oddajemy tylko tę jedną, udaną próbę.
+    const now = failed.get(ip);
+    if (now?.mixed) failed.set(ip, { ...now, n: now.n - 1, until: now.n - 1 >= 5 ? now.until : 0 });
+    else failed.delete(ip);
     failedPerAccount.reset(account);
     // Weryfikacja dwuetapowa: pełna sesja dopiero po kodzie (chyba że to zapamiętane urządzenie)
     if (user.totp_enabled && !(await twoFactor.isTrusted(req, user))) {
@@ -285,6 +292,7 @@ export async function accountRoutes(app: FastifyInstance) {
   // Włączanie, krok 2: pierwszy kod z aplikacji; w odpowiedzi kody zapasowe (widoczne tylko teraz)
   app.post<{ Body: { code?: string } }>('/api/account/2fa/enable', async (req, reply) => {
     if (req.user.totp_enabled) return reply.code(409).send({ error: 'Weryfikacja dwuetapowa jest już włączona' });
+    if (!enablePerUser.hit(String(req.user.id)).ok) return reply.code(429).send({ error: TOO_MANY_CODES });
     const codes = await twoFactor.confirmSetup(req.user.id, String(req.body?.code ?? ''));
     if (!codes) return reply.code(400).send({ error: 'Nieprawidłowy kod. Sprawdź, czy zegar w telefonie jest ustawiony automatycznie.' });
     return { backupCodes: codes };

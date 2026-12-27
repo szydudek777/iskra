@@ -29,7 +29,9 @@ export function readToken(raw: string | undefined, extraKey = ''): string[] | nu
   const payload = raw.slice(0, i);
   const sig = raw.slice(i + 1);
   const expected = sign(payload, extraKey);
-  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  // Długość w bajtach, bo podpis z ciasteczka może mieć znaki spoza ASCII
+  const got = Buffer.from(sig), want = Buffer.from(expected);
+  if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
   return payload.split('.');
 }
 

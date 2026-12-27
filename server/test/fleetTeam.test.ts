@@ -141,6 +141,12 @@ describe.skipIf(!url)('konto firmy z rolami', () => {
     smtp.sendMail.mockRejectedValueOnce(new Error('padło'));
     expect((await send('jan@example.com')).statusCode).toBe(502);
     expect((await call(boss, '/api/fleet/team')).json().invites).toEqual([]);
+    // Jedna osoba dostanie najwyżej 3 zaproszenia na godzinę, także od różnych firm
+    for (let i = 0; i < 3; i++) expect((await send('obca@example.com')).statusCode).toBe(200);
+    smtp.sendMail.mockClear();
+    expect((await send(' OBCA@example.com')).statusCode).toBe(429);
+    expect((await call(rival, '/api/fleet/team/invites', 'POST', { email: 'obca@example.com', role: 'viewer' })).statusCode).toBe(429);
+    expect(smtp.sendMail).not.toHaveBeenCalled();
   });
 
   it('wyłączony suwak odcina osoby z firmy, a usunięcie konta firmy usuwa ich konta', async () => {

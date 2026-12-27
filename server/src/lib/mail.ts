@@ -48,7 +48,7 @@ const TEMPLATES: Record<MailLang, Record<MailKind, Template>> = {
     },
     changed: {
       subject: 'Hasło do Milevy zostało zmienione',
-      intro: 'Hasło do Twojego konta w Milevie zostało właśnie zmienione. Inne urządzenia zostały wylogowane.',
+      intro: 'Hasło do Twojego konta w Milevie zostało właśnie zmienione. Inne urządzenia zostały wylogowane, a klucze API przestały działać.',
       note: 'Jeśli to nie Ty, od razu ustaw nowe hasło przez „Nie pamiętam hasła” na ekranie logowania i napisz do nas: contact@mileva-app.com.',
     },
   },
@@ -73,7 +73,7 @@ const TEMPLATES: Record<MailLang, Record<MailKind, Template>> = {
     },
     changed: {
       subject: 'Your Mileva password was changed',
-      intro: 'The password for your Mileva account has just been changed. Other devices have been signed out.',
+      intro: 'The password for your Mileva account has just been changed. Other devices have been signed out and API keys no longer work.',
       note: 'If this wasn\'t you, set a new password right away with “Forgot password” on the sign-in screen and write to us: contact@mileva-app.com.',
     },
   },
