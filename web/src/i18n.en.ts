@@ -5,6 +5,7 @@
 
 /** Teksty przysyłane przez serwer: komunikaty błędów, etykiety szczegółów auta, kosztów i powiadomień. */
 const SERVER: Record<string, string> = {
+  'Panel floty jest dostępny w wersji dla firm': 'The fleet panel is available in the business version',
   'Okres próbny się skończył, więc Mileva nie pobiera nowych danych z Tesli': 'Your trial has ended, so Mileva does not fetch new data from Tesla',
   'Okres próbny tego konta jeszcze nie ruszył': 'This account’s trial has not started yet',
   // Abonament (0.54.0)
@@ -1390,6 +1391,32 @@ const UI: Record<string, string> = {
 
   // 0.58.0
   'Przejdź do treści': 'Skip to content',
+
+  // 0.59.0: panel floty
+  'Flota': 'Fleet',
+  'Samochód': 'Car',
+  'Koszt ładowań': 'Charging cost',
+  'Koszt 100 km': 'Cost per 100 km',
+  'Pojemność baterii': 'Battery capacity',
+  'auto nie wysłało jeszcze danych': 'the car has not sent any data yet',
+  'brak danych od {n} dni': 'no data for {n} days',
+  'ostrzeżenie o ciśnieniu w oponach': 'tyre pressure warning',
+  'zużycie wyższe o {p} niż w pozostałych autach': 'consumption {p} higher than in the other cars',
+  'na postoju ubywa {p} baterii na dobę': 'loses {p} of battery per day when parked',
+  'Raport floty za wybrany okres': 'Fleet report for the selected period',
+  'PDF z podsumowaniem i tabelą aut albo CSV do arkusza dla księgowości. Bez tras i lokalizacji.': 'A PDF with a summary and a table of cars, or a CSV spreadsheet for accounting. No routes or locations.',
+  'Pobierz CSV': 'Download CSV',
+  'brak danych z poprzedniego okresu': 'no data for the previous period',
+  '{p} do poprzedniego okresu': '{p} vs the previous period',
+  'Ładowania bez znanego kosztu: {n}. Suma kosztów ich nie obejmuje.': 'Charges with no known cost: {n}. The cost total does not include them.',
+  'Do sprawdzenia': 'Needs attention',
+  'Żadne auto nie wymaga teraz uwagi.': 'No car needs attention right now.',
+  'Na koncie nie ma jeszcze aut.': 'There are no cars in this account yet.',
+  'dane z {d}': 'data from {d}',
+  'Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.': 'Battery capacity is a percentage of the capacity when new or, if we don’t know it, of the highest measured value.',
+  'wersja dla firm': 'business version',
+  'Włącz flotę': 'Turn on fleet',
+  'Wyłącz flotę': 'Turn off fleet',
 };
 
 export const EN: Record<string, string> = { ...SERVER, ...UI };

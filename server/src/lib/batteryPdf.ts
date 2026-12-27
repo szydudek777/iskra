@@ -2,13 +2,8 @@
  * Raport baterii jako PDF (A4, dwie strony), po polsku albo angielsku.
  * Teksty są tutaj, a nie w tłumaczeniach frontendu, bo dokument powstaje na serwerze.
  */
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import PDFDocument from 'pdfkit';
 import { MIN_TREND_DAYS, type BatteryDoc } from './batteryDoc.js';
-
-export type PdfLang = 'pl' | 'en';
-const FONTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../assets/fonts');
+import { BLUE, CW, fill, INK, LINE, M, MUTED, newPdf, pdfHeader, TILE, W, type PdfLang } from './pdfBrand.js';
 
 const PL = {
   title: 'Raport baterii', made: 'utworzono {d}', vin: 'VIN {v}', odo: 'przebieg {v}',
@@ -74,20 +69,6 @@ const VIN_EN: Record<string, string> = {
 };
 const VIN_PL: Record<string, string> = { 'litowo-żelazowo-fosforanowa (LFP)': 'bateria LFP', 'litowo-jonowa NMC/NCA': 'bateria NMC/NCA' };
 
-const INK = '#141A3A', MUTED = '#5A6184', LINE = '#DDE1F0', TILE = '#F4F6FC', NAVY = '#0E1433', BLUE = '#3F63E0';
-const W = 595.28, M = 42, CW = W - 2 * M;
-
-// Kształty znaku z web/src/components/brand.ts
-const SKEW = Math.tan((-11 * Math.PI) / 180);
-const WORD: [string, boolean][] = [
-  ['M0 0h21v100h-21zM91 0h21v100h-21zM21 0L41 0L56 46L71 0L91 0L66 72L46 72Z', false], ['M126 0h21v100h-21z', false],
-  ['M161 0L182 0L182 80L227 80L227 100L161 100Z', false], ['M241 0h21v100h-21zM262 0h45v20h-45zM262 40h37v20h-37zM262 80h45v20h-45z', true],
-  ['M321 0L344 0L367 70L390 0L413 0L378 100L356 100Z', true], ['M427 100L467 0L473 0L453 100ZM497 100L477 0L483 0L523 100Z', false],
-  ['M469.5 72L480.5 72L483 100L467 100ZM471.5 40L478.5 40L479.8 60L470.2 60ZM473.2 12L476.8 12L477.5 28L472.5 28Z', true],
-];
-
-const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
-
 export async function renderBatteryPdf(d: BatteryDoc, lang: PdfLang, opts: { fullVin?: string } = {}): Promise<Buffer> {
   const T = lang === 'en' ? EN : PL;
   // Domyślnie końcówka numeru; pełny VIN tylko wtedy, gdy właściciel zaznaczy to przy pobieraniu
@@ -101,26 +82,15 @@ export async function renderBatteryPdf(d: BatteryDoc, lang: PdfLang, opts: { ful
   const monthName = (m: string) => { const s = date(`${m}-15T12:00:00Z`, { month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); };
   const vinText = (s: string) => (lang === 'en' ? VIN_EN[s] ?? s : VIN_PL[s] ?? s);
 
-  const doc = new PDFDocument({ size: 'A4', margin: 0, info: { Title: `Mileva: ${T.title}`, Subject: `VIN ${vin}`, Author: 'Mileva', CreationDate: new Date(d.generated_at) }, lang: loc });
-  const chunks: Buffer[] = [];
-  const done = new Promise<Buffer>((ok, bad) => { doc.on('data', (c: Buffer) => chunks.push(c)); doc.on('end', () => ok(Buffer.concat(chunks))); doc.on('error', bad); });
-  doc.registerFont('r', path.join(FONTS, 'Inter_400Regular.ttf')).registerFont('b', path.join(FONTS, 'Inter_600SemiBold.ttf')).registerFont('h', path.join(FONTS, 'SpaceGrotesk_600SemiBold.ttf'));
+  const { doc, done } = newPdf({ title: T.title, subject: `VIN ${vin}`, created: d.generated_at, locale: loc });
 
   const text = (s: string, x: number, y: number, o: { size?: number; font?: 'r' | 'b' | 'h'; color?: string; width?: number; align?: 'left' | 'right' | 'center'; gap?: number } = {}) => {
     doc.font(o.font ?? 'r').fontSize(o.size ?? 9.5).fillColor(o.color ?? INK).text(s, x, y, { width: o.width ?? CW, align: o.align ?? 'left', lineGap: o.gap ?? 2 });
     return doc.y;
   };
-  const grad = (x0: number, x1: number) => doc.linearGradient(x0, 0, x1, 0).stop(0, '#6EE7FF').stop(0.5, '#5B8CFF').stop(1, '#B26BFF');
   const heading = (s: string, y: number) => text(s, M, y, { font: 'h', size: 13.5 });
 
-  const header = (title: string, h: number) => {
-    doc.rect(0, 0, W, h).fill(NAVY);
-    doc.rect(0, h, W, 3).fill(grad(0, W));
-    doc.save().translate(M + 1, 30).scale(0.17).translate(0, 100).transform(1, 0, SKEW, 1, 0, 0).translate(0, -100);
-    for (const [p, g] of WORD) doc.path(p).fill(g ? doc.linearGradient(241, 0, 440, 100).stop(0, '#6EE7FF').stop(0.5, '#5B8CFF').stop(1, '#B26BFF') : '#FFFFFF', 'even-odd');
-    doc.restore();
-    text(title, M, 27, { font: 'h', size: 18, color: '#FFFFFF', align: 'right' });
-  };
+  const header = (title: string, h: number) => pdfHeader(doc, title, h);
   const footer = (a: number) => {
     doc.moveTo(M, 806).lineTo(W - M, 806).lineWidth(0.6).stroke(LINE);
     text(`mileva-app.com · VIN ${vin} · ${date(d.generated_at)}`, M, 813, { size: 8, color: MUTED });

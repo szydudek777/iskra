@@ -154,7 +154,7 @@ export async function authRoutes(app: FastifyInstance) {
     return {
       loggedIn: true,
       user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password, twoFactor: u.totp_enabled,
-        locationConsent: u.location_consent },
+        locationConsent: u.location_consent, fleet: u.fleet },
       trial: await getTrial(u.id),
       subscription: { available: await subscriptionVisible(u), ...(await getAccess(u.id)) },
       teslaConnected: await hasTeslaAccount(u.id),

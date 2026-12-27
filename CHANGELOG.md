@@ -2,6 +2,24 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.59.0] - 2026-12-27
+
+### Nowe
+- Wersja dla firm, pierwszy etap: ekran „Flota” pokazuje wszystkie auta konta w jednym widoku. Są tam dystans, naładowana energia, koszt ładowań i koszt 100 km z porównaniem do poprzedniego okresu oraz tabela aut z sortowaniem. Trwający okres porównujemy z taką samą częścią poprzedniego.
+- Lista „Do sprawdzenia”: brak danych od co najmniej 7 dni, ostrzeżenie o ciśnieniu w oponach, zużycie wyższe o co najmniej 20% od pozostałych aut i ubytek baterii na postoju od 3% na dobę.
+- Raport floty za wybrany okres jako PDF i CSV, po polsku i angielsku. Bez tras i lokalizacji.
+- Publiczne API: nowa trasa `GET /api/v1/fleet` (zakres `history:read`) z polami `totals`, `previous`, `vehicles` i `attention`. Bieżący stan aut tylko z zakresem `vehicles:read`.
+
+### Poprawki
+- Analiza postojów liczy się wielokrotnie szybciej (format daty tworzymy raz, a nie dla każdego odcinka czasu).
+
+### Administrator
+- Flota jest domyślnie wyłączona i niewidoczna. Włącza się ją przy koncie: Użytkownicy → Konta → „Włącz flotę”.
+
+### Uwagi
+- Migracja 030 (kolumna `users.fleet`). Bez nowych zmiennych.
+- Raport baterii PDF ma ten sam wygląd, ale jego nagłówek i kroje pisma są teraz we wspólnym pliku `pdfBrand.ts`.
+
 ## [0.58.0] - 2026-12-27
 
 ### Nowe

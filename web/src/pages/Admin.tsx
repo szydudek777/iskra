@@ -21,6 +21,8 @@ interface AdminUser {
   /** Okres próbny: dni do końca (ujemne po końcu, null = nie ruszył); paused = nowe dane się nie zapisują */
   /** Abonament: ostatni opłacony dzień */
   paid_until: string | null; paid_active: boolean;
+  /** Wersja dla firm: panel floty */
+  fleet: boolean;
   trial_exempt: boolean; trial_last_day: string | null; trial_days_left: number | null; paused: boolean; pause_pending: boolean;
 }
 
@@ -163,6 +165,7 @@ function Accounts({ myId }: { myId: number }) {
     run(async () => { await api(`/api/admin/users/${u.id}/disable-2fa`, { method: 'POST' }); });
   };
   const toggle = (u: AdminUser) => run(async () => { await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { disabled: !u.disabled } }); });
+  const fleet = (u: AdminUser) => run(async () => { await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { fleet: !u.fleet } }); });
   const extend = (u: AdminUser) => run(async () => { await api(`/api/admin/users/${u.id}/trial`, { method: 'PATCH', body: { addDays: 7 } }); });
   const exempt = (u: AdminUser) => {
     if (u.trial_exempt && !confirm(t('Włączyć okres próbny dla {email}? Ruszy od dziś i potrwa 14 dni.', { email: u.email }))) return;
@@ -216,6 +219,7 @@ function Accounts({ myId }: { myId: number }) {
             <tr key={u.id}>
               <td className="title">
                 <div>{u.name ?? u.email}{u.is_admin && <span className="pill on" style={{ marginLeft: 8, padding: '2px 8px' }}>{t('admin')}</span>}{u.totp_enabled && <span className="pill on" style={{ marginLeft: 8, padding: '2px 8px' }} title={t('Weryfikacja dwuetapowa włączona')}>{t('2FA')}</span>}</div>
+                {u.fleet && <div className="muted" style={{ fontSize: 13 }}>{t('wersja dla firm')}</div>}
                 {u.name && <div className="muted" style={{ fontSize: 13 }}>{u.email}</div>}
                 {u.disabled && <div className="error" style={{ fontSize: 13 }}>{t('zablokowane')}</div>}
                 {!u.disabled && u.must_change_password && <div className="muted" style={{ fontSize: 13 }}>{t('czeka na pierwsze logowanie')}</div>}
@@ -240,6 +244,7 @@ function Accounts({ myId }: { myId: number }) {
                   {u.totp_enabled && <button className="ghost" onClick={() => off2fa(u)}>{t('Wyłącz 2FA')}</button>}
                   {!u.is_admin && !u.trial_exempt && u.trial_last_day && <button className="ghost" onClick={() => extend(u)}>{t('Przedłuż o 7 dni')}</button>}
                   {!u.is_admin && <button className="ghost" onClick={() => exempt(u)}>{u.trial_exempt ? t('Włącz okres próbny') : t('Bez limitu')}</button>}
+                  <button className="ghost" onClick={() => fleet(u)}>{u.fleet ? t('Wyłącz flotę') : t('Włącz flotę')}</button>
                   <button className="ghost" onClick={() => toggle(u)}>{u.disabled ? t('Odblokuj') : t('Zablokuj')}</button>
                   <button className="ghost" onClick={() => remove(u)}>{t('Usuń')}</button>
                 </div>

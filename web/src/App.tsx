@@ -35,6 +35,7 @@ const Changelog = lazyPage(() => import('./pages/Changelog'));
 const Activity = lazyPage(() => import('./pages/Activity'));
 const Software = lazyPage(() => import('./pages/Software'));
 const Details = lazyPage(() => import('./pages/Details'));
+const Fleet = lazyPage(() => import('./pages/Fleet'));
 const Subscription = lazyPage(() => import('./pages/Subscription'));
 const PRELOAD = [Dashboard, Drives, DriveDetail, Battery, Charges, ChargeDetail, Analysis, Activity, Software, Settings, Details];
 
@@ -57,6 +58,9 @@ const SIDE_EXTRA: NavItem[] = [
   { to: '/settings', label: 'Ustawienia', icon: 'gear' },
 ];
 
+// Wersja dla firm: tylko konta z włączoną flotą
+const FLEET_NAV: NavItem = { to: '/fleet', label: 'Flota', icon: 'car' };
+
 // Funkcje tylko dla administratora: osobna sekcja na dole menu
 const ADMIN_NAV: NavItem[] = [
   { to: '/admin', label: 'Użytkownicy', icon: 'users', end: true },
@@ -72,7 +76,7 @@ const navLinks = (items: NavItem[], onClick?: () => void) => items.map((n) => (
 ));
 
 /** Telefon: przycisk „Więcej” w dolnym pasku i arkusz z resztą zakładek; funkcje administratora w osobnej sekcji na dole. */
-function MoreMenu({ isAdmin }: { isAdmin: boolean }) {
+function MoreMenu({ isAdmin, fleet }: { isAdmin: boolean; fleet: boolean }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); }, [pathname]);
@@ -82,7 +86,8 @@ function MoreMenu({ isAdmin }: { isAdmin: boolean }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
-  const inMore = [...MORE_USER, ...(isAdmin ? ADMIN_NAV : [])].some((n) => pathname === n.to || pathname.startsWith(n.to + '/'));
+  const items = fleet ? [FLEET_NAV, ...MORE_USER] : MORE_USER;
+  const inMore = [...items, ...(isAdmin ? ADMIN_NAV : [])].some((n) => pathname === n.to || pathname.startsWith(n.to + '/'));
   const close = () => setOpen(false);
   return (
     <>
@@ -93,7 +98,7 @@ function MoreMenu({ isAdmin }: { isAdmin: boolean }) {
       {open && createPortal(
         <div className="more-backdrop" onClick={close}>
           <div className="more-sheet" role="dialog" aria-label={t('Więcej')} onClick={(e) => e.stopPropagation()}>
-            <nav className="more-list">{navLinks(MORE_USER, close)}</nav>
+            <nav className="more-list">{navLinks(items, close)}</nav>
             {isAdmin && (
               <>
                 <div className="nav-section">{t('Administrator')}</div>
@@ -154,6 +159,7 @@ export default function App() {
   if (me.user && me.user.locationConsent == null) return <LocationConsentScreen onDone={refresh} />;
   if (toDocs) return null;
   const isAdmin = !!me.user?.isAdmin;
+  const fleet = !!me.user?.fleet;
 
   return (
     <VehicleProvider>
@@ -166,7 +172,7 @@ export default function App() {
         <aside className="sidebar">
           <Link to="/" className="brand" aria-label={`Mileva – ${t('Panel')}`} title={t('Panel')}><Logo /><span className="brand-word"><Wordmark /></span></Link>
           <div className="sidebar-switcher"><VehicleSwitcher /></div>
-          <nav className="side-nav">{navLinks([...NAV, ...SIDE_EXTRA])}</nav>
+          <nav className="side-nav">{navLinks([NAV[0], ...(fleet ? [FLEET_NAV] : []), ...NAV.slice(1), ...SIDE_EXTRA])}</nav>
           {/* Funkcje administratora oddzielone od funkcji użytkownika, na dole menu */}
           {isAdmin && (
             <div className="side-admin">
@@ -198,6 +204,7 @@ export default function App() {
                   <Suspense fallback={<PageLoading />}>
                     <Routes>
                       <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} paused={!!me.trial?.paused} subscription={me.subscription} />} />
+                      {fleet && <Route path="/fleet" element={<Fleet />} />}
                       <Route path="/drives" element={<Drives />} />
                       <Route path="/drives/:id" element={<DriveDetail />} />
                       <Route path="/battery" element={<Battery />} />
@@ -225,7 +232,7 @@ export default function App() {
         {/* Telefon: dolny pasek zakładek */}
         <nav className="tabbar">
           {navLinks(TAB_MAIN)}
-          <MoreMenu isAdmin={isAdmin} />
+          <MoreMenu isAdmin={isAdmin} fleet={fleet} />
         </nav>
       </div>
       </TourProvider>

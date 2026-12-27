@@ -15,6 +15,7 @@ import { chargeSummary } from '../lib/chargeSummary.js';
 import { chargeSeries } from '../lib/chargeSeries.js';
 import { COST_SOURCE_SQL, listSuperchargers, superchargerAccess, superchargerInvoice } from '../lib/superchargers.js';
 import { driveSeries } from '../lib/driveSeries.js';
+import { fleetReport, requireFleet } from '../lib/fleet.js';
 import { driveHeatmap } from '../lib/heatmap.js';
 import { efficiencyReport } from '../lib/efficiency.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
@@ -537,6 +538,33 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       drives: d.drives, distance_km: km, driving_hours: Number(d.hours), energy_kwh: Number(d.energy_kwh), wh_per_km: n(d.wh_per_km),
       charges: c.charges, energy_added_kwh: Number(c.energy_added_kwh), cost_pln: cost,
       cost_per_100km_pln: km > 0 ? (cost / km) * 100 : null, fuel_cost_pln: f, saved_pln: f !== null ? f - cost : null,
+    };
+  });
+
+  app.get<{ Querystring: { days: number; period?: string } }>(`/fleet`, {
+    config: { scope: 'history:read' },
+    schema: {
+      summary: 'Raport floty', tags: ['Statystyki'],
+      description: 'Wersja dla firm: wszystkie auta konta obok siebie, suma, poprzedni okres i lista aut do sprawdzenia. Bieżący stan aut (bateria, przebieg, oprogramowanie) tylko z zakresem vehicles:read. Bez lokalizacji. Konto bez wersji dla firm dostaje 404.',
+      querystring: { type: 'object', properties: {
+        days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' }, period: S.periodQuery,
+      } },
+      response: res(S.Fleet),
+    },
+  }, async (req) => {
+    requireFleet(req.user);
+    const r = await fleetReport(req.vins, await periodOf(req.query));
+    const now = !!req.apiKey?.scopes.includes('vehicles:read');
+    return {
+      ...r,
+      vehicles: r.vehicles.map((v) => ({
+        ...v, updated_at: now ? v.updated_at : null, soc_pct: now ? v.soc_pct : null, odometer_km: now ? v.odometer_km : null,
+        software_version: now ? v.software : null, capacity_kwh: now ? v.full_kwh : null, capacity_pct: now ? v.capacity_pct : null,
+      })),
+      attention: r.attention.filter((a) => now || (a.code !== 'no_data' && a.code !== 'tires')).map((a) => ({
+        vin: a.vin, code: a.code, days: a.code === 'no_data' ? a.value : null,
+        over_pct: a.code === 'high_consumption' ? a.value : null, loss_pct_per_day: a.code === 'idle_loss' ? a.value : null,
+      })),
     };
   });
 
