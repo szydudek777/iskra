@@ -786,3 +786,18 @@ dialog.confirm::backdrop { background: rgba(3,5,20,.65); }
 /* Widoczny dopiero po naciśnięciu Tab: przeskakuje menu i wybór auta */
 .skip-link { position: fixed; z-index: 3000; top: calc(12px + var(--safe-t)); left: 12px; }
 .skip-link:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+
+/* --- 0.58.0: wejścia okien i menu --- */
+/* Tylko wejście: po zamknięciu element od razu znika, więc nic nie czeka na koniec animacji.
+   Menu rośnie od swojego przycisku, okno potwierdzenia od środka. Ograniczony ruch wyłącza to globalna reguła. */
+@keyframes pop { from { opacity: 0; transform: scale(.97); } }
+@keyframes fade { from { opacity: 0; } }
+.account-menu, .switcher-menu, .period-menu { animation: pop .15s cubic-bezier(.23, 1, .32, 1); transform-origin: top; }
+.account-menu, .period-menu { transform-origin: top right; }
+dialog.confirm[open] { animation: pop .2s cubic-bezier(.23, 1, .32, 1); }
+dialog.confirm[open]::backdrop { animation: fade .2s ease-out; }
+@media (max-width: 700px) {
+  .period-menu { transform-origin: top left; }
+  .drive-filters.open .filters-fields, .drive-filters.open .filters-submit { animation: fade .15s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { dialog.confirm[open]::backdrop { animation: none; } }

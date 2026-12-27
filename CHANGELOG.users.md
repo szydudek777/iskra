@@ -8,6 +8,7 @@ Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przyd
 - Jazdę lub ładowanie z listy otworzysz teraz także w nowej karcie, więc łatwiej porównać dwie obok siebie.
 - Każdy ekran ma własny tytuł na karcie przeglądarki. Szybciej znajdziesz właściwą kartę i zakładkę.
 - Po listach i wyborze auta możesz poruszać się samą klawiaturą.
+- Okna i menu otwierają się płynniej.
 
 ### Poprawki
 - Napisy na kolorowych przyciskach są czytelniejsze.

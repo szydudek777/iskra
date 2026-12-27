@@ -9,6 +9,7 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 - Wybór auta działa z klawiatury: Enter otwiera listę, strzałki wybierają, Esc zamyka. Przy jednym aucie to już nie jest przycisk.
 - Każdy ekran ma swój tytuł na karcie przeglądarki, w historii i zakładkach. Szczegóły jazdy i ładowania mają w nim datę, bez miejsc i trasy.
 - Klawisz Tab na początku strony pokazuje „Przejdź do treści”, czyli skrót z pominięciem menu.
+- Okno potwierdzenia pojawia się łagodnie (0,2 s), menu okresu, konta i auta rozwijają się od swojego przycisku, a filtry jazd na telefonie rozjaśniają się (0,15 s). Przy włączonym w systemie ograniczeniu ruchu pojawiają się od razu.
 
 ### Poprawki
 - Napisy na kolorowych przyciskach są czytelniejsze: kontrast wzrósł z ok. 3,2:1 do co najmniej 4,6:1, także po najechaniu (nowe zmienne `--btn1` i `--btn2`).
