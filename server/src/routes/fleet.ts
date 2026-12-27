@@ -4,6 +4,7 @@ import { fleetCsv, fleetImages, fleetPositions, fleetReport, fleetVins, fleetWar
 import { cancelInvite, getTeam, inviteMember, removeMember, setMemberRole } from '../lib/fleetTeam.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { renderFleetPdf } from '../lib/fleetPdf.js';
+import { normEmail, validEmail } from '../lib/users.js';
 import { isPeriod, resolvePeriod, warsawToday } from '../lib/period.js';
 
 type Q = { Querystring: { period?: string; lang?: string } };
@@ -36,11 +37,15 @@ export async function fleetRoutes(app: FastifyInstance) {
 
   // Osoby w firmie: zarządza nimi tylko konto firmy (osoba z rolą nie dostanie się tu w ogóle, patrz identify)
   const invites = new RateLimiter(30, 3600_000);
+  // Na odbiorcę, ze wszystkich firm razem: zaproszeniami nie da się zasypać cudzej skrzynki
+  const invitesTo = new RateLimiter(3, 3600_000);
   const found = (ok: boolean) => { if (!ok) throw new HttpError(404, 'Nie znaleziono'); };
   app.get('/api/fleet/team', async (req) => { await requireFleet(req.user); return getTeam(req.user.id); });
   app.post<{ Body: { email?: unknown; role?: unknown; lang?: unknown } }>('/api/fleet/team/invites', async (req) => {
     await requireFleet(req.user);
     if (!invites.hit(String(req.user.id)).ok) throw new HttpError(429, 'Za dużo prób, spróbuj za chwilę');
+    const to = normEmail(String(req.body?.email ?? ''));
+    if (validEmail(to) && !invitesTo.hit(to).ok) throw new HttpError(429, 'Na ten adres wysłano już kilka zaproszeń. Spróbuj za godzinę.');
     await inviteMember(req.user, req.body?.email, req.body?.role, req.body?.lang === 'en' ? 'en' : 'pl');
     return getTeam(req.user.id);
   });

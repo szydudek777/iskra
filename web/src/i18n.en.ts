@@ -51,6 +51,7 @@ const SERVER: Record<string, string> = {
   'Nie udało się pobrać historii z Tesli. Spróbuj później': 'Could not fetch the history from Tesla. Try again later',
   'Najpierw ustaw własne hasło': 'Set your own password first',
   'Za dużo prób, spróbuj za chwilę': 'Too many attempts, try again in a moment',
+  'Na ten adres wysłano już kilka zaproszeń. Spróbuj za godzinę.': 'Several invitations have already been sent to this address. Try again in an hour.',
   'Za dużo zapytań do Tesli w ciągu godziny. Spróbuj później': 'Too many requests to Tesla within an hour. Try again later',
   'Nazwa auta może mieć najwyżej 80 znaków': 'The car name can have at most 80 characters',
   'Pojemność baterii: od 0 do 300 kWh': 'Battery capacity: from 0 to 300 kWh',

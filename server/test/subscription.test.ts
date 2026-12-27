@@ -235,7 +235,10 @@ describe.skipIf(!url)('abonament', () => {
     await db.query(`UPDATE users SET grace_until = grace_until - 4 WHERE id=$1`, [ola]);
     expect((await call(cAla, `/api/subscription/orders/${id}/cancel`, 'POST')).statusCode).toBe(404);
     expect((await call(cOla, `/api/subscription/orders/${id}/cancel`, 'POST')).statusCode).toBe(200);
-    const second = (await pay()).json().id;
+    // Pięć zamówień wysłanych naraz: powstaje jedno
+    const burst = await Promise.all(Array.from({ length: 5 }, pay));
+    expect(burst.map((r) => r.statusCode).sort()).toEqual([200, 409, 409, 409, 409]);
+    const second = burst.find((r) => r.statusCode === 200)!.json().id;
     await trial.refreshPauses();
     expect(await sub(cOla)).toMatchObject({ graceUntil: null, pending: { id: second } });
     expect((await call(cOla, '/api/me')).json().trial.paused).toBe(true);
