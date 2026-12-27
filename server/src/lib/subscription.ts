@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg';
 import { config } from '../config.js';
 import { pool, query } from '../db.js';
 import { HttpError } from './access.js';
+import { getFleetSettings } from './fleet.js';
 import { p24Ready } from './p24.js';
 import { getSetting, setSetting } from './settings.js';
 
@@ -18,6 +19,15 @@ export function listPrice(cars: number): number {
   for (let n = 1; n <= cars; n++) sum += TIERS.filter((x) => n >= x.from).at(-1)!.grosz;
   return sum;
 }
+/**
+ * Cennik dla firm: cena netto za auto na miesiąc zależy od liczby aut i obowiązuje dla wszystkich aut na koncie
+ * (u osób prywatnych każde kolejne auto ma swoją stawkę). VAT doliczamy raz, od sumy.
+ */
+export const FLEET_TIERS = [{ from: 1, grosz: 2990 }, { from: 3, grosz: 2690 }];
+export const VAT_PCT = 23;
+export const fleetNet = (cars: number) => cars * (FLEET_TIERS.filter((x) => cars >= x.from).at(-1)?.grosz ?? 0);
+export const withVat = (net: number) => Math.round((net * (100 + VAT_PCT)) / 100);
+
 /** Rabat liczymy od sumy za wszystkie auta. */
 export const discounted = (grosz: number, percent: number) => Math.round((grosz * (100 - percent)) / 100);
 
@@ -92,8 +102,11 @@ export const salesOpen = async () => (await getBilling()).open && (await openMet
 
 export interface Quote {
   cars: number;
+  /** Kwoty brutto: przed rabatem i do zapłaty */
   listGrosz: number;
   amountGrosz: number;
+  /** Kwota netto do zapłaty w cenniku dla firm; null = cennik dla osób prywatnych */
+  netGrosz: number | null;
   coupon: { id: number; code: string; kind: 'percent' | 'free'; percent: number | null; months: number; monthsLeft: number } | null;
   /** Okres, który opłaci następna płatność */
   from: string;
@@ -108,13 +121,16 @@ export async function getQuote(userId: number, now = new Date()): Promise<Quote>
   const r = (await query(
     `SELECT f.cars, f.d::text AS "from", ((f.d + interval '1 month')::date - 1)::text AS "to", coalesce(f.paid_until - ${TODAY} > ${MAX_AHEAD_DAYS}, false) AS too_early,
             CASE WHEN c.kind = 'percent' AND cu.months_left > 0 THEN ((f.d + make_interval(months => cu.months_left))::date - 1)::text END AS discount_to,
-            c.id, c.code, c.kind, c.percent, c.months, cu.months_left
-     FROM (SELECT id, paid_until, ${NEXT_FROM} AS d, (SELECT count(*)::int FROM vehicles v WHERE v.user_id = users.id) AS cars FROM users WHERE id=$2) f
+            c.id, c.code, c.kind, c.percent, c.months, cu.months_left, f.fleet
+     FROM (SELECT id, fleet, paid_until, ${NEXT_FROM} AS d, (SELECT count(*)::int FROM vehicles v WHERE v.user_id = users.id) AS cars FROM users WHERE id=$2) f
      LEFT JOIN coupon_uses cu ON cu.user_id = f.id LEFT JOIN coupons c ON c.id = cu.coupon_id`, [now, userId])).rows[0];
-  const listGrosz = listPrice(r.cars);
   const percent = r.kind === 'percent' && r.months_left > 0 ? r.percent : 0;
+  // Ceny dla firm działają razem z całą wersją dla firm, więc bez jej przełącznika obowiązuje zwykły cennik
+  const fleet = r.fleet && (await getFleetSettings()).enabled;
+  const netGrosz = fleet ? discounted(fleetNet(r.cars), percent) : null;
+  const listGrosz = fleet ? withVat(fleetNet(r.cars)) : listPrice(r.cars);
   return {
-    cars: r.cars, listGrosz, amountGrosz: discounted(listGrosz, percent), from: r.from, to: r.to, tooEarly: r.too_early, discountTo: r.discount_to,
+    cars: r.cars, listGrosz, amountGrosz: netGrosz === null ? discounted(listGrosz, percent) : withVat(netGrosz), netGrosz, from: r.from, to: r.to, tooEarly: r.too_early, discountTo: r.discount_to,
     coupon: r.id ? { id: r.id, code: r.code, kind: r.kind, percent: r.percent, months: r.months, monthsLeft: r.months_left } : null,
   };
 }
@@ -123,7 +139,7 @@ export async function getSubscription(user: Account, now = new Date()) {
   const { shown, methods } = await visible(user);
   const [access, quote] = await Promise.all([getAccess(user.id, now), getQuote(user.id, now)]);
   const { id: _, ...coupon } = quote.coupon ?? { id: 0 };
-  return { available: shown, methods, test: user.is_admin && shown, ...access, tiers: TIERS, quote: { ...quote, coupon: quote.coupon ? coupon : null } };
+  return { available: shown, methods, test: user.is_admin && shown, ...access, tiers: quote.netGrosz === null ? TIERS : FLEET_TIERS, quote: { ...quote, coupon: quote.coupon ? coupon : null } };
 }
 
 /** Dopisuje miesiące dostępu; zwraca opłacony okres. Wywołuj w transakcji. */

@@ -42,7 +42,7 @@ export async function apiRoutes(app: FastifyInstance) {
   app.get('/api/vehicles', async (req) => {
     const r = await query(
       `SELECT v.*, s.state, s.online, s.updated_at FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
-       WHERE v.user_id=$1 ORDER BY v.created_at`, [req.user.id],
+       WHERE v.vin = ANY($1::text[]) ORDER BY v.created_at`, [req.vins],
     );
     return r.rows.map(({ option_codes, vehicle_config, ...row }) => ({
       ...row,

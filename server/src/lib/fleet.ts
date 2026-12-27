@@ -7,7 +7,7 @@ import { batterySnapshot, cleanVersion, snapshot, type VehicleState } from './te
 import { getSetting, setSetting } from './settings.js';
 import type { User } from './users.js';
 
-/** Panel floty: wszystkie auta konta obok siebie, suma, poprzedni okres i lista „Do sprawdzenia”. Bez lokalizacji i bez kierowców. */
+/** Panel floty: auta konta wybrane do floty obok siebie, suma, poprzedni okres i lista „Do sprawdzenia”. Bez lokalizacji i bez kierowców. */
 
 /** Od ilu dni bez danych zgłaszamy auto. Zaparkowane auto śpi i milczy, więc weekend to nie powód do alarmu. */
 export const NO_DATA_DAYS = 7;
@@ -41,14 +41,31 @@ export interface FleetReport {
 }
 
 /** Przełącznik całej wersji dla firm (Ustawienia → Administracja). Domyślnie wyłączony: nie widzi jej nikt. */
-export const getFleetSettings = () => getSetting('fleet', { enabled: false });
-export const setFleetSettings = (v: { enabled: boolean }) => setSetting('fleet', v);
+export interface FleetSettings { enabled: boolean; /** Użytkownicy sami włączają flotę w Ustawieniach; bez tego włącza ją administrator */ self_service: boolean }
+export const getFleetSettings = () => getSetting<FleetSettings>('fleet', { enabled: false, self_service: false });
+export const setFleetSettings = (v: FleetSettings) => setSetting('fleet', v);
 
 type FleetUser = Pick<User, 'fleet' | 'is_admin'>;
 /** Po włączeniu przełącznika flotę widzi administrator i konta, którym ją włączył. Zwykłe konta nigdy. */
 export async function fleetVisible(user: FleetUser): Promise<boolean> {
   return (user.is_admin || user.fleet) && (await getFleetSettings()).enabled;
 }
+
+/** Czy konto może samo włączyć i wyłączyć flotę. Administrator ma ją z przełącznika, a osoba z firmy ogląda cudzą. */
+export async function fleetSelfService(user: Pick<User, 'is_admin' | 'fleet_owner_id'>): Promise<boolean> {
+  if (user.is_admin || user.fleet_owner_id) return false;
+  const s = await getFleetSettings();
+  return s.enabled && s.self_service;
+}
+export async function setOwnFleet(user: User, on: boolean): Promise<void> {
+  if (!await fleetSelfService(user)) throw new HttpError(404, 'Panel floty jest dostępny w wersji dla firm');
+  await query('UPDATE users SET fleet=$2 WHERE id=$1', [user.id, on]);
+}
+
+/** Auta konta wybrane do floty. Nowe auto należy do niej, dopóki właściciel go nie odznaczy. */
+export const fleetVins = async (userId: number): Promise<string[]> =>
+  (await query<{ vin: string }>('SELECT vin FROM vehicles WHERE user_id=$1 AND in_fleet ORDER BY created_at', [userId])).rows.map((r) => r.vin);
+export const setInFleet = (vin: string, on: boolean) => query('UPDATE vehicles SET in_fleet=$2 WHERE vin=$1', [vin, on]);
 
 /** Konto bez wersji dla firm dostaje 404, tak jak przy trasie, której nie ma. */
 export async function requireFleet(user: FleetUser) {

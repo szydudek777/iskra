@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { HttpError } from '../lib/access.js';
-import { fleetCsv, fleetReport, requireFleet } from '../lib/fleet.js';
+import { assertOwns, HttpError } from '../lib/access.js';
+import { fleetCsv, fleetReport, fleetVins, requireFleet, setInFleet, setOwnFleet } from '../lib/fleet.js';
 import { cancelInvite, getTeam, inviteMember, removeMember, setMemberRole } from '../lib/fleetTeam.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { renderFleetPdf } from '../lib/fleetPdf.js';
@@ -14,11 +14,25 @@ export async function fleetRoutes(app: FastifyInstance) {
     await requireFleet(req.user);
     const period = req.query.period ?? 'this_month';
     if (!isPeriod(period)) throw new HttpError(400, 'Nieprawidłowy okres');
-    return fleetReport(req.vins, await resolvePeriod(period, 30));
+    return fleetReport(await fleetVins(req.user.id), await resolvePeriod(period, 30));
   };
   const lang = (req: FastifyRequest<Q>) => (req.query.lang === 'en' ? 'en' : 'pl');
   const file = (req: FastifyRequest<Q>, r: { from: Date; to: Date }, ext: string) =>
     `attachment; filename="${lang(req) === 'en' ? 'fleet-report' : 'raport-floty'}-${warsawToday(r.from)}-${warsawToday(new Date(r.to.getTime() - 1))}.${ext}"`;
+
+  // Włączenie floty na własnym koncie (gdy administrator na to pozwala) i wybór aut, które do niej należą
+  app.put<{ Body: { enabled?: unknown } }>('/api/account/fleet', async (req) => {
+    if (typeof req.body?.enabled !== 'boolean') throw new HttpError(400, 'Nieprawidłowe dane w zapytaniu');
+    await setOwnFleet(req.user, req.body.enabled);
+    return { ok: true };
+  });
+  app.put<{ Params: { vin: string }; Body: { in_fleet?: unknown } }>('/api/fleet/vehicles/:vin', async (req) => {
+    await requireFleet(req.user);
+    assertOwns(req, req.params.vin);
+    if (typeof req.body?.in_fleet !== 'boolean') throw new HttpError(400, 'Nieprawidłowe dane w zapytaniu');
+    await setInFleet(req.params.vin, req.body.in_fleet);
+    return { ok: true };
+  });
 
   // Osoby w firmie: zarządza nimi tylko konto firmy (osoba z rolą nie dostanie się tu w ogóle, patrz identify)
   const invites = new RateLimiter(30, 3600_000);

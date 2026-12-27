@@ -104,7 +104,7 @@ describe.skipIf(!url)('panel floty', () => {
     for (const who of [boss, admin]) expect((await call(who, '/api/fleet')).statusCode).toBe(404);
     expect((await call(boss, '/api/admin/fleet', 'PUT', { enabled: true })).statusCode).toBe(403);
     expect((await call(admin, '/api/admin/fleet', 'PUT', { enabled: 'tak' })).statusCode).toBe(400);
-    expect((await call(admin, '/api/admin/fleet', 'PUT', { enabled: true })).json()).toEqual({ enabled: true });
+    expect((await call(admin, '/api/admin/fleet', 'PUT', { enabled: true })).json()).toEqual({ enabled: true, self_service: false });
     expect((await call(boss, '/api/me')).json().user.fleet).toBe(true);
     expect((await call(admin, '/api/me')).json().user.fleet).toBe(true);
     expect((await call(other, '/api/me')).json().user.fleet).toBe(false);
@@ -119,6 +119,33 @@ describe.skipIf(!url)('panel floty', () => {
     expect(r.json().vehicles.map((v: { vin: string }) => v.vin)).toEqual(['A', 'B', 'C']);
     expect((await call(other, '/api/fleet')).statusCode).toBe(404);
     expect((await call(boss, '/api/fleet?period=zly')).statusCode).toBe(400);
+  });
+
+  it('użytkownik sam włącza flotę, gdy administrator na to pozwoli, i widzi w niej dotychczasowe auta', async () => {
+    const self = (enabled: unknown, who = other) => call(who, '/api/account/fleet', 'PUT', { enabled });
+    expect((await call(other, '/api/me')).json().user.fleetSelf).toBeNull();
+    expect((await self(true)).statusCode).toBe(404);
+    expect((await call(admin, '/api/admin/fleet', 'PUT', { self_service: true })).json()).toEqual({ enabled: true, self_service: true });
+    expect((await call(other, '/api/me')).json().user).toMatchObject({ fleet: false, fleetSelf: { tiers: [{ from: 1, grosz: 2990 }, { from: 3, grosz: 2690 }] } });
+    expect((await self('tak')).statusCode).toBe(400);
+    expect((await self(true)).statusCode).toBe(200);
+    expect((await call(other, '/api/fleet')).json().vehicles.map((v: { vin: string }) => v.vin)).toEqual(['X']);
+    expect((await self(false)).statusCode).toBe(200);
+    expect((await call(other, '/api/fleet')).statusCode).toBe(404);
+    expect((await call(admin, '/api/admin/fleet', 'PUT', { self_service: false })).json()).toEqual({ enabled: true, self_service: false });
+  });
+
+  it('wybór aut: odznaczone auto znika z panelu i raportu, ale zostaje na koncie; cudzego nie da się zmienić', async () => {
+    const pick = (vin: string, in_fleet: unknown, who = boss) => call(who, `/api/fleet/vehicles/${vin}`, 'PUT', { in_fleet });
+    expect((await pick('X', false)).statusCode).toBe(404);
+    expect((await pick('A', false, other)).statusCode).toBe(404);
+    expect((await pick('B', 'nie')).statusCode).toBe(400);
+    expect((await pick('B', false)).statusCode).toBe(200);
+    const r = (await call(boss, '/api/fleet?period=2026-12')).json();
+    expect(r.vehicles.map((v: { vin: string }) => v.vin)).toEqual(['A', 'C']);
+    expect(r.totals.distance_km).toBe(250);
+    expect((await call(boss, '/api/vehicles')).json().map((v: { vin: string; in_fleet: boolean }) => [v.vin, v.in_fleet])).toEqual([['A', true], ['B', false], ['C', true]]);
+    await pick('B', true);
   });
 
   it('daje raport PDF i CSV pod nazwą z datami', async () => {

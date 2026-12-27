@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { downloadFile } from '../api';
 import { Pending, SkelRows, SkelStats, SkelTitle } from '../components/Loading';
+import FleetCars from '../components/FleetCars';
 import FleetTeam from '../components/FleetTeam';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
 import Stat from '../components/Stat';
@@ -64,12 +65,12 @@ function ReportCard({ period }: { period: string }) {
   );
 }
 
-/** Panel floty (wersja dla firm): wszystkie auta konta w jednym widoku. */
+/** Panel floty (wersja dla firm): auta wybrane do floty w jednym widoku. */
 export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = konto firmy */ role?: 'manager' | 'viewer' | null }) {
   // Podgląd nie ma dostępu do pojedynczych aut, więc nazwy aut nie są wtedy przyciskami
   const cars = role !== 'viewer';
   const [period, setPeriod] = usePeriod();
-  const { data, ...state } = useApi<FleetResp>(`/api/fleet?${periodQuery(period)}`);
+  const { data, reload, ...state } = useApi<FleetResp>(`/api/fleet?${periodQuery(period)}`);
   const { vehicles, select } = useVehicle();
   const navigate = useNavigate();
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'name', desc: false });
@@ -129,7 +130,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
               {COLS.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
             </select>
           </label>
-          {!rows.length ? <p className="muted">{t('Na koncie nie ma jeszcze aut.')}</p> : (
+          {!rows.length ? <p className="muted">{vehicles?.length ? t('Żadne auto nie należy jeszcze do floty.') : t('Na koncie nie ma jeszcze aut.')}</p> : (
             <div className="card flush">
               <table className="cards">
                 <thead><tr>{COLS.map((c) => (
@@ -158,6 +159,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
           )}
           <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.')}</p>
           <ReportCard period={period} />
+          {!role && <FleetCars onChange={reload} />}
           {!role && <FleetTeam />}
         </>
       )}

@@ -15,7 +15,7 @@ import { chargeSummary } from '../lib/chargeSummary.js';
 import { chargeSeries } from '../lib/chargeSeries.js';
 import { COST_SOURCE_SQL, listSuperchargers, superchargerAccess, superchargerInvoice } from '../lib/superchargers.js';
 import { driveSeries } from '../lib/driveSeries.js';
-import { fleetReport, fleetVisible, requireFleet } from '../lib/fleet.js';
+import { fleetReport, fleetVins, fleetVisible, requireFleet } from '../lib/fleet.js';
 import { driveHeatmap } from '../lib/heatmap.js';
 import { efficiencyReport } from '../lib/efficiency.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
@@ -551,7 +551,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     config: { scope: 'history:read' },
     schema: {
       summary: 'Raport floty', tags: ['Statystyki'],
-      description: 'Wersja dla firm: wszystkie auta konta obok siebie, suma, poprzedni okres i lista aut do sprawdzenia. Bieżący stan aut (bateria, przebieg, oprogramowanie) tylko z zakresem vehicles:read. Bez lokalizacji. Konto bez wersji dla firm dostaje 404.',
+      description: 'Wersja dla firm: auta wybrane do floty obok siebie, suma, poprzedni okres i lista aut do sprawdzenia. Bieżący stan aut (bateria, przebieg, oprogramowanie) tylko z zakresem vehicles:read. Bez lokalizacji. Konto bez wersji dla firm dostaje 404.',
       querystring: { type: 'object', properties: {
         days: { type: 'integer', minimum: 1, maximum: 3650, default: 30, description: 'Okres w dniach (1–3650)' }, period: S.periodQuery,
       } },
@@ -559,7 +559,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     },
   }, async (req) => {
     await requireFleet(req.user);
-    const r = await fleetReport(req.vins, await periodOf(req.query));
+    const r = await fleetReport(await fleetVins(req.user.id), await periodOf(req.query));
     const now = !!req.apiKey?.scopes.includes('vehicles:read');
     return {
       ...r,

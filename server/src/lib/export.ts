@@ -6,7 +6,7 @@ import { pool } from '../db.js';
  * Bez haseł, sekretów 2FA, tokenów Tesli i kluczy powiadomień.
  */
 const BY_VIN: [string, string][] = [
-  ['vehicles', 'SELECT vin, name, battery_kwh, look, tesla_image, created_at FROM vehicles WHERE vin = ANY($1::text[]) ORDER BY created_at'],
+  ['vehicles', 'SELECT vin, name, battery_kwh, look, tesla_image, in_fleet, created_at FROM vehicles WHERE vin = ANY($1::text[]) ORDER BY created_at'],
   ['vehicle_state', 'SELECT vin, state, online, updated_at FROM vehicle_state WHERE vin = ANY($1::text[])'],
   ['drives', 'SELECT * FROM drives WHERE vin = ANY($1::text[]) ORDER BY started_at'],
   ['charges', 'SELECT * FROM charges WHERE vin = ANY($1::text[]) ORDER BY started_at'],

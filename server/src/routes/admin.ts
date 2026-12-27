@@ -78,10 +78,11 @@ export async function adminRoutes(app: FastifyInstance) {
 
   // Wersja dla firm: przełącznik dla całej aplikacji
   app.get('/api/admin/fleet', async () => getFleetSettings());
-  app.put<{ Body: { enabled?: boolean } }>('/api/admin/fleet', async (req, reply) => {
-    const { enabled } = req.body ?? {};
-    if (typeof enabled !== 'boolean') return reply.code(400).send({ error: 'Nieprawidłowe dane w zapytaniu' });
-    await setFleetSettings({ enabled });
+  app.put<{ Body: { enabled?: boolean; self_service?: boolean } }>('/api/admin/fleet', async (req, reply) => {
+    const { enabled, self_service } = req.body ?? {};
+    if (typeof enabled !== 'boolean' && typeof self_service !== 'boolean') return reply.code(400).send({ error: 'Nieprawidłowe dane w zapytaniu' });
+    const cur = await getFleetSettings();
+    await setFleetSettings({ enabled: enabled ?? cur.enabled, self_service: self_service ?? cur.self_service });
     return getFleetSettings();
   });
 

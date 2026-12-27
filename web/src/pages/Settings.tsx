@@ -6,6 +6,7 @@ import { USER_RELEASES } from '../changelog';
 import { APP_VERSION } from '../version';
 import CarPhoto, { PHOTOS, autoLook, carLook, teslaRenders } from '../components/CarPhoto';
 import { api, type Me, type Place } from '../api';
+import FleetSelf from '../components/FleetSelf';
 import { roleLabel } from '../components/FleetTeam';
 import ConfirmDialog from '../components/ConfirmDialog';
 import VehicleSetup from '../components/VehicleSetup';
@@ -98,22 +99,34 @@ function MemberSettings({ me, onLogout }: { me: Me; onLogout: () => void }) {
 
 /** Przełącznik wersji dla firm: do czasu jej ukończenia widzi ją tylko administrator i konta, którym ją włączył. */
 function FleetSwitch({ on, onChange }: { on: boolean; onChange: () => Promise<unknown> | void }) {
+  const { data: settings, reload } = useApi<{ enabled: boolean; self_service: boolean }>('/api/admin/fleet');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const toggle = async () => {
+  const save = async (body: { enabled?: boolean; self_service?: boolean }) => {
     setBusy(true); setError(null);
-    try { await api('/api/admin/fleet', { method: 'PUT', body: { enabled: !on } }); await onChange(); } catch (e) { setError((e as Error).message); }
+    try { await api('/api/admin/fleet', { method: 'PUT', body }); reload(); await onChange(); } catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
   return (
+    <>
     <label className="card between switch-card" style={{ marginBottom: 10 }}>
       <div>
         <div>{t('Flota (wersja dla firm)')}</div>
         <p id="fleet-info" className="muted" style={{ fontSize: 13, margin: '6px 0 0' }}>{t('Włącza zakładkę „Flota” na Twoim koncie. Zwykli użytkownicy jej nie widzą. Wybranemu kontu włączysz ją w Użytkownikach.')}</p>
         {error && <p className="error" role="alert">{error}</p>}
       </div>
-      <input type="checkbox" role="switch" className="switch" aria-describedby="fleet-info" checked={on} disabled={busy} onChange={toggle} />
+      <input type="checkbox" role="switch" className="switch" aria-describedby="fleet-info" checked={on} disabled={busy} onChange={() => save({ enabled: !on })} />
     </label>
+    {on && settings && (
+      <label className="card between switch-card" style={{ marginBottom: 10 }}>
+        <div>
+          <div>{t('Użytkownicy sami włączają flotę')}</div>
+          <p id="fleet-self-info" className="muted" style={{ fontSize: 13, margin: '6px 0 0' }}>{t('Każdy zobaczy w Ustawieniach przełącznik „Zarządzam flotą” z cennikiem dla firm. Włącz dopiero wtedy, gdy wersja dla firm będzie gotowa.')}</p>
+        </div>
+        <input type="checkbox" role="switch" className="switch" aria-describedby="fleet-self-info" checked={settings.self_service} disabled={busy} onChange={() => save({ self_service: !settings.self_service })} />
+      </label>
+    )}
+    </>
   );
 }
 
@@ -274,6 +287,8 @@ function OwnerSettings({ me, onLogout }: { me: Me; onLogout: () => void }) {
         <p className="muted" style={{ fontSize: 13 }}>{t('Nowe auto: najpierw na telefonie z aplikacją Tesla otwórz „Dodaj klucz” i zatwierdź klucz Milevy w aucie, potem kliknij „Włącz telemetrię”.')}</p>
         <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność nowej baterii służy do liczenia degradacji i szacowania zużycia, gdy auto nie raportuje energii w kWh.')}</p>
       </div>
+
+      {me.user?.fleetSelf && <FleetSelf me={me} onChange={onLogout} />}
 
       <h2>{t('Miejsca i ceny prądu')}</h2>
       <div className="card">

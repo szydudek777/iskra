@@ -2,7 +2,7 @@ import type { FastifyRequest } from 'fastify';
 import { config } from '../config.js';
 import { pool, query } from '../db.js';
 import { HttpError, userVins } from './access.js';
-import { fleetVisible } from './fleet.js';
+import { fleetVins, fleetVisible } from './fleet.js';
 import { inviteMail, mailConfigured, trySendMail, type MailLang } from './mail.js';
 import { newToken } from './linkToken.js';
 import { deleteUser, findActiveUser, normEmail, validEmail, type User } from './users.js';
@@ -22,7 +22,7 @@ const PANEL = new Set(['/api/fleet', '/api/fleet/report.csv', '/api/fleet/report
 const CARS = new Set([
   '/api/vehicles', '/api/vehicles/:vin/details', '/api/drives', '/api/drives/:id', '/api/drives/series', '/api/drives/heatmap', '/api/drives/records',
   '/api/charges', '/api/charges/:id/curve', '/api/charges/curves', '/api/charges/summary', '/api/charges/series',
-  '/api/stats/summary', '/api/stats/consumption', '/api/stats/efficiency', '/api/stats/monthly', '/api/stats/idle', '/api/routes', '/api/places', '/api/config',
+  '/api/stats/summary', '/api/stats/consumption', '/api/stats/efficiency', '/api/stats/monthly', '/api/stats/idle', '/api/routes', '/api/config',
   '/api/battery', '/api/battery/report.pdf', '/api/battery/history', '/api/fuel-prices', '/api/settings/fuel', '/api/software', '/api/activity',
   '/api/superchargers', '/api/superchargers/:id/invoices/:invoice',
 ]);
@@ -39,7 +39,7 @@ export async function fleetOwner(user: User): Promise<User | null> {
 }
 
 /**
- * Kto pyta i o czyje auta. Zwykłe konto widzi swoje auta. Osoba z firmy na dozwolonych trasach dostaje do odczytu auta firmy:
+ * Kto pyta i o czyje auta. Zwykłe konto widzi swoje auta. Osoba z firmy na dozwolonych trasach dostaje do odczytu auta firmy należące do floty:
  * req.user to wtedy konto firmy bez uprawnień administratora, a na trasach własnego konta ona sama, bez aut.
  */
 export async function identify(req: FastifyRequest, user: User): Promise<{ user: User; vins: string[] }> {
@@ -50,7 +50,7 @@ export async function identify(req: FastifyRequest, user: User): Promise<{ user:
   if (!read || !(PANEL.has(path) || (user.fleet_role === 'manager' && CARS.has(path)))) throw new HttpError(403, NO_ACCESS);
   const owner = await fleetOwner(user);
   if (!owner) throw new HttpError(404, 'Panel floty jest dostępny w wersji dla firm');
-  return { user: { ...owner, is_admin: false, fleet: true }, vins: await userVins(owner.id) };
+  return { user: { ...owner, is_admin: false, fleet: true }, vins: await fleetVins(owner.id) };
 }
 
 export interface TeamMember { id: number; email: string; name: string | null; role: FleetRole; disabled: boolean; created_at: Date; last_login_at: Date | null }
