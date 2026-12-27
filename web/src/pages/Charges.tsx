@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { api, type Charge } from '../api';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
@@ -9,6 +8,7 @@ import ChargeCurves from '../components/ChargeCurves';
 import ChargesChart from '../components/ChargesChart';
 import Superchargers from '../components/Superchargers';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
+import { useListReturn } from '../listReturn';
 import { periodQuery, rangeLabel } from '../periods';
 import { plural, t } from '../i18n';
 
@@ -53,11 +53,11 @@ function CostCell({ c, onSaved }: { c: Charge; onSaved: () => void }) {
 }
 
 export default function Charges() {
-  const nav = useNavigate();
   // Wybrany okres jest w adresie (?period=), domyślnie „Ten miesiąc”
   const [period, setPeriod] = usePeriod();
   const q = periodQuery(period);
   const { data, error, reload } = useApi<Charge[]>(useVinPath(`/api/charges?limit=500&${q}`));
+  const list = useListReturn(500, !!data?.length);
   const { data: sum, reload: reloadSum } = useApi<ChargeSummary>(useVinPath(`/api/charges/summary?${q}`));
   return (
     <>
@@ -92,7 +92,7 @@ export default function Charges() {
             <thead><tr><th>{t('Start')}</th><th>{t('Miejsce')}</th><th>{t('Bateria')}</th><th>{t('Dodana energia')}</th><th>{t('+ zasięg')}</th><th>{t('Moc / czas')}</th><th>{t('Koszt')}</th><th>{t('Paliwo')}</th></tr></thead>
             <tbody>
               {data.map((c) => (
-                <tr key={c.id} className="click" title={t('Pokaż krzywą ładowania')} onClick={() => nav(`/charges/${c.id}`)}>
+                <tr key={c.id} data-row={c.id} className="click" title={t('Pokaż krzywą ładowania')} onClick={(e) => list.open(`/charges/${c.id}`, c.id, e.currentTarget)}>
                   <td className="title">{fmtDate(c.started_at)}{!c.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>{t('trwa')}</span>}</td>
                   <td data-label={t('Miejsce')} className="wrap">{place(c.place, c.lat, c.lon, c.address)}{c.fast_charger && <span className="pill" style={{ marginLeft: 6 }}>DC</span>}</td>
                   <td data-label={t('Bateria')}>{fmt(c.start_soc, 0, '%')} → {fmt(c.end_soc, 0, '%')}</td>

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { Drive } from '../api';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDate, fmtDuration, place } from '../format';
+import { useListReturn } from '../listReturn';
 import { locale, plural, t } from '../i18n';
 
 interface Stretch { distanceKm: number; drives: number; from: string; to: string; startSoc: number | null; endSoc: number | null; driveIds: number[] }
@@ -16,6 +17,8 @@ interface Records {
 }
 
 const FILTER_KEYS = ['min_km', 'max_km', 'from', 'to', 'place', 'sort'] as const;
+/** Tyle jazd rysujemy na start i po każdym „Pokaż więcej” (cała lista na telefonie miała ponad 100 ekranów). */
+const PAGE = 50;
 const day = (s: string) => new Date(s).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 function RecordsCard() {
@@ -57,13 +60,17 @@ export default function Drives() {
     else qs.set(k, v);
   }
   const { data, error } = useApi<Drive[]>(useVinPath(`/api/drives?${qs}`));
-  const nav = useNavigate();
+  const list = useListReturn(PAGE, !!data?.length);
   const active = FILTER_KEYS.some((k) => params.get(k));
+  // Telefon: filtry są zwinięte, a na przycisku widać, ile ich działa (sortowanie ma osobne pole)
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeCount = FILTER_KEYS.filter((k) => k !== 'sort' && params.get(k)).length;
 
   const apply = (e?: React.FormEvent, override?: Record<string, string>) => {
     e?.preventDefault();
     const f = { ...form, ...override };
     setForm(f);
+    if (e) setFiltersOpen(false);
     const next = new URLSearchParams();
     if (routeKey) next.set('route', routeKey);
     for (const k of FILTER_KEYS) if (f[k]) next.set(k, f[k]);
@@ -79,18 +86,23 @@ export default function Drives() {
       <h1>{routeKey ? t('Przejazdy tą trasą') : t('Jazdy')}</h1>
       {!routeKey && !active && <RecordsCard />}
 
-      <form className="filters card" onSubmit={apply}>
+      <form className={`filters card drive-filters${filtersOpen ? ' open' : ''}`} onSubmit={apply}>
+        <button type="button" className="ghost filters-toggle" aria-expanded={filtersOpen} aria-controls="drive-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+          {t('Filtry')}{activeCount > 0 && ` (${activeCount})`} <span aria-hidden="true">{filtersOpen ? '▴' : '▾'}</span>
+        </button>
+        <div className="filters-fields" id="drive-filters">
         <label>{t('Min. km')}<input inputMode="decimal" value={form.min_km} onChange={(e) => setForm({ ...form, min_km: e.target.value })} placeholder={t('np. 300')} /></label>
         <label>{t('Maks. km')}<input inputMode="decimal" value={form.max_km} onChange={(e) => setForm({ ...form, max_km: e.target.value })} /></label>
         <label>{t('Od')}<input type="date" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></label>
         <label>{t('Do')}<input type="date" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} /></label>
         <label>{t('Miejsce')}<input value={form.place} onChange={(e) => setForm({ ...form, place: e.target.value })} placeholder={t('np. Dom')} /></label>
-        <label>{t('Sortuj')}<select value={form.sort} onChange={(e) => apply(undefined, { sort: e.target.value })}>
+        </div>
+        <label className="filters-sort">{t('Sortuj')}<select value={form.sort} onChange={(e) => apply(undefined, { sort: e.target.value })}>
             <option value="">{t('Od najnowszych')}</option><option value="distance">{t('Najdłuższe')}</option>
             <option value="wh">{t('Najoszczędniejsze')}</option><option value="speed">{t('Najszybsze')}</option>
           </select>
         </label>
-        <button type="submit">{t('Filtruj')}</button>
+        <button type="submit" className="filters-submit">{t('Filtruj')}</button>
         {active && <button type="button" className="ghost" onClick={clear}>{t('Wyczyść')}</button>}
       </form>
 
@@ -107,8 +119,8 @@ export default function Drives() {
             <table className="cards">
               <thead><tr><th>{t('Start')}</th><th>{t('Trasa')}</th><th>{t('Dystans')}</th><th>{t('Czas')}</th><th>{t('Zużycie')}</th><th>{t('Śr. prędkość')}</th><th>{t('Bateria')}</th><th>{t('Prąd / paliwo')}</th></tr></thead>
               <tbody>
-                {data.map((d) => (
-                  <tr key={d.id} className="click" onClick={() => nav(`/drives/${d.id}`)}>
+                {data.slice(0, list.shown).map((d) => (
+                  <tr key={d.id} data-row={d.id} className="click" onClick={(e) => list.open(`/drives/${d.id}`, d.id, e.currentTarget)}>
                     <td className="title">{fmtDate(d.started_at)}{!d.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>{t('trwa')}</span>}</td>
                     <td data-label={t('Trasa')} className="wrap">{place(d.start_place, d.start_lat, d.start_lon, d.start_address)} → {place(d.end_place, d.end_lat, d.end_lon, d.end_address)}</td>
                     <td data-label={t('Dystans')}>{fmt(d.distance_km, 1, 'km')}</td>
@@ -122,6 +134,12 @@ export default function Drives() {
               </tbody>
             </table>
           </div>
+          {data.length > list.shown && (
+            <div className="list-more">
+              <button type="button" className="ghost" onClick={list.more}>{t('Pokaż więcej')}</button>
+              <span className="muted">{t('Widać {a} z {b}', { a: list.shown, b: data.length })}</span>
+            </div>
+          )}
         </>
       )}
     </>

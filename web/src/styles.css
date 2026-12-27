@@ -718,3 +718,31 @@ button.ghost.danger { background: var(--glass); color: var(--bad); border: 1px s
 
 /* 0.54.0: abonament */
 .text-link { color: var(--c1); text-decoration: underline; }
+
+/* 0.56.0: okna potwierdzenia, zwijane filtry i dłuższe listy po kawałku */
+dialog.confirm { width: min(460px, calc(100vw - 28px)); padding: 24px; border: 1px solid var(--glass-line); border-radius: var(--radius); background: #141a42; color: var(--text); box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+dialog.confirm::backdrop { background: rgba(3,5,20,.65); }
+.confirm h3 { font-family: var(--display); font-size: 20px; overflow-wrap: anywhere; }
+.confirm-body { font-size: 14px; line-height: 1.5; color: #D6D9FF; }
+.confirm-body p { margin: 10px 0 0; }
+.confirm fieldset { border: 0; margin: 16px 0 0; padding: 0; min-width: 0; }
+.confirm legend { padding: 0; font-weight: 600; color: var(--text); }
+.confirm fieldset label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; cursor: pointer; }
+.confirm input[type=radio] { width: 20px; height: 20px; flex: none; margin: 0; accent-color: #8E7BFF; }
+.confirm-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.filters-toggle { display: none; }
+.filters-fields { display: contents; }
+.list-more { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; }
+@media (max-width: 700px) {
+  .drive-filters .filters-toggle { display: block; flex: 1; padding: 12px; white-space: nowrap; }
+  .drive-filters .filters-sort { flex: 1; order: 1; min-width: 0; }
+  .drive-filters .filters-sort select { width: 100%; }
+  .drive-filters .filters-fields, .drive-filters .filters-submit { display: none; }
+  .drive-filters.open .filters-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; order: 2; flex: 0 0 100%; }
+  .drive-filters.open .filters-fields input { max-width: none; min-width: 0; }
+  .drive-filters.open .filters-submit { display: block; flex: 1; order: 3; }
+  .drive-filters.open .filters-fields label:last-child { grid-column: 1 / -1; }
+  .drive-filters > .ghost:last-child:not(.filters-toggle) { flex: 0 0 100%; order: 4; }
+  .list-more button { width: 100%; }
+  .confirm-actions button { flex: 1 1 auto; }
+}

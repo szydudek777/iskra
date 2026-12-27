@@ -2,6 +2,19 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.56.0] - 2026-12-27
+
+### Nowe
+- Jazdy: lista pokazuje po 50 jazd, a kolejne dokłada przycisk „Pokaż więcej”. Podsumowanie nad listą liczy wszystkie pobrane jazdy (do 500), jak dotąd.
+- Jazdy na telefonie: filtry są zwinięte pod przyciskiem „Filtry” z liczbą działających filtrów, sortowanie jest zawsze widoczne.
+- Ustawienia: usunięcie miejsca wymaga potwierdzenia. Odłączenie konta Tesli ma jedno okno z wyborem, czy zostawić, czy usunąć historię (domyślnie zostaje). Wcześniej „OK” usuwało historię, a „Anuluj” ją zostawiało.
+
+### Poprawki
+- Powrót ze szczegółów jazdy lub ładowania wraca do tego samego miejsca na liście, z filtrami. Dotyczy przycisku „Wstecz” i linku nad tytułem.
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Publiczne API bez zmian: zmienia się tylko interfejs.
+
 ## [0.55.1] - 2026-12-27
 
 ### Uwagi

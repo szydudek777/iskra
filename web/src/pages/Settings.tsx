@@ -5,6 +5,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { APP_VERSION, USER_RELEASES } from '../changelog';
 import CarPhoto, { PHOTOS, autoLook, carLook, teslaRenders } from '../components/CarPhoto';
 import { api, type Me, type Place } from '../api';
+import ConfirmDialog from '../components/ConfirmDialog';
 import VehicleSetup from '../components/VehicleSetup';
 import GuideVideo from '../components/GuideVideo';
 import { TourButton, useTour } from '../components/Tour';
@@ -32,6 +33,9 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
   useEffect(() => { if (loaded && hash === '#account') document.getElementById('account')?.scrollIntoView(); }, [loaded, hash, key]);
   const [msg, setMsg] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', coords: '', price: '' });
+  const [removing, setRemoving] = useState<Place | null>(null);
+  const [unlinking, setUnlinking] = useState(false);
+  const [wipe, setWipe] = useState(false);
 
   const sync = async () => {
     try {
@@ -87,6 +91,25 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
       {params.get('tesla_error') && <p className="error">{t('Błąd logowania do Tesli:')}{' '}{params.get('tesla_error')}</p>}
       {msg && <p className="muted">{msg}</p>}
 
+      {removing && (
+        <ConfirmDialog title={t('Usunąć miejsce „{name}”?', { name: removing.name })} confirm={t('Usuń miejsce')} danger onClose={() => setRemoving(null)}
+          onConfirm={async () => { await api(`/api/places/${removing.id}`, { method: 'DELETE' }); reloadPlaces(); }}>
+          <p>{t('Jazdy i ładowania zostaną, ale zamiast nazwy miejsca pokażą adres lub współrzędne.')}</p>
+          {removing.price_per_kwh != null && <p>{t('Kolejne ładowania w tym miejscu policzymy po cenie domyślnej, a nie {price}.', { price: fmt(removing.price_per_kwh, 2, 'zł/kWh') })}</p>}
+        </ConfirmDialog>
+      )}
+      {unlinking && (
+        <ConfirmDialog title={t('Odłączyć konto Tesli?')} confirm={wipe ? t('Odłącz i usuń historię') : t('Odłącz')} danger={wipe} onClose={() => setUnlinking(false)}
+          onConfirm={async () => { await api(`/api/tesla${wipe ? '?deleteHistory=1' : ''}`, { method: 'DELETE' }); onLogout(); }}>
+          <p>{t('Auta przestaną wysyłać dane do Milevy do czasu ponownego połączenia i włączenia telemetrii.')}</p>
+          <fieldset>
+            <legend>{t('Co zrobić z historią aut?')}</legend>
+            <label><input type="radio" name="wipe" checked={!wipe} onChange={() => setWipe(false)} /><span>{t('Zostaw historię')}</span></label>
+            <label><input type="radio" name="wipe" checked={wipe} onChange={() => setWipe(true)} /><span>{t('Usuń całą historię: jazdy, ładowania i baterię. Tego nie da się cofnąć.')}</span></label>
+          </fieldset>
+        </ConfirmDialog>
+      )}
+
       <h2>{t('Język aplikacji')}</h2>
       <div className="card row between" style={{ display: 'flex' }}>
         <p className="muted" style={{ fontSize: 13, margin: 0, flex: 1, minWidth: 200 }}>{t('Język interfejsu wybieramy automatycznie według języka przeglądarki. Tutaj możesz go zmienić; wybór zapamiętamy na tym urządzeniu.')}</p>
@@ -114,11 +137,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
             <span className={`pill ${me.teslaConnected ? 'on' : 'off'}`}>{me.teslaConnected ? t('połączone') : t('niepołączone')}</span>
             <a href="/auth/tesla"><button>{me.teslaConnected ? t('Połącz ponownie') : t('Połącz z Teslą')}</button></a>
             {me.teslaConnected && <button className="ghost" onClick={sync}>{t('Odśwież listę aut')}</button>}
-            {me.teslaConnected && <button className="ghost" onClick={async () => {
-              if (!confirm(t('Odłączyć konto Tesli? Auta przestaną wysyłać dane do Milevy do czasu ponownego połączenia i włączenia telemetrii.'))) return;
-              const wipe = confirm(t('Usunąć też całą historię aut (jazdy, ładowania, baterię)?\n\nOK = usuń historię, Anuluj = zostaw historię.'));
-              await api(`/api/tesla${wipe ? '?deleteHistory=1' : ''}`, { method: 'DELETE' }); onLogout();
-            }}>{t('Odłącz')}</button>}
+            {me.teslaConnected && <button className="ghost" onClick={() => { setWipe(false); setUnlinking(true); }}>{t('Odłącz')}</button>}
           </div>
         )}
         {me.teslaReconnect && <p>{t('Mileva ma nową aplikację w Tesli. Kliknij „Połącz ponownie”, a potem przy każdym aucie dodaj klucz i włącz telemetrię. Do tego czasu dane spływają po staremu, a historia zostaje.')}</p>}
@@ -165,7 +184,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
         <table className="cards"><thead><tr><th>{t('Nazwa')}</th><th>{t('Współrzędne')}</th><th>{t('Cena')}</th><th /></tr></thead><tbody>
           {places?.map((p) => (
             <tr key={p.id}><td className="title">{p.name}</td><td data-label={t('Współrzędne')} className="muted">{p.lat.toFixed(4)}, {p.lon.toFixed(4)}</td><td data-label={t('Cena')}>{fmt(p.price_per_kwh, 2, 'zł/kWh')}</td>
-              <td><button className="ghost" onClick={async () => { await api(`/api/places/${p.id}`, { method: 'DELETE' }); reloadPlaces(); }}>{t('Usuń')}</button></td></tr>
+              <td><button className="ghost" aria-label={t('Usuń miejsce {name}', { name: p.name })} onClick={() => setRemoving(p)}>{t('Usuń')}</button></td></tr>
           ))}
         </tbody></table>
         <form className="row" data-tour="places" style={{ marginTop: 12 }} onSubmit={addPlace}>
