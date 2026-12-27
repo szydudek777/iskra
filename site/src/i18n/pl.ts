@@ -105,7 +105,7 @@ const pl = {
   "splitK": "Dla kogo",
   "splitT": "Jedno auto czy cała flota",
   "split": [
-    { "t": "Dla Ciebie", "d": "Historia jazd, ładowań, kosztów i baterii Twojej Tesli. Także wielu aut na jednym koncie.", "a": "Zobacz funkcje" },
+    { "t": "Dla Ciebie lub małej firmy", "d": "Historia jazd, ładowań, kosztów i baterii Twojej Tesli. Także wielu aut na jednym koncie.", "a": "Zobacz funkcje" },
     { "t": "Dla firm", "d": "To samo dla każdego auta, a do tego panel całej floty, raporty dla księgowości i dostęp dla zespołu.", "a": "Zobacz wersję dla firm" }
   ],
   "secK": "Bezpieczeństwo",

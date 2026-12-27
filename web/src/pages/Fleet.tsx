@@ -2,8 +2,9 @@ import { Suspense, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { downloadFile } from '../api';
 import { Pending, SkelRows, SkelStats, SkelTitle } from '../components/Loading';
-import CarPhoto, { carLook, teslaRenders } from '../components/CarPhoto';
+import CarPhoto from '../components/CarPhoto';
 import FleetCars from '../components/FleetCars';
+import Icon from '../components/Icon';
 import FleetTeam from '../components/FleetTeam';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
 import Stat from '../components/Stat';
@@ -18,12 +19,17 @@ interface Sums {
   drives: number; distance_km: number; energy_kwh: number; wh_per_km: number | null;
   charges: number; charged_kwh: number; cost_pln: number; charges_without_cost: number; cost_per_100km_pln: number | null;
 }
+/** Kończy się z datą albo przebiegiem, co nastąpi wcześniej */
+interface Warranty { expires_on: string | null; expires_km: number | null; expired: boolean }
 interface Car extends Sums {
   vin: string; name: string | null; online: boolean; updated_at: string | null; soc_pct: number | null; odometer_km: number | null;
   software: string | null; full_kwh: number | null; capacity_pct: number | null;
-  /** Podstawowa gwarancja: kończy się z datą albo przebiegiem, co nastąpi wcześniej */
-  warranty: { expires_on: string | null; expires_km: number | null; expired: boolean } | null;
-  photo: { look: string | null; tesla_image: boolean; tesla_images: string[] } | null;
+  /** Podstawowa, na całe auto */
+  warranty: Warranty | null;
+  /** Na baterię i napęd */
+  battery_warranty: Warranty | null;
+  /** Wizualizacje z konfiguratora Tesli do wypróbowania po kolei, jak na Panelu */
+  images: string[];
 }
 interface Attention { vin: string; name: string | null; code: 'no_data' | 'tires' | 'high_consumption' | 'idle_loss'; value: number | null }
 /** location: tylko gdy auto stoi i zapisujemy lokalizację */
@@ -33,16 +39,17 @@ interface FleetResp { /** null = rola bez dostępu do lokalizacji */ positions: 
 // Mapa jest ciężka, więc pobiera się osobno
 const FleetMap = lazyPage(() => import('../components/FleetMap'));
 
-type SortKey = 'name' | 'soc_pct' | 'odometer_km' | 'distance_km' | 'wh_per_km' | 'cost_pln' | 'cost_per_100km_pln' | 'capacity_pct' | 'warranty' | 'software';
+type SortKey = 'name' | 'soc_pct' | 'odometer_km' | 'distance_km' | 'wh_per_km' | 'cost_pln' | 'cost_per_100km_pln' | 'capacity_pct' | 'warranty' | 'battery_warranty' | 'software';
 const COLS: { key: SortKey; label: string }[] = [
   { key: 'name', label: 'Samochód' }, { key: 'soc_pct', label: 'Bateria' }, { key: 'odometer_km', label: 'Przebieg' }, { key: 'distance_km', label: 'Dystans' },
   { key: 'wh_per_km', label: 'Zużycie' }, { key: 'cost_pln', label: 'Koszt ładowań' }, { key: 'cost_per_100km_pln', label: 'Koszt 100 km' },
-  { key: 'capacity_pct', label: 'Pojemność baterii' }, { key: 'warranty', label: 'Koniec gwarancji' }, { key: 'software', label: 'Oprogramowanie' },
+  { key: 'capacity_pct', label: 'Pojemność baterii' }, { key: 'warranty', label: 'Koniec gwarancji' }, { key: 'battery_warranty', label: 'Gwarancja baterii i napędu' },
+  { key: 'software', label: 'Oprogramowanie' },
 ];
 const day = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 const pct = (v: number | null, d = 0) => (v === null ? '–' : `${fmt(v, d)}%`);
 /** Nazwy od A, gwarancje od najbliższego końca, reszta od największej wartości */
-const descFirst = (key: SortKey) => key !== 'name' && key !== 'warranty';
+const descFirst = (key: SortKey) => key !== 'name' && key !== 'warranty' && key !== 'battery_warranty';
 const money = (v: number | null) => (v === null ? '–' : zl(Math.round(v * 100) / 100));
 
 function problem(a: Attention): string {
@@ -105,7 +112,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
     return <button type="button" className="row-btn text-link" onClick={(e) => { e.stopPropagation(); showOnMap(vin); }}>{p.location.place ?? t('pokaż na mapie')}</button>;
   };
 
-  const warranty = ({ warranty: w }: Car) => {
+  const warranty = (w: Warranty | null) => {
     if (!w || (!w.expires_on && w.expires_km === null)) return '–';
     const km = w.expires_km === null ? null : fmt(w.expires_km, 0, 'km');
     return (
@@ -115,7 +122,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
   };
 
   const rows = [...(data?.vehicles ?? [])].sort((a, b) => {
-    const by = (v: Car) => (sort.key === 'name' ? name(v) : sort.key === 'warranty' ? v.warranty?.expires_on ?? null : v[sort.key]);
+    const by = (v: Car) => (sort.key === 'name' ? name(v) : sort.key === 'warranty' || sort.key === 'battery_warranty' ? v[sort.key]?.expires_on ?? null : v[sort.key]);
     const x = by(a), y = by(b);
     // Auta bez danych zawsze na końcu
     if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
@@ -187,7 +194,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
                   {rows.map((v) => (
                     <tr key={v.vin} className={cars ? 'click' : undefined} onClick={cars ? () => open(v.vin) : undefined}>
                       <td className="title"><div className="fleet-car">
-                        <div className="fleet-thumb" aria-hidden="true"><CarPhoto look={carLook({ vin: v.vin, name: v.name, look: v.photo?.look })} renders={teslaRenders(v.photo)} credit={false} /></div>
+                        <div className="fleet-thumb" aria-hidden="true"><CarPhoto look="m3" renders={v.images} credit={false} fallback={<Icon name="car" size={34} />} /></div>
                         <div>{cars ? <button type="button" className="row-btn" onClick={(e) => { e.stopPropagation(); open(v.vin); }}>{name(v)}</button> : name(v)}
                         <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{v.updated_at ? t('dane z {d}', { d: fmtDate(v.updated_at) }) : t('brak danych')}</div></div></div></td>
                       {data.positions && <td data-label={t('Pozycja')}>{position(v.vin)}</td>}
@@ -198,7 +205,8 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
                       <td data-label={t('Koszt ładowań')}>{money(v.cost_pln)}</td>
                       <td data-label={t('Koszt 100 km')}>{money(v.cost_per_100km_pln)}</td>
                       <td data-label={t('Pojemność baterii')}>{pct(v.capacity_pct)}</td>
-                      <td data-label={t('Koniec gwarancji')}>{warranty(v)}</td>
+                      <td data-label={t('Koniec gwarancji')}>{warranty(v.warranty)}</td>
+                      <td data-label={t('Gwarancja baterii i napędu')}>{warranty(v.battery_warranty)}</td>
                       <td data-label={t('Oprogramowanie')}>{v.software ?? '–'}</td>
                     </tr>
                   ))}
@@ -206,7 +214,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
               </table>
             </div>
           )}
-          <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.')} {t('Koniec gwarancji dotyczy podstawowej gwarancji na auto, a bateria i napęd mają osobną, dłuższą.')}</p>
+          <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.')} {t('Gwarancja kończy się z podaną datą albo przebiegiem, zależnie od tego, co nastąpi wcześniej.')}</p>
           <ReportCard period={period} />
           {!role && <FleetCars onChange={reload} />}
           {!role && <FleetTeam />}

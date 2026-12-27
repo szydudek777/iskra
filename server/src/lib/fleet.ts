@@ -8,7 +8,8 @@ import { batterySnapshot, cleanVersion, snapshot, type VehicleState } from './te
 import { getSetting, setSetting } from './settings.js';
 import type { User } from './users.js';
 import { teslaImageUrls, type OptionCode, type VehicleConfig } from './carImage.js';
-import { basicWarranties } from './details.js';
+import { batteryWarranty } from './batteryDoc.js';
+import { basicWarranty, carWarranties, type WarrantyItem } from './details.js';
 
 /** Panel floty: auta konta wybrane do floty obok siebie, suma, poprzedni okres i lista „Do sprawdzenia”. Bez lokalizacji i bez kierowców. */
 
@@ -192,22 +193,22 @@ export async function fleetPositions(userId: number, vins: string[]): Promise<Fl
   });
 }
 
-/** Koniec podstawowej gwarancji: data albo przebieg, cokolwiek nastąpi wcześniej. expired także po przekroczeniu przebiegu. */
+/** Koniec gwarancji: data albo przebieg, cokolwiek nastąpi wcześniej. expired także po przekroczeniu przebiegu. */
 export interface FleetWarranty { expires_on: string | null; expires_km: number | null; expired: boolean }
+export interface FleetWarranties { /** Podstawowa, na całe auto */ warranty: FleetWarranty | null; /** Na baterię i napęd */ battery_warranty: FleetWarranty | null }
 
-export async function fleetWarranties(userId: number, cars: Pick<FleetVehicle, 'vin' | 'odometer_km'>[]): Promise<Map<string, FleetWarranty | null>> {
-  const all = await basicWarranties(userId, cars);
-  return new Map([...all].map(([vin, w]) => [vin, w && {
-    expires_on: w.expires_on, expires_km: w.expires_km, expired: w.status === 'expired' || (w.remaining_days ?? 0) < 0 || (w.remaining_km ?? 0) < 0,
-  }]));
+const warrantyEnd = (w: WarrantyItem | null): FleetWarranty | null => w && {
+  expires_on: w.expires_on, expires_km: w.expires_km, expired: w.status === 'expired' || (w.remaining_days ?? 0) < 0 || (w.remaining_km ?? 0) < 0,
+};
+export async function fleetWarranties(userId: number, cars: Pick<FleetVehicle, 'vin' | 'odometer_km'>[]): Promise<Map<string, FleetWarranties>> {
+  return new Map([...await carWarranties(userId, cars)].map(([vin, list]) => [vin, { warranty: warrantyEnd(basicWarranty(list)), battery_warranty: warrantyEnd(batteryWarranty(list)) }]));
 }
 
-/** Wygląd auta do miniaturki, jak na Panelu, ale w małym rozmiarze (ok. 30 kB zamiast 300 kB). */
-export interface FleetPhoto { look: string | null; tesla_image: boolean; tesla_images: string[] }
-export async function fleetPhotos(vins: string[]): Promise<Map<string, FleetPhoto>> {
-  const r = await query<{ vin: string; look: string | null; tesla_image: boolean; option_codes: OptionCode[] | null; vehicle_config: VehicleConfig | null }>(
-    'SELECT vin, look, tesla_image, option_codes, vehicle_config FROM vehicles WHERE vin = ANY($1::text[])', [vins]);
-  return new Map(r.rows.map((v) => [v.vin, { look: v.look, tesla_image: v.tesla_image, tesla_images: teslaImageUrls(v, 400) }]));
+/** Obrazki aut do miniaturek: te same co na Panelu, ale w małym rozmiarze (ok. 30 kB zamiast 300 kB). */
+export async function fleetImages(vins: string[]): Promise<Map<string, string[]>> {
+  const r = await query<{ vin: string; option_codes: OptionCode[] | null; vehicle_config: VehicleConfig | null }>(
+    'SELECT vin, option_codes, vehicle_config FROM vehicles WHERE vin = ANY($1::text[])', [vins]);
+  return new Map(r.rows.map((v) => [v.vin, teslaImageUrls(v, 400)]));
 }
 
 // --- CSV dla księgowości ---

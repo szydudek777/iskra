@@ -460,10 +460,10 @@ async function cacheRows(vin: string, like?: string): Promise<Map<string, CacheR
 }
 
 /**
- * Koniec podstawowej gwarancji wielu aut naraz (panel floty). Pyta Teslę tylko o gwarancję i tylko, gdy zapisana odpowiedź się zestarzała.
+ * Gwarancje wielu aut naraz (panel floty). Pyta Teslę tylko o gwarancję i tylko, gdy zapisana odpowiedź się zestarzała.
  * Gdy to trwa dłużej, oddaje to, co już jest, a reszta dojdzie przy następnym otwarciu.
  */
-export async function basicWarranties(userId: number, cars: { vin: string; odometer_km: number | null }[], waitMs = 4000): Promise<Map<string, WarrantyItem | null>> {
+export async function carWarranties(userId: number, cars: { vin: string; odometer_km: number | null }[], waitMs = 4000): Promise<Map<string, WarrantyItem[]>> {
   const job = (async () => {
     for (let i = 0; i < cars.length; i += 5) await Promise.all(cars.slice(i, i + 5).map((c) => refreshDetails(userId, c.vin, { only: 'warranty' })));
   })().catch((e) => console.warn('gwarancje floty', (e as Error).message));
@@ -473,7 +473,7 @@ export async function basicWarranties(userId: number, cars: { vin: string; odome
   const rows = (await query<{ vin: string; data: unknown }>(
     `SELECT vin, data FROM vehicle_details_cache WHERE source='warranty' AND data IS NOT NULL AND vin = ANY($1::text[])`, [cars.map((c) => c.vin)])).rows;
   const data = new Map(rows.map((r) => [r.vin, r.data]));
-  return new Map(cars.map((c) => [c.vin, basicWarranty(parseWarranty(data.get(c.vin), c.odometer_km))]));
+  return new Map(cars.map((c) => [c.vin, parseWarranty(data.get(c.vin), c.odometer_km)]));
 }
 
 // --- Statystyki z całego życia auta ---

@@ -568,7 +568,8 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       vehicles: r.vehicles.map((v) => ({
         ...v, updated_at: now ? v.updated_at : null, soc_pct: now ? v.soc_pct : null, odometer_km: now ? v.odometer_km : null,
         software_version: now ? v.software : null, capacity_kwh: now ? v.full_kwh : null, capacity_pct: now ? v.capacity_pct : null,
-        warranty_expires_on: warranty?.get(v.vin)?.expires_on ?? null, warranty_expires_km: warranty?.get(v.vin)?.expires_km ?? null, warranty_expired: warranty?.get(v.vin)?.expired ?? null,
+        warranty_expires_on: warranty?.get(v.vin)?.warranty?.expires_on ?? null, warranty_expires_km: warranty?.get(v.vin)?.warranty?.expires_km ?? null, warranty_expired: warranty?.get(v.vin)?.warranty?.expired ?? null,
+        battery_warranty_expires_on: warranty?.get(v.vin)?.battery_warranty?.expires_on ?? null, battery_warranty_expires_km: warranty?.get(v.vin)?.battery_warranty?.expires_km ?? null, battery_warranty_expired: warranty?.get(v.vin)?.battery_warranty?.expired ?? null,
         moving: pos.get(v.vin)?.moving ?? null, parked_location: hasLoc(req) ? pos.get(v.vin)?.location ?? null : null,
       })),
       attention: r.attention.filter((a) => now || (a.code !== 'no_data' && a.code !== 'tires')).map((a) => ({

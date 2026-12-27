@@ -5,18 +5,18 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 ## [0.63.0] - 2026-12-27
 
 ### Nowe
-- Wersja dla firm: w tabeli „Auta” na ekranie „Flota” każde auto ma miniaturkę po lewej stronie, taką jak na Panelu (kolor i felgi z Tesli albo zdjęcie wybrane w Ustawieniach).
-- Wersja dla firm: kolumna „Koniec gwarancji” z datą i limitem przebiegu podstawowej gwarancji na auto. Wygasłą wyróżniamy kolorem, także gdy skończyła się przez przebieg. Po tej kolumnie można sortować.
+- Wersja dla firm: w tabeli „Auta” na ekranie „Flota” każde auto ma miniaturkę po lewej stronie, taką jak na Panelu, z kolorem i felgami z Tesli. Zdjęć tu nie pokazujemy: gdy Tesla nie podała jeszcze wyglądu auta, jest ikona.
+- Wersja dla firm: kolumny „Koniec gwarancji” (podstawowa, na całe auto) i „Gwarancja baterii i napędu” z datą i limitem przebiegu. Wygasłą wyróżniamy kolorem, także gdy skończyła się przez przebieg. Po obu kolumnach można sortować.
 
 ### Administrator
-- Przy zakładaniu konta wybiera się „Dla siebie” albo „Dla firmy (flota aut)”. Konto dla firmy ma od razu zakładkę „Flota”, o ile włączony jest przełącznik „Flota (wersja dla firm)”.
+- Przy zakładaniu konta wybiera się „Dla siebie lub małej firmy” albo „Dla firmy (flota aut)”. Konto dla firmy ma od razu zakładkę „Flota”, o ile włączony jest przełącznik „Flota (wersja dla firm)”.
 - Mail z prośbą o dostęp ze strony podaje, dla kogo ma być konto, a przy firmie ma dopisek „(firma)” w temacie.
 - Rejestracja zadaje to samo pytanie, gdy włączone są „Flota (wersja dla firm)” i „Użytkownicy sami włączają flotę”. Bez nich każde nowe konto jest zwykłe.
 
 ### Uwagi
 - Gwarancję pobieramy z Tesli najwyżej raz na 7 dni dla auta (0,002 USD), wspólnie ze „Szczegółami auta”. Przy pierwszym otwarciu dużej floty część dat może się pojawić dopiero po odświeżeniu.
 - Raporty PDF i CSV bez zmian. Migracja 034 (`account_links.fleet`). Bez nowych zmiennych.
-- Publiczne API: `GET /api/v1/fleet` ma nowe pola aut `warranty_expires_on`, `warranty_expires_km` i `warranty_expired` (zakres `vehicles:read`). Miniaturek API nie podaje.
+- Publiczne API: `GET /api/v1/fleet` ma nowe pola aut `warranty_expires_on`, `warranty_expires_km` i `warranty_expired` oraz te same z przedrostkiem `battery_` dla baterii i napędu (zakres `vehicles:read`). Miniaturek API nie podaje.
 
 ## [0.62.0] - 2026-12-27
 

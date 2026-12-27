@@ -36,7 +36,7 @@ describe('prośba o dostęp', () => {
     const m = smtp.sendMail.mock.calls.map((c) => c[0]);
     expect(m[0].subject).toBe('Prośba o dostęp (firma): ala@example.com');
     expect(m[0].text).toContain('Dla kogo: dla firmy (flota aut)');
-    expect(m[1].text).toContain('Dla kogo: dla siebie');
+    expect(m[1].text).toContain('Dla kogo: dla siebie lub małej firmy');
     expect(m[1].subject).toBe('Prośba o dostęp: ala@example.com');
     for (const i of [2, 3]) expect(m[i].text).toContain('Dla kogo: (nie podano)');
   });

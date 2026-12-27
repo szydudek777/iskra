@@ -825,8 +825,7 @@ dialog.confirm[open]::backdrop { animation: fade .2s ease-out; }
 .account-use input[type=radio] { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; accent-color: #8E7BFF; }
 .account-use b, .account-use small { display: block; } .account-use small { margin-top: 2px; font-size: 13px; color: var(--muted); }
 .fleet-car { display: flex; align-items: center; gap: 12px; }
-.fleet-thumb { flex: none; width: 88px; }
-.fleet-thumb .car-photo img { border-radius: 10px; box-shadow: none; }
+.fleet-thumb { flex: none; width: 88px; min-height: 50px; display: grid; place-items: center; color: var(--muted); }
 .fleet-thumb .car-photo.render img, .fleet-thumb .car-photo.render.loaded img { filter: none; border-radius: 0; transform: scale(1.6); }
 .fleet-expired { color: #FFC857; }
 .fleet-sort { display: none; }

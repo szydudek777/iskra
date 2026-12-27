@@ -10,7 +10,7 @@ export default function AccountUse({ value, onChange }: { /** null = jeszcze nie
   );
   return (
     <fieldset className="account-use"><legend>{t('Dla kogo jest konto?')}</legend>
-      {option(false, t('Dla siebie'), t('Jedno lub wiele prywatnych aut'))}
+      {option(false, t('Dla siebie lub małej firmy'), t('Prywatne auta albo 2–3 auta firmowe, bez zarządzania flotą'))}
       {option(true, t('Dla firmy (flota aut)'), t('Panel floty, raporty i konta dla zespołu'))}
     </fieldset>
   );

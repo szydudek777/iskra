@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { assertOwns, HttpError } from '../lib/access.js';
-import { fleetCsv, fleetPhotos, fleetPositions, fleetReport, fleetVins, fleetWarranties, requireFleet, setInFleet, setOwnFleet } from '../lib/fleet.js';
+import { fleetCsv, fleetImages, fleetPositions, fleetReport, fleetVins, fleetWarranties, requireFleet, setInFleet, setOwnFleet } from '../lib/fleet.js';
 import { cancelInvite, getTeam, inviteMember, removeMember, setMemberRole } from '../lib/fleetTeam.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { renderFleetPdf } from '../lib/fleetPdf.js';
@@ -63,11 +63,11 @@ export async function fleetRoutes(app: FastifyInstance) {
   app.get<Q>('/api/fleet', async (req) => {
     const r = await report(req);
     const vins = r.vehicles.map((v) => v.vin);
-    const [positions, warranties, photos] = await Promise.all([
+    const [positions, warranties, images] = await Promise.all([
       // Rola „Podgląd” nie obejmuje lokalizacji
-      req.user.fleet_role === 'viewer' ? null : fleetPositions(req.user.id, vins), fleetWarranties(req.user.id, r.vehicles), fleetPhotos(vins),
+      req.user.fleet_role === 'viewer' ? null : fleetPositions(req.user.id, vins), fleetWarranties(req.user.id, r.vehicles), fleetImages(vins),
     ]);
-    return { ...r, positions, vehicles: r.vehicles.map((v) => ({ ...v, warranty: warranties.get(v.vin) ?? null, photo: photos.get(v.vin) ?? null })) };
+    return { ...r, positions, vehicles: r.vehicles.map((v) => ({ ...v, ...warranties.get(v.vin)!, images: images.get(v.vin) ?? [] })) };
   });
   app.get<Q>('/api/fleet/report.csv', async (req, reply) => {
     const r = await report(req);

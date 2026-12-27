@@ -28,7 +28,7 @@ export function sendAccessRequest(r: AccessRequest): Promise<boolean> {
   const text = [
     'Nowa prośba o dostęp z formularza na mileva-app.com.', '',
     `E-mail: ${r.email}`,
-    `Dla kogo: ${r.use === 'company' ? 'dla firmy (flota aut)' : r.use === 'private' ? 'dla siebie' : '(nie podano)'}`,
+    `Dla kogo: ${r.use === 'company' ? 'dla firmy (flota aut)' : r.use === 'private' ? 'dla siebie lub małej firmy (bez floty)' : '(nie podano)'}`,
     `Imię: ${r.name || '(nie podano)'}`,
     `Wersja strony: ${r.lang === 'en' ? 'angielska' : 'polska'}`, '',
     'Wiadomość:', r.message || '(brak)', '',
