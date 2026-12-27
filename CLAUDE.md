@@ -20,7 +20,7 @@ Stabilność v1: wolno dodawać pola i trasy. Nie wolno usuwać ani zmieniać na
 - Daty i liczby formatujemy z `locale()`, nie na sztywno `'pl-PL'`.
 - `cd web && npm run i18n:check` pokazuje teksty bez tłumaczenia.
 
-## Wygląd: motyw „Zorza” oraz skille `ui-ux-pro-max` i `apple-design`
+## Wygląd: motyw „Zorza” oraz skille `ui-ux-pro-max`, `apple-design` i `improve-animations`
 
 Przy nowych ekranach, podstronach i przeglądzie interfejsu korzystaj ze skilla `ui-ux-pro-max` (`.claude/skills/ui-ux-pro-max`). Skill doradza, a o wyglądzie decyduje „Zorza”. Gdy się różnią, wygrywa „Zorza”.
 
@@ -36,6 +36,14 @@ Skill `apple-design` (`.claude/skills/apple-design`) to drugi doradca: ocena ekr
 - Nie przenoś kolorów, krojów pisma ani promieni z `references/tokens.md` i `web-build.md`. Szklane karty i ciemny motyw to celowa część „Zorzy”, więc nie zgłaszaj ich jako błędu; czytelność tekstu na nich sprawdzaj normalnie.
 - Nie używaj logo Apple, SF Symbols ani plików krojów SF. Wskazówki o portugalskim (`pt-br-copy.md`) nas nie dotyczą.
 - Źródło, wersja i sposób aktualizacji: `.claude/skills/apple-design/ZRODLO.md`.
+
+Skill `improve-animations` (`.claude/skills/improve-animations`) doradza w sprawie ruchu. Tryb `find` (dawny skill `find-animation-opportunities`) wskazuje miejsca, w których animacja pomoże, i odrzuca pozostałe. Tu też wygrywa „Zorza”.
+
+- Domyślnie używaj trybów, które tylko oceniają: `find` i `review`. Tryby zmieniające kod (`remove`, `interrupt`, `performance` z poprawkami) tylko wtedy, gdy zadanie obejmuje taką zmianę. Planów z trybu `audit` nie zapisuj w repozytorium.
+- Animacje rób w CSS w `web/src/styles.css`. Bez nowych bibliotek (np. Motion, GSAP, Sonner, Vaul) bez zgody właściciela.
+- Ograniczony ruch: aplikacja wyłącza wtedy wszystkie animacje (`web/src/motion.ts` i reguła `prefers-reduced-motion`). Zostaje tak, choć skill woli łagodniejszy ruch.
+- Tło, poświata i inne stałe animacje „Zorzy” są celowe: nie usuwaj ich na podstawie skilla.
+- Źródło, wersja i sposób aktualizacji: `.claude/skills/improve-animations/ZRODLO.md`.
 
 ## Wersje i historia zmian
 
