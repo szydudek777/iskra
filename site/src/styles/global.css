@@ -386,6 +386,12 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 .access form { margin-top: 30px; padding: 26px; display: flex; flex-direction: column; gap: 18px; }
 .access form[hidden] { display: none; }
 .access form > label { display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600; color: var(--soft); }
+.access fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.access legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 600; color: var(--soft); }
+.access .use { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.22); background: #0e1333; cursor: pointer; }
+.access .use:has(:checked) { border-color: #8E7BFF; background: rgba(142,123,255,.18); }
+.access .use input { flex: none; width: 20px; min-height: 0; height: 20px; margin: 2px 0 0; padding: 0; accent-color: #8E7BFF; }
+.access .use b, .access .use small { display: block; } .access .use b { font-size: 16px; }
 .access small { font-size: 13.5px; font-weight: 400; color: var(--mut2); }
 .access input, .access textarea { width: 100%; min-height: 48px; padding: 11px 13px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22); background: #0e1333; color: var(--ink); font: 400 16px/1.5 var(--body); }
 .access textarea { resize: vertical; } .access ::placeholder { color: #8a93ba; opacity: 1; }

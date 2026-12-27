@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import AccountUse from '../components/AccountUse';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { roleLabel } from '../components/FleetTeam';
 import { api } from '../api';
@@ -163,7 +164,7 @@ function Accounts({ myId }: { myId: number }) {
   const { data: month } = useApi<{ days: number; elapsed: number }>('/api/admin/month-days');
   const { data: bill } = useApi<MonthBill>('/api/admin/month-bill');
   const monthDays = month && `${month.days} ${plural(month.days, ['dzień', 'dni', 'dni'], ['day', 'days'])}`;
-  const [form, setForm] = useState({ email: '', name: '' });
+  const [form, setForm] = useState({ email: '', name: '', fleet: false });
   const [secret, setSecret] = useState<{ email: string; password: string; isNew: boolean } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [business, setBusiness] = useState<AdminUser | null>(null);
@@ -178,7 +179,7 @@ function Accounts({ myId }: { myId: number }) {
     run(async () => {
       const r = await api<{ user: AdminUser; password: string }>('/api/admin/users', { method: 'POST', body: form });
       setSecret({ email: r.user.email, password: r.password, isNew: true });
-      setForm({ email: '', name: '' });
+      setForm({ email: '', name: '', fleet: false });
     });
   };
   const reset = (u: AdminUser) => {
@@ -233,6 +234,7 @@ function Accounts({ myId }: { myId: number }) {
         <form className="row" onSubmit={create}>
           <input style={{ maxWidth: 260 }} type="email" placeholder={t('E-mail')} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
           <input style={{ maxWidth: 200 }} placeholder={t('Imię (opcjonalnie)')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <AccountUse value={form.fleet} onChange={(fleet) => setForm({ ...form, fleet })} />
           <button type="submit">{t('Załóż konto')}</button>
         </form>
         <p className="muted" style={{ fontSize: 13 }}>{t('Aplikacja wygeneruje hasło startowe. Użytkownik sam połączy swoje konto Tesli i doda auta; widzi wyłącznie swoje auta. Koszty Fleet API za jego auta idą na Twoje konto deweloperskie Tesli.')}</p>

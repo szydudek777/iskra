@@ -96,6 +96,20 @@ describe.skipIf(!url)('panel floty', () => {
     expect(r.attention.find((a) => a.vin === 'C')).toMatchObject({ code: 'no_data', value: null });
   });
 
+  it('koniec gwarancji: osobno podstawowa i na baterię z napędem, także po przekroczeniu przebiegu', async () => {
+    const put = (vin: string, list: object[]) => q(`INSERT INTO vehicle_details_cache (vin, source, data, ok, fetched_at) VALUES ($1, 'warranty', $2::jsonb, true, now())`, [vin, JSON.stringify({ response: { activeWarranty: list } })]);
+    const w = (name: string, expirationDate: string, expirationOdometer: number) => ({ warrantyDisplayName: name, expirationDate, expirationOdometer, odometerUnit: 'KM' });
+    await put('A', [w('Battery & Drive Unit Limited Warranty', '2099-01-01', 192000), w('Basic Vehicle Limited Warranty', '2095-03-01', 80000)]);
+    await put('B', [w('Basic Vehicle Limited Warranty', '2095-03-01', 80000)]);
+    await put('C', [w('Battery & Drive Unit Limited Warranty', '2099-01-01', 192000)]);
+    const r = await fleet.fleetWarranties(bossId, [{ vin: 'A', odometer_km: 100 }, { vin: 'B', odometer_km: 90000 }, { vin: 'C', odometer_km: null }]);
+    expect(r.get('A')).toEqual({
+      warranty: { expires_on: '2095-03-01T00:00:00.000Z', expires_km: 80000, expired: false }, battery_warranty: { expires_on: '2099-01-01T00:00:00.000Z', expires_km: 192000, expired: false },
+    });
+    expect(r.get('B')).toMatchObject({ warranty: { expired: true }, battery_warranty: null });
+    expect(r.get('C')).toMatchObject({ warranty: null, battery_warranty: { expires_km: 192000 } });
+  });
+
   it('jest ukryta, dopóki administrator jej nie włączy', async () => {
     for (const p of ['/api/fleet', '/api/fleet/report.csv', '/api/fleet/report.pdf']) expect((await call(boss, p)).statusCode).toBe(404);
     expect((await call(boss, `/api/admin/users/${bossId}`, 'PATCH', { fleet: true })).statusCode).toBe(403);
@@ -117,6 +131,7 @@ describe.skipIf(!url)('panel floty', () => {
     const r = await call(boss, '/api/fleet?period=2026-12');
     expect(r.statusCode).toBe(200);
     expect(r.json().vehicles.map((v: { vin: string }) => v.vin)).toEqual(['A', 'B', 'C']);
+    expect(r.json().vehicles[0]).toMatchObject({ warranty: { expires_km: 80000 }, battery_warranty: { expires_km: 192000 }, images: [] });
     expect((await call(other, '/api/fleet')).statusCode).toBe(404);
     expect((await call(boss, '/api/fleet?period=zly')).statusCode).toBe(400);
   });
@@ -183,7 +198,8 @@ describe.skipIf(!url)('panel floty', () => {
     expect(basic.totals.distance_km).toBe(450);
     expect(basic.vehicles[0].soc_pct).toBeNull();
     expect(basic.attention.some((a: { code: string }) => a.code === 'no_data')).toBe(false);
-    expect((await get(['history:read', 'vehicles:read'])).json().vehicles[0]).toMatchObject({ soc_pct: 80, capacity_kwh: 72 });
+    expect((await get(['history:read', 'vehicles:read'])).json().vehicles[0]).toMatchObject({ soc_pct: 80, capacity_kwh: 72, warranty_expires_km: 80000, warranty_expired: false, battery_warranty_expires_km: 192000, battery_warranty_expired: false });
+    expect(basic.vehicles[0]).toMatchObject({ warranty_expires_on: null, warranty_expired: null, battery_warranty_expires_on: null });
     expect(basic.vehicles[0]).toMatchObject({ moving: null, parked_location: null });
     expect((await get(['history:read', 'location:read'])).json().vehicles[0]).toMatchObject({ moving: null, parked_location: null });
     expect((await get(['history:read', 'vehicles:read'])).json().vehicles[0]).toMatchObject({ moving: false, parked_location: null });

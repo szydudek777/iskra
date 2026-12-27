@@ -105,7 +105,7 @@ const en = {
   "splitK": "Who it is for",
   "splitT": "One car or a whole fleet",
   "split": [
-    { "t": "For you", "d": "The history of drives, charging, costs and battery of your Tesla. Works for many cars on one account too.", "a": "See the features" },
+    { "t": "For you or a small company", "d": "The history of drives, charging, costs and battery of your Tesla. Works for many cars on one account too.", "a": "See the features" },
     { "t": "For business", "d": "The same for every car, plus a panel of the whole fleet, reports for accounting and access for your team.", "a": "See the business version" }
   ],
   "secK": "Security",

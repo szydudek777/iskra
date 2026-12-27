@@ -2,7 +2,7 @@
  * Obrazek auta: najpierw wizualizacja z konfiguratora Tesli (Twój kolor, felgi i wersja),
  * a gdy jej nie ma albo się nie wczyta, zdjęcie z Wikimedia Commons (licencje w public/cars/CREDITS.md).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '../i18n';
 
 export type CarLook = 'm3' | 'my' | 'myj';
@@ -49,7 +49,7 @@ export function teslaRenders(v: { tesla_image?: boolean; tesla_images?: string[]
   return v?.tesla_image === false ? [] : v?.tesla_images ?? [];
 }
 
-export default function CarPhoto({ look, renders = [], credit = true }: { look: CarLook; renders?: string[]; credit?: boolean }) {
+export default function CarPhoto({ look, renders = [], credit = true, fallback }: { look: CarLook; renders?: string[]; credit?: boolean; /** Zamiast zdjęcia, gdy nie ma wizualizacji */ fallback?: ReactNode }) {
   const key = renders.join('|');
   // Stan zależy od listy adresów. Zerujemy go w trakcie renderu, a nie w useEffect: obrazek z pamięci przeglądarki
   // (np. po przejściu z Panelu do szczegółów) potrafi się wczytać, zanim ruszy efekt, a efekt kasował wtedy
@@ -75,6 +75,7 @@ export default function CarPhoto({ look, renders = [], credit = true }: { look: 
       </figure>
     );
   }
+  if (fallback) return <>{fallback}</>;
   return (
     <figure className="car-photo">
       <img src={p.src} alt={`Tesla ${p.label}`} loading="lazy" decoding="async" />

@@ -30,6 +30,9 @@ const jsonld = [
   <noscript><p>{a.noJs} <a href={mail}>{CONTACT_EMAIL}</a></p></noscript>
   {/* Przycisk włącza skrypt: bez niego formularz nie ma jak się wysłać */}
   <form class="card" method="post" action="/api/access-request" data-access data-lang={lang}>
+    <fieldset><legend>{a.use}</legend>
+      {a.uses.map((u) => <label class="use"><input type="radio" name="use" value={u.v} required /><span><b>{u.t}</b><small>{u.d}</small></span></label>)}
+    </fieldset>
     <label>{a.email}<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
     <label><span>{a.name} <small>{a.optional}</small></span><input name="name" autocomplete="name" maxlength="80" /></label>
     <label><span>{a.message} <small>{a.optional}</small></span><textarea name="message" rows="4" maxlength="1000" placeholder={a.messageHint}></textarea></label>

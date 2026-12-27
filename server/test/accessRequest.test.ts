@@ -31,6 +31,16 @@ describe('prośba o dostęp', () => {
     expect(m.html).toBeUndefined();
   });
 
+  it('mail mówi, czy konto ma być dla firmy', async () => {
+    for (const use of ['company', 'private', undefined, 'x']) await post({ email: 'ala@example.com', use });
+    const m = smtp.sendMail.mock.calls.map((c) => c[0]);
+    expect(m[0].subject).toBe('Prośba o dostęp (firma): ala@example.com');
+    expect(m[0].text).toContain('Dla kogo: dla firmy (flota aut)');
+    expect(m[1].text).toContain('Dla kogo: dla siebie lub małej firmy');
+    expect(m[1].subject).toBe('Prośba o dostęp: ala@example.com');
+    for (const i of [2, 3]) expect(m[i].text).toContain('Dla kogo: (nie podano)');
+  });
+
   it('imię i wiadomość są nieobowiązkowe; nowe wiersze nie wchodzą do nagłówków', async () => {
     expect((await post({ email: 'ala@example.com' })).statusCode).toBe(200);
     expect((await post({ name: 'Ala\r\nBcc: ktos@example.com', email: 'ala@example.com' })).statusCode).toBe(200);

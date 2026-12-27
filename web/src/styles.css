@@ -818,5 +818,15 @@ dialog.confirm[open]::backdrop { animation: fade .2s ease-out; }
 .fleet-attention li { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; font-size: 14px; }
 .fleet-attention span { color: #FFC857; }
 .th-sort { font-size: inherit; text-transform: inherit; letter-spacing: inherit; font-weight: inherit; white-space: nowrap; }
+.account-use { border: 0; margin: 0; padding: 0; min-width: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.account-use legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+.account-use label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--glass-line); background: var(--glass); cursor: pointer; }
+.account-use label.on { border-color: #8E7BFF; background: rgba(142,123,255,.16); }
+.account-use input[type=radio] { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; accent-color: #8E7BFF; }
+.account-use b, .account-use small { display: block; } .account-use small { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.fleet-car { display: flex; align-items: center; gap: 12px; }
+.fleet-thumb { flex: none; width: 88px; min-height: 50px; display: grid; place-items: center; color: var(--muted); }
+.fleet-thumb .car-photo.render img, .fleet-thumb .car-photo.render.loaded img { filter: none; border-radius: 0; transform: scale(1.6); }
+.fleet-expired { color: #FFC857; }
 .fleet-sort { display: none; }
 @media (max-width: 700px) { .fleet-sort { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; } .fleet-sort select { flex: 1; } }

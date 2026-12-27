@@ -65,10 +65,10 @@ export async function markLogin(id: number) {
   await query('UPDATE users SET last_login_at=now() WHERE id=$1', [id]);
 }
 
-export async function createUser(u: { email: string; name?: string | null; password: string; isAdmin?: boolean; mustChange?: boolean }): Promise<User> {
+export async function createUser(u: { email: string; name?: string | null; password: string; isAdmin?: boolean; mustChange?: boolean; fleet?: boolean }): Promise<User> {
   return (await query<User>(
-    `INSERT INTO users (email, name, password_hash, is_admin, must_change_password) VALUES ($1,$2,$3,$4,$5) RETURNING ${COLS}`,
-    [normEmail(u.email), u.name?.trim() || null, await hashPassword(u.password), !!u.isAdmin, !!u.mustChange])).rows[0];
+    `INSERT INTO users (email, name, password_hash, is_admin, must_change_password, fleet) VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${COLS}`,
+    [normEmail(u.email), u.name?.trim() || null, await hashPassword(u.password), !!u.isAdmin, !!u.mustChange, !!u.fleet])).rows[0];
 }
 
 /** Nowe hasło; epoka sesji rośnie, więc inne zalogowane urządzenia zostają wylogowane. */

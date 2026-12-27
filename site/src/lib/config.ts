@@ -9,6 +9,8 @@ export const CONTACT_EMAIL = 'contact@mileva-app.com';
  * Po otwarciu rejestracji: zwróć tu `${APP_URL}/signup` i zmień teksty „try”, „tryLong” i pierwszy krok w pl.ts i en.ts.
  */
 export const accessUrl = (lang: 'pl' | 'en') => PATHS[lang].access;
+/** Ten sam formularz z zaznaczonym „Dla firmy”. Rejestracja w aplikacji (/signup) rozumie ten sam parametr. */
+export const companyAccessUrl = (lang: 'pl' | 'en') => `${accessUrl(lang)}?dla=firma`;
 /**
  * Firma prowadząca Milevę (stopka, podstrona „Dane spółki” i dane strukturalne).
  * Art. 206 KSH wymaga na stronie spółki z o.o.: firmy, siedziby i adresu, sądu i numeru KRS, NIP i kapitału zakładowego.

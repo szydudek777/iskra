@@ -52,7 +52,7 @@ describe.skipIf(!url)('rejestracja i odzyskiwanie hasła', () => {
   afterAll(async () => { await app?.close(); await pool?.end(); });
 
   it('domyślnie zamknięta; włącza ją tylko administrator i tylko z ustawioną pocztą', async () => {
-    expect((await app.inject('/api/auth-options')).json()).toEqual({ signup: false, passwordReset: true });
+    expect((await app.inject('/api/auth-options')).json()).toEqual({ signup: false, passwordReset: true, fleet: false });
     expect((await signup('ala@example.com')).statusCode).toBe(403);
     expect(smtp.sendMail).not.toHaveBeenCalled();
 
@@ -60,11 +60,33 @@ describe.skipIf(!url)('rejestracja i odzyskiwanie hasła', () => {
     expect((await setSignup(true, 0)).statusCode).toBe(400);
     config.smtp.host = '';
     expect((await setSignup(true)).statusCode).toBe(409);
-    expect((await app.inject('/api/auth-options')).json()).toEqual({ signup: false, passwordReset: false });
+    expect((await app.inject('/api/auth-options')).json()).toEqual({ signup: false, passwordReset: false, fleet: false });
     expect((await post('/api/password-reset', { email: 'szef@example.com' })).statusCode).toBe(403);
     config.smtp.host = 'smtp.example.com';
     expect((await setSignup(true)).json()).toEqual({ open: true, dailyLimit: 10, mailConfigured: true, recent: 0 });
-    expect((await app.inject('/api/auth-options')).json()).toEqual({ signup: true, passwordReset: true });
+    expect((await app.inject('/api/auth-options')).json()).toEqual({ signup: true, passwordReset: true, fleet: false });
+  });
+
+  it('konto dla firmy: tylko gdy administrator pozwolił na samodzielną flotę', async () => {
+    const { setFleetSettings } = await import('../src/lib/fleet.js');
+    const register = async (email: string) => {
+      smtp.sendMail.mockClear();
+      await signup(email, { fleet: true });
+      return (await me(cookieOf(await setPw(tokenOf(mails()[0]), 'moje-haslo-1')))).user.fleet;
+    };
+    await setFleetSettings({ enabled: true, self_service: false });
+    expect(await register('firma1@example.com')).toBe(false);
+    await setFleetSettings({ enabled: true, self_service: true });
+    expect((await app.inject('/api/auth-options')).json().fleet).toBe(true);
+    expect(await register('firma2@example.com')).toBe(true);
+    // Administrator zakłada konto firmy od razu z flotą
+    for (const fleet of [true, false]) {
+      const email = `biuro-${fleet}@example.com`;
+      await app.inject({ method: 'POST', url: '/api/admin/users', headers: { cookie: admin }, payload: { email, fleet } });
+      expect((await q('SELECT fleet FROM users WHERE email=$1', [email])).rows[0].fleet).toBe(fleet);
+    }
+    await setFleetSettings({ enabled: false, self_service: false });
+    await q(`DELETE FROM users WHERE email LIKE 'firma%' OR email LIKE 'biuro%'`);
   });
 
   it('mail z linkiem, własne hasło, konto dopiero po kliknięciu, link działa raz', async () => {

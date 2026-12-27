@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type ApiError } from '../api';
+import AccountUse from '../components/AccountUse';
 import Logo from '../components/Logo';
 import Wordmark from '../components/Wordmark';
 import SparkField from '../components/SparkField';
@@ -72,7 +73,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-interface AuthOptions { signup: boolean; passwordReset: boolean }
+interface AuthOptions { signup: boolean; passwordReset: boolean; /** Rejestracja pyta, czy konto jest dla firmy */ fleet?: boolean }
 
 /** Czy pokazać rejestrację i „Nie pamiętam hasła” (serwer wyłącza je, gdy nie może wysyłać maili). */
 function useAuthOptions() {
@@ -91,6 +92,8 @@ export function RequestLink({ kind }: { kind: 'signup' | 'reset' }) {
   const opts = useAuthOptions();
   const [email, setEmail] = useState('');
   const [terms, setTerms] = useState(false);
+  // Strona „Dla firm” prowadzi tu z ?dla=firma
+  const [fleet, setFleet] = useState<boolean | null>(() => (new URLSearchParams(location.search).get('dla') === 'firma' ? true : null));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -99,7 +102,7 @@ export function RequestLink({ kind }: { kind: 'signup' | 'reset' }) {
     e.preventDefault();
     setBusy(true); setError(null);
     try {
-      await api(signup ? '/api/signup' : '/api/password-reset', { method: 'POST', body: { email, lang: getLang(), ...(signup ? { acceptTerms: terms } : {}) } });
+      await api(signup ? '/api/signup' : '/api/password-reset', { method: 'POST', body: { email, lang: getLang(), ...(signup ? { acceptTerms: terms, fleet: !!opts?.fleet && fleet === true } : {}) } });
       setSent(true);
     } catch (err) { setError((err as Error).message); }
     setBusy(false);
@@ -142,6 +145,7 @@ export function RequestLink({ kind }: { kind: 'signup' | 'reset' }) {
         <label className="field"><span>{t('E-mail')}</span>
           <input type="email" autoComplete="email" autoCapitalize="none" placeholder={t('ty@example.com')} value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
         </label>
+        {signup && opts.fleet && <AccountUse value={fleet} onChange={setFleet} />}
         {signup && (
           <label className="switch-row auth-terms">
             <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} required />
