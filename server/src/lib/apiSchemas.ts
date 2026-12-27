@@ -452,6 +452,9 @@ export const Fleet = obj({
     software_version: str('Wersja oprogramowania auta (wymaga zakresu vehicles:read, inaczej null)'),
     capacity_kwh: num('Pojemność baterii przy 100%, kWh (wymaga zakresu vehicles:read, inaczej null)'),
     capacity_pct: num('Pojemność baterii względem nowej, % (wymaga zakresu vehicles:read, inaczej null)'),
+    warranty_expires_on: time('Koniec podstawowej gwarancji na auto: data (wymaga zakresu vehicles:read, inaczej null; null także, gdy Tesla jej nie podała)'),
+    warranty_expires_km: num('Koniec podstawowej gwarancji na auto: przebieg, km. Decyduje to, co nastąpi wcześniej (wymaga zakresu vehicles:read, inaczej null)'),
+    warranty_expired: { type: ['boolean', 'null'], description: 'Czy podstawowa gwarancja już się skończyła, z powodu daty albo przebiegu (wymaga zakresu vehicles:read, inaczej null)' },
     moving: { type: ['boolean', 'null'], description: 'Czy auto jest w trasie (wymaga zakresu vehicles:read, inaczej null)' },
     parked_location: obj({
       lat: { type: 'number', description: 'Szerokość geograficzna' },

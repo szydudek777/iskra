@@ -12,7 +12,7 @@ import { mailConfigured, type MailLang } from '../lib/mail.js';
 import { ipKey, RateLimiter } from '../lib/rateLimit.js';
 import { completeLink, getSignup, readLink, recentSignups, requestReset, requestSignup, signupOpen } from '../lib/signup.js';
 import * as twoFactor from '../lib/twofactor.js';
-import { fleetSelfService, fleetVisible } from '../lib/fleet.js';
+import { fleetSelfService, fleetSignup, fleetVisible } from '../lib/fleet.js';
 import { fleetOwner } from '../lib/fleetTeam.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, giveChargingConsent, hasChargingConsent, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl, WrongTeslaAccount } from '../lib/tesla.js';
 import { syncSuperchargers } from '../lib/superchargers.js';
@@ -70,10 +70,10 @@ export async function authRoutes(app: FastifyInstance) {
   });
 
   // Co pokazać na ekranie logowania: rejestracja i „Nie pamiętam hasła” wymagają działającej poczty
-  app.get('/api/auth-options', async () => ({ signup: await signupOpen(), passwordReset: mailConfigured() }));
+  app.get('/api/auth-options', async () => ({ signup: await signupOpen(), passwordReset: mailConfigured(), fleet: await fleetSignup() }));
 
   // Rejestracja, krok 1: mail z linkiem. Odpowiedź jest taka sama także wtedy, gdy adres ma już konto.
-  app.post<{ Body: { email?: string; acceptTerms?: boolean; lang?: string } }>('/api/signup', async (req, reply) => {
+  app.post<{ Body: { email?: string; acceptTerms?: boolean; lang?: string; fleet?: boolean } }>('/api/signup', async (req, reply) => {
     if (!(await signupOpen())) return reply.code(403).send({ error: 'Rejestracja jest teraz wyłączona' });
     const email = normEmail(String(req.body?.email ?? ''));
     if (email.length > 254 || !validEmail(email)) return reply.code(400).send({ error: 'Podaj poprawny adres e-mail' });
@@ -83,7 +83,7 @@ export async function authRoutes(app: FastifyInstance) {
     // Limit na odbiorcę po cichu: link z poprzedniego maila nadal działa
     if (mailPerAddress.blocked(`signup:${email}`)) return { ok: true };
     if (!mailTotal.hit('all').ok) return reply.code(429).send({ error: TOO_MANY });
-    if (!(await requestSignup(email, mailLang(req.body.lang)))) return reply.code(502).send({ error: 'Nie udało się wysłać maila. Spróbuj ponownie za chwilę.' });
+    if (!(await requestSignup(email, mailLang(req.body.lang), req.body.fleet === true && await fleetSignup()))) return reply.code(502).send({ error: 'Nie udało się wysłać maila. Spróbuj ponownie za chwilę.' });
     mailPerAddress.hit(`signup:${email}`); // liczą się tylko wysłane, żeby po błędzie poczty nie udawać, że mail poszedł
     return { ok: true };
   });

@@ -2,6 +2,15 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.17.0 (27 grudnia 2026)
+
+### Nowe
+- Formularz „Poproś o dostęp” pyta, dla kogo jest Mileva: „Dla siebie” albo „Dla firmy (flota aut)”. Przyciski na podstronie „Dla firm” otwierają go z zaznaczoną firmą. Odpowiedź jest w mailu z prośbą.
+- Polityka prywatności wspomina o tym pytaniu.
+
+### Uwagi
+- Wymaga aplikacji 0.63.0: starsza nie dopisuje odpowiedzi do maila.
+
 ## 0.16.0 (27 grudnia 2026)
 
 ### Nowe

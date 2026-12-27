@@ -7,6 +7,8 @@ import { periodBounds, resolvePeriod, warsawToday, type Range } from './period.j
 import { batterySnapshot, cleanVersion, snapshot, type VehicleState } from './telemetry.js';
 import { getSetting, setSetting } from './settings.js';
 import type { User } from './users.js';
+import { teslaImageUrls, type OptionCode, type VehicleConfig } from './carImage.js';
+import { basicWarranties } from './details.js';
 
 /** Panel floty: auta konta wybrane do floty obok siebie, suma, poprzedni okres i lista „Do sprawdzenia”. Bez lokalizacji i bez kierowców. */
 
@@ -55,6 +57,11 @@ export async function fleetVisible(user: FleetUser): Promise<boolean> {
 /** Czy konto może samo włączyć i wyłączyć flotę. Administrator ma ją z przełącznika, a osoba z firmy ogląda cudzą. */
 export async function fleetSelfService(user: Pick<User, 'is_admin' | 'fleet_owner_id'>): Promise<boolean> {
   if (user.is_admin || user.fleet_owner_id) return false;
+  const s = await getFleetSettings();
+  return s.enabled && s.self_service;
+}
+/** Czy przy rejestracji można wybrać konto dla firmy: ta sama zgoda administratora, co na samodzielne włączenie floty. */
+export async function fleetSignup(): Promise<boolean> {
   const s = await getFleetSettings();
   return s.enabled && s.self_service;
 }
@@ -183,6 +190,24 @@ export async function fleetPositions(userId: number, vins: string[]): Promise<Fl
     const moving = c.driving || (!!c.online && !!s.gear && s.gear !== 'P');
     return { vin: c.vin, moving, location: moving || !s.location ? null : { ...s.location, place: findPlace(places.rows, s.location.lat, s.location.lon)?.name ?? null } };
   });
+}
+
+/** Koniec podstawowej gwarancji: data albo przebieg, cokolwiek nastąpi wcześniej. expired także po przekroczeniu przebiegu. */
+export interface FleetWarranty { expires_on: string | null; expires_km: number | null; expired: boolean }
+
+export async function fleetWarranties(userId: number, cars: Pick<FleetVehicle, 'vin' | 'odometer_km'>[]): Promise<Map<string, FleetWarranty | null>> {
+  const all = await basicWarranties(userId, cars);
+  return new Map([...all].map(([vin, w]) => [vin, w && {
+    expires_on: w.expires_on, expires_km: w.expires_km, expired: w.status === 'expired' || (w.remaining_days ?? 0) < 0 || (w.remaining_km ?? 0) < 0,
+  }]));
+}
+
+/** Wygląd auta do miniaturki, jak na Panelu, ale w małym rozmiarze (ok. 30 kB zamiast 300 kB). */
+export interface FleetPhoto { look: string | null; tesla_image: boolean; tesla_images: string[] }
+export async function fleetPhotos(vins: string[]): Promise<Map<string, FleetPhoto>> {
+  const r = await query<{ vin: string; look: string | null; tesla_image: boolean; option_codes: OptionCode[] | null; vehicle_config: VehicleConfig | null }>(
+    'SELECT vin, look, tesla_image, option_codes, vehicle_config FROM vehicles WHERE vin = ANY($1::text[])', [vins]);
+  return new Map(r.rows.map((v) => [v.vin, { look: v.look, tesla_image: v.tesla_image, tesla_images: teslaImageUrls(v, 400) }]));
 }
 
 // --- CSV dla księgowości ---

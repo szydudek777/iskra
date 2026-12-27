@@ -108,7 +108,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   // Nowe konto: hasło startowe pokazujemy administratorowi raz; użytkownik zmienia je przy pierwszym logowaniu
-  app.post<{ Body: { email?: string; name?: string; password?: string; isAdmin?: boolean } }>('/api/admin/users', async (req, reply) => {
+  app.post<{ Body: { email?: string; name?: string; password?: string; isAdmin?: boolean; fleet?: boolean } }>('/api/admin/users', async (req, reply) => {
     const email = normEmail(String(req.body?.email ?? ''));
     if (!validEmail(email)) return reply.code(400).send({ error: 'Podaj poprawny adres e-mail' });
     const given = req.body?.password?.trim();
@@ -116,7 +116,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const exists = await query('SELECT 1 FROM users WHERE lower(email)=$1', [email]);
     if (exists.rowCount) return reply.code(409).send({ error: 'Konto z tym adresem już istnieje' });
     const password = given || generatePassword();
-    const user = await createUser({ email, name: req.body?.name, password, isAdmin: !!req.body?.isAdmin, mustChange: true });
+    const user = await createUser({ email, name: req.body?.name, password, isAdmin: !!req.body?.isAdmin, fleet: req.body?.fleet === true, mustChange: true });
     return { user, password };
   });
 

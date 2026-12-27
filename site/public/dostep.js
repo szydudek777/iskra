@@ -6,6 +6,8 @@ for (const f of document.querySelectorAll('[data-access]')) {
     err.querySelector('[data-text]').textContent = f.querySelector(`[data-msg="${kind}"]`).content.textContent;
     err.hidden = false;
   };
+  // Podstrona „Dla firm” prowadzi tu z ?dla=firma
+  if (new URLSearchParams(location.search).get('dla') === 'firma') f.querySelector('[name="use"][value="company"]').checked = true;
   btn.disabled = false;
   f.addEventListener('submit', async (e) => {
     e.preventDefault();

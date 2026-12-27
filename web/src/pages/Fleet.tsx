@@ -2,6 +2,7 @@ import { Suspense, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { downloadFile } from '../api';
 import { Pending, SkelRows, SkelStats, SkelTitle } from '../components/Loading';
+import CarPhoto, { carLook, teslaRenders } from '../components/CarPhoto';
 import FleetCars from '../components/FleetCars';
 import FleetTeam from '../components/FleetTeam';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
@@ -9,7 +10,7 @@ import Stat from '../components/Stat';
 import { fmt, fmtDate, zl } from '../format';
 import { useApi } from '../hooks';
 import { lazyPage } from '../lazyPage';
-import { getLang, plural, t } from '../i18n';
+import { getLang, locale, plural, t } from '../i18n';
 import { periodQuery, rangeLabel } from '../periods';
 import { useVehicle, vehicleName } from '../vehicle';
 
@@ -20,6 +21,9 @@ interface Sums {
 interface Car extends Sums {
   vin: string; name: string | null; online: boolean; updated_at: string | null; soc_pct: number | null; odometer_km: number | null;
   software: string | null; full_kwh: number | null; capacity_pct: number | null;
+  /** Podstawowa gwarancja: kończy się z datą albo przebiegiem, co nastąpi wcześniej */
+  warranty: { expires_on: string | null; expires_km: number | null; expired: boolean } | null;
+  photo: { look: string | null; tesla_image: boolean; tesla_images: string[] } | null;
 }
 interface Attention { vin: string; name: string | null; code: 'no_data' | 'tires' | 'high_consumption' | 'idle_loss'; value: number | null }
 /** location: tylko gdy auto stoi i zapisujemy lokalizację */
@@ -29,13 +33,16 @@ interface FleetResp { /** null = rola bez dostępu do lokalizacji */ positions: 
 // Mapa jest ciężka, więc pobiera się osobno
 const FleetMap = lazyPage(() => import('../components/FleetMap'));
 
-type SortKey = 'name' | 'soc_pct' | 'odometer_km' | 'distance_km' | 'wh_per_km' | 'cost_pln' | 'cost_per_100km_pln' | 'capacity_pct' | 'software';
+type SortKey = 'name' | 'soc_pct' | 'odometer_km' | 'distance_km' | 'wh_per_km' | 'cost_pln' | 'cost_per_100km_pln' | 'capacity_pct' | 'warranty' | 'software';
 const COLS: { key: SortKey; label: string }[] = [
   { key: 'name', label: 'Samochód' }, { key: 'soc_pct', label: 'Bateria' }, { key: 'odometer_km', label: 'Przebieg' }, { key: 'distance_km', label: 'Dystans' },
   { key: 'wh_per_km', label: 'Zużycie' }, { key: 'cost_pln', label: 'Koszt ładowań' }, { key: 'cost_per_100km_pln', label: 'Koszt 100 km' },
-  { key: 'capacity_pct', label: 'Pojemność baterii' }, { key: 'software', label: 'Oprogramowanie' },
+  { key: 'capacity_pct', label: 'Pojemność baterii' }, { key: 'warranty', label: 'Koniec gwarancji' }, { key: 'software', label: 'Oprogramowanie' },
 ];
+const day = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 const pct = (v: number | null, d = 0) => (v === null ? '–' : `${fmt(v, d)}%`);
+/** Nazwy od A, gwarancje od najbliższego końca, reszta od największej wartości */
+const descFirst = (key: SortKey) => key !== 'name' && key !== 'warranty';
 const money = (v: number | null) => (v === null ? '–' : zl(Math.round(v * 100) / 100));
 
 function problem(a: Attention): string {
@@ -84,7 +91,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
   const name = (v: { vin: string; name: string | null }) => vehicleName(vehicles?.find((x) => x.vin === v.vin)) || v.name || v.vin;
   // Wejście w auto wybiera je w całej aplikacji i otwiera jego Panel
   const open = (vin: string) => { select(vin); navigate('/'); };
-  const sortBy = (key: SortKey) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' }));
+  const sortBy = (key: SortKey) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : descFirst(key) }));
 
   const [focus, setFocus] = useState<string | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -98,8 +105,18 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
     return <button type="button" className="row-btn text-link" onClick={(e) => { e.stopPropagation(); showOnMap(vin); }}>{p.location.place ?? t('pokaż na mapie')}</button>;
   };
 
+  const warranty = ({ warranty: w }: Car) => {
+    if (!w || (!w.expires_on && w.expires_km === null)) return '–';
+    const km = w.expires_km === null ? null : fmt(w.expires_km, 0, 'km');
+    return (
+      <div className={w.expired ? 'fleet-expired' : undefined}>{w.expires_on ? day(w.expires_on) : km}
+        {(w.expired || (w.expires_on && km)) && <div className="muted" style={{ fontSize: 12 }}>{w.expired ? (km && w.expires_on && Date.parse(w.expires_on) > Date.now() ? t('wygasła przy {v}', { v: km }) : t('wygasła')) : t('lub {v}', { v: km! })}</div>}</div>
+    );
+  };
+
   const rows = [...(data?.vehicles ?? [])].sort((a, b) => {
-    const x = sort.key === 'name' ? name(a) : a[sort.key], y = sort.key === 'name' ? name(b) : b[sort.key];
+    const by = (v: Car) => (sort.key === 'name' ? name(v) : sort.key === 'warranty' ? v.warranty?.expires_on ?? null : v[sort.key]);
+    const x = by(a), y = by(b);
     // Auta bez danych zawsze na końcu
     if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
     const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
@@ -152,7 +169,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
 
           <h2>{t('Auta')}</h2>
           <label className="fleet-sort">{t('Sortuj')}
-            <select value={sort.key} onChange={(e) => { const key = e.target.value as SortKey; setSort({ key, desc: key !== 'name' }); }}>
+            <select value={sort.key} onChange={(e) => { const key = e.target.value as SortKey; setSort({ key, desc: descFirst(key) }); }}>
               {COLS.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
             </select>
           </label>
@@ -169,8 +186,10 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
                 <tbody>
                   {rows.map((v) => (
                     <tr key={v.vin} className={cars ? 'click' : undefined} onClick={cars ? () => open(v.vin) : undefined}>
-                      <td className="title">{cars ? <button type="button" className="row-btn" onClick={(e) => { e.stopPropagation(); open(v.vin); }}>{name(v)}</button> : name(v)}
-                        <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{v.updated_at ? t('dane z {d}', { d: fmtDate(v.updated_at) }) : t('brak danych')}</div></td>
+                      <td className="title"><div className="fleet-car">
+                        <div className="fleet-thumb" aria-hidden="true"><CarPhoto look={carLook({ vin: v.vin, name: v.name, look: v.photo?.look })} renders={teslaRenders(v.photo)} credit={false} /></div>
+                        <div>{cars ? <button type="button" className="row-btn" onClick={(e) => { e.stopPropagation(); open(v.vin); }}>{name(v)}</button> : name(v)}
+                        <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{v.updated_at ? t('dane z {d}', { d: fmtDate(v.updated_at) }) : t('brak danych')}</div></div></div></td>
                       {data.positions && <td data-label={t('Pozycja')}>{position(v.vin)}</td>}
                       <td data-label={t('Bateria')}>{pct(v.soc_pct)}</td>
                       <td data-label={t('Przebieg')}>{fmt(v.odometer_km, 0, 'km')}</td>
@@ -179,6 +198,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
                       <td data-label={t('Koszt ładowań')}>{money(v.cost_pln)}</td>
                       <td data-label={t('Koszt 100 km')}>{money(v.cost_per_100km_pln)}</td>
                       <td data-label={t('Pojemność baterii')}>{pct(v.capacity_pct)}</td>
+                      <td data-label={t('Koniec gwarancji')}>{warranty(v)}</td>
                       <td data-label={t('Oprogramowanie')}>{v.software ?? '–'}</td>
                     </tr>
                   ))}
@@ -186,7 +206,7 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
               </table>
             </div>
           )}
-          <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.')}</p>
+          <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.')} {t('Koniec gwarancji dotyczy podstawowej gwarancji na auto, a bateria i napęd mają osobną, dłuższą.')}</p>
           <ReportCard period={period} />
           {!role && <FleetCars onChange={reload} />}
           {!role && <FleetTeam />}

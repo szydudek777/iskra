@@ -3,7 +3,7 @@
 import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
-import { accessUrl } from '../lib/config';
+import { companyAccessUrl } from '../lib/config';
 import { PATHS, type Lang } from '../lib/paths';
 import { BUSINESS } from '../i18n/business';
 import { breadcrumb, pageNode } from '../lib/schema';
@@ -32,7 +32,7 @@ const check = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 
     <h1>{b.title}</h1>
     <p class="lead">{b.lead}</p>
     <div class="hero-row">
-      <a class="btn grad" href={accessUrl(lang)}>{b.cta}</a>
+      <a class="btn grad" href={companyAccessUrl(lang)}>{b.cta}</a>
       <a class="btn ghost" href="#cennik">{b.priceCta}</a>
     </div>
     <p class="fine">{b.trial}</p>
@@ -87,7 +87,7 @@ const check = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 
   <div class="card guide-cta feat-cta">
     <h2>{b.ctaT}</h2>
     <p>{b.ctaD}</p>
-    <div class="cta-row"><a class="btn grad" href={accessUrl(lang)}>{b.cta}</a></div>
+    <div class="cta-row"><a class="btn grad" href={companyAccessUrl(lang)}>{b.cta}</a></div>
   </div>
 </main>
 <Footer lang={lang} />

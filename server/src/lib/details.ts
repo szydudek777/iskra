@@ -121,6 +121,12 @@ export function parseWarranty(data: unknown, odometerKm: number | null, now = Da
   return out.sort((a, b) => order[a.status] - order[b.status]);
 }
 
+/** Podstawowa gwarancja na całe auto. Gdy Tesla nazwie ją inaczej, bierzemy pierwszą z datą, która nie dotyczy jednej części auta. */
+export function basicWarranty(list: WarrantyItem[]): WarrantyItem | null {
+  return list.find((w) => /basic/i.test(w.name))
+    ?? list.find((w) => w.expires_on && !/batter|drive|rust|corros|perforat|restraint|\bsrs\b|emission|roadside|tyre|tire|part|extended|service/i.test(w.name)) ?? null;
+}
+
 // --- Specyfikacja ze stanem baterii ---
 
 export interface SpecsInfo {
@@ -406,9 +412,10 @@ export function dueSources(rows: Map<string, CacheRow>, version: string | null, 
 
 const inflight = new Map<string, Promise<void>>();
 
-/** Pobiera z Tesli nieaktualne źródła dla auta (równoległe wywołania dla tego samego auta czekają na jedno). */
-export function refreshDetails(userId: number, vin: string, opts: { force?: boolean } = {}): Promise<void> {
-  const running = inflight.get(vin);
+/** Pobiera z Tesli nieaktualne źródła dla auta (równoległe wywołania dla tego samego auta czekają na jedno). only: tylko jedno źródło. */
+export function refreshDetails(userId: number, vin: string, opts: { force?: boolean; only?: SourceKey } = {}): Promise<void> {
+  const job = opts.only ? `${vin}:${opts.only}` : vin;
+  const running = inflight.get(job);
   if (running) return running;
   const p = (async () => {
     // Konto wstrzymane po okresie próbnym: zostaje to, co już pobraliśmy
@@ -416,7 +423,7 @@ export function refreshDetails(userId: number, vin: string, opts: { force?: bool
     const rows = await cacheRows(vin);
     const state = (await query<{ state: VehicleState | null }>('SELECT state FROM vehicle_state WHERE vin=$1', [vin])).rows[0]?.state ?? {};
     const version = cleanVersion(state.Version);
-    const due = dueSources(rows, version, !!opts.force, Date.now(), config.tesla.clientId || null);
+    const due = dueSources(rows, version, !!opts.force, Date.now(), config.tesla.clientId || null).filter((s) => !opts.only || s === opts.only);
     const keyOf = (s: SourceKey) => (s === 'release_notes' ? version : s === 'specs' ? config.tesla.clientId || null : null);
     await Promise.all(due.map(async (s) => {
       try {
@@ -427,6 +434,7 @@ export function refreshDetails(userId: number, vin: string, opts: { force?: bool
         await store(vin, s, null, errorText(e), keyOf(s));
       }
     }));
+    if (opts.only) return;
     // Szczegóły wizyt serwisowych: każdą pobieramy raz (zakończona wizyta się nie zmienia)
     const hist = (await cacheRows(vin)).get('service_history');
     if (hist?.ok) {
@@ -439,8 +447,8 @@ export function refreshDetails(userId: number, vin: string, opts: { force?: bool
         } catch (e) { await store(vin, `visit:${v.id}`, null, errorText(e), null); }
       }));
     }
-  })().finally(() => inflight.delete(vin));
-  inflight.set(vin, p);
+  })().finally(() => inflight.delete(job));
+  inflight.set(job, p);
   return p;
 }
 
@@ -449,6 +457,23 @@ async function cacheRows(vin: string, like?: string): Promise<Map<string, CacheR
     `SELECT source, data, ok, error, key, fetched_at FROM vehicle_details_cache WHERE vin=$1 AND ${like ? 'source LIKE $2' : "source NOT LIKE 'visit:%'"}`,
     like ? [vin, like] : [vin]);
   return new Map(r.rows.map((x) => [x.source, x]));
+}
+
+/**
+ * Koniec podstawowej gwarancji wielu aut naraz (panel floty). Pyta Teslę tylko o gwarancję i tylko, gdy zapisana odpowiedź się zestarzała.
+ * Gdy to trwa dłużej, oddaje to, co już jest, a reszta dojdzie przy następnym otwarciu.
+ */
+export async function basicWarranties(userId: number, cars: { vin: string; odometer_km: number | null }[], waitMs = 4000): Promise<Map<string, WarrantyItem | null>> {
+  const job = (async () => {
+    for (let i = 0; i < cars.length; i += 5) await Promise.all(cars.slice(i, i + 5).map((c) => refreshDetails(userId, c.vin, { only: 'warranty' })));
+  })().catch((e) => console.warn('gwarancje floty', (e as Error).message));
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([job, new Promise((r) => { timer = setTimeout(r, waitMs); })]);
+  clearTimeout(timer);
+  const rows = (await query<{ vin: string; data: unknown }>(
+    `SELECT vin, data FROM vehicle_details_cache WHERE source='warranty' AND data IS NOT NULL AND vin = ANY($1::text[])`, [cars.map((c) => c.vin)])).rows;
+  const data = new Map(rows.map((r) => [r.vin, r.data]));
+  return new Map(cars.map((c) => [c.vin, basicWarranty(parseWarranty(data.get(c.vin), c.odometer_km))]));
 }
 
 // --- Statystyki z całego życia auta ---

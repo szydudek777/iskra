@@ -110,22 +110,22 @@ export function compositorUrl(model: string, codes: string[], view = 'FRONT34', 
  * Adresy obrazka w kolejności prób: najpierw wszystkie kody auta, potem tylko te, które wpływają na wygląd,
  * na końcu zestaw złożony z vehicle_config. Pusta lista = brak danych, zostaje zdjęcie.
  */
-export function teslaImageUrls(v: { vin: string; option_codes?: OptionCode[] | null; vehicle_config?: VehicleConfig | null }): string[] {
+export function teslaImageUrls(v: { vin: string; option_codes?: OptionCode[] | null; vehicle_config?: VehicleConfig | null }, size = 1200): string[] {
   const all = (v.option_codes ?? []).map((o) => o.code);
   const cfg = v.vehicle_config ?? null;
   const model = modelOf(all, cfg, v.vin);
   const urls: string[] = [];
   if (all.some(isPaint)) {
-    urls.push(compositorUrl(model, all));
+    urls.push(compositorUrl(model, all, 'FRONT34', size));
     // Starsze auta (np. Model 3 z 2019) Tesla rysuje tylko w widoku STUD_3QTR
-    urls.push(compositorUrl(model, all, 'STUD_3QTR'));
+    urls.push(compositorUrl(model, all, 'STUD_3QTR', size));
     const core = all.filter((c) => isTrim(c) || isPaint(c) || isWheel(c) || isInterior(c));
-    if (core.length && core.length < all.length) urls.push(compositorUrl(model, core));
-    if (core.length) urls.push(compositorUrl(model, core, 'STUD_3QTR'));
+    if (core.length && core.length < all.length) urls.push(compositorUrl(model, core, 'FRONT34', size));
+    if (core.length) urls.push(compositorUrl(model, core, 'STUD_3QTR', size));
   }
   if (cfg && (model === 'm3' || model === 'my')) {
     const fromCfg = codesFromConfig(cfg, model, v.vin);
-    if (fromCfg.some(isPaint)) urls.push(compositorUrl(model, fromCfg));
+    if (fromCfg.some(isPaint)) urls.push(compositorUrl(model, fromCfg, 'FRONT34', size));
   }
   return [...new Set(urls)];
 }
