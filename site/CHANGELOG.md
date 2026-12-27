@@ -2,6 +2,16 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.16.0 (27 grudnia 2026)
+
+### Nowe
+- Podstrona „Dla firm” (`/dla-firm/`, EN `/en/business/`): panel floty, mapa zaparkowanych aut, raporty PDF i CSV, role dla zespołu, ceny netto i pytania. Zrzuty ekranu pokazują wymyśloną firmę.
+- Strona główna: sekcja „Jedno auto czy cała flota” z podziałem na użytkowników prywatnych i firmy. „Dla firm” jest też w menu, stopce, mapie witryny i llms.txt.
+
+### Uwagi
+- Ceny dla firm są w `src/lib/pricing.ts` (`FLEET_TIERS`) i w aplikacji (`server/src/lib/subscription.ts`): zmieniaj je razem.
+- Wymaga aplikacji 0.62.0.
+
 ## 0.15.0 (27 grudnia 2026)
 
 ### Nowe

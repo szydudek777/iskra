@@ -3,6 +3,7 @@ import { FAQ_EN } from './geo';
 const en = {
   "nav": [
     "Features",
+    "For business",
     "Security",
     "Get started",
     "Pricing",
@@ -101,6 +102,12 @@ const en = {
       "d": "Your data in Home Assistant, iPhone Shortcuts and spreadsheets. Access after you contact us."
     }
   ],
+  "splitK": "Who it is for",
+  "splitT": "One car or a whole fleet",
+  "split": [
+    { "t": "For you", "d": "The history of drives, charging, costs and battery of your Tesla. Works for many cars on one account too.", "a": "See the features" },
+    { "t": "For business", "d": "The same for every car, plus a panel of the whole fleet, reports for accounting and access for your team.", "a": "See the business version" }
+  ],
   "secK": "Security",
   "secT": "Your data under your control",
   "secMain": {
@@ -173,7 +180,8 @@ const en = {
     "Terms",
     "Privacy policy",
     "Contact",
-    "Comparison with other apps"
+    "Comparison with other apps",
+    "For business"
   ],
   "disc": "Mileva is an independent app and is not affiliated with or sponsored by Tesla, Inc. Tesla is a trademark of Tesla, Inc.",
   "copy": "© 2026 Mileva",

@@ -26,7 +26,7 @@ export const DEFINITION = {
 export const FACTS: Record<'pl' | 'en', Fact[]> = {
   pl: [
     { k: 'Czym jest', v: 'Aplikacja internetowa do statystyk i analiz Tesli: historia jazd i ładowań, koszty, bateria.' },
-    { k: 'Dla kogo', v: 'Dla prywatnych właścicieli aut Tesla, najpierw w Polsce, potem w całej Europie.' },
+    { k: 'Dla kogo', v: 'Dla prywatnych właścicieli aut Tesla i dla firm z flotą Tesli, najpierw w Polsce, potem w całej Europie.' },
     { k: 'Gdzie działa', v: 'W przeglądarce na komputerze, tablecie i telefonie. Bez instalowania aplikacji i bez urządzenia w aucie.' },
     { k: 'Języki', v: 'Polski i angielski.' },
     { k: 'Skąd dane', v: 'Z oficjalnego Tesla Fleet API i telemetrii floty, za zgodą właściciela auta.' },
@@ -37,7 +37,7 @@ export const FACTS: Record<'pl' | 'en', Fact[]> = {
   ],
   en: [
     { k: 'What it is', v: 'A web app for Tesla statistics and analytics: drive and charging history, costs, battery.' },
-    { k: 'Who it is for', v: 'Private Tesla owners, starting in Poland and then across Europe.' },
+    { k: 'Who it is for', v: 'Private Tesla owners and companies with a Tesla fleet, starting in Poland and then across Europe.' },
     { k: 'Where it runs', v: 'In the browser on desktop, tablet and phone. No app to install and no device in the car.' },
     { k: 'Languages', v: 'English and Polish.' },
     { k: 'Data source', v: 'The official Tesla Fleet API and fleet telemetry, with the car owner\u2019s consent.' },
