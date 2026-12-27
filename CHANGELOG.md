@@ -2,6 +2,11 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.57.1] - 2026-12-27
+
+### Uwagi
+- Repozytorium: dwa skille dla Claude Code (`.claude/skills/`) obok `ui-ux-pro-max`: `apple-design`, czyli ocena ekranów według wytycznych Apple, i `improve-animations`, czyli ocena animacji (zawiera dawny `find-animation-opportunities`). Motyw „Zorza” ma pierwszeństwo przed wszystkimi (zasady w `CLAUDE.md`). Aplikacja i publiczne API działają bez zmian, wdrożenie nie jest potrzebne.
+
 ## [0.57.0] - 2026-12-27
 
 ### Nowe
