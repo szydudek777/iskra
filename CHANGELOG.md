@@ -20,6 +20,14 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 - Migracja 030 (kolumna `users.fleet`). Bez nowych zmiennych.
 - Raport baterii PDF ma ten sam wygląd, ale jego nagłówek i kroje pisma są teraz we wspólnym pliku `pdfBrand.ts`.
 
+## [0.58.1] - 2026-12-27
+
+### Poprawki
+- Na iPhonie pola dat nie nakładają się na siebie i nie wychodzą poza kartę. Dotyczy filtrów jazd, wyboru okresu, Aktywności oraz zapytań do Tesli i kuponów u administratora. Safari na iPhonie rysowało te pola po swojemu i doliczało odstępy do szerokości.
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Publiczne API bez zmian.
+
 ## [0.58.0] - 2026-12-27
 
 ### Nowe
