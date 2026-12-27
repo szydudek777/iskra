@@ -95,7 +95,7 @@ export function PrivacyCard({ me, onChange, onDeleted }: { me: Me; onChange: () 
 
       <h3 style={{ marginTop: 24 }}>{t('Moje dane')}</h3>
       <p className="muted" style={{ fontSize: 14 }}>{t('Pobierz wszystkie dane swojego konta i aut w jednym pliku (JSON). Hasła i klucze dostępu nie są w nim zapisywane.')}</p>
-      <a href="/api/account/export" download><button className="ghost" type="button">{t('Pobierz moje dane')}</button></a>
+      <a href="/api/account/export" download className="btn ghost">{t('Pobierz moje dane')}</a>
 
       <h3 style={{ marginTop: 24 }}>{t('Usunięcie konta')}</h3>
       {!del ? (

@@ -5,7 +5,7 @@ import { Pending, SkelRows, SkelStats, SkelTitle } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDate, fmtDuration, place } from '../format';
-import { useListReturn } from '../listReturn';
+import { FROM_LIST, useListReturn } from '../listReturn';
 import { locale, plural, t } from '../i18n';
 
 interface Stretch { distanceKm: number; drives: number; from: string; to: string; startSoc: number | null; endSoc: number | null; driveIds: number[] }
@@ -122,8 +122,8 @@ export default function Drives() {
               <thead><tr><th>{t('Start')}</th><th>{t('Trasa')}</th><th>{t('Dystans')}</th><th>{t('Czas')}</th><th>{t('Zużycie')}</th><th>{t('Śr. prędkość')}</th><th>{t('Bateria')}</th><th>{t('Prąd / paliwo')}</th></tr></thead>
               <tbody>
                 {data.slice(0, list.shown).map((d) => (
-                  <tr key={d.id} data-row={d.id} className="click" onClick={(e) => list.open(`/drives/${d.id}`, d.id, e.currentTarget)}>
-                    <td className="title">{fmtDate(d.started_at)}{!d.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>{t('trwa')}</span>}</td>
+                  <tr key={d.id} {...list.rowProps(`/drives/${d.id}`, d.id)}>
+                    <td className="title"><Link to={`/drives/${d.id}`} state={FROM_LIST}>{fmtDate(d.started_at)}</Link>{!d.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>{t('trwa')}</span>}</td>
                     <td data-label={t('Trasa')} className="wrap">{place(d.start_place, d.start_lat, d.start_lon, d.start_address)} → {place(d.end_place, d.end_lat, d.end_lon, d.end_address)}</td>
                     <td data-label={t('Dystans')}>{fmt(d.distance_km, 1, 'km')}</td>
                     <td data-label={t('Czas')}>{fmtDuration(d.duration_min)}</td>

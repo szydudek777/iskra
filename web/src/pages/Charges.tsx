@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, type Charge } from '../api';
 import { Pending, SkelRows, SkelStats } from '../components/Loading';
 import { useApi } from '../hooks';
@@ -9,7 +10,7 @@ import ChargeCurves from '../components/ChargeCurves';
 import ChargesChart from '../components/ChargesChart';
 import Superchargers from '../components/Superchargers';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
-import { useListReturn } from '../listReturn';
+import { FROM_LIST, useListReturn } from '../listReturn';
 import { periodQuery, rangeLabel } from '../periods';
 import { plural, t } from '../i18n';
 
@@ -94,8 +95,8 @@ export default function Charges() {
             <thead><tr><th>{t('Start')}</th><th>{t('Miejsce')}</th><th>{t('Bateria')}</th><th>{t('Dodana energia')}</th><th>{t('+ zasięg')}</th><th>{t('Moc / czas')}</th><th>{t('Koszt')}</th><th>{t('Paliwo')}</th></tr></thead>
             <tbody>
               {data.map((c) => (
-                <tr key={c.id} data-row={c.id} className="click" title={t('Pokaż krzywą ładowania')} onClick={(e) => list.open(`/charges/${c.id}`, c.id, e.currentTarget)}>
-                  <td className="title">{fmtDate(c.started_at)}{!c.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>{t('trwa')}</span>}</td>
+                <tr key={c.id} {...list.rowProps(`/charges/${c.id}`, c.id)} title={t('Pokaż krzywą ładowania')}>
+                  <td className="title"><Link to={`/charges/${c.id}`} state={FROM_LIST}>{fmtDate(c.started_at)}</Link>{!c.ended_at && <span className="pill on" style={{ marginLeft: 6 }}>{t('trwa')}</span>}</td>
                   <td data-label={t('Miejsce')} className="wrap">{place(c.place, c.lat, c.lon, c.address)}{c.fast_charger && <span className="pill" style={{ marginLeft: 6 }}>DC</span>}</td>
                   <td data-label={t('Bateria')}>{fmt(c.start_soc, 0, '%')} → {fmt(c.end_soc, 0, '%')}</td>
                   <td data-label={t('Dodana energia')}>{fmt(c.energy_added_kwh, 1, 'kWh')}</td>

@@ -48,7 +48,7 @@ export default function VehicleSetup({ vin, keyUrl }: { vin: string; keyUrl: str
       <div className="row" data-tour="key">
         <span>{t('1. Klucz:')}</span>
         {s && <span className={`pill ${s.keyPaired ? 'on' : 'off'}`} style={{ padding: '2px 8px' }}>{s.keyPaired ? t('dodany') : s.keyPaired === false ? t('brak') : t('nieznany')}</span>}
-        <a href={s?.keyUrl ?? keyUrl} target="_blank" rel="noreferrer"><button className="ghost" type="button">{t('Dodaj klucz')}</button></a>
+        <a href={s?.keyUrl ?? keyUrl} target="_blank" rel="noreferrer" className="btn ghost">{t('Dodaj klucz')}</a>
       </div>
       <div className="row" data-tour="telemetry">
         <span>{t('2. Telemetria:')}</span>

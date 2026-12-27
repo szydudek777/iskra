@@ -136,7 +136,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
         ) : (
           <div className="row" data-tour="tesla">
             <span className={`pill ${me.teslaConnected ? 'on' : 'off'}`}>{me.teslaConnected ? t('połączone') : t('niepołączone')}</span>
-            <a href="/auth/tesla"><button>{me.teslaConnected ? t('Połącz ponownie') : t('Połącz z Teslą')}</button></a>
+            <a href="/auth/tesla" className="btn">{me.teslaConnected ? t('Połącz ponownie') : t('Połącz z Teslą')}</a>
             {me.teslaConnected && <button className="ghost" onClick={sync}>{t('Odśwież listę aut')}</button>}
             {me.teslaConnected && <button className="ghost" onClick={() => { setWipe(false); setUnlinking(true); }}>{t('Odłącz')}</button>}
           </div>

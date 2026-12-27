@@ -1387,6 +1387,9 @@ const UI: Record<string, string> = {
   'Filtry': 'Filters',
   'Pokaż więcej': 'Show more',
   'Widać {a} z {b}': 'Showing {a} of {b}',
+
+  // 0.58.0
+  'Przejdź do treści': 'Skip to content',
 };
 
 export const EN: Record<string, string> = { ...SERVER, ...UI };
