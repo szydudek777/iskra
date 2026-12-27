@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { MOTION } from '../motion';
 import type { ChargeCurves as Curves } from '../api';
+import { Pending, SkelSection } from './Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate, fmtDuration } from '../format';
@@ -14,8 +15,8 @@ const axis = { stroke: '#A8AEDA', fontSize: 12 };
 
 /** Typowa krzywa ładowania DC wybranego auta i średnia moc AC – na stronie Ładowania. */
 export default function ChargeCurves() {
-  const { data } = useApi<Curves>(useVinPath('/api/charges/curves'));
-  if (!data) return null;
+  const { data, ...state } = useApi<Curves>(useVinPath('/api/charges/curves'));
+  if (!data) return <Pending of={state}><SkelSection /></Pending>;
   const { dc, ac } = data;
   if (!dc && !ac) {
     return (

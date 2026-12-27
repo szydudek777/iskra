@@ -746,3 +746,31 @@ dialog.confirm::backdrop { background: rgba(3,5,20,.65); }
   .list-more button { width: 100%; }
   .confirm-actions button { flex: 1 1 auto; }
 }
+
+/* --- 0.57.0: zarysy przy wczytywaniu i błąd z „Spróbuj ponownie” --- */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.main:focus { outline: none; }
+/* Zarys pojawia się po chwili: przy szybkim połączeniu nie mignie, a miejsce i tak jest zajęte, więc strona nie skacze */
+.skel { animation: skel-in .25s .15s both; }
+.skel-line { display: block; max-width: 100%; border-radius: 8px; background: rgba(168,174,218,.18); animation: skel-pulse 1.4s ease-in-out infinite alternate; }
+.skel .stat .skel-line + .skel-line, .skel-tile .skel-line + .skel-line { margin-top: 12px; }
+.skel .chart, .skel .map { animation: skel-pulse 1.4s ease-in-out infinite alternate; }
+.skel-gap { height: 14px; }
+.skel-row { display: flex; justify-content: space-between; gap: 16px; padding: 17px 10px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.skel-row:last-child { border-bottom: 0; }
+/* Pasek ma mieć rozmiar tekstu, więc w nagłówku zostawiamy tylko odstęp */
+.skel h1 .skel-line { margin: 10px 0 4px; }
+.skel-tile { min-height: 190px; }
+.skel-hero { min-height: 340px; }
+.skel-route { height: 140px; margin-bottom: 14px; border-radius: var(--radius-sm); background: rgba(168,174,218,.1); }
+@keyframes skel-in { from { opacity: 0; } }
+@keyframes skel-pulse { from { opacity: .55; } }
+.load-error { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px; margin-bottom: 18px; border-color: rgba(255,197,107,.45); }
+.load-error p { margin: 6px 0 0; font-size: 14px; }
+.load-error > div { flex: 1 1 240px; }
+.boot { position: relative; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+.boot > .logo { width: 72px; height: 72px; animation: skel-in .4s .3s both; }
+.boot .load-error { width: min(560px, 100%); margin: 0; }
+@media (max-width: 700px) {
+  .load-error button { width: 100%; }
+}

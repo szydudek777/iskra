@@ -2,6 +2,23 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.57.0] - 2026-12-27
+
+### Nowe
+- Zanim przyjdą dane, ekrany pokazują szare zarysy kart zamiast pustego miejsca. Panel nie pokazuje już w tym czasie zer ani tekstów „Pierwsza jazda pojawi się tu automatycznie”.
+- Gdy danych nie uda się pobrać, na górze ekranu jest jeden komunikat z przyciskiem „Spróbuj ponownie”, który powtarza wszystkie nieudane pobrania. Brak internetu, chwilowa awaria serwera i wygasła sesja mają osobne teksty.
+- Szybszy start: każdy ekran jest w osobnym pliku, mapy i wykresy też. Ekran logowania pobiera ok. 105 KB kodu zamiast ok. 420 KB (po kompresji), Panel ok. 200 KB. Pozostałe ekrany pobierają się w tle po 3 sekundach. Słownik angielski pobiera tylko ten, kto używa angielskiego.
+
+### Poprawki
+- Awaria serwera przy starcie nie pokazuje już ekranu logowania ani zachęty do połączenia Tesli osobom, które są zalogowane i mają auto.
+- Gdy ekranu nie da się otworzyć, zamiast pustej strony jest komunikat z przyciskiem.
+
+### Administrator
+- Karta otwarta przed wdrożeniem nowej wersji sama się odświeży, jeśli potrzebuje pliku, którego już nie ma. Serwer odpowiada na brakujące pliki z `/assets/` błędem 404 zamiast strony głównej, a istniejące każe przeglądarce trzymać przez rok (nazwa pliku zmienia się razem z zawartością).
+
+### Uwagi
+- Bez migracji i nowych zmiennych. Publiczne API bez zmian: zmienia się tylko interfejs.
+
 ## [0.56.0] - 2026-12-27
 
 ### Nowe

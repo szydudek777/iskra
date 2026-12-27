@@ -1,5 +1,6 @@
 import { MOTION } from '../motion';
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Pending, SkelSection } from './Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, monthName } from '../format';
@@ -19,8 +20,8 @@ const dayName = (d: string, long = false) =>
  * Okres do 62 dni dzień po dniu, dłuższy miesiąc po miesiącu (jak wykres ładowań).
  */
 export default function DrivesChart({ period, onPick }: { period: string; onPick?: (period: string) => void }) {
-  const { data } = useApi<Series>(useVinPath(`/api/drives/series?${periodQuery(period)}`));
-  if (!data) return null;
+  const { data, ...state } = useApi<Series>(useVinPath(`/api/drives/series?${periodQuery(period)}`));
+  if (!data) return <Pending of={state}><SkelSection /></Pending>;
   const daily = data.bucket === 'day';
   const narrow = typeof window !== 'undefined' && window.innerWidth < 700;
   const rows = data.data.map((p) => ({ ...p, label: daily ? dayName(p.start) : monthName(p.start), km: Math.round(p.distance_km), pln: Math.round(p.cost_pln) }));

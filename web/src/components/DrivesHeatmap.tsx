@@ -36,7 +36,6 @@ export default function DrivesHeatmap({ period }: { period: string }) {
   return (
     <>
       <h2>{t('Gdzie jeździsz')}</h2>
-      {error && <p className="muted">{t('Nie udało się wczytać mapy przejazdów.')}</p>}
       {!data && !error && <div className="map" aria-busy="true" />}
       {data && !bounds && <p className="muted">{t('Brak zapisanych tras w wybranym okresie.')}</p>}
       {data && bounds && (

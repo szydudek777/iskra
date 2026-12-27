@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Pending, SkelRows, SkelStats, SkelTitle } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt } from '../format';
@@ -14,9 +15,8 @@ interface SoftwareResp {
 const day = (s: string) => new Date(s).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function Software() {
-  const { data, error } = useApi<SoftwareResp>(useVinPath('/api/software'));
-  if (error) return <p className="error">{error}</p>;
-  if (!data) return null;
+  const { data, ...state } = useApi<SoftwareResp>(useVinPath('/api/software'));
+  if (!data) return <><p><Link to="/" className="muted">{t('← Panel')}</Link></p><h1>{t('Oprogramowanie')}</h1><Pending of={state}><SkelStats /><SkelTitle /><SkelRows n={4} /></Pending></>;
   const sinceLast = data.last_update ? (Date.now() - new Date(data.last_update).getTime()) / 86_400_000 : null;
   return (
     <>

@@ -1,5 +1,6 @@
 import { MOTION } from '../motion';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Pending, SkelSection } from './Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDuration, monthName } from '../format';
@@ -17,8 +18,8 @@ interface Month {
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
 /** Zestawienie miesięczne: ile km przejechano w każdym miesiącu i z jakimi parametrami. */
 export default function MonthlyStats({ period }: { period: string }) {
-  const { data } = useApi<Month[]>(useVinPath(`/api/stats/monthly?${periodQuery(period)}`));
-  if (!data) return null;
+  const { data, ...state } = useApi<Month[]>(useVinPath(`/api/stats/monthly?${periodQuery(period)}`));
+  if (!data) return <Pending of={state}><SkelSection /></Pending>;
 
   const chart = [...data].reverse().map((m) => ({
     label: monthName(m.month), km: Math.round(m.distance_km), odo: m.odometer_km === null ? null : Math.round(m.odometer_km),

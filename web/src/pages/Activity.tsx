@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { MOTION } from '../motion';
+import { Pending, SkelChart, SkelStats, SkelTitle } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate, fmtDuration } from '../format';
@@ -29,7 +30,7 @@ export default function Activity() {
   const [range, setRange] = useState(() => ({ from: local(new Date(Date.now() - 72 * 3_600_000)), to: local(new Date()), preset: 72 as number | null }));
   const [draft, setDraft] = useState(range);
   const path = `/api/activity?from=${encodeURIComponent(new Date(range.from).toISOString())}&to=${encodeURIComponent(new Date(range.to).toISOString())}`;
-  const { data, error } = useApi<ActivityResp>(useVinPath(path));
+  const { data, ...state } = useApi<ActivityResp>(useVinPath(path));
 
   const preset = (h: number) => {
     const r = { from: local(new Date(Date.now() - h * 3_600_000)), to: local(new Date()), preset: h };
@@ -67,7 +68,7 @@ export default function Activity() {
         <label>{t('Do')}<input type="datetime-local" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></label>
         <button type="button" onClick={() => setRange({ ...draft, preset: null })}>{t('Pokaż')}</button>
       </div>
-      {error && <p className="error">{error}</p>}
+      {!data && <Pending of={state}><SkelStats n={3} /><SkelTitle /><div className="card skel-tile" /><SkelTitle /><SkelChart /></Pending>}
       {data && (
         <>
           <div className="grid">

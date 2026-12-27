@@ -1,5 +1,6 @@
 import { MOTION } from '../motion';
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Pending, SkelSection } from './Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, monthName } from '../format';
@@ -20,8 +21,8 @@ const dayName = (d: string, long = false) =>
  * Kliknięcie słupka wybiera ten dzień albo miesiąc (`onPick` dostaje klucz okresu).
  */
 export default function ChargesChart({ period, onPick, table = false }: { period: string; onPick?: (period: string) => void; table?: boolean }) {
-  const { data } = useApi<Series>(useVinPath(`/api/charges/series?${periodQuery(period)}`));
-  if (!data) return null;
+  const { data, ...state } = useApi<Series>(useVinPath(`/api/charges/series?${periodQuery(period)}`));
+  if (!data) return <Pending of={state}><SkelSection /></Pending>;
   const daily = data.bucket === 'day';
   const narrow = typeof window !== 'undefined' && window.innerWidth < 700;
   const rows = data.data.map((p) => ({

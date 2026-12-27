@@ -23,9 +23,15 @@ const app = await buildApp();
 // Zbudowany frontend (web/dist) serwowany przez ten sam serwer
 const webDist = process.env.WEB_DIST ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
 if (existsSync(webDist)) {
-  await app.register(fastifyStatic, { root: webDist, wildcard: false });
+  await app.register(fastifyStatic, {
+    root: webDist, wildcard: false,
+    // Pliki z /assets/ mają w nazwie skrót zawartości, więc przeglądarka może je trzymać bez dopytywania. Reszta (index.html) jak dotąd.
+    setHeaders: (reply, file) => { if (file.startsWith(path.join(webDist, 'assets') + path.sep)) reply.header('cache-control', 'public, max-age=31536000, immutable'); },
+  });
   app.setNotFoundHandler((req, reply) => {
     if (req.url.startsWith('/api/')) return reply.code(404).send({ error: 'Nie znaleziono' });
+    // Plik ekranu z poprzedniej wersji: 404, a nie strona główna, żeby otwarta karta wiedziała, że ma się odświeżyć
+    if (req.url.startsWith('/assets/')) return reply.code(404).header('cache-control', 'no-store').send({ error: 'Nie znaleziono' });
     return reply.sendFile('index.html');
   });
 }

@@ -2,6 +2,16 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.57.0] - 2026-12-27
+
+### Nowe
+- Mileva uruchamia się szybciej, szczególnie przy słabym internecie.
+- Podczas wczytywania widać zarysy kart zamiast pustego ekranu.
+- Gdy danych nie uda się pobrać, zobaczysz, dlaczego, i jednym przyciskiem spróbujesz ponownie.
+
+### Poprawki
+- Chwilowa przerwa w połączeniu przy starcie nie pokazuje już ekranu logowania.
+
 ## [0.56.0] - 2026-12-27
 
 ### Nowe

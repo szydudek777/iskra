@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, type Charge } from '../api';
+import { Pending, SkelRows, SkelStats } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
@@ -56,9 +57,9 @@ export default function Charges() {
   // Wybrany okres jest w adresie (?period=), domyślnie „Ten miesiąc”
   const [period, setPeriod] = usePeriod();
   const q = periodQuery(period);
-  const { data, error, reload } = useApi<Charge[]>(useVinPath(`/api/charges?limit=500&${q}`));
+  const { data, reload, ...state } = useApi<Charge[]>(useVinPath(`/api/charges?limit=500&${q}`));
   const list = useListReturn(500, !!data?.length);
-  const { data: sum, reload: reloadSum } = useApi<ChargeSummary>(useVinPath(`/api/charges/summary?${q}`));
+  const { data: sum, reload: reloadSum, ...sumState } = useApi<ChargeSummary>(useVinPath(`/api/charges/summary?${q}`));
   return (
     <>
       <h1>{t('Ładowania')}</h1>
@@ -70,6 +71,7 @@ export default function Charges() {
         </div>
         <PeriodFilter value={period} onChange={setPeriod} />
       </div>
+      {!sum && <Pending of={sumState}><SkelStats n={3} /></Pending>}
       {sum && (
         <div className="grid" style={{ marginBottom: 20 }}>
           <Stat label={t('Dodana energia')} value={fmt(sum.grid_kwh, 0, 'kWh')} sub={`${sum.charges} ${plural(sum.charges, ['ładowanie', 'ładowania', 'ładowań'], ['charge', 'charges'])} · ${fmtDuration(sum.hours * 60)}${sum.dc_kwh ? ` · DC ${fmt(sum.dc_kwh, 0, 'kWh')}` : ''}`} />
@@ -84,7 +86,7 @@ export default function Charges() {
 
       <ChargeCurves />
 
-      {error && <p className="error">{error}</p>}
+      {!data && <Pending of={state}><SkelRows /></Pending>}
       {data && !data.length && <p className="muted">{t('Brak ładowań w wybranym okresie.')}</p>}
       {data && data.length > 0 && (
         <div className="card flush">

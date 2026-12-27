@@ -101,6 +101,8 @@ const SERVER: Record<string, string> = {
   'Tesla nie udostępnia tych danych dla tego auta': "Tesla doesn't provide this data for this car",
   'Auto nie odpowiedziało': "The car didn't respond",
   'Za dużo zapytań do Tesli': 'Too many requests to Tesla',
+  'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.': 'No connection to the server. Check your internet connection and try again.',
+  'Serwer chwilowo nie odpowiada. Spróbuj ponownie za chwilę.': 'The server is not responding right now. Try again in a moment.',
   'Nie udało się pobrać danych': "Couldn't fetch the data",
   // Źródła szczegółów auta
   'Specyfikacja i stan baterii według Tesli': 'Specification and battery health according to Tesla',
@@ -1086,7 +1088,13 @@ const UI: Record<string, string> = {
   'Dzień': 'Day',
   // Mapa przejazdów (0.38.0)
   'Gdzie jeździsz': 'Where you drive',
-  'Nie udało się wczytać mapy przejazdów.': 'Could not load the drives map.',
+  'Nie udało się wczytać danych': 'Could not load the data',
+  'Spróbuj ponownie': 'Try again',
+  'Sesja wygasła': 'Your session has expired',
+  'Zaloguj się jeszcze raz, żeby zobaczyć swoje dane.': 'Sign in again to see your data.',
+  'Wczytuję dane…': 'Loading data…',
+  'Nie udało się otworzyć ekranu': 'Could not open this screen',
+  'Sprawdź połączenie z internetem i spróbuj ponownie.': 'Check your internet connection and try again.',
   'Brak zapisanych tras w wybranym okresie.': 'No recorded routes in the selected period.',
   'Na mapie': 'On the map',
   'bez zapisanej trasy: {n}': 'without a recorded route: {n}',

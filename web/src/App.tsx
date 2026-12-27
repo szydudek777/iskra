@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigate, NavLink, Route, Routes, Link, useLocation, useNavigate } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
-import { api, type Me } from './api';
-import { VehicleProvider } from './vehicle';
+import { api, ApiError, type Me } from './api';
+import { VehicleProvider, VehiclesReady } from './vehicle';
 import Icon from './components/Icon';
 import Logo, { Aurora } from './components/Logo';
 import Wordmark from './components/Wordmark';
@@ -12,25 +12,30 @@ import VehicleSwitcher from './components/VehicleSwitcher';
 import AccountMenu from './components/AccountMenu';
 import Login, { ChangePassword, RequestLink, SetPassword } from './pages/Login';
 import { LocationConsentScreen } from './components/Privacy';
-import Admin from './pages/Admin';
-import Dashboard from './pages/Dashboard';
-import Drives from './pages/Drives';
-import DriveDetail from './pages/DriveDetail';
-import Charges from './pages/Charges';
-import ChargeDetail from './pages/ChargeDetail';
-import Analysis from './pages/Analysis';
-import Battery from './pages/Battery';
-import Settings from './pages/Settings';
-import Changelog from './pages/Changelog';
-import Activity from './pages/Activity';
-import Software from './pages/Software';
-import Details from './pages/Details';
-import Subscription from './pages/Subscription';
-import { APP_VERSION } from './changelog';
+import { APP_VERSION } from './version';
+import { LoadErrors } from './loadErrors';
+import { LoadError, PageLoading } from './components/Loading';
+import { lazyPage, PageBoundary } from './lazyPage';
 import { useIdleLogout } from './idle';
 import { getLang, LangSwitch, t } from './i18n';
 
 
+// Każdy ekran jest w osobnym pliku i pobiera się przy pierwszym wejściu
+const Admin = lazyPage(() => import('./pages/Admin'));
+const Dashboard = lazyPage(() => import('./pages/Dashboard'));
+const Drives = lazyPage(() => import('./pages/Drives'));
+const DriveDetail = lazyPage(() => import('./pages/DriveDetail'));
+const Charges = lazyPage(() => import('./pages/Charges'));
+const ChargeDetail = lazyPage(() => import('./pages/ChargeDetail'));
+const Analysis = lazyPage(() => import('./pages/Analysis'));
+const Battery = lazyPage(() => import('./pages/Battery'));
+const Settings = lazyPage(() => import('./pages/Settings'));
+const Changelog = lazyPage(() => import('./pages/Changelog'));
+const Activity = lazyPage(() => import('./pages/Activity'));
+const Software = lazyPage(() => import('./pages/Software'));
+const Details = lazyPage(() => import('./pages/Details'));
+const Subscription = lazyPage(() => import('./pages/Subscription'));
+const PRELOAD = [Dashboard, Drives, DriveDetail, Battery, Charges, ChargeDetail, Analysis, Activity, Software, Settings, Details];
 
 // Etykiety po polsku; tłumaczy je t() przy rysowaniu
 type NavItem = { to: string; label: string; icon: string; end?: boolean };
@@ -107,7 +112,14 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const refresh = () => api<Me>(`/api/me?lang=${getLang()}`).then(setMe).catch(() => setMe({ loggedIn: false, teslaConfigured: false }));
+  const [failure, setFailure] = useState<{ message: string; status: number } | null>(null);
+  const refresh = () => {
+    setFailure(null);
+    return api<Me>(`/api/me?lang=${getLang()}`).then(setMe).catch((e) => {
+      setFailure({ message: String(e.message ?? e), status: e instanceof ApiError ? e.status : 0 });
+      setMe((m) => m && { loggedIn: false, teslaConfigured: false });
+    });
+  };
   useEffect(() => { refresh(); }, []);
   const onIdle = useCallback(() => setMe({ loggedIn: false, teslaConfigured: false }), []);
   useIdleLogout(!!me?.loggedIn, onIdle);
@@ -117,7 +129,16 @@ export default function App() {
     && new URLSearchParams(search).get('next') === '/api/docs';
   useEffect(() => { if (toDocs) window.location.replace('/api/docs'); }, [toDocs]);
 
-  if (!me) return null;
+  // Gdy pierwszy ekran już stoi, w tle pobieramy resztę: kolejne zakładki otwierają się od razu, także po wdrożeniu nowej wersji
+  const inApp = !!me?.loggedIn;
+  useEffect(() => {
+    if (!inApp || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const timer = setTimeout(() => PRELOAD.forEach((p) => p.preload()), 3000);
+    return () => clearTimeout(timer);
+  }, [inApp]);
+
+  // Awaria serwera przy starcie to nie wylogowanie: zamiast ekranu logowania pokazujemy błąd
+  if (!me) return <><Aurora /><div className="boot">{failure ? <LoadError {...failure} onRetry={refresh} /> : <Logo />}</div></>;
   // Link z maila działa także wtedy, gdy na tym urządzeniu ktoś jest już zalogowany
   if (pathname === '/set-password') return <SetPassword onDone={() => { navigate('/', { replace: true }); refresh(); }} />;
   if (!me.loggedIn && pathname === '/signup') return <RequestLink key="signup" kind="signup" />;
@@ -160,28 +181,37 @@ export default function App() {
             <Link to="/settings" data-tour="nav:/settings" className="icon-btn" aria-label={t('Ustawienia')}><Icon name="gear" /></Link>
             {me.user && <AccountMenu me={me} onLogout={refresh} />}
           </header>
-          <main className="main">
+          <main className="main" tabIndex={-1}>
             {/* Komputer: konto w prawym rogu na wysokości tytułu strony, bez osobnego paska */}
             {me.user && <AccountMenu me={me} onLogout={refresh} />}
-            <Routes>
-              <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} paused={!!me.trial?.paused} subscription={me.subscription} />} />
-              <Route path="/drives" element={<Drives />} />
-              <Route path="/drives/:id" element={<DriveDetail />} />
-              <Route path="/battery" element={<Battery />} />
-              <Route path="/charges" element={<Charges />} />
-              <Route path="/charges/:id" element={<ChargeDetail />} />
-              <Route path="/analysis" element={<Analysis />} />
-              <Route path="/settings" element={<Settings me={me} onLogout={refresh} />} />
-              <Route path="/changelog" element={<Changelog isAdmin={isAdmin} />} />
-              {isAdmin && <Route path="/admin/*" element={<Admin myId={me.user!.id} />} />}
-              <Route path="/activity" element={<Activity />} />
-              <Route path="/software" element={<Software />} />
-              <Route path="/details" element={<Details />} />
-              {me.subscription?.available && <Route path="/subscription" element={<Subscription onChange={refresh} />} />}
-              {/* Ekrany dla niezalogowanych: zalogowana osoba trafia na Panel */}
-              <Route path="/signup" element={<Navigate to="/" replace />} />
-              <Route path="/forgot-password" element={<Navigate to="/" replace />} />
-            </Routes>
+            {/* Klucz z adresu: nowy ekran od razu pokazuje zarys, zamiast czekać na starym, aż pobierze się jego kod */}
+            <LoadErrors>
+              <VehiclesReady>
+                <PageBoundary key={pathname}>
+                  <Suspense fallback={<PageLoading />}>
+                    <Routes>
+                      <Route path="/" element={<Dashboard teslaConnected={!!me.teslaConnected} teslaReconnect={!!me.teslaReconnect} paused={!!me.trial?.paused} subscription={me.subscription} />} />
+                      <Route path="/drives" element={<Drives />} />
+                      <Route path="/drives/:id" element={<DriveDetail />} />
+                      <Route path="/battery" element={<Battery />} />
+                      <Route path="/charges" element={<Charges />} />
+                      <Route path="/charges/:id" element={<ChargeDetail />} />
+                      <Route path="/analysis" element={<Analysis />} />
+                      <Route path="/settings" element={<Settings me={me} onLogout={refresh} />} />
+                      <Route path="/changelog" element={<Changelog isAdmin={isAdmin} />} />
+                      {isAdmin && <Route path="/admin/*" element={<Admin myId={me.user!.id} />} />}
+                      <Route path="/activity" element={<Activity />} />
+                      <Route path="/software" element={<Software />} />
+                      <Route path="/details" element={<Details />} />
+                      {me.subscription?.available && <Route path="/subscription" element={<Subscription onChange={refresh} />} />}
+                      {/* Ekrany dla niezalogowanych: zalogowana osoba trafia na Panel */}
+                      <Route path="/signup" element={<Navigate to="/" replace />} />
+                      <Route path="/forgot-password" element={<Navigate to="/" replace />} />
+                    </Routes>
+                  </Suspense>
+                </PageBoundary>
+              </VehiclesReady>
+            </LoadErrors>
           </main>
         </div>
 

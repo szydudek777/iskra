@@ -9,13 +9,12 @@ import '@fontsource/space-grotesk/700.css';
 import './styles.css';
 import App from './App';
 import { NOTIFICATIONS_ENABLED, registerSW } from './push';
-import { LangProvider } from './i18n';
-import { t } from './i18n';
+import { dictReady, LangProvider } from './i18n';
 
 // Service worker do powiadomień push
 if (NOTIFICATIONS_ENABLED) registerSW();
 
-createRoot(document.getElementById('root')!).render(
+dictReady().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <LangProvider>
@@ -23,4 +22,4 @@ createRoot(document.getElementById('root')!).render(
       </LangProvider>
     </BrowserRouter>
   </StrictMode>,
-);
+));

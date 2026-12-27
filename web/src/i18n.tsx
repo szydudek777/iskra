@@ -1,5 +1,4 @@
 import { createContext, Fragment, useCallback, useContext, useState, type ReactNode } from 'react';
-import { EN, EN_PATTERNS } from './i18n.en';
 
 /**
  * Języki interfejsu. Kluczem tłumaczenia jest polski tekst: t('Jazdy') zwraca „Drives” po angielsku,
@@ -29,6 +28,13 @@ export function detectLang(): Lang {
 
 let current: Lang = detectLang();
 if (typeof document !== 'undefined') document.documentElement.lang = current;
+
+// Słownik angielski to spory plik, więc pobiera go tylko ten, kto używa angielskiego
+let EN: Record<string, string> = {};
+let EN_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [];
+const loadDict = async (l: Lang) => { if (l === 'en') ({ EN, EN_PATTERNS } = await import('./i18n.en')); };
+/** Czeka na słownik przed pierwszym rysowaniem. Gdy się nie pobierze, aplikacja rusza z polskimi tekstami. */
+export const dictReady = () => loadDict(current).catch(() => {});
 
 export const getLang = () => current;
 /** Locale do dat i liczb (en-GB: zegar 24-godzinny i kolejność dzień–miesiąc, jak w Europie). */
@@ -76,9 +82,11 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setState] = useState<Lang>(current);
   const setLang = useCallback((l: Lang) => {
     try { localStorage.setItem(KEY, l); } catch { /* bez zapisu działa do odświeżenia */ }
-    current = l;
-    document.documentElement.lang = l;
-    setState(l);
+    loadDict(l).catch(() => {}).then(() => {
+      current = l;
+      document.documentElement.lang = l;
+      setState(l);
+    });
   }, []);
   return <LangContext.Provider value={{ lang, setLang }}><Fragment key={lang}>{children}</Fragment></LangContext.Provider>;
 }

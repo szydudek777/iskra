@@ -1,15 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, type Summary, type Vehicle } from './api';
+import { LoadError } from './components/Loading';
+import { api, ApiError, type Summary, type Vehicle } from './api';
 
 interface Ctx {
   vehicles: Vehicle[] | null;
   vin: string | null;
   vehicle: Vehicle | null;
+  /** Lista aut się nie wczytała i nie ma czego pokazać */
+  failure: { message: string; status: number } | null;
   select: (vin: string) => void;
   reload: () => void;
 }
 
-const VehicleContext = createContext<Ctx>({ vehicles: null, vin: null, vehicle: null, select: () => {}, reload: () => {} });
+const VehicleContext = createContext<Ctx>({ vehicles: null, vin: null, vehicle: null, failure: null, select: () => {}, reload: () => {} });
 const KEY = 'iskra.vin';
 
 export interface LiveEvent { vin: string; online: boolean; driving: boolean; charging: boolean; summary: Summary; state: Record<string, unknown> }
@@ -23,8 +26,10 @@ export function VehicleProvider({ children }: { children: ReactNode }) {
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
   const [vin, setVin] = useState<string | null>(() => localStorage.getItem(KEY));
 
+  const [failure, setFailure] = useState<Ctx['failure']>(null);
   const reload = useCallback(() => {
-    api<Vehicle[]>('/api/vehicles').then(setVehicles).catch(() => setVehicles([]));
+    setFailure(null);
+    api<Vehicle[]>('/api/vehicles').then(setVehicles).catch((e) => setFailure({ message: String(e.message ?? e), status: e instanceof ApiError ? e.status : 0 }));
   }, []);
   useEffect(() => { reload(); }, [reload]);
 
@@ -36,7 +41,7 @@ export function VehicleProvider({ children }: { children: ReactNode }) {
     es.onmessage = (m) => { const e = JSON.parse(m.data) as LiveEvent; setLive((l) => ({ ...l, [e.vin]: e })); };
     // Po przerwie w połączeniu mogły nas ominąć zmiany, więc pobieramy bieżący stan
     es.onopen = () => {
-      if (opened) api<Vehicle[]>('/api/vehicles').then((v) => { setVehicles(v); setLive({}); }).catch(() => {});
+      if (opened) api<Vehicle[]>('/api/vehicles').then((v) => { setVehicles(v); setFailure(null); setLive({}); }).catch(() => {});
       opened = true;
     };
     return () => es.close();
@@ -49,10 +54,16 @@ export function VehicleProvider({ children }: { children: ReactNode }) {
 
   const select = useCallback((v: string) => { localStorage.setItem(KEY, v); setVin(v); }, []);
   const vehicle = useMemo(() => vehicles?.find((v) => v.vin === vin) ?? null, [vehicles, vin]);
-  return <VehicleContext.Provider value={{ vehicles, vin: vehicle?.vin ?? null, vehicle, select, reload }}><LiveContext.Provider value={live}>{children}</LiveContext.Provider></VehicleContext.Provider>;
+  return <VehicleContext.Provider value={{ vehicles, vin: vehicle?.vin ?? null, vehicle, failure: vehicles ? null : failure, select, reload }}><LiveContext.Provider value={live}>{children}</LiveContext.Provider></VehicleContext.Provider>;
 }
 
 export const useVehicle = () => useContext(VehicleContext);
+
+/** Bez listy aut żaden ekran nie ma danych, więc zamiast niego pokazujemy błąd z ponowną próbą. */
+export function VehiclesReady({ children }: { children: ReactNode }) {
+  const { failure, reload } = useVehicle();
+  return failure ? <LoadError {...failure} onRetry={reload} /> : children;
+}
 
 /** Dokleja ?vin= wybranego auta do adresu API. Zwraca null, dopóki auto nie jest znane. */
 export function useVinPath(path: string): string | null {

@@ -1,21 +1,29 @@
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Charge, Drive, Me } from '../api';
+import { Pending, SkelDashboard, SkelLine, SkelList, SkelStats, SkelTitle } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useLive, useVehicle, useVinPath, vehicleName } from '../vehicle';
 import GuideVideo from '../components/GuideVideo';
 import { TourButton, useTour } from '../components/Tour';
-import { effColor, gearLabel, fmt, fmtDate, fmtDuration, monthName, place } from '../format';
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { MOTION } from '../motion';
+import type { Month } from '../components/MonthsChart';
+import { effColor, gearLabel, fmt, fmtDate, fmtDuration, place } from '../format';
+import { lazyPage } from '../lazyPage';
 import Stat from '../components/Stat';
-import RouteMap from '../components/RouteMap';
 import { BatteryRing, MiniRoute, Sparkline, WeekBars, chargeLabel } from '../components/Viz';
 import CarPhoto, { carLook, teslaRenders } from '../components/CarPhoto';
 import Tires from '../components/Tires';
 import { getLang, locale, plural, t } from '../i18n';
 
-interface Month { month: string; wh_per_km: number | null; distance_km?: number | null }
+// Mapa i wykres to największe biblioteki: liczby na Panelu mają się pokazać, zanim się pobiorą
+const RouteMap = lazyPage(() => import('../components/RouteMap'));
+const MonthsChart = lazyPage(() => import('../components/MonthsChart'));
+/** Ekran, na którym widać wykres miesięcy (ta sama szerokość co `.ultra-only` w styles.css); na mniejszych go nie pobieramy. */
+const ULTRA = {
+  get: () => window.matchMedia('(min-width: 2800px)').matches,
+  subscribe: (cb: () => void) => { const m = window.matchMedia('(min-width: 2800px)'); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
+};
+
 interface BatteryInfo { derived: { degradationPct: number | null; fullKwh: number | null; referenceKwh: number | null } }
 
 // „niż w …” – miesiące w miejscowniku
@@ -31,15 +39,16 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
   const { vehicles, vehicle } = useVehicle();
   const tour = useTour();
   const navigate = useNavigate();
-  const { data: stats } = useApi<any>(useVinPath('/api/stats/summary?period=30d'));
+  const { data: stats, ...statsState } = useApi<any>(useVinPath('/api/stats/summary?period=30d'));
   const { data: months } = useApi<Month[]>(useVinPath('/api/stats/monthly?months=12'));
-  const { data: drives } = useApi<Drive[]>(useVinPath('/api/drives?limit=8'));
-  const { data: charges } = useApi<Charge[]>(useVinPath('/api/charges?limit=60'));
-  const { data: battery } = useApi<BatteryInfo>(useVinPath('/api/battery'));
+  const { data: drives, ...drivesState } = useApi<Drive[]>(useVinPath('/api/drives?limit=8'));
+  const { data: charges, ...chargesState } = useApi<Charge[]>(useVinPath('/api/charges?limit=60'));
+  const { data: battery, ...batteryState } = useApi<BatteryInfo>(useVinPath('/api/battery'));
   const lastId = drives?.find((d) => d.ended_at)?.id;
-  const { data: lastDrive } = useApi<{ drive: Drive; points: { lat: number; lon: number }[] }>(lastId ? `/api/drives/${lastId}` : null);
+  const { data: lastDrive, ...lastState } = useApi<{ drive: Drive; points: { lat: number; lon: number }[] }>(lastId ? `/api/drives/${lastId}` : null);
   const live = useLive();
   const [showRange, setShowRange] = useState(true);
+  const ultra = useSyncExternalStore(ULTRA.subscribe, ULTRA.get);
 
   // Energia ładowania w ostatnich 7 dniach (dzień po dniu)
   const week = useMemo(() => {
@@ -57,7 +66,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
   const weekKwh = week.reduce((a, d) => a + d.kwh, 0);
   const weekCost = week.reduce((a, d) => a + d.cost, 0);
 
-  if (!vehicles) return null;
+  if (!vehicles) return <Pending of={{ error: null, missing: null }}><SkelDashboard /></Pending>;
   if (!vehicle) {
     return (
       <div className="card">
@@ -164,7 +173,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
 
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="between"><h3>{t('Ładowania · 7 dni')}</h3><span className="muted" style={{ fontSize: 12 }}>kWh</span></div>
-          <div className="big">{fmt(weekKwh, 1)} <small>kWh · {fmt(weekCost, 0, 'zł')}</small></div>
+          {charges ? <div className="big">{fmt(weekKwh, 1)} <small>kWh · {fmt(weekCost, 0, 'zł')}</small></div> : <Pending of={chargesState}><SkelLine w="60%" h={30} /></Pending>}
           {charging && <div className="muted" style={{ fontSize: 13 }}>{chargeLabel(s.charge)} · +{fmt(s.chargeEnergyKwh, 1, 'kWh')}</div>}
           <WeekBars days={week} />
         </section>
@@ -178,24 +187,25 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
                 <span><b>{fmt(ld.distance_km, 1)}</b>km</span><span><b>{fmtDuration(ld.duration_min)}</b></span><span><b>{fmt(ld.wh_per_km, 0)}</b>Wh/km</span>
               </div>
             </>
-          ) : <p className="muted">{t('Pierwsza jazda pojawi się tu automatycznie.')}</p>}
+          ) : drives && !lastId ? <p className="muted">{t('Pierwsza jazda pojawi się tu automatycznie.')}</p>
+            : <Pending of={drives ? lastState : drivesState}><div className="skel-route" /><SkelLine w="80%" /></Pending>}
         </section>
 
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <h3>{t('Efektywność · 30 dni')}</h3>
-          <div className="big">{fmt(stats?.wh_per_km, 0)} <small>Wh/km</small></div>
+          {stats ? <div className="big">{fmt(stats.wh_per_km, 0)} <small>Wh/km</small></div> : <Pending of={statsState}><SkelLine w="60%" h={30} /></Pending>}
           <Sparkline values={(stats?.perDay ?? []).map((d: { wh_per_km: number | null }) => d.wh_per_km)} />
           <div className="muted" style={{ fontSize: 12 }}>
-            {effDiff !== null ? t(effDiff <= 0 ? 'W tym miesiącu o {p} lepiej niż {prev}' : 'W tym miesiącu o {p} gorzej niż {prev}', { p: fmt(Math.abs(effDiff), 0, '%'), prev: prevName }) : t('{km} w {n} jazdach', { km: fmt(stats?.distance_km, 0, 'km'), n: stats?.drives ?? 0 })}
+            {!stats ? null : effDiff !== null ? t(effDiff <= 0 ? 'W tym miesiącu o {p} lepiej niż {prev}' : 'W tym miesiącu o {p} gorzej niż {prev}', { p: fmt(Math.abs(effDiff), 0, '%'), prev: prevName }) : t('{km} w {n} jazdach', { km: fmt(stats?.distance_km, 0, 'km'), n: stats?.drives ?? 0 })}
           </div>
         </section>
 
         <section className="card feature" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="between"><h3>{t('Kondycja baterii')}</h3><Link to="/battery" className="link" style={{ fontSize: 13 }}>{t('Szczegóły')}</Link></div>
-          <div className="big" style={{ fontSize: 48, fontWeight: 700 }}>{fmt(health, 1, '%')}</div>
+          {battery ? <div className="big" style={{ fontSize: 48, fontWeight: 700 }}>{fmt(health, 1, '%')}</div> : <Pending of={batteryState}><SkelLine w="60%" h={48} /></Pending>}
           <div className="meter"><div style={{ width: `${health ?? 0}%` }} /></div>
           <div style={{ fontSize: 13, color: '#D6D9FF', lineHeight: 1.5 }}>
-            {battery?.derived.fullKwh
+            {!battery ? null : battery.derived.fullKwh
               ? <>{battery.derived.referenceKwh
                 ? t('Szacowana pojemność {now} z {ref} fabrycznie.', { now: fmt(battery.derived.fullKwh, 1, 'kWh'), ref: fmt(battery.derived.referenceKwh, 1, 'kWh') })
                 : t('Szacowana pojemność {now}.', { now: fmt(battery.derived.fullKwh, 1, 'kWh') })}</>
@@ -227,13 +237,16 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
         <section className="dash-map">
           <div className="between"><h2>{t('Lokalizacja i zasięg')}</h2>
             <label className="switch-row" style={{ fontSize: 13 }}><input type="checkbox" checked={showRange} onChange={(e) => setShowRange(e.target.checked)} />{t('Pokaż zasięg')}</label></div>
-          <RouteMap marker={{ ...s.location }} small={!showRange} circles={circles} />
+          <Suspense fallback={<div className={`card map${showRange ? '' : ' small'}`} aria-busy="true" />}>
+            <RouteMap marker={{ ...s.location }} small={!showRange} circles={circles} />
+          </Suspense>
           {showRange && realRange ? (
             <p className="muted" style={{ fontSize: 13 }}>{t('Przy {soc} baterii dojedziesz ok. {km}', { soc: fmt(s.soc, 0, '%'), km: fmt(realRange, 0, 'km') })}{s.energyKwh && stats?.wh_per_km ? ` (${t('Twoje średnie zużycie {v}', { v: fmt(stats.wh_per_km, 0, 'Wh/km') })})` : ` (${t('wg auta')})`}{'. '}{t('Fioletowy okrąg to cel w jedną stronę, zielony to wyjazd z powrotem bez ładowania. Okręgi uwzględniają, że droga jest ok. 25% dłuższa niż linia prosta.')}</p>
           ) : null}
         </section>
       )}
 
+      {!stats && !statsState.error && <section className="dash-stats"><Pending of={statsState}><SkelTitle /><SkelStats n={5} /></Pending></section>}
       {stats && (
         <section className="dash-stats">
           <h2>{t('Ostatnie 30 dni')}</h2>
@@ -246,21 +259,11 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
               sub={stats.saved_pln !== null && stats.saved_pln !== undefined ? `${stats.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(stats.saved_pln), 0, 'zł')} · ${fmt(stats.fuel_per_100km_pln, 2)} zł / 100 km` : undefined} />
           </div>
           {/* Tylko na ultraszerokich ekranach: kilometry i zużycie w ostatnich 12 miesiącach */}
-          {months && months.length > 1 && (
+          {ultra && months && months.length > 1 && (
             <div className="card ultra-only dash-months">
               <div className="between"><h3>{t('Kilometry w kolejnych miesiącach')}</h3><Link to="/analysis?tab=other" className="link" style={{ fontSize: 13 }}>{t('Szczegóły')}</Link></div>
               <div className="dash-months-chart">
-                <ResponsiveContainer>
-                  <ComposedChart data={[...months].reverse().map((m) => ({ label: monthName(m.month), km: m.distance_km == null ? null : Math.round(m.distance_km), wh: m.wh_per_km == null ? null : Math.round(m.wh_per_km) }))}>
-                    <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
-                    <XAxis dataKey="label" stroke="#A8AEDA" fontSize={12} />
-                    <YAxis yAxisId="km" stroke="#A8AEDA" fontSize={12} unit=" km" width={70} />
-                    <YAxis yAxisId="wh" orientation="right" stroke="#A8AEDA" fontSize={12} unit=" Wh" />
-                    <Tooltip contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }} />
-                    <Bar isAnimationActive={MOTION} yAxisId="km" dataKey="km" name="km" fill="#7B6BFF" radius={[6, 6, 0, 0]} />
-                    <Line isAnimationActive={MOTION} yAxisId="wh" dataKey="wh" name="Wh/km" stroke="#6EE7FF" dot connectNulls />
-                  </ComposedChart>
-                </ResponsiveContainer>
+                <Suspense fallback={null}><MonthsChart months={months} /></Suspense>
               </div>
             </div>
           )}
@@ -280,7 +283,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
                 </Link></li>
               ))}
             </ul>
-          ) : <p className="muted">{t('Pierwsza jazda pojawi się tu automatycznie.')}</p>}
+          ) : drives ? <p className="muted">{t('Pierwsza jazda pojawi się tu automatycznie.')}</p> : <Pending of={drivesState}><SkelList /></Pending>}
         </div>
         <div className="card recent">
           <div className="between"><h3>{t('Ostatnie ładowania')}</h3><Link to="/charges" className="link" style={{ fontSize: 13 }}>{t('Wszystkie')}</Link></div>
@@ -293,7 +296,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
                 </Link></li>
               ))}
             </ul>
-          ) : <p className="muted">{t('Brak zapisanych ładowań.')}</p>}
+          ) : charges ? <p className="muted">{t('Brak zapisanych ładowań.')}</p> : <Pending of={chargesState}><SkelList /></Pending>}
         </div>
       </section>
       </div>

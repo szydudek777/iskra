@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
+import { Pending, SkelStats, SkelTitle } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useVehicle, vehicleName } from '../vehicle';
 import { fmt } from '../format';
@@ -55,7 +56,7 @@ function Missing({ d, source, empty }: { d: VehicleDetails; source: string; empt
 
 export default function Details() {
   const { vehicle, vin } = useVehicle();
-  const { data, error, reload } = useApi<VehicleDetails>(vin ? `/api/vehicles/${encodeURIComponent(vin)}/details` : null);
+  const { data, error, missing, reload } = useApi<VehicleDetails>(vin ? `/api/vehicles/${encodeURIComponent(vin)}/details` : null);
   const [busy, setBusy] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
 
@@ -69,15 +70,15 @@ export default function Details() {
     } catch (e) { setRefreshMsg(String((e as Error).message ?? e)); } finally { setBusy(false); }
   };
 
-  if (error) return <p className="error">{error}</p>;
-  if (!vehicle) return null;
+  if (!vehicle) return <Pending of={{ error, missing }}><SkelStats n={4} /></Pending>;
   const name = vehicleName(vehicle);
   if (!data) {
     return (
       <>
         <p><Link to="/" className="muted">{t('← Panel')}</Link></p>
         <h1>{name}</h1>
-        <p className="muted">{t('Zbieram szczegóły auta z Tesli. Za pierwszym razem trwa to kilka sekund.')}</p>
+        {!error && <p className="muted">{t('Zbieram szczegóły auta z Tesli. Za pierwszym razem trwa to kilka sekund.')}</p>}
+        <Pending of={{ error, missing }}><SkelStats n={4} /><SkelTitle /><SkelStats n={4} /></Pending>
       </>
     );
   }

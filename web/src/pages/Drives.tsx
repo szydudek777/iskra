@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Drive } from '../api';
+import { Pending, SkelRows, SkelStats, SkelTitle } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
 import { effColor, fmt, fmtDate, fmtDuration, place } from '../format';
@@ -22,8 +23,9 @@ const PAGE = 50;
 const day = (s: string) => new Date(s).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 function RecordsCard() {
-  const { data: r } = useApi<Records>(useVinPath('/api/drives/records'));
-  if (!r || !r.longestDrive) return null;
+  const { data: r, ...state } = useApi<Records>(useVinPath('/api/drives/records'));
+  if (!r) return <Pending of={state}><SkelTitle /><SkelStats /><div className="skel-gap" /></Pending>;
+  if (!r.longestDrive) return null;
   const ls = r.longestStretch;
   return (
     <>
@@ -59,7 +61,7 @@ export default function Drives() {
     else if (k === 'from') qs.set('from', new Date(`${v}T00:00`).toISOString());
     else qs.set(k, v);
   }
-  const { data, error } = useApi<Drive[]>(useVinPath(`/api/drives?${qs}`));
+  const { data, ...state } = useApi<Drive[]>(useVinPath(`/api/drives?${qs}`));
   const list = useListReturn(PAGE, !!data?.length);
   const active = FILTER_KEYS.some((k) => params.get(k));
   // Telefon: filtry są zwinięte, a na przycisku widać, ile ich działa (sortowanie ma osobne pole)
@@ -106,7 +108,7 @@ export default function Drives() {
         {active && <button type="button" className="ghost" onClick={clear}>{t('Wyczyść')}</button>}
       </form>
 
-      {error && <p className="error">{error}</p>}
+      {!data && <Pending of={state}><SkelRows n={10} /></Pending>}
       {data && !data.length && <p className="muted">{active ? t('Żadna jazda nie pasuje do filtrów.') : t('Brak zapisanych jazd. Pojawią się automatycznie po pierwszej przejażdżce.')}</p>}
       {data && data.length > 0 && (
         <>

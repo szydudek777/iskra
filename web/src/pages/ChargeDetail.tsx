@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { MOTION } from '../motion';
 import type { ChargeCurve } from '../api';
+import { Pending, SkelChart, SkelStats } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useBackToList } from '../listReturn';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
@@ -18,9 +19,8 @@ export const CURVE_COLORS = { mine: '#6EE7FF', typical: '#A99BFF' };
 export default function ChargeDetail() {
   const back = useBackToList();
   const { id } = useParams();
-  const { data, error } = useApi<ChargeCurve>(`/api/charges/${id}/curve`);
-  if (error) return <p className="error">{error}</p>;
-  if (!data) return null;
+  const { data, ...state } = useApi<ChargeCurve>(`/api/charges/${id}/curve`);
+  if (!data) return <><p><Link to="/charges" className="muted" onClick={back}>{t('← Ładowania')}</Link></p><h1>{t('Krzywa ładowania')}</h1><Pending of={state}><SkelStats /><div className="skel-gap" /><SkelChart /></Pending></>;
   const { charge: c, stats: s, source, points, bins, typical, comparison, insights, superchargers } = data;
   const fast = !!c.fast_charger;
   // Typowa krzywa ma przedziały co 5%: rysujemy ją w środku przedziału
