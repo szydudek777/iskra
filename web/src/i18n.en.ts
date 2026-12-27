@@ -1416,6 +1416,8 @@ const UI: Record<string, string> = {
   'Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.': 'Battery capacity is a percentage of the capacity when new or, if we don’t know it, of the highest measured value.',
   'wersja dla firm': 'business version',
   'Włącz flotę': 'Turn on fleet',
+  'Flota (wersja dla firm)': 'Fleet (business version)',
+  'Włącza zakładkę „Flota” na Twoim koncie. Zwykli użytkownicy jej nie widzą. Wybranemu kontu włączysz ją w Użytkownikach.': 'Shows the “Fleet” tab on your account. Regular users do not see it. You can turn it on for a chosen account in Users.',
   'Wyłącz flotę': 'Turn off fleet',
 };
 

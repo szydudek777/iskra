@@ -9,7 +9,7 @@ type Q = { Querystring: { period?: string; lang?: string } };
 /** Wersja dla firm: panel floty i raport do pobrania. Tylko dla kont z włączoną flotą. */
 export async function fleetRoutes(app: FastifyInstance) {
   const report = async (req: FastifyRequest<Q>) => {
-    requireFleet(req.user);
+    await requireFleet(req.user);
     const period = req.query.period ?? 'this_month';
     if (!isPeriod(period)) throw new HttpError(400, 'Nieprawidłowy okres');
     return fleetReport(req.vins, await resolvePeriod(period, 30));

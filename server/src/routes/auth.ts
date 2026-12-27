@@ -12,6 +12,7 @@ import { mailConfigured, type MailLang } from '../lib/mail.js';
 import { ipKey, RateLimiter } from '../lib/rateLimit.js';
 import { completeLink, getSignup, readLink, recentSignups, requestReset, requestSignup, signupOpen } from '../lib/signup.js';
 import * as twoFactor from '../lib/twofactor.js';
+import { fleetVisible } from '../lib/fleet.js';
 import { authorizeUrl, disconnectTesla, exchangeCode, giveChargingConsent, hasChargingConsent, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl, WrongTeslaAccount } from '../lib/tesla.js';
 import { syncSuperchargers } from '../lib/superchargers.js';
 import { getAccess, subscriptionVisible } from '../lib/subscription.js';
@@ -154,7 +155,7 @@ export async function authRoutes(app: FastifyInstance) {
     return {
       loggedIn: true,
       user: { id: u.id, email: u.email, name: u.name, isAdmin: u.is_admin, mustChangePassword: u.must_change_password, twoFactor: u.totp_enabled,
-        locationConsent: u.location_consent, fleet: u.fleet },
+        locationConsent: u.location_consent, fleet: await fleetVisible(u) },
       trial: await getTrial(u.id),
       subscription: { available: await subscriptionVisible(u), ...(await getAccess(u.id)) },
       teslaConnected: await hasTeslaAccount(u.id),

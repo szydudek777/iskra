@@ -10,6 +10,7 @@ import { PRICE_PLN } from '../lib/pricing.js';
 import { mailConfigured } from '../lib/mail.js';
 import { getSignup, recentSignups, setSignup } from '../lib/signup.js';
 import { extendTrial, getTrialSettings, refreshPauses, setExempt, setTrialSettings } from '../lib/trial.js';
+import { getFleetSettings, setFleetSettings } from '../lib/fleet.js';
 import { adminBillingRoutes } from './billing.js';
 import { forgetVehicles } from '../ingest.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
@@ -71,6 +72,15 @@ export async function adminRoutes(app: FastifyInstance) {
     if (open && !mailConfigured()) return reply.code(409).send({ error: 'Najpierw ustaw pocztę (SMTP) na serwerze' });
     await setSignup({ open, dailyLimit: dailyLimit! });
     return signupState();
+  });
+
+  // Wersja dla firm: przełącznik dla całej aplikacji
+  app.get('/api/admin/fleet', async () => getFleetSettings());
+  app.put<{ Body: { enabled?: boolean } }>('/api/admin/fleet', async (req, reply) => {
+    const { enabled } = req.body ?? {};
+    if (typeof enabled !== 'boolean') return reply.code(400).send({ error: 'Nieprawidłowe dane w zapytaniu' });
+    await setFleetSettings({ enabled });
+    return getFleetSettings();
   });
 
   // Okres próbny: co się dzieje po 14 dniach (dla wszystkich kont) i zmiany przy pojedynczym koncie

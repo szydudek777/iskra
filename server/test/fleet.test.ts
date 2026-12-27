@@ -26,7 +26,7 @@ describe.skipIf(!url)('panel floty', () => {
   let period: typeof import('../src/lib/period.js');
   let boss = '', other = '', admin = '';
   let bossId = 0;
-  const call = (cookie: string, path: string, method: 'GET' | 'PATCH' | 'POST' = 'GET', payload?: object) => app.inject({ method, url: path, headers: { cookie }, payload });
+  const call = (cookie: string, path: string, method: 'GET' | 'PATCH' | 'POST' | 'PUT' = 'GET', payload?: object) => app.inject({ method, url: path, headers: { cookie }, payload });
   const login = async (email: string) => {
     const r = await app.inject({ method: 'POST', url: '/api/login', payload: { email, password: 'haslo-123-abc' } });
     const h = r.headers['set-cookie'];
@@ -100,7 +100,20 @@ describe.skipIf(!url)('panel floty', () => {
     for (const p of ['/api/fleet', '/api/fleet/report.csv', '/api/fleet/report.pdf']) expect((await call(boss, p)).statusCode).toBe(404);
     expect((await call(boss, `/api/admin/users/${bossId}`, 'PATCH', { fleet: true })).statusCode).toBe(403);
     expect((await call(admin, `/api/admin/users/${bossId}`, 'PATCH', { fleet: true })).statusCode).toBe(200);
+    // Sam znacznik konta nie wystarczy: przełącznik całej wersji jest wyłączony, także dla administratora
+    for (const who of [boss, admin]) expect((await call(who, '/api/fleet')).statusCode).toBe(404);
+    expect((await call(boss, '/api/admin/fleet', 'PUT', { enabled: true })).statusCode).toBe(403);
+    expect((await call(admin, '/api/admin/fleet', 'PUT', { enabled: 'tak' })).statusCode).toBe(400);
+    expect((await call(admin, '/api/admin/fleet', 'PUT', { enabled: true })).json()).toEqual({ enabled: true });
     expect((await call(boss, '/api/me')).json().user.fleet).toBe(true);
+    expect((await call(admin, '/api/me')).json().user.fleet).toBe(true);
+    expect((await call(other, '/api/me')).json().user.fleet).toBe(false);
+    expect((await call(admin, '/api/fleet')).statusCode).toBe(200);
+    // Dokumentacja API też nie zdradza floty zwykłym kontom
+    for (const doc of ['/api/docs', '/api/v1/openapi.json']) {
+      expect((await call(other, doc)).body).not.toContain('/fleet');
+      expect((await call(boss, doc)).body).toContain('/fleet');
+    }
     const r = await call(boss, '/api/fleet?period=2026-12');
     expect(r.statusCode).toBe(200);
     expect(r.json().vehicles.map((v: { vin: string }) => v.vin)).toEqual(['A', 'B', 'C']);

@@ -14,7 +14,8 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 - Analiza postojów liczy się wielokrotnie szybciej (format daty tworzymy raz, a nie dla każdego odcinka czasu).
 
 ### Administrator
-- Flota jest domyślnie wyłączona i niewidoczna. Włącza się ją przy koncie: Użytkownicy → Konta → „Włącz flotę”.
+- Suwak „Flota (wersja dla firm)” w Ustawienia → Administracja. Domyślnie wyłączony, wtedy zakładki, raportów i trasy API nie widzi nikt. Po włączeniu widzi je administrator.
+- Wybranemu kontu flotę włącza się dodatkowo w Użytkownicy → Konta → „Włącz flotę”; działa to tylko przy włączonym suwaku. Zwykłe konta nie widzą floty także w dokumentacji API.
 
 ### Uwagi
 - Migracja 030 (kolumna `users.fleet`). Bez nowych zmiennych.

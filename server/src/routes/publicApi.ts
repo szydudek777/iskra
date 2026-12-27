@@ -15,12 +15,13 @@ import { chargeSummary } from '../lib/chargeSummary.js';
 import { chargeSeries } from '../lib/chargeSeries.js';
 import { COST_SOURCE_SQL, listSuperchargers, superchargerAccess, superchargerInvoice } from '../lib/superchargers.js';
 import { driveSeries } from '../lib/driveSeries.js';
-import { fleetReport, requireFleet } from '../lib/fleet.js';
+import { fleetReport, fleetVisible, requireFleet } from '../lib/fleet.js';
 import { driveHeatmap } from '../lib/heatmap.js';
 import { efficiencyReport } from '../lib/efficiency.js';
 import { isPeriod, resolvePeriod } from '../lib/period.js';
 import { ipKey, RateLimiter } from '../lib/rateLimit.js';
 import { currentUser } from '../lib/session.js';
+import type { User } from '../lib/users.js';
 import { FUEL_COUNTRIES, FUEL_TYPES, fuelPricer, fuelSettingsView, listFuelPrices, type FuelPricer, type FuelType } from '../lib/fuelPrices.js';
 import { listImports } from '../lib/tessieImport.js';
 import { listNotifications } from '../lib/mailAlerts.js';
@@ -53,14 +54,19 @@ export const PREFIX = '/api/v1';
 const OPENAPI_URL = `${PREFIX}/openapi.json`;
 
 /** Dokumentację widzą tylko zalogowani w aplikacji (z własnym hasłem, nie startowym). */
-async function canReadDocs(req: FastifyRequest) {
+async function docsReader(req: FastifyRequest) {
   const user = await currentUser(req);
-  return !!user && !user.must_change_password;
+  return user && !user.must_change_password ? user : null;
 }
 
 /** Wszystkie trasy API v1 jednej instancji aplikacji: do OpenAPI, strony /api/docs i testu dokumentacji. */
 export type V1Route = { method: string; url: string; schema?: DocRoute['schema']; scope?: Scope };
 export const documented = (routes: V1Route[]) => routes.filter((r): r is DocRoute => !!r.schema?.summary);
+/** Opis dla czytającego: trasy wersji dla firm widzi tylko ten, kto ma do niej dostęp. */
+async function docsFor(routes: V1Route[], req: FastifyRequest, user: User | null) {
+  const fleet = !!user && await fleetVisible(user);
+  return buildOpenApi(documented(routes).filter((r) => fleet || r.url !== `${PREFIX}/fleet`), baseUrl(req));
+}
 
 function fail(reply: FastifyReply, status: number, code: string, message: string) {
   return reply.code(status).send({ error: { code, message } });
@@ -128,7 +134,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
     reply.header('access-control-expose-headers', 'RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After');
     if (req.method === 'OPTIONS') return;
     // Opis OpenAPI (sam opis, bez danych aut) otwiera też zalogowana przeglądarka; Postman i generatory wysyłają klucz
-    if (req.url.split('?')[0] === OPENAPI_URL && req.headers.authorization === undefined && await canReadDocs(req)) return;
+    if (req.url.split('?')[0] === OPENAPI_URL && req.headers.authorization === undefined && await docsReader(req)) return;
 
     const ip = ipKey(req.ip);
     if (failedByIp.blocked(ip)) {
@@ -552,7 +558,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       response: res(S.Fleet),
     },
   }, async (req) => {
-    requireFleet(req.user);
+    await requireFleet(req.user);
     const r = await fleetReport(req.vins, await periodOf(req.query));
     const now = !!req.apiKey?.scopes.includes('vehicles:read');
     return {
@@ -691,7 +697,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
   // --- Dokumentacja maszynowa (dowolny klucz albo sesja w aplikacji) ---
   app.get('/openapi.json', async (req, reply) => {
     reply.header('cache-control', 'private, no-store');
-    return buildOpenApi(documented(opts.routes), baseUrl(req));
+    return docsFor(opts.routes, req, req.user ?? await docsReader(req));
   });
 }
 
@@ -701,8 +707,9 @@ const baseUrl = (req: FastifyRequest) => `${req.protocol}://${req.host}`;
 export async function apiDocsRoute(app: FastifyInstance, opts: { routes: V1Route[] }) {
   app.get('/api/docs', async (req, reply) => {
     reply.header('cache-control', 'private, no-store');
-    if (!await canReadDocs(req)) return reply.redirect('/?next=/api/docs', 302);
+    const user = await docsReader(req);
+    if (!user) return reply.redirect('/?next=/api/docs', 302);
     reply.type('text/html; charset=utf-8');
-    return renderDocs(buildOpenApi(documented(opts.routes), baseUrl(req)), baseUrl(req), LIMITS);
+    return renderDocs(await docsFor(opts.routes, req, user), baseUrl(req), LIMITS);
   });
 }

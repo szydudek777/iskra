@@ -4,6 +4,7 @@ import type { Cell } from './xlsx.js';
 import { vehicleIdle } from './vehicleIdle.js';
 import { periodBounds, resolvePeriod, warsawToday, type Range } from './period.js';
 import { batterySnapshot, cleanVersion, snapshot, type VehicleState } from './telemetry.js';
+import { getSetting, setSetting } from './settings.js';
 import type { User } from './users.js';
 
 /** Panel floty: wszystkie auta konta obok siebie, suma, poprzedni okres i lista „Do sprawdzenia”. Bez lokalizacji i bez kierowców. */
@@ -39,9 +40,19 @@ export interface FleetReport {
   vehicles: FleetVehicle[]; attention: Attention[];
 }
 
+/** Przełącznik całej wersji dla firm (Ustawienia → Administracja). Domyślnie wyłączony: nie widzi jej nikt. */
+export const getFleetSettings = () => getSetting('fleet', { enabled: false });
+export const setFleetSettings = (v: { enabled: boolean }) => setSetting('fleet', v);
+
+type FleetUser = Pick<User, 'fleet' | 'is_admin'>;
+/** Po włączeniu przełącznika flotę widzi administrator i konta, którym ją włączył. Zwykłe konta nigdy. */
+export async function fleetVisible(user: FleetUser): Promise<boolean> {
+  return (user.is_admin || user.fleet) && (await getFleetSettings()).enabled;
+}
+
 /** Konto bez wersji dla firm dostaje 404, tak jak przy trasie, której nie ma. */
-export function requireFleet(user: Pick<User, 'fleet'>) {
-  if (!user.fleet) throw new HttpError(404, 'Panel floty jest dostępny w wersji dla firm');
+export async function requireFleet(user: FleetUser) {
+  if (!await fleetVisible(user)) throw new HttpError(404, 'Panel floty jest dostępny w wersji dla firm');
 }
 
 const withRates = (s: Omit<FleetSums, 'wh_per_km' | 'cost_per_100km_pln'> & { measured_km: number }): FleetSums => {
