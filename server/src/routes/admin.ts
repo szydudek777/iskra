@@ -3,14 +3,14 @@ import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { disable as disableTwoFactor } from '../lib/twofactor.js';
 import { removeTelemetry } from '../lib/telemetryConfig.js';
-import { hasTeslaAccount } from '../lib/tesla.js';
+import { connectBusiness, hasTeslaAccount, syncVehicles, TokenError, WrongTeslaAccount } from '../lib/tesla.js';
 import { userVins } from '../lib/access.js';
 import { COST_SQL, monthBill, monthDataDays, parseRange, usageReport } from '../lib/apiUsage.js';
 import { PRICE_PLN } from '../lib/pricing.js';
 import { mailConfigured } from '../lib/mail.js';
 import { getSignup, recentSignups, setSignup } from '../lib/signup.js';
-import { extendTrial, getTrialSettings, refreshPauses, setExempt, setTrialSettings } from '../lib/trial.js';
-import { getFleetSettings, setFleetSettings } from '../lib/fleet.js';
+import { extendTrial, getTrialSettings, refreshPauses, setExempt, setTrialSettings, startTrial } from '../lib/trial.js';
+import { fleetVisible, getFleetSettings, setFleetSettings } from '../lib/fleet.js';
 import { adminBillingRoutes } from './billing.js';
 import { forgetVehicles } from '../ingest.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
@@ -35,6 +35,8 @@ export async function adminRoutes(app: FastifyInstance) {
             coalesce(u.paid_until >= (now() AT TIME ZONE 'Europe/Warsaw')::date, false) AS paid_active,
             u.trial_last_day - (now() AT TIME ZONE 'Europe/Warsaw')::date AS trial_days_left,
             EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_connected,
+            EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id AND t.business_code IS NOT NULL) AS tesla_business,
+            (SELECT t.business_failed_at FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_business_failed_at,
             (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id) AS api_calls,
             (SELECT count(*)::int FROM api_calls a WHERE a.user_id = u.id AND a.ts >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw') AS api_calls_month,
             -- Szacowany koszt Fleet API w bieżącym miesiącu (czas polski): zapytania + sygnały telemetrii
@@ -133,6 +135,33 @@ export async function adminRoutes(app: FastifyInstance) {
         typeof b.fleet === 'boolean' ? b.fleet : null]);
     if (!r.rowCount) return reply.code(404).send({ error: 'Nie ma takiego konta' });
     return { ok: true };
+  });
+
+  // Firmowe konto Tesli: administrator wkleja kod zgody z Tesla for Business (Account → Consent Management)
+  app.post<{ Params: { id: string }; Body: { code?: unknown } }>('/api/admin/users/:id/tesla-business', async (req, reply) => {
+    const id = Number(req.params.id);
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    if (!code || code.length > 2000 || /\s/.test(code)) return reply.code(400).send({ error: 'Wklej kod zgody z Tesla for Business' });
+    const u = (await query<{ fleet: boolean; is_admin: boolean }>('SELECT fleet, is_admin FROM users WHERE id=$1 AND fleet_owner_id IS NULL', [id])).rows[0];
+    if (!u) return reply.code(404).send({ error: 'Nie ma takiego konta' });
+    if (!await fleetVisible(u)) return reply.code(409).send({ error: 'Najpierw włącz flotę na tym koncie' });
+    try {
+      await connectBusiness(id, code);
+    } catch (e) {
+      if (e instanceof WrongTeslaAccount) return reply.code(409).send({ error: 'Na tym koncie Tesli nie ma żadnego z aut tego klienta, więc zostało poprzednie połączenie' });
+      if (!(e instanceof TokenError)) throw e;
+      req.log.warn({ status: e.status }, 'token firmowy Tesli odrzucony');
+      return reply.code(502).send({ error: e.status < 500 ? 'Tesla nie przyjęła kodu zgody. Skopiuj go jeszcze raz albo poproś firmę o nową zgodę.' : 'Tesla chwilowo nie odpowiada. Spróbuj ponownie za chwilę.' });
+    }
+    await startTrial(id);
+    // Połączenie już działa, więc kłopot z listą aut nie jest jego błędem: listę można odświeżyć w Ustawieniach
+    try {
+      const cars = await syncVehicles(id);
+      return { cars: cars.length, taken: cars.filter((c) => c.taken).length };
+    } catch (e) {
+      req.log.error(e);
+      return { cars: null, taken: 0 };
+    }
   });
 
   // Reset hasła: nowe hasło startowe, wylogowanie ze wszystkich urządzeń

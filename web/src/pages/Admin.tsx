@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { roleLabel } from '../components/FleetTeam';
 import { api } from '../api';
 import { Pending, SkelRows } from '../components/Loading';
@@ -23,6 +24,8 @@ interface AdminUser {
   /** Abonament: ostatni opłacony dzień */
   paid_until: string | null; paid_active: boolean;
   /** Wersja dla firm: panel floty */
+  /** Połączenie z firmowym kontem Tesli; failed_at = Tesla przestała przyjmować kod zgody */
+  tesla_business: boolean; tesla_business_failed_at: string | null;
   fleet: boolean; fleet_role: 'manager' | 'viewer' | null; /** Firma, której auta ogląda ta osoba */ fleet_company: string | null;
   trial_exempt: boolean; trial_last_day: string | null; trial_days_left: number | null; paused: boolean; pause_pending: boolean;
 }
@@ -131,6 +134,29 @@ function trialLabel(u: AdminUser): string {
   return t('próbny do {day}', { day: trialDate(u.trial_last_day) });
 }
 
+/** Podłączenie auta firmy: kod zgody z Tesla for Business zamiast logowania klienta do Tesli. */
+function BusinessTesla({ user, onClose, onDone }: { user: AdminUser; onClose: () => void; onDone: () => void }) {
+  const [code, setCode] = useState('');
+  return (
+    <ConfirmDialog title={t('Tesla firmowa: {name}', { name: user.name ?? user.email })} confirm={t('Połącz')} onClose={onClose}
+      onConfirm={async () => {
+        const r = await api<{ cars: number | null; taken: number }>(`/api/admin/users/${user.id}/tesla-business`, { method: 'POST', body: { code } });
+        onDone();
+        if (r.taken) alert(t('Połączono. Aut na koncie: {n}. Zajęte przez inne konta w Milevie: {m}.', { n: r.cars ?? 0, m: r.taken }));
+      }}>
+      <ol style={{ paddingLeft: 20, margin: 0 }}>
+        <li>{t('Zaloguj się do Tesla for Business jako administrator deweloperski i otwórz Account → Consent Management.')}</li>
+        <li>{t('Wybierz „Request Consent”, aplikację Milevy i e-mail administratora w firmie klienta.')}</li>
+        <li>{t('Gdy firma zatwierdzi zgodę, skopiuj stamtąd kod i wklej go tutaj.')}</li>
+      </ol>
+      <label className="field" style={{ marginTop: 14 }}><span>{t('Kod zgody')}</span>
+        <input value={code} autoComplete="off" spellCheck={false} onChange={(e) => setCode(e.target.value)} />
+      </label>
+      {user.tesla_connected && <p className="muted" style={{ fontSize: 13 }}>{t('Zastąpi obecne połączenie z Teslą na tym koncie.')}</p>}
+    </ConfirmDialog>
+  );
+}
+
 /** Konta: zakładanie, reset hasła, blokada i usuwanie. */
 function Accounts({ myId }: { myId: number }) {
   const { data: users, reload, ...state } = useApi<AdminUser[]>('/api/admin/users');
@@ -140,6 +166,7 @@ function Accounts({ myId }: { myId: number }) {
   const [form, setForm] = useState({ email: '', name: '' });
   const [secret, setSecret] = useState<{ email: string; password: string; isNew: boolean } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [business, setBusiness] = useState<AdminUser | null>(null);
 
   const run = async (fn: () => Promise<void>) => {
     setMsg(null);
@@ -186,6 +213,8 @@ function Accounts({ myId }: { myId: number }) {
       {!users && <Pending of={state}><SkelRows n={6} /></Pending>}
       {msg && <p className="error">{msg}</p>}
 
+      {business && <BusinessTesla user={business} onClose={() => setBusiness(null)} onDone={reload} />}
+
       {secret && (
         <div className="card" style={{ marginBottom: 18 }}>
           <h3 style={{ marginTop: 0 }}>{secret.isNew ? t('Konto założone') : t('Nowe hasło startowe')}</h3>
@@ -228,7 +257,9 @@ function Accounts({ myId }: { myId: number }) {
                 {!u.is_admin && <div className="muted" style={{ fontSize: 13, whiteSpace: 'normal', maxWidth: 190 }}>{trialLabel(u)}</div>}
                 {!u.is_admin && u.pause_pending && u.tesla_connected && <div className="muted" style={{ fontSize: 13 }}>{t('telemetria w trakcie zmiany')}</div>}
               </td>
-              <td data-label="Tesla"><span className={`pill ${u.tesla_connected ? 'on' : 'off'}`} style={{ padding: '2px 8px' }}>{u.tesla_connected ? t('połączona') : t('brak')}</span></td>
+              <td data-label="Tesla"><span className={`pill ${u.tesla_connected ? 'on' : 'off'}`} style={{ padding: '2px 8px' }}>{u.tesla_connected ? t('połączona') : t('brak')}</span>
+                {u.tesla_business && <div className="muted" style={{ fontSize: 13 }}>{t('konto firmowe')}</div>}
+                {u.tesla_business && u.tesla_business_failed_at && <div className="error" style={{ fontSize: 13 }}>{t('potrzebny nowy kod zgody')}</div>}</td>
               <td data-label={t('Auta')}>{u.vehicles.length ? u.vehicles.map((v) => (
                 <div key={v.vin} style={{ fontSize: 13 }}>{v.name ?? v.vin} <span className={v.online ? 'pill on' : 'muted'} style={v.online ? { padding: '0 6px' } : undefined}>{v.online ? 'online' : v.updated_at ? t('dane {d}', { d: fmtDate(v.updated_at) }) : t('brak danych')}</span></div>
               )) : <span className="muted">—</span>}</td>
@@ -247,6 +278,7 @@ function Accounts({ myId }: { myId: number }) {
                   {!u.is_admin && !u.trial_exempt && u.trial_last_day && <button className="ghost" onClick={() => extend(u)}>{t('Przedłuż o 7 dni')}</button>}
                   {!u.is_admin && !u.fleet_role && <button className="ghost" onClick={() => exempt(u)}>{u.trial_exempt ? t('Włącz okres próbny') : t('Bez limitu')}</button>}
                   {!u.fleet_role && <button className="ghost" onClick={() => fleet(u)}>{u.fleet ? t('Wyłącz flotę') : t('Włącz flotę')}</button>}
+                  {u.fleet && <button className="ghost" onClick={() => setBusiness(u)}>{t('Tesla firmowa')}</button>}
                   <button className="ghost" onClick={() => toggle(u)}>{u.disabled ? t('Odblokuj') : t('Zablokuj')}</button>
                   <button className="ghost" onClick={() => remove(u)}>{t('Usuń')}</button>
                 </div>

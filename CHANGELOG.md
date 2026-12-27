@@ -2,6 +2,17 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.61.0] - 2026-12-27
+
+### Administrator
+- Połączenie z firmowym kontem Tesli: przy koncie z flotą przycisk „Tesla firmowa” przyjmuje kod zgody z Tesla for Business (Account → Consent Management). Auta firmy pojawiają się na koncie bez logowania klienta do Tesli.
+- Gdy Tesla przestanie przyjmować kod, lista kont pokaże „potrzebny nowy kod zgody”.
+
+### Uwagi
+- Napisane według dokumentacji Tesli i sprawdzone na podstawionych odpowiedziach, **nie na prawdziwym koncie firmowym**. Dokumentacja nie mówi, jak długo działa kod zgody i czy można go użyć ponownie do odnowienia dostępu. Pierwszą firmę trzeba obserwować co najmniej dobę.
+- Kod zgody jest w bazie zaszyfrowany, tak jak tokeny.
+- Migracja 032 (`tesla_accounts.business_code`, `business_failed_at`). Bez nowych zmiennych. Publiczne API bez zmian.
+
 ## [0.60.0] - 2026-12-27
 
 ### Nowe

@@ -59,7 +59,12 @@ export function authorizeUrl(state: string, opts: { charging?: boolean } = {}): 
   return u.toString();
 }
 
-interface TokenResponse { access_token: string; refresh_token: string; expires_in: number }
+interface TokenResponse { access_token: string; /** Brak przy tokenie firmowym i partnera */ refresh_token?: string; expires_in: number }
+
+/** Odmowa wydania tokenu: 4xx to zły albo cofnięty kod, reszta to chwilowy kłopot Tesli. */
+export class TokenError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
 
 async function tokenRequest(body: Record<string, string>, userId: number | null = null): Promise<TokenResponse> {
   const started = performance.now();
@@ -73,10 +78,10 @@ async function tokenRequest(body: Record<string, string>, userId: number | null 
     });
     status = res.status;
   } finally {
-    await recordApiCall({ userId, kind: body.grant_type === 'client_credentials' ? 'partner' : 'auth', method: 'POST',
+    await recordApiCall({ userId, kind: body.grant_type === 'client_credentials' && !body.auth_code ? 'partner' : 'auth', method: 'POST',
       endpoint: `token:${body.grant_type}`, status, durationMs: performance.now() - started });
   }
-  if (!res.ok) throw new Error(`Tesla token ${res.status}: ${await res.text()}`);
+  if (!res.ok) throw new TokenError(res.status, `Tesla token ${res.status}: ${await res.text()}`);
   return (await res.json()) as TokenResponse;
 }
 
@@ -86,7 +91,7 @@ type TokenTable = 'tesla_accounts' | 'tesla_accounts_previous';
 async function updateTokens(table: TokenTable, userId: number, t: TokenResponse) {
   await query(
     `UPDATE ${table} SET access_token=$2, refresh_token=$3, expires_at=now() + make_interval(secs => $4), updated_at=now() WHERE user_id=$1`,
-    [userId, seal(t.access_token), seal(t.refresh_token), t.expires_in],
+    [userId, seal(t.access_token), seal(t.refresh_token ?? ''), t.expires_in],
   );
 }
 
@@ -94,21 +99,21 @@ async function updateTokens(table: TokenTable, userId: number, t: TokenResponse)
  * Zapis tokenów po zalogowaniu do Tesli. Gdy poprzednie wydała inna aplikacja (zmienione TESLA_CLIENT_ID),
  * odkładamy je, żeby po włączeniu nowej telemetrii wyłączyć w autach starą.
  */
-export async function saveNewTokens(userId: number, t: TokenResponse) {
+export async function saveNewTokens(userId: number, t: TokenResponse, businessCode: string | null = null) {
   await query(
     `INSERT INTO tesla_accounts_previous (user_id, client_id, access_token, refresh_token, expires_at, updated_at)
      SELECT user_id, client_id, access_token, refresh_token, expires_at, updated_at FROM tesla_accounts
-     WHERE user_id=$1 AND client_id IS NOT NULL AND client_id <> $2
+     WHERE user_id=$1 AND client_id IS NOT NULL AND client_id <> $2 AND business_code IS NULL
      ON CONFLICT (user_id) DO NOTHING`,
     [userId, config.tesla.clientId],
   );
   await query(
-    `INSERT INTO tesla_accounts (user_id, access_token, refresh_token, expires_at, updated_at, client_id)
-     VALUES ($1, $2, $3, now() + make_interval(secs => $4), now(), $5)
+    `INSERT INTO tesla_accounts (user_id, access_token, refresh_token, expires_at, updated_at, client_id, business_code)
+     VALUES ($1, $2, $3, now() + make_interval(secs => $4), now(), $5, $6)
      ON CONFLICT (user_id) DO UPDATE SET access_token=EXCLUDED.access_token, refresh_token=EXCLUDED.refresh_token,
        expires_at=EXCLUDED.expires_at, client_id=EXCLUDED.client_id, updated_at=now(),
-       charging_error=NULL`,
-    [userId, seal(t.access_token), seal(t.refresh_token), t.expires_in, config.tesla.clientId],
+       charging_error=NULL, business_code=EXCLUDED.business_code, business_failed_at=NULL`,
+    [userId, seal(t.access_token), seal(t.refresh_token ?? ''), t.expires_in, config.tesla.clientId, businessCode && seal(businessCode)],
   );
 }
 
@@ -151,6 +156,27 @@ export async function exchangeCode(userId: number, code: string) {
   await saveNewTokens(userId, t);
 }
 
+/**
+ * Token firmowy (Tesla: „Third-Party Business Tokens”). Zgodę zatwierdza administrator firmy w Tesla for Business, a my dostajemy kod.
+ * Tesla nie daje tu refresh tokenu, więc nowy token bierzemy tym samym kodem. Dokumentacja nie mówi, jak długo kod działa.
+ */
+const businessToken = (userId: number, code: string, clientId = config.tesla.clientId) => tokenRequest({
+  grant_type: 'client_credentials',
+  client_id: clientId,
+  client_secret: config.tesla.clientSecret,
+  // Zakresy logowania osoby tu nie pasują: token firmowy nie ma użytkownika
+  scope: config.tesla.scopes.split(/\s+/).filter((s) => s && s !== 'openid' && s !== 'offline_access').join(' '),
+  audience: config.tesla.audience,
+  auth_code: code,
+}, userId);
+
+/** Podłącza konto Milevy do firmowego konta Tesli kodem zgody. Poprzednie połączenie znika dopiero, gdy nowe działa. */
+export async function connectBusiness(userId: number, code: string) {
+  const t = await businessToken(userId, code);
+  if (await isOtherAccount(userId, t.access_token)) throw new WrongTeslaAccount();
+  await saveNewTokens(userId, t, code);
+}
+
 /** Zakres specyfikacji auta: działa tylko z tokenem partnera i musi być zaznaczony dla aplikacji („Vehicle Specs”) w Tesla Developer. */
 export const SPECS_SCOPE = 'openid vehicle_specs';
 
@@ -187,7 +213,7 @@ const refreshing = new Map<string, Promise<string>>();
 
 /** Ważny token dostępu Tesli danego użytkownika (odświeżany, gdy wygasa). */
 export async function accessToken(userId: number, table: TokenTable = 'tesla_accounts'): Promise<string> {
-  const r = await query<{ access_token: string; refresh_token: string; expires_at: Date; client_id: string | null }>(`SELECT * FROM ${table} WHERE user_id=$1`, [userId]);
+  const r = await query<{ access_token: string; refresh_token: string; expires_at: Date; client_id: string | null; business_code?: string | null }>(`SELECT * FROM ${table} WHERE user_id=$1`, [userId]);
   const row = r.rows[0];
   if (!row) throw new Error('Konto Tesli nie jest połączone');
   if (row.expires_at.getTime() - Date.now() > 5 * 60_000) return unseal(row.access_token);
@@ -195,7 +221,19 @@ export async function accessToken(userId: number, table: TokenTable = 'tesla_acc
   let p = refreshing.get(key);
   if (!p) {
     p = (async () => {
-      const t = await tokenRequest({ grant_type: 'refresh_token', client_id: row.client_id ?? config.tesla.clientId, refresh_token: unseal(row.refresh_token) }, userId);
+      let t: TokenResponse;
+      if (row.business_code) {
+        try {
+          t = await businessToken(userId, unseal(row.business_code), row.client_id ?? undefined);
+        } catch (e) {
+          // Administrator zobaczy przy koncie, że potrzebny jest nowy kod
+          if (e instanceof TokenError && e.status < 500 && e.status !== 429) await query('UPDATE tesla_accounts SET business_failed_at=coalesce(business_failed_at, now()) WHERE user_id=$1', [userId]);
+          throw e;
+        }
+        await query('UPDATE tesla_accounts SET business_failed_at=NULL WHERE user_id=$1 AND business_failed_at IS NOT NULL', [userId]);
+      } else {
+        t = await tokenRequest({ grant_type: 'refresh_token', client_id: row.client_id ?? config.tesla.clientId, refresh_token: unseal(row.refresh_token) }, userId);
+      }
       await updateTokens(table, userId, t);
       return t.access_token;
     })().finally(() => refreshing.delete(key));
