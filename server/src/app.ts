@@ -3,7 +3,8 @@ import cookie from '@fastify/cookie';
 import { currentUser } from './lib/session.js';
 import { securityHeaders, urlForLog } from './lib/security.js';
 import { config } from './config.js';
-import { HttpError, userVins } from './lib/access.js';
+import { HttpError } from './lib/access.js';
+import { identify } from './lib/fleetTeam.js';
 import { accountRoutes, authRoutes } from './routes/auth.js';
 import { siteRoutes } from './routes/site.js';
 import { p24Routes, subscriptionRoutes } from './routes/billing.js';
@@ -81,8 +82,8 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
       if (!user) return reply.code(401).send({ error: 'Zaloguj się' });
       // Hasło startowe trzeba najpierw zmienić
       if (user.must_change_password && req.url.split('?')[0] !== '/api/account/password') return reply.code(403).send({ error: 'Najpierw ustaw własne hasło' });
-      req.user = user;
-      req.vins = await userVins(user.id);
+      // Osoba z firmy ogląda auta firmy, ale tylko na trasach swojej roli
+      Object.assign(req, await identify(req, user));
     });
     await secured.register(accountRoutes);
     await secured.register(adminRoutes);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError, type SuperchargerHistory, type SuperchargerSession } from '../api';
 import { useApi } from '../hooks';
+import { useVehicle } from '../vehicle';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate } from '../format';
 import { periodQuery } from '../periods';
@@ -48,6 +49,7 @@ export default function Superchargers({ period, onSynced }: { period: string; on
   const [params] = useSearchParams();
   const back = params.get('superchargers');
   const { data, reload } = useApi<SuperchargerHistory>(useVinPath(`/api/superchargers?${periodQuery(period)}`));
+  const { readOnly } = useVehicle();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -67,7 +69,7 @@ export default function Superchargers({ period, onSynced }: { period: string; on
   const ready = !!data;
   useEffect(() => { if (back && ready) box.current?.scrollIntoView({ block: 'start' }); }, [back, ready]);
 
-  if (!data || !data.access.teslaConnected) return null;
+  if (!data || !data.access.teslaConnected || (readOnly && !data.access.granted)) return null;
   const { access } = data;
 
   const refresh = async () => {
@@ -83,7 +85,7 @@ export default function Superchargers({ period, onSynced }: { period: string; on
         {access.granted && (
           <div className="row">
             <span className="muted" style={{ fontSize: 13 }}>{syncing ? t('Pobieram historię z Tesli…') : access.lastSyncAt ? t('Pobrano {d}', { d: fmtDate(access.lastSyncAt) }) : ''}</span>
-            <button type="button" className="ghost small" disabled={busy || syncing} onClick={refresh}>{t('Odśwież')}</button>
+            {!readOnly && <button type="button" className="ghost small" disabled={busy || syncing} onClick={refresh}>{t('Odśwież')}</button>}
           </div>
         )}
       </div>

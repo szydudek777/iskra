@@ -25,6 +25,7 @@ const BY_USER: [string, string][] = [
   ['orders', `SELECT id, status, method, test, email, cars, list_grosz, amount_grosz, period_from::text AS period_from, period_to::text AS period_to, p24_order_id,
       invoice_nip, invoice_name, invoice_address, consent_at, created_at, paid_at, refunded_at FROM orders WHERE user_id=$1 ORDER BY id`],
   ['coupon', 'SELECT c.code, c.kind, c.percent, c.months, u.months_left, u.used_at FROM coupon_uses u JOIN coupons c ON c.id = u.coupon_id WHERE u.user_id=$1'],
+  ['fleet_team', 'SELECT email, name, fleet_role AS role, created_at FROM users WHERE fleet_owner_id=$1 ORDER BY created_at'],
   ['push_devices', 'SELECT user_agent, created_at FROM push_subscriptions WHERE user_id=$1 ORDER BY created_at'],
 ];
 
@@ -34,7 +35,7 @@ export async function* exportUserData(userId: number, vins: string[]): AsyncGene
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const user = (await client.query(
       `SELECT id, email, name, is_admin, created_at, last_login_at, totp_enabled AS two_factor, location_consent, location_consent_at, terms_accepted_at,
-              lang, trial_last_day::text AS trial_last_day, trial_exempt, paid_until::text AS paid_until, paused AS data_paused, fleet
+              lang, trial_last_day::text AS trial_last_day, trial_exempt, paid_until::text AS paid_until, paused AS data_paused, fleet, fleet_role
        FROM users WHERE id=$1`, [userId])).rows[0];
     yield `{"format":"iskra-export-1","exported_at":${JSON.stringify(new Date().toISOString())},"user":${JSON.stringify(user)}`;
     const tables: [string, string, unknown][] = [

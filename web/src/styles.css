@@ -304,6 +304,7 @@ a.brand:focus-visible { outline: 2px solid var(--c1); outline-offset: 4px; }
     background: rgba(9,13,34,.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,.08); }
   .topbar .brand { display: none; }
   .topbar .switcher { flex: 0 1 380px; }
+  .topbar-gap { flex: 1; }
   .topbar .icon-btn { display: none; }
   .main > .account { display: none; }
   /* Kotwice w Ustawieniach zatrzymują się pod przyklejonym paskiem */

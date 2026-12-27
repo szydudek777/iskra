@@ -95,6 +95,23 @@ export function alertMail(lang: MailLang, title: string, body: string, publicUrl
   }, publicUrl);
 }
 
+/** Zaproszenie do konta firmy: kto zaprasza i co zobaczy zaproszona osoba. */
+export function inviteMail(lang: MailLang, company: string, role: 'manager' | 'viewer', days: number, url: string): MailContent {
+  // Nazwę konta wpisuje użytkownik: jeden wiersz i rozsądna długość, żeby nie podszył się nią pod inną treść
+  const from = company.replace(/\s+/g, ' ').trim().slice(0, 80);
+  return render(lang, lang === 'pl' ? {
+    subject: 'Zaproszenie do floty w Milevie',
+    intro: `${from} zaprasza Cię do swojej floty w Milevie. ${role === 'manager' ? 'Zobaczysz panel floty, raporty oraz jazdy, ładowania i trasy aut.' : 'Zobaczysz panel floty i raporty, bez tras i lokalizacji.'}\n\nKliknij przycisk i ustaw swoje hasło.`,
+    button: 'Dołącz do floty',
+    note: `Link działa raz, przez ${days} dni. Jeśli nie znasz nadawcy zaproszenia, zignoruj tę wiadomość: bez kliknięcia konto nie powstanie.`,
+  } : {
+    subject: 'Invitation to a fleet in Mileva',
+    intro: `${from} invites you to their fleet in Mileva. ${role === 'manager' ? 'You will see the fleet panel, reports, and the drives, charges and routes of the cars.' : 'You will see the fleet panel and reports, without routes or locations.'}\n\nClick the button and set your password.`,
+    button: 'Join the fleet',
+    note: `The link works once, for ${days} days. If you do not know who sent the invitation, ignore this message: no account is created without the click.`,
+  }, url);
+}
+
 const TRIAL = {
   pl: {
     soon: (d: number) => `Jeszcze ${d} dni. Twoja Tesla zdążyła się przyzwyczaić`,

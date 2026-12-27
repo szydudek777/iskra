@@ -6,6 +6,7 @@ import { USER_RELEASES } from '../changelog';
 import { APP_VERSION } from '../version';
 import CarPhoto, { PHOTOS, autoLook, carLook, teslaRenders } from '../components/CarPhoto';
 import { api, type Me, type Place } from '../api';
+import { roleLabel } from '../components/FleetTeam';
 import ConfirmDialog from '../components/ConfirmDialog';
 import VehicleSetup from '../components/VehicleSetup';
 import GuideVideo from '../components/GuideVideo';
@@ -20,6 +21,80 @@ import { useApi } from '../hooks';
 import { fmt } from '../format';
 import { FuelSettingsCard, MailAlertsSection, NotificationsCard } from '../components/SettingsExtras';
 import { getLang, LangSwitch, t } from '../i18n';
+
+function LanguageCard() {
+  return (
+    <>
+      <h2>{t('Język aplikacji')}</h2>
+      <div className="card row between" style={{ display: 'flex' }}>
+        <p className="muted" style={{ fontSize: 13, margin: 0, flex: 1, minWidth: 200 }}>{t('Język interfejsu wybieramy automatycznie według języka przeglądarki. Tutaj możesz go zmienić; wybór zapamiętamy na tym urządzeniu.')}</p>
+        <LangSwitch />
+      </div>
+    </>
+  );
+}
+
+function VersionCard() {
+  return (
+    <>
+      <h2>{t('Wersja aplikacji')}</h2>
+      <Link to="/changelog" className="card between" style={{ display: 'flex' }}>
+        <div>
+          <div className="row" style={{ gap: 10 }}><span className="version-chip big">v{APP_VERSION}</span><span className="muted" style={{ fontSize: 13 }}>{t('Co nowego')}</span></div>
+          <p className="muted" style={{ fontSize: 13, margin: '10px 0 0' }}>{(getLang() === 'pl' && USER_RELEASES[0]?.sections[0]?.items[0]) || t('Historia zmian aplikacji')}</p>
+        </div>
+        <span aria-hidden style={{ fontSize: 22, color: 'var(--muted)' }}>›</span>
+      </Link>
+    </>
+  );
+}
+
+function AccountCard({ me, onLogout }: { me: Me; onLogout: () => void }) {
+  return (
+    <>
+      <h2 id="account">{t('Moje konto')}</h2>
+      <div className="card">
+        <div className="row between">
+          <p style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{t('Zalogowano jako')}{' '}<b>{me.user?.name ?? me.user?.email}</b>{me.user?.name && <span className="muted"> ({me.user.email})</span>}</p>
+          <button className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onLogout(); }}>{t('Wyloguj')}</button>
+        </div>
+        {trialText(me) && <p style={{ margin: '10px 0 0' }}>{trialText(me)}</p>}
+        {me.subscription?.available && <p style={{ margin: '10px 0 0' }}><Link to="/subscription" className="text-link">{t('Abonament i płatności')}</Link></p>}
+        {me.user && !me.user.email.includes('@') && <p className="error" style={{ fontSize: 13 }}>{t('Logujesz się loginem „')}{me.user.email}{t('”. Ustaw poniżej swój adres e-mail, który będzie loginem.')}</p>}
+        <div className="account-grid">
+          <section>
+            <h3>{t('E-mail (login)')}</h3>
+            <ChangeEmail current={me.user?.email ?? ''} onDone={onLogout} />
+          </section>
+          <section>
+            <h3>{t('Zmiana hasła')}</h3>
+            <ChangePassword onDone={() => undefined} />
+          </section>
+          <section className="wide">
+            <TwoFactorCard onChange={() => undefined} />
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Ustawienia osoby z firmy: tylko jej konto. Auta, ceny i integracje ustawia konto firmy. */
+function MemberSettings({ me, onLogout }: { me: Me; onLogout: () => void }) {
+  const company = me.user!.company!;
+  return (
+    <>
+      <h1>{t('Ustawienia')}</h1>
+      <div className="card">
+        <p style={{ margin: 0 }}>{company.name ? t('Oglądasz flotę konta {name}. Twoja rola: {role}.', { name: company.name, role: roleLabel(company.role) }) : t('Firma nie ma już dostępu do panelu floty.')}</p>
+        <p className="muted" style={{ fontSize: 13, margin: '6px 0 0' }}>{t('Rolę zmienia i konto usuwa osoba, która Cię zaprosiła.')}</p>
+      </div>
+      <LanguageCard />
+      <VersionCard />
+      <AccountCard me={me} onLogout={onLogout} />
+    </>
+  );
+}
 
 /** Przełącznik wersji dla firm: do czasu jej ukończenia widzi ją tylko administrator i konta, którym ją włączył. */
 function FleetSwitch({ on, onChange }: { on: boolean; onChange: () => Promise<unknown> | void }) {
@@ -42,7 +117,11 @@ function FleetSwitch({ on, onChange }: { on: boolean; onChange: () => Promise<un
   );
 }
 
-export default function Settings({ me, onLogout }: { me: Me; onLogout: () => void }) {
+export default function Settings(props: { me: Me; onLogout: () => void }) {
+  return props.me.user?.company ? <MemberSettings {...props} /> : <OwnerSettings {...props} />;
+}
+
+function OwnerSettings({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [params] = useSearchParams();
   const { vehicles, vehicle, reload: reloadVehicles } = useVehicle();
   const { data: places, reload: reloadPlaces } = useApi<Place[]>('/api/places');
@@ -132,11 +211,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
         </ConfirmDialog>
       )}
 
-      <h2>{t('Język aplikacji')}</h2>
-      <div className="card row between" style={{ display: 'flex' }}>
-        <p className="muted" style={{ fontSize: 13, margin: 0, flex: 1, minWidth: 200 }}>{t('Język interfejsu wybieramy automatycznie według języka przeglądarki. Tutaj możesz go zmienić; wybór zapamiętamy na tym urządzeniu.')}</p>
-        <LangSwitch />
-      </div>
+      <LanguageCard />
 
       <h2>{t('Pomoc na start')}</h2>
       <div className="card">
@@ -257,42 +332,13 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
       <h2>{t('Klucze API')}</h2>
       <ApiKeysCard />
 
-      <h2>{t('Wersja aplikacji')}</h2>
-      <Link to="/changelog" className="card between" style={{ display: 'flex' }}>
-        <div>
-          <div className="row" style={{ gap: 10 }}><span className="version-chip big">v{APP_VERSION}</span><span className="muted" style={{ fontSize: 13 }}>{t('Co nowego')}</span></div>
-          <p className="muted" style={{ fontSize: 13, margin: '10px 0 0' }}>{(getLang() === 'pl' && USER_RELEASES[0]?.sections[0]?.items[0]) || t('Historia zmian aplikacji')}</p>
-        </div>
-        <span aria-hidden style={{ fontSize: 22, color: 'var(--muted)' }}>›</span>
-      </Link>
+      <VersionCard />
 
       <h2>{t('Prywatność i dane')}</h2>
       <PrivacyCard me={me} onChange={onLogout} onDeleted={onLogout} />
       <p className="muted" style={{ fontSize: 13 }}>{t('Zasady przetwarzania danych opisuje polityka prywatności Milevy.')}</p>
 
-      <h2 id="account">{t('Moje konto')}</h2>
-      <div className="card">
-        <div className="row between">
-          <p style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{t('Zalogowano jako')}{' '}<b>{me.user?.name ?? me.user?.email}</b>{me.user?.name && <span className="muted"> ({me.user.email})</span>}</p>
-          <button className="ghost" onClick={async () => { await api('/api/logout', { method: 'POST' }); onLogout(); }}>{t('Wyloguj')}</button>
-        </div>
-        {trialText(me) && <p style={{ margin: '10px 0 0' }}>{trialText(me)}</p>}
-        {me.subscription?.available && <p style={{ margin: '10px 0 0' }}><Link to="/subscription" className="text-link">{t('Abonament i płatności')}</Link></p>}
-        {me.user && !me.user.email.includes('@') && <p className="error" style={{ fontSize: 13 }}>{t('Logujesz się loginem „')}{me.user.email}{t('”. Ustaw poniżej swój adres e-mail, który będzie loginem.')}</p>}
-        <div className="account-grid">
-          <section>
-            <h3>{t('E-mail (login)')}</h3>
-            <ChangeEmail current={me.user?.email ?? ''} onDone={onLogout} />
-          </section>
-          <section>
-            <h3>{t('Zmiana hasła')}</h3>
-            <ChangePassword onDone={() => undefined} />
-          </section>
-          <section className="wide">
-            <TwoFactorCard onChange={() => undefined} />
-          </section>
-        </div>
-      </div>
+      <AccountCard me={me} onLogout={onLogout} />
     </>
   );
 }

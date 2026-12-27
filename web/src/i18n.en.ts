@@ -5,6 +5,9 @@
 
 /** Teksty przysyłane przez serwer: komunikaty błędów, etykiety szczegółów auta, kosztów i powiadomień. */
 const SERVER: Record<string, string> = {
+  'Twoja rola w firmie nie obejmuje tej funkcji': 'Your role in the company does not cover this feature',
+  'Ten adres ma już konto w Milevie. Podaj inny.': 'This address already has a Mileva account. Use another one.',
+  'To konto należy do firmy i nie może mieć własnych uprawnień': 'This account belongs to a company and cannot have its own permissions',
   'Panel floty jest dostępny w wersji dla firm': 'The fleet panel is available in the business version',
   'Okres próbny się skończył, więc Mileva nie pobiera nowych danych z Tesli': 'Your trial has ended, so Mileva does not fetch new data from Tesla',
   'Okres próbny tego konta jeszcze nie ruszył': 'This account’s trial has not started yet',
@@ -213,6 +216,7 @@ type Pattern = [RegExp, (m: RegExpMatchArray) => string];
 
 /** Teksty serwera z liczbami albo nazwami w środku. */
 export const EN_PATTERNS: Pattern[] = [
+  [/^Do firmy możesz dodać najwyżej (\d+) osób$/, (m) => `You can add at most ${m[1]} people to a company`],
   [/^Plik ma za dużo wierszy \(limit (\d+)\)\. Podziel go na części\.$/, (m) => `The file has too many rows (limit ${m[1]}). Split it into parts.`],
   [/^Hasło musi mieć co najmniej (\d+) znaków$/, (m) => `The password must be at least ${m[1]} characters long`],
   [/^Nowe hasło musi mieć co najmniej (\d+) znaków$/, (m) => `The new password must be at least ${m[1]} characters long`],
@@ -1416,6 +1420,30 @@ const UI: Record<string, string> = {
   'Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.': 'Battery capacity is a percentage of the capacity when new or, if we don’t know it, of the highest measured value.',
   'wersja dla firm': 'business version',
   'Włącz flotę': 'Turn on fleet',
+  'Manager': 'Manager',
+  'Podgląd': 'Viewer',
+  'Osoby z dostępem': 'People with access',
+  'Osoba': 'Person',
+  'Rola': 'Role',
+  'Rola: {name}': 'Role: {name}',
+  'Usuń: {name}': 'Remove: {name}',
+  'Podgląd widzi panel floty i raporty, bez tras i lokalizacji. Manager widzi też jazdy, trasy i ładowania każdego auta. Nikt z nich nie zmienia danych ani ustawień.': 'A viewer sees the fleet panel and reports, without routes or locations. A manager also sees the drives, routes and charges of every car. Neither can change data or settings.',
+  'Zaproszenie': 'Invitation',
+  'zaproszenie ważne do {d}': 'invitation valid until {d}',
+  'Cofnij zaproszenie: {name}': 'Withdraw invitation: {name}',
+  'Cofnij': 'Withdraw',
+  'Adres e-mail osoby': 'Person’s e-mail address',
+  'Zaproś': 'Invite',
+  'Zaproszenia wymagają poczty (SMTP) ustawionej na serwerze.': 'Invitations need e-mail (SMTP) set up on the server.',
+  'Wysłaliśmy zaproszenie na {email}. Link działa 7 dni.': 'We sent an invitation to {email}. The link works for 7 days.',
+  'Usunąć dostęp osoby {name}?': 'Remove access for {name}?',
+  'Usuń dostęp': 'Remove access',
+  'Konto tej osoby zniknie i od razu przestanie działać. Danych aut to nie zmieni. Możesz zaprosić ją ponownie.': 'This person’s account will be deleted and will stop working right away. Car data will not change. You can invite them again.',
+  '{role} w firmie {name}': '{role} at {name}',
+  'Dołącz do floty': 'Join the fleet',
+  'Oglądasz flotę konta {name}. Twoja rola: {role}.': 'You are viewing the fleet of {name}. Your role: {role}.',
+  'Firma nie ma już dostępu do panelu floty.': 'The company no longer has access to the fleet panel.',
+  'Rolę zmienia i konto usuwa osoba, która Cię zaprosiła.': 'The person who invited you can change your role or delete your account.',
   'Flota (wersja dla firm)': 'Fleet (business version)',
   'Włącza zakładkę „Flota” na Twoim koncie. Zwykli użytkownicy jej nie widzą. Wybranemu kontu włączysz ją w Użytkownikach.': 'Shows the “Fleet” tab on your account. Regular users do not see it. You can turn it on for a chosen account in Users.',
   'Wyłącz flotę': 'Turn off fleet',

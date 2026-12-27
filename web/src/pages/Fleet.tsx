@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { downloadFile } from '../api';
 import { Pending, SkelRows, SkelStats, SkelTitle } from '../components/Loading';
+import FleetTeam from '../components/FleetTeam';
 import PeriodFilter, { usePeriod } from '../components/PeriodFilter';
 import Stat from '../components/Stat';
 import { fmt, fmtDate, zl } from '../format';
@@ -64,7 +65,9 @@ function ReportCard({ period }: { period: string }) {
 }
 
 /** Panel floty (wersja dla firm): wszystkie auta konta w jednym widoku. */
-export default function Fleet() {
+export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = konto firmy */ role?: 'manager' | 'viewer' | null }) {
+  // Podgląd nie ma dostępu do pojedynczych aut, więc nazwy aut nie są wtedy przyciskami
+  const cars = role !== 'viewer';
   const [period, setPeriod] = usePeriod();
   const { data, ...state } = useApi<FleetResp>(`/api/fleet?${periodQuery(period)}`);
   const { vehicles, select } = useVehicle();
@@ -114,7 +117,7 @@ export default function Fleet() {
             {!data.attention.length ? <p className="muted" style={{ margin: 0 }}>{t('Żadne auto nie wymaga teraz uwagi.')}</p> : (
               <ul className="fleet-attention">
                 {data.attention.map((a) => (
-                  <li key={a.vin + a.code}><button type="button" className="row-btn" onClick={() => open(a.vin)}><b>{name(a)}</b></button><span>{problem(a)}</span></li>
+                  <li key={a.vin + a.code}>{cars ? <button type="button" className="row-btn" onClick={() => open(a.vin)}><b>{name(a)}</b></button> : <b>{name(a)}</b>}<span>{problem(a)}</span></li>
                 ))}
               </ul>
             )}
@@ -136,8 +139,8 @@ export default function Fleet() {
                 ))}</tr></thead>
                 <tbody>
                   {rows.map((v) => (
-                    <tr key={v.vin} className="click" onClick={() => open(v.vin)}>
-                      <td className="title"><button type="button" className="row-btn" onClick={(e) => { e.stopPropagation(); open(v.vin); }}>{name(v)}</button>
+                    <tr key={v.vin} className={cars ? 'click' : undefined} onClick={cars ? () => open(v.vin) : undefined}>
+                      <td className="title">{cars ? <button type="button" className="row-btn" onClick={(e) => { e.stopPropagation(); open(v.vin); }}>{name(v)}</button> : name(v)}
                         <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{v.updated_at ? t('dane z {d}', { d: fmtDate(v.updated_at) }) : t('brak danych')}</div></td>
                       <td data-label={t('Bateria')}>{pct(v.soc_pct)}</td>
                       <td data-label={t('Przebieg')}>{fmt(v.odometer_km, 0, 'km')}</td>
@@ -155,6 +158,7 @@ export default function Fleet() {
           )}
           <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.')}</p>
           <ReportCard period={period} />
+          {!role && <FleetTeam />}
         </>
       )}
     </>

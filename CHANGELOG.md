@@ -2,6 +2,22 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.60.0] - 2026-12-27
+
+### Nowe
+- Wersja dla firm: osoby z firmy mają własne logowanie. Konto firmy zaprasza je mailem na ekranie „Flota” (link na 7 dni, do 20 osób), zmienia im rolę i odbiera dostęp.
+- Rola „Podgląd”: tylko panel floty i raporty, bez tras, lokalizacji i pojedynczych aut. Rola „Manager”: dodatkowo jazdy, trasy, ładowania i bateria każdego auta. Obie role tylko do odczytu, a uprawnienia sprawdza serwer.
+
+### Administrator
+- Osoby z firm są na liście kont z nazwą firmy i rolą. Nie mają okresu próbnego i nie mogą dostać własnej floty ani uprawnień administratora.
+- Całość działa tylko przy włączonym suwaku „Flota (wersja dla firm)” i przy ustawionej poczcie.
+
+### Uwagi
+- Migracja 031 (`users.fleet_owner_id`, `users.fleet_role`, zaproszenia w `account_links`). Bez nowych zmiennych.
+- Usunięcie konta firmy usuwa też konta jej osób. Usunięcie osoby kasuje jej konto.
+- Publiczne API bez zmian: zarządzanie dostępem, tak jak klucze i hasła, jest tylko w aplikacji. Osoby z firmy nie tworzą kluczy API.
+- Osoby z firmy nie mają podglądu na żywo; stan aut odświeża się po wczytaniu ekranu.
+
 ## [0.59.0] - 2026-12-27
 
 ### Nowe

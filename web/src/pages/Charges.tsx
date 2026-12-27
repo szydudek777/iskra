@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, type Charge } from '../api';
 import { Pending, SkelRows, SkelStats } from '../components/Loading';
 import { useApi } from '../hooks';
+import { useVehicle } from '../vehicle';
 import { useVinPath } from '../vehicle';
 import { fmt, fmtDate, fmtDuration, place } from '../format';
 import Stat from '../components/Stat';
@@ -22,6 +23,7 @@ interface ChargeSummary {
 
 /** Koszt ładowania z możliwością ręcznej zmiany (kwota w zł albo cena za kWh). */
 function CostCell({ c, onSaved }: { c: Charge; onSaved: () => void }) {
+  const { readOnly } = useVehicle();
   const [edit, setEdit] = useState(false);
   const [val, setVal] = useState('');
   const [mode, setMode] = useState<'pln' | 'kwh'>('pln');
@@ -35,7 +37,7 @@ function CostCell({ c, onSaved }: { c: Charge; onSaved: () => void }) {
       <span className="edit-cost">
         {fmt(c.cost_pln, 2, 'zł')}{c.cost_manual && <span className="muted" title={t('wpisane ręcznie')} style={{ fontSize: 11 }}>{t('ręcznie')}</span>}
         {c.cost_source === 'tesla' && <span className="muted" title={t('kwota z rachunku Tesli')} style={{ fontSize: 11 }}>Tesla</span>}
-        <button type="button" className="ghost" title={t('Zmień koszt')} aria-label={t('Zmień koszt')} onClick={(e) => { e.stopPropagation(); setVal(c.cost_pln != null ? String(Number(c.cost_pln).toFixed(2)) : ''); setEdit(true); }}>✎</button>
+        {!readOnly && <button type="button" className="ghost" title={t('Zmień koszt')} aria-label={t('Zmień koszt')} onClick={(e) => { e.stopPropagation(); setVal(c.cost_pln != null ? String(Number(c.cost_pln).toFixed(2)) : ''); setEdit(true); }}>✎</button>}
       </span>
     );
   }

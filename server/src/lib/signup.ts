@@ -1,7 +1,7 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { config } from '../config.js';
 import { pool, query } from '../db.js';
 import { mailConfigured, mailContent, trySendMail, type MailLang } from './mail.js';
+import { hashToken, newToken } from './linkToken.js';
 import { getSetting, setSetting } from './settings.js';
 import { findActiveUser, hashPassword, setPassword, type User } from './users.js';
 
@@ -25,18 +25,17 @@ export async function recentSignups(): Promise<number> {
   return (await query<{ n: number }>(`SELECT count(*)::int AS n FROM users WHERE self_signup AND created_at > now() - interval '24 hours'`)).rows[0].n;
 }
 
-export type LinkKind = 'signup' | 'reset';
-const TTL_HOURS: Record<LinkKind, number> = { signup: 24, reset: 1 };
-
-const hashOf = (token: string) => createHash('sha256').update(token).digest('hex');
+export type LinkKind = 'signup' | 'reset' | 'invite';
+type MailedKind = Exclude<LinkKind, 'invite'>; // zaproszenia do firmy wysyła fleetTeam.ts
+const TTL_HOURS: Record<MailedKind, number> = { signup: 24, reset: 1 };
 
 /** Nowy link. Token jest po #, więc przeglądarka nie wysyła go w adresie i nie trafia do logów. */
-async function createLink(kind: LinkKind, email: string, userId: number | null): Promise<string> {
-  const token = randomBytes(32).toString('base64url');
+async function createLink(kind: MailedKind, email: string, userId: number | null): Promise<string> {
+  const { token, hash } = newToken();
   await query(
     `INSERT INTO account_links (token_hash, kind, email, user_id, terms_accepted_at, expires_at)
      VALUES ($1, $2, $3, $4, CASE WHEN $2 = 'signup' THEN now() END, now() + $5 * interval '1 hour')`,
-    [hashOf(token), kind, email, userId, TTL_HOURS[kind]]);
+    [hash, kind, email, userId, TTL_HOURS[kind]]);
   return `${config.publicUrl}/set-password#${token}`;
 }
 
@@ -63,8 +62,8 @@ export async function requestReset(email: string, lang: MailLang): Promise<void>
 export async function readLink(token: string): Promise<{ kind: LinkKind; email: string } | null> {
   return (await query<{ kind: LinkKind; email: string }>(
     `SELECT l.kind, l.email FROM account_links l LEFT JOIN users u ON u.id = l.user_id
-     WHERE l.token_hash=$1 AND l.expires_at > now() AND (l.kind = 'signup' OR (NOT u.disabled AND lower(u.email) = l.email))`,
-    [hashOf(token)])).rows[0] ?? null;
+     WHERE l.token_hash=$1 AND l.expires_at > now() AND (l.kind IN ('signup', 'invite') OR (NOT u.disabled AND lower(u.email) = l.email))`,
+    [hashToken(token)])).rows[0] ?? null;
 }
 
 export type CompleteResult =
@@ -77,15 +76,17 @@ export async function completeLink(token: string, password: string, lang: MailLa
   if (!link) return { ok: false, reason: 'invalid' };
   if (link.kind === 'reset') {
     // Zajęcie linku jednym poleceniem: z dwóch równoczesnych prób uda się tylko jedna
-    const taken = (await query<{ user_id: number }>('DELETE FROM account_links WHERE token_hash=$1 AND expires_at > now() RETURNING user_id', [hashOf(token)])).rows[0];
+    const taken = (await query<{ user_id: number }>('DELETE FROM account_links WHERE token_hash=$1 AND expires_at > now() RETURNING user_id', [hashToken(token)])).rows[0];
     if (!taken) return { ok: false, reason: 'invalid' };
     const user = await setPassword(taken.user_id, password, false);
     await query('UPDATE users SET email_verified_at=coalesce(email_verified_at, now()) WHERE id=$1', [user.id]);
     void trySendMail(user.email, mailContent('changed', lang, config.publicUrl));
     return { ok: true, kind: 'reset', user };
   }
+  // Zaproszenie do firmy działa także przy zamkniętej rejestracji i nie zużywa jej limitu
+  const invite = link.kind === 'invite';
   const { open, dailyLimit } = await getSignup();
-  if (!open) return { ok: false, reason: 'closed' };
+  if (!invite && !open) return { ok: false, reason: 'closed' };
   // Skrót hasła liczymy przed transakcją, żeby nie trzymać w niej blokad
   const hash = await hashPassword(password);
   const client = await pool.connect();
@@ -95,13 +96,15 @@ export async function completeLink(token: string, password: string, lang: MailLa
     // Rejestracje po kolei, żeby równoczesne nie przekroczyły dziennego limitu
     await client.query(`SELECT pg_advisory_xact_lock(hashtext('mileva.signup'))`);
     const n = (await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM users WHERE self_signup AND created_at > now() - interval '24 hours'`)).rows[0].n;
-    if (n >= dailyLimit) { await client.query('ROLLBACK'); return { ok: false, reason: 'limit' }; }
-    const used = (await client.query<{ email: string; terms_accepted_at: Date }>(
-      'DELETE FROM account_links WHERE token_hash=$1 AND expires_at > now() RETURNING email, terms_accepted_at', [hashOf(token)])).rows[0];
+    if (!invite && n >= dailyLimit) { await client.query('ROLLBACK'); return { ok: false, reason: 'limit' }; }
+    const used = (await client.query<{ email: string; terms_accepted_at: Date | null; fleet_owner_id: number | null; fleet_role: string | null }>(
+      'DELETE FROM account_links WHERE token_hash=$1 AND expires_at > now() RETURNING email, terms_accepted_at, fleet_owner_id, fleet_role', [hashToken(token)])).rows[0];
     if (!used) { await client.query('ROLLBACK'); return { ok: false, reason: 'invalid' }; }
     const created = await client.query<{ id: number }>(
-      `INSERT INTO users (email, password_hash, self_signup, terms_accepted_at, email_verified_at) VALUES ($1, $2, true, $3, now())
-       ON CONFLICT DO NOTHING RETURNING id`, [used.email, hash, used.terms_accepted_at]);
+      `INSERT INTO users (email, password_hash, self_signup, terms_accepted_at, email_verified_at, fleet_owner_id, fleet_role, trial_exempt)
+       VALUES ($1, $2, $3, coalesce($4, now()), now(), $5, $6, $7) ON CONFLICT DO NOTHING RETURNING id`,
+      // Regulamin przy zaproszeniu akceptuje się na ekranie hasła (sprawdza to trasa). Osoba z firmy nie ma aut, więc i okresu próbnego.
+      [used.email, hash, !invite, used.terms_accepted_at, used.fleet_owner_id, used.fleet_role, invite]);
     await client.query('DELETE FROM account_links WHERE email=$1', [used.email]);
     await client.query('COMMIT');
     if (!created.rowCount) return { ok: false, reason: 'exists' };
@@ -112,5 +115,5 @@ export async function completeLink(token: string, password: string, lang: MailLa
   } finally {
     client.release();
   }
-  return { ok: true, kind: 'signup', user: (await findActiveUser(id))! };
+  return { ok: true, kind: link.kind, user: (await findActiveUser(id))! };
 }

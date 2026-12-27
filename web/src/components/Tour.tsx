@@ -58,8 +58,8 @@ export function TourProvider({ me, children }: { me: Me; children: ReactNode }) 
 
   // Nowe konto bez Tesli i bez aut: samouczek zaczyna się sam, tylko raz
   useEffect(() => {
-    if (save.status === 'new' && vehicles?.length === 0 && me.teslaConfigured && !me.teslaConnected) start();
-  }, [save.status, vehicles, me.teslaConfigured, me.teslaConnected, start]);
+    if (save.status === 'new' && vehicles?.length === 0 && me.teslaConfigured && !me.teslaConnected && !me.user?.company) start();
+  }, [save.status, vehicles, me.teslaConfigured, me.teslaConnected, me.user?.company, start]);
 
   const ctx = useMemo(() => ({ status: save.status, start, resume, report }), [save.status, start, resume, report]);
   return (
