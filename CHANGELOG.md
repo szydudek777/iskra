@@ -11,6 +11,7 @@ Cotygodniowy audyt bezpieczeństwa (zmiany od 0.53.1 oraz logowanie i sesje).
 - Włączanie weryfikacji dwuetapowej: najwyżej 10 prób kodu w 15 minut.
 - Zaproszenia do firmy: jeden adres dostanie najwyżej 3 na godzinę, licząc wszystkie firmy razem.
 - Abonament: kilka zamówień z przelewem wysłanych w tej samej chwili zakłada jedno zamówienie, a nie kilka.
+- „Nie pamiętam hasła”: ustawienie nowego hasła linkiem z maila unieważnia też wszystkie klucze API konta. Mówi o tym ekran nowego hasła, mail i dokumentacja API. Zmiana hasła w Ustawieniach kluczy nie rusza.
 - Zniekształcone ciasteczko sesji oznacza brak logowania, a nie błąd serwera 500.
 
 ### Administrator
@@ -18,7 +19,7 @@ Cotygodniowy audyt bezpieczeństwa (zmiany od 0.53.1 oraz logowanie i sesje).
 - Przerwana kopia nie zostawia już pliku, który wygląda na poprawny.
 
 ### Uwagi
-- Fastify 5.12.10 (poprawka bezpieczeństwa HTTP/2, którego aplikacja nie używa). Bez migracji, nowych zmiennych i zmian w publicznym API.
+- Fastify 5.12.10 (poprawka bezpieczeństwa HTTP/2, którego aplikacja nie używa). Bez migracji, nowych zmiennych i nowych tras czy pól publicznego API.
 
 ## [0.63.0] - 2026-12-27
 

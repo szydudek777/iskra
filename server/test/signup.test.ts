@@ -194,4 +194,18 @@ describe.skipIf(!url)('rejestracja i odzyskiwanie hasła', () => {
     const code = await app.inject({ method: 'POST', url: '/api/login/2fa', headers: { cookie: pending }, payload: { code: hotp(secret, currentStep() + 1) } });
     expect(code.statusCode).toBe(200);
   });
+
+  it('nowe hasło z maila unieważnia klucze API tylko tego konta, a zmiana w Ustawieniach nie', async () => {
+    const { createUser } = await import('../src/lib/users.js');
+    const { createKey } = await import('../src/lib/apiKeys.js');
+    const [iga, jan] = [await createUser({ email: 'iga@example.com', password: 'haslo-igi-1' }), await createUser({ email: 'jan@example.com', password: 'haslo-jana-1' })];
+    const key = async (id: number) => (await createKey(id, { name: 'test', scopes: ['vehicles:read'], expiresDays: null })).key;
+    const [kIga, kJan] = [await key(iga.id), await key(jan.id)];
+    const use = async (k: string) => (await app.inject({ url: '/api/v1/me', headers: { authorization: `Bearer ${k}` } })).statusCode;
+    const cookie = cookieOf(await post('/api/login', { email: 'iga@example.com', password: 'haslo-igi-1' }));
+    expect((await app.inject({ method: 'POST', url: '/api/account/password', headers: { cookie }, payload: { current: 'haslo-igi-1', password: 'haslo-igi-2' } })).statusCode).toBe(200);
+    expect(await use(kIga)).toBe(200);
+    expect((await setPw(await resetToken('iga@example.com'), 'haslo-igi-3')).statusCode).toBe(200);
+    expect([await use(kIga), await use(kJan)]).toEqual([401, 200]);
+  });
 });

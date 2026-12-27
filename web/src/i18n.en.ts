@@ -581,7 +581,7 @@ const UI: Record<string, string> = {
   'Każdy link działa tylko raz i przez ograniczony czas. Poproś o nowy.': 'Each link works only once and for a limited time. Request a new one.',
   'Zapisywanie…': 'Saving…',
   'Adres potwierdzony. Ustaw hasło, którym będziesz się logować.': 'Address confirmed. Set the password you will sign in with.',
-  'Ustaw nowe hasło do konta.': 'Set a new password for your account.',
+  'Ustaw nowe hasło do konta. Inne urządzenia zostaną wylogowane, a klucze API przestaną działać.': 'Set a new password for your account. Other devices will be signed out and API keys will stop working.',
   'Hasło (min. 8 znaków)': 'Password (min. 8 characters)',
   'Powtórz hasło': 'Repeat password',
   'Otworzyć rejestrację? Od teraz każdy będzie mógł założyć konto, a koszty Fleet API za nowe auta idą na Twoje konto.': 'Open sign-up? From now on anyone can create an account, and the Fleet API costs of new cars go to your account.',

@@ -203,7 +203,7 @@ export function SetPassword({ onDone }: { onDone: () => void }) {
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-card-head">
           <Logo className="logo" />
-          <div><h2>{link.kind === 'reset' ? t('Nowe hasło') : t('Witaj w Milevie!')}</h2><p className="muted">{link.kind === 'reset' ? t('Ustaw nowe hasło do konta.') : t('Adres potwierdzony. Ustaw hasło, którym będziesz się logować.')}</p></div>
+          <div><h2>{link.kind === 'reset' ? t('Nowe hasło') : t('Witaj w Milevie!')}</h2><p className="muted">{link.kind === 'reset' ? t('Ustaw nowe hasło do konta. Inne urządzenia zostaną wylogowane, a klucze API przestaną działać.') : t('Adres potwierdzony. Ustaw hasło, którym będziesz się logować.')}</p></div>
         </div>
         <label className="field"><span>{t('E-mail (login)')}</span><input type="email" autoComplete="username" value={link.email} readOnly /></label>
         <label className="field"><span>{t('Hasło (min. 8 znaków)')}</span>
