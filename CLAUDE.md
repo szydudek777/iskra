@@ -20,6 +20,16 @@ Stabilność v1: wolno dodawać pola i trasy. Nie wolno usuwać ani zmieniać na
 - Daty i liczby formatujemy z `locale()`, nie na sztywno `'pl-PL'`.
 - `cd web && npm run i18n:check` pokazuje teksty bez tłumaczenia.
 
+## Wygląd: motyw „Zorza” i skill `ui-ux-pro-max`
+
+Przy nowych ekranach, podstronach i przeglądzie interfejsu korzystaj ze skilla `ui-ux-pro-max` (`.claude/skills/ui-ux-pro-max`). Skill doradza, a o wyglądzie decyduje „Zorza”. Gdy się różnią, wygrywa „Zorza”.
+
+- Kolory, kroje pisma, promienie i gradient bierz ze zmiennych CSS: aplikacja `web/src/styles.css`, strona produktu `site/src/styles/global.css`. Nie wprowadzaj palet, krojów pisma ani stylów ze skilla, chyba że właściciel projektu poprosi o nowy wygląd.
+- Używaj skilla głównie do dostępności, formularzy, układu na telefonie, nawigacji i doboru wykresów: `--domain ux`, `--domain chart`, `--stack react` (aplikacja), `--stack astro` (strona).
+- Nie uruchamiaj `--design-system` dla istniejących ekranów i nie zapisuj wyników w repozytorium (`--persist`), choć `SKILL.md` każe to robić przy nowych stronach.
+- Nie dodawaj bibliotek, które skill proponuje (np. GSAP, Tailwind, shadcn, Phosphor), bez zgody właściciela. Ikony aplikacji są w `web/src/components/Icon.tsx`.
+- Źródło, wersja i sposób aktualizacji skilla: `.claude/skills/ui-ux-pro-max/ZRODLO.md`.
+
 ## Wersje i historia zmian
 
 - Każda zmiana to nowa wersja: druga cyfra dla funkcji (0.20.0), trzecia dla poprawek (0.20.1).
