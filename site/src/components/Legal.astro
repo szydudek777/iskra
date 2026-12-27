@@ -14,7 +14,7 @@ import en from '../i18n/en';
 interface Props { lang: Lang; page: 'terms' | 'privacy'; }
 const { lang, page } = Astro.props;
 const t = lang === 'pl' ? pl : en;
-const title = page === 'terms' ? t.foot[0] : t.foot[1];
+const title = page === 'terms' ? t.foot[1] : t.foot[2];
 const Content = { terms: { pl: TermsPl, en: TermsEn }, privacy: { pl: PrivacyPl, en: PrivacyEn } }[page][lang];
 const path = PATHS[lang][page];
 const metaTitle = `${title} – Mileva`;

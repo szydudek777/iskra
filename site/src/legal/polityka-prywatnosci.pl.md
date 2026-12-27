@@ -1,6 +1,6 @@
 ## §1. Kto odpowiada za Twoje dane
 
-1. Administratorem danych osobowych jest DDK Services Sp. z o.o., ul. Browarna 950, 34-382 Wieprz, KRS 0001084516, NIP 5532588947 (dalej „my”), właściciel usługi Mileva.
+1. Administratorem danych osobowych jest DDK Services Sp. z o.o. z siedzibą w Wieprzu, ul. Browarna 950, 34-382 Wieprz, wpisana do rejestru przedsiębiorców KRS pod numerem 0001084516 (Sąd Rejonowy w Bielsku-Białej, VIII Wydział Gospodarczy KRS), NIP 5532588947, REGON 527577467, kapitał zakładowy 5000 zł (dalej „my”), właściciel usługi Mileva.
 2. Polityka dotyczy aplikacji Mileva oraz strony [mileva-app.com](https://mileva-app.com).
 3. W sprawach danych osobowych napisz na [contact@mileva-app.com](mailto:contact@mileva-app.com) albo na nasz adres pocztowy. Nie wyznaczyliśmy inspektora ochrony danych.
 4. Mileva jest niezależną usługą, niezwiązaną z Tesla, Inc. Tesla przetwarza dane Twojego auta na własnych zasadach. Informacje, które otrzymuje od nas lub od Ciebie w związku z połączeniem auta, może wykorzystywać zgodnie ze swoją [informacją o prywatności](https://www.tesla.com/pl_pl/legal/privacy).
@@ -91,4 +91,4 @@ Aplikacja używa tylko plików niezbędnych do działania i nie ma w niej Google
 1. Dane chronimy m.in. przez szyfrowane połączenie, przechowywanie haseł i kluczy API tylko jako skrótów, szyfrowanie kluczy dostępu do Konta Tesla, logowanie dwuetapowe, blokadę po wielu nieudanych próbach, automatyczne wylogowanie oraz oddzielenie danych użytkowników.
 2. Jeżeli naruszenie ochrony danych może powodować wysokie ryzyko dla Twoich praw, poinformujemy Cię o nim bez zbędnej zwłoki.
 3. Politykę możemy zmienić, np. gdy dodamy funkcję lub dostawcę. O istotnych zmianach poinformujemy e-mailem co najmniej 14 dni wcześniej. Nowy sposób wykorzystania danych, który wymaga zgody, zacznie się dopiero po jej udzieleniu.
-4. Ta wersja obowiązuje od 26 grudnia 2026 r.
+4. Ta wersja obowiązuje od 27 grudnia 2026 r.

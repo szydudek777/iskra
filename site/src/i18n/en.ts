@@ -182,6 +182,9 @@ const en = {
   "companyCountry": ", Poland",
   "court": "District Court in Bielsko-Biała, 8th Commercial Division of the National Court Register",
   "capital": "Share capital: PLN 5,000",
+  "companyLink": "Full company details",
+  "companyT": "Company details",
+  "companyDesc": "Details of the company that operates Mileva: name, address, VAT ID, KRS number and share capital.",
   "metaTitle": "Mileva – an app for Tesla owners: drives, costs, battery",
   "metaDesc": "Your Tesla's whole history in one place: drives, charging, costs and battery health. In your browser, nothing to install. 14 days free.",
   "skip": "Skip to content",
@@ -189,7 +192,7 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 26 December 2026." },
+  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 27 December 2026." },
   "legalDesc": {
     "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
     "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."

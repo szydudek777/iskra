@@ -10,7 +10,9 @@ export const CONTACT_EMAIL = 'contact@mileva-app.com';
  */
 export const accessUrl = (lang: 'pl' | 'en') => PATHS[lang].access;
 /**
- * Firma prowadząca Milevę (stopka i dane strukturalne). Dane wymagane na stronie spółki z o.o. (art. 206 KSH).
+ * Firma prowadząca Milevę (stopka, podstrona „Dane spółki” i dane strukturalne).
+ * Art. 206 KSH wymaga na stronie spółki z o.o.: firmy, siedziby i adresu, sądu i numeru KRS, NIP i kapitału zakładowego.
+ * W stopce jest skrót, komplet na podstronie: nie usuwaj linku do niej. Te same dane są w src/legal/ (PL i EN).
  */
 export const COMPANY = {
   name: 'DDK Services Sp. z o.o.',

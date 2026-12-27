@@ -36,6 +36,7 @@ function links() {
 ${GUIDES.map((g) => `- [${g.title}](${abs(g.path)}): ${g.description}`).join('\n')}
 - [Terms of service](${abs(PATHS.en.terms)}) / [Regulamin](${abs(PATHS.pl.terms)})
 - [Privacy policy](${abs(PATHS.en.privacy)}) / [Polityka prywatności](${abs(PATHS.pl.privacy)})
+- [Company details](${abs(PATHS.en.company)}) / [Dane spółki](${abs(PATHS.pl.company)})
 - [Request access](${abs(PATHS.en.access)}) / [Poproś o dostęp](${abs(PATHS.pl.access)}): form for new accounts, 14 days free
 - [Web app (sign in)](${APP_URL})
 

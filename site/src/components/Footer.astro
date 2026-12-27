@@ -9,17 +9,14 @@ interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = lang === 'pl' ? pl : en;
 const hrefs = [PATHS[lang].features, PATHS[lang].terms, PATHS[lang].privacy, `mailto:${CONTACT_EMAIL}`, PATHS[lang].compare];
-const company = [
-  `${t.operator.replace('{name}', COMPANY.name)}, ${COMPANY.street}, ${COMPANY.postalCode} ${COMPANY.city}${t.companyCountry}`,
-  `${t.taxId}: ${lang === 'pl' ? '' : 'PL'}${COMPANY.taxId}, KRS: ${COMPANY.krs} (${t.court})`,
-  t.capital,
-].join('. ');
+/** Skrót danych spółki; komplet wymagany przez art. 206 KSH jest na podstronie PATHS.company. */
+const company = `${t.operator.replace('{name}', COMPANY.name)}, ${t.taxId} ${lang === 'pl' ? '' : 'PL'}${COMPANY.taxId}.`;
 ---
 <footer>
   <div class="foot-brand">
     <Logo id="lf" height={16} href={PATHS[lang].home} />
     <p class="pos">{t.pos}</p>
-    <p class="disc">{company}.</p>
+    <p class="disc">{company} <a href={PATHS[lang].company}>{t.companyLink}</a></p>
     <p class="disc">{t.disc}</p>
   </div>
   <nav class="foot-nav" aria-label={t.footNav}>

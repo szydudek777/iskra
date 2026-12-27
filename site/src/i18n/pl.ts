@@ -182,6 +182,9 @@ const pl = {
   "companyCountry": "",
   "court": "Sąd Rejonowy w Bielsku-Białej, VIII Wydział Gospodarczy KRS",
   "capital": "Kapitał zakładowy: 5000 zł",
+  "companyLink": "Pełne dane spółki",
+  "companyT": "Dane spółki",
+  "companyDesc": "Dane spółki, która prowadzi Milevę: nazwa, adres, NIP, KRS i kapitał zakładowy.",
   "metaTitle": "Mileva – aplikacja dla właścicieli aut Tesla: jazdy, koszty, bateria",
   "metaDesc": "Aplikacja z całą historią Twojej Tesli: jazdy, ładowania, koszty w złotówkach i kondycja baterii. Po polsku, w przeglądarce, bez instalowania. 14 dni za darmo.",
   "skip": "Przejdź do treści",
@@ -189,7 +192,7 @@ const pl = {
   "menu": "Menu",
   "close": "Zamknij",
   "footNav": "Stopka",
-  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 26 grudnia 2026 r." },
+  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 27 grudnia 2026 r." },
   "legalDesc": {
     "terms": "Zasady korzystania z Milevy: konto, połączenie z Teslą, opłaty, odstąpienie od umowy i reklamacje.",
     "privacy": "Jakie dane zbiera Mileva, po co, jak długo, gdzie są przechowywane i jakie masz prawa."
