@@ -21,6 +21,27 @@ import { fmt } from '../format';
 import { FuelSettingsCard, MailAlertsSection, NotificationsCard } from '../components/SettingsExtras';
 import { getLang, LangSwitch, t } from '../i18n';
 
+/** Przełącznik wersji dla firm: do czasu jej ukończenia widzi ją tylko administrator i konta, którym ją włączył. */
+function FleetSwitch({ on, onChange }: { on: boolean; onChange: () => Promise<unknown> | void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toggle = async () => {
+    setBusy(true); setError(null);
+    try { await api('/api/admin/fleet', { method: 'PUT', body: { enabled: !on } }); await onChange(); } catch (e) { setError((e as Error).message); }
+    setBusy(false);
+  };
+  return (
+    <label className="card between switch-card" style={{ marginBottom: 10 }}>
+      <div>
+        <div>{t('Flota (wersja dla firm)')}</div>
+        <p id="fleet-info" className="muted" style={{ fontSize: 13, margin: '6px 0 0' }}>{t('Włącza zakładkę „Flota” na Twoim koncie. Zwykli użytkownicy jej nie widzą. Wybranemu kontu włączysz ją w Użytkownikach.')}</p>
+        {error && <p className="error" role="alert">{error}</p>}
+      </div>
+      <input type="checkbox" role="switch" className="switch" aria-describedby="fleet-info" checked={on} disabled={busy} onChange={toggle} />
+    </label>
+  );
+}
+
 export default function Settings({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [params] = useSearchParams();
   const { vehicles, vehicle, reload: reloadVehicles } = useVehicle();
@@ -215,6 +236,7 @@ export default function Settings({ me, onLogout }: { me: Me; onLogout: () => voi
       {me.user?.isAdmin && (
         <>
           <h2>{t('Administracja')}</h2>
+          <FleetSwitch on={!!me.user.fleet} onChange={onLogout} />
           <Link to="/admin" className="card between" style={{ display: 'flex' }}>
             <div>
               <div>{t('Użytkownicy')}</div>

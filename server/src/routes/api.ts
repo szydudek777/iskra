@@ -14,7 +14,7 @@ import { configureTelemetry, telemetryReady, telemetryStatus } from '../lib/tele
 import { config } from '../config.js';
 import { paintName, refreshLook, teslaImageUrls } from '../lib/carImage.js';
 import { getVehicleDetails } from '../lib/details.js';
-import { analyzeIdle } from '../lib/idle.js';
+import { vehicleIdle } from '../lib/vehicleIdle.js';
 import { avgPricePerKwh, avgWhPerKm } from '../lib/stats.js';
 import { fuelPricer } from '../lib/fuelPrices.js';
 import { chargeEfficiency, kmFromEnergy } from '../lib/costs.js';
@@ -341,33 +341,12 @@ export async function apiRoutes(app: FastifyInstance) {
     const to = new Date(Math.min(range.to.getTime(), Date.now()));
     const from = new Date(Math.max(range.from.getTime(), to.getTime() - 400 * 86_400_000));
     const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / 86_400_000));
-    const v = (await query<{ vin: string; battery_kwh: number | null; state: Record<string, unknown> | null }>(
-      `SELECT v.vin, v.battery_kwh, s.state FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
-       WHERE v.vin = $1 LIMIT 1`, [oneVin(req, req.query.vin)])).rows[0];
-    if (!v) return reply.code(404).send({ error: 'Nie znaleziono auta' });
-    // Aktywności z marginesem, żeby znać koniec jazdy sprzed początku okna
-    const acts = (await query<{ start: Date; end: Date; soc_start: number | null; soc_end: number | null }>(
-      `SELECT started_at AS start, coalesce(ended_at, now()) AS end, start_soc AS soc_start, end_soc AS soc_end
-         FROM drives WHERE vin=$1 AND coalesce(ended_at, now()) > $2::timestamptz - interval '14 days'
-       UNION ALL
-       SELECT started_at, coalesce(ended_at, now()), start_soc, end_soc
-         FROM charges WHERE vin=$1 AND coalesce(ended_at, now()) > $2::timestamptz - interval '14 days'`,
-      [v.vin, from])).rows;
-    const events = (await query<{ ts: Date; online: boolean }>(
-      `(SELECT ts, online FROM connectivity_events WHERE vin=$1 AND ts < $2 ORDER BY ts DESC LIMIT 1)
-       UNION ALL SELECT ts, online FROM connectivity_events WHERE vin=$1 AND ts >= $2`, [v.vin, from])).rows;
-    const eff = (await query<{ wh: number | null }>(
-      `SELECT sum(energy_kwh)*1000/nullif(sum(distance_km),0) AS wh FROM drives
-       WHERE vin=$1 AND ended_at > now() - interval '90 days' AND energy_kwh > 0`, [v.vin])).rows[0]?.wh ?? null;
-    const current = v.state ? snapshot(v.state as VehicleState) : null;
-    const r = analyzeIdle({
-      activities: acts.map((a) => ({ start: a.start, end: a.end, socStart: a.soc_start, socEnd: a.soc_end })),
-      events, from, to, currentSoc: current?.soc ?? null, batteryKwh: v.battery_kwh, whPerKm: eff,
-    });
+    const r = await vehicleIdle(oneVin(req, req.query.vin), from, to);
+    if (!r) return reply.code(404).send({ error: 'Nie znaleziono auta' });
     // Dłuższy okres na wykresie miesiąc po miesiącu, jak w pozostałych raportach
     const bucket = bucketFor(range);
     const grouped = bucket === 'day' ? r.days : groupIdleByMonth(r.days);
-    return { vin: v.vin, windowDays: days, from, to: range.to, bucket, whPerKm: eff, summary: r.summary, days: grouped, periods: r.periods.slice(0, 30) };
+    return { vin: r.vin, windowDays: days, from, to: range.to, bucket, whPerKm: r.whPerKm, summary: r.summary, days: grouped, periods: r.periods.slice(0, 30) };
   });
 
   app.get<{ Querystring: { vin?: string; period?: string } }>('/api/routes', async (req) => {

@@ -12,6 +12,7 @@ import { apiRoutes } from './routes/api.js';
 import { batteryRoutes } from './routes/battery.js';
 import { chargeCurveRoutes } from './routes/chargeCurve.js';
 import { featureRoutes } from './routes/features.js';
+import { fleetRoutes } from './routes/fleet.js';
 import { superchargerRoutes } from './routes/superchargers.js';
 import { importRoutes } from './routes/imports.js';
 import { apiDocsRoute, PREFIX, publicApiRoutes, type V1Route } from './routes/publicApi.js';
@@ -89,6 +90,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     await secured.register(batteryRoutes);
     await secured.register(chargeCurveRoutes);
     await secured.register(featureRoutes);
+    await secured.register(fleetRoutes);
     await secured.register(superchargerRoutes);
     await secured.register(importRoutes);
     await secured.register(subscriptionRoutes);

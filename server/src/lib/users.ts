@@ -10,9 +10,11 @@ export interface User {
   must_change_password: boolean; totp_enabled: boolean; session_epoch: number; created_at: Date; last_login_at: Date | null;
   /** Zgoda na zapis lokalizacji aut: null = jeszcze nie zapytano */
   location_consent: boolean | null;
+  /** Wersja dla firm: panel i raport floty (włącza administrator) */
+  fleet: boolean;
 }
 
-const COLS = 'id, email, name, is_admin, disabled, must_change_password, totp_enabled, session_epoch, created_at, last_login_at, location_consent';
+const COLS = 'id, email, name, is_admin, disabled, must_change_password, totp_enabled, session_epoch, created_at, last_login_at, location_consent, fleet';
 
 /** Hasło: scrypt z losową solą, zapis „scrypt$sól$skrót”. */
 export async function hashPassword(pw: string): Promise<string> {

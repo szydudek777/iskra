@@ -10,6 +10,7 @@ import { PRICE_PLN } from '../lib/pricing.js';
 import { mailConfigured } from '../lib/mail.js';
 import { getSignup, recentSignups, setSignup } from '../lib/signup.js';
 import { extendTrial, getTrialSettings, refreshPauses, setExempt, setTrialSettings } from '../lib/trial.js';
+import { getFleetSettings, setFleetSettings } from '../lib/fleet.js';
 import { adminBillingRoutes } from './billing.js';
 import { forgetVehicles } from '../ingest.js';
 import { createUser, deleteUser, generatePassword, MIN_PASSWORD, normEmail, setPassword, validEmail } from '../lib/users.js';
@@ -30,7 +31,7 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get('/api/admin/users', async () => {
     const rows = (await query<{ api_cost_month_pln: number }>(
     `SELECT u.id, u.email, u.name, u.is_admin, u.disabled, u.must_change_password, u.totp_enabled, u.created_at, u.last_login_at,
-            u.trial_exempt, u.trial_last_day::text AS trial_last_day, u.paused, u.pause_pending, u.paid_until::text AS paid_until,
+            u.fleet, u.trial_exempt, u.trial_last_day::text AS trial_last_day, u.paused, u.pause_pending, u.paid_until::text AS paid_until,
             coalesce(u.paid_until >= (now() AT TIME ZONE 'Europe/Warsaw')::date, false) AS paid_active,
             u.trial_last_day - (now() AT TIME ZONE 'Europe/Warsaw')::date AS trial_days_left,
             EXISTS (SELECT 1 FROM tesla_accounts t WHERE t.user_id = u.id) AS tesla_connected,
@@ -73,6 +74,15 @@ export async function adminRoutes(app: FastifyInstance) {
     return signupState();
   });
 
+  // Wersja dla firm: przełącznik dla całej aplikacji
+  app.get('/api/admin/fleet', async () => getFleetSettings());
+  app.put<{ Body: { enabled?: boolean } }>('/api/admin/fleet', async (req, reply) => {
+    const { enabled } = req.body ?? {};
+    if (typeof enabled !== 'boolean') return reply.code(400).send({ error: 'Nieprawidłowe dane w zapytaniu' });
+    await setFleetSettings({ enabled });
+    return getFleetSettings();
+  });
+
   // Okres próbny: co się dzieje po 14 dniach (dla wszystkich kont) i zmiany przy pojedynczym koncie
   app.get('/api/admin/trial', async () => getTrialSettings());
   app.put<{ Body: { afterEnd?: string } }>('/api/admin/trial', async (req, reply) => {
@@ -107,16 +117,17 @@ export async function adminRoutes(app: FastifyInstance) {
     return { user, password };
   });
 
-  app.patch<{ Params: { id: string }; Body: { name?: string; isAdmin?: boolean; disabled?: boolean } }>('/api/admin/users/:id', async (req, reply) => {
+  app.patch<{ Params: { id: string }; Body: { name?: string; isAdmin?: boolean; disabled?: boolean; fleet?: boolean } }>('/api/admin/users/:id', async (req, reply) => {
     const id = Number(req.params.id);
     const b = req.body ?? {};
     // Administrator nie odbierze sobie uprawnień ani nie zablokuje sam siebie
     if (id === req.user.id && (b.isAdmin === false || b.disabled === true)) return reply.code(400).send({ error: 'Nie możesz zablokować siebie ani odebrać sobie uprawnień' });
     const r = await query(
-      `UPDATE users SET name = COALESCE($2, name), is_admin = COALESCE($3, is_admin), disabled = COALESCE($4, disabled),
+      `UPDATE users SET name = COALESCE($2, name), is_admin = COALESCE($3, is_admin), disabled = COALESCE($4, disabled), fleet = COALESCE($5, fleet),
          session_epoch = session_epoch + CASE WHEN $4 IS TRUE THEN 1 ELSE 0 END
        WHERE id=$1 RETURNING id`,
-      [id, typeof b.name === 'string' ? b.name.trim() || null : null, typeof b.isAdmin === 'boolean' ? b.isAdmin : null, typeof b.disabled === 'boolean' ? b.disabled : null]);
+      [id, typeof b.name === 'string' ? b.name.trim() || null : null, typeof b.isAdmin === 'boolean' ? b.isAdmin : null, typeof b.disabled === 'boolean' ? b.disabled : null,
+        typeof b.fleet === 'boolean' ? b.fleet : null]);
     if (!r.rowCount) return reply.code(404).send({ error: 'Nie ma takiego konta' });
     return { ok: true };
   });

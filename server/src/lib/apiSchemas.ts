@@ -422,6 +422,47 @@ export const Summary = obj({
   saved_pln: num('Oszczędność względem auta spalinowego, zł'),
 });
 
+const fleetSums = {
+  drives: { type: 'integer', description: 'Liczba zakończonych jazd' },
+  distance_km: { type: 'number', description: 'Dystans, km' },
+  energy_kwh: { type: 'number', description: 'Energia zużyta w jazdach, kWh' },
+  wh_per_km: num('Średnie zużycie, Wh/km'),
+  charges: { type: 'integer', description: 'Liczba zakończonych ładowań' },
+  charged_kwh: { type: 'number', description: 'Energia naładowana, kWh' },
+  cost_pln: { type: 'number', description: 'Koszt ładowań, zł (bez ładowań, których kosztu nie znamy)' },
+  charges_without_cost: { type: 'integer', description: 'Liczba ładowań bez kosztu, nieujętych w cost_pln' },
+  cost_per_100km_pln: num('Koszt ładowań na 100 km, zł'),
+};
+
+export const Fleet = obj({
+  days: { type: 'integer', description: 'Długość okresu w dniach (dla bieżącego okresu: do teraz)' },
+  ...rangeFields,
+  totals: obj(fleetSums, 'Suma wszystkich aut'),
+  previous: obj({
+    from: { type: 'string', format: 'date-time', description: 'Początek poprzedniego okresu (włącznie)' },
+    to: { type: 'string', format: 'date-time', description: 'Koniec poprzedniego okresu (bez tej chwili)' },
+    ...fleetSums,
+  }, 'Suma z poprzedniego okresu. Trwający okres porównujemy z taką samą częścią poprzedniego. Null, gdy okres się jeszcze nie zaczął', true),
+  vehicles: { type: 'array', description: 'Auta floty', items: obj({
+    vin: { type: 'string', description: 'VIN auta' },
+    name: str('Nazwa auta'),
+    updated_at: time('Ostatnie dane z auta (wymaga zakresu vehicles:read, inaczej null)'),
+    soc_pct: num('Poziom baterii teraz, % (wymaga zakresu vehicles:read, inaczej null)'),
+    odometer_km: num('Przebieg teraz, km (wymaga zakresu vehicles:read, inaczej null)'),
+    software_version: str('Wersja oprogramowania auta (wymaga zakresu vehicles:read, inaczej null)'),
+    capacity_kwh: num('Pojemność baterii przy 100%, kWh (wymaga zakresu vehicles:read, inaczej null)'),
+    capacity_pct: num('Pojemność baterii względem nowej, % (wymaga zakresu vehicles:read, inaczej null)'),
+    ...fleetSums,
+  }) },
+  attention: { type: 'array', description: 'Auta do sprawdzenia', items: obj({
+    vin: { type: 'string', description: 'VIN auta' },
+    code: { type: 'string', enum: ['no_data', 'tires', 'high_consumption', 'idle_loss'], description: 'no_data: brak danych od co najmniej 7 dni; tires: ostrzeżenie o ciśnieniu w oponach; high_consumption: zużycie wyższe o co najmniej 20% od pozostałych aut; idle_loss: duży ubytek baterii na postoju. no_data i tires tylko z zakresem vehicles:read' },
+    days: int('no_data: od ilu dni brak danych (null = auto nie wysłało jeszcze żadnych)'),
+    over_pct: num('high_consumption: o ile zużycie jest wyższe, %'),
+    loss_pct_per_day: num('idle_loss: ubytek baterii na postoju, % na dobę'),
+  }) },
+});
+
 export const Month = obj({
   month: { type: 'string', description: 'Miesiąc RRRR-MM (czas polski)' },
   drives: { type: 'integer', description: 'Liczba jazd' },

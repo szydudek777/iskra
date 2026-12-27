@@ -48,7 +48,9 @@ export interface Me {
   loggedIn: boolean; teslaConfigured: boolean; teslaConnected?: boolean; /** Połączone przez poprzednią aplikację Tesli */ teslaReconnect?: boolean; keyUrl?: string;
   user?: { id: number; email: string; name: string | null; isAdmin: boolean; mustChangePassword: boolean; twoFactor?: boolean;
     /** Zgoda na zapis lokalizacji: null = jeszcze nie zapytano */
-    locationConsent?: boolean | null };
+    locationConsent?: boolean | null;
+    /** Wersja dla firm: panel floty */
+    fleet?: boolean };
   /** Okres próbny; paused = nowe dane z aut się nie zapisują */
   trial?: { status: 'none' | 'waiting' | 'active' | 'ended'; lastDay: string | null; daysLeft: number | null; paused: boolean };
   /** Abonament: available = ekran abonamentu jest dostępny dla tego konta */

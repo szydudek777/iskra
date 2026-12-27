@@ -23,8 +23,13 @@ export const MIN_DRAIN_HOURS = 2;
 const SLOT_MS = 5 * 60_000;
 const H = 3_600_000;
 
+// Tworzenie formatera jest drogie, a dzień liczymy tysiące razy na raport
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
 function dayKey(ts: number, tz: string) {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ts);
+  let f = dayFormats.get(tz);
+  if (!f) dayFormats.set(tz, f = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }));
+  return f.format(ts);
 }
 
 /** Stan połączenia w chwili t: true/false albo null, gdy nie mamy jeszcze żadnego zdarzenia. */
