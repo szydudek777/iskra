@@ -7,7 +7,8 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 ### Nowe
 - Wersja dla firm: użytkownik sam włącza flotę w Ustawieniach („Zarządzam flotą”), jeśli administrator na to pozwoli. Auta, które ma już na koncie, są w niej od razu.
 - Wersja dla firm: na ekranie „Flota” wybiera się auta należące do floty. Odznaczone znikają z panelu, raportów i widoku osób z firmy, ale zostają na koncie.
-- Wersja dla firm: osobny cennik w „Abonamencie”. 1–2 auta: 29,90 zł netto za auto miesięcznie, 3–10 aut: 26,90 zł, od 11 aut: 24,90 zł. Stawka dotyczy wszystkich aut na koncie. Ekran pokazuje kwotę netto i brutto, a zamówienie wymaga danych do faktury.
+- Wersja dla firm: mapa „Gdzie stoją auta” na ekranie „Flota” i kolumna „Pozycja” z nazwą miejsca. Auto w trasie pokazujemy bez położenia. Rola „Podgląd” pozycji nie widzi, a raporty PDF i CSV nadal jej nie zawierają.
+- Wersja dla firm: osobny cennik w „Abonamencie”. 1–3 auta: 29,90 zł netto za auto miesięcznie, 4–10 aut: 26,90 zł, od 11 aut: 24,90 zł. Stawka dotyczy wszystkich aut na koncie. Ekran pokazuje kwotę netto i brutto, a zamówienie wymaga danych do faktury.
 
 ### Administrator
 - Nowy przełącznik „Użytkownicy sami włączają flotę” (Ustawienia → Administracja), domyślnie wyłączony.
@@ -17,7 +18,7 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 - Rabat z kuponu liczymy od kwoty netto, a VAT od kwoty po rabacie. Kwoty w zamówieniach pozostają brutto.
 - Regulamin opisuje na razie tylko ceny dla osób prywatnych. Warunki dla firm trzeba dopisać przed sprzedażą firmom.
 - Osoby z firmy nie mają już dostępu do listy miejsc konta (`/api/places`): żaden ich ekran jej nie używa.
-- Migracja 033 (`vehicles.in_fleet`). Bez nowych zmiennych. Publiczne API: `GET /api/v1/fleet` obejmuje tylko auta wybrane do floty; pola bez zmian.
+- Migracja 033 (`vehicles.in_fleet`). Bez nowych zmiennych. Publiczne API: `GET /api/v1/fleet` obejmuje tylko auta wybrane do floty i ma nowe pola aut: `moving` (zakres `vehicles:read`) oraz `parked_location` (zakresy `vehicles:read` i `location:read`).
 
 ## [0.61.0] - 2026-12-27
 

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { assertOwns, HttpError } from '../lib/access.js';
-import { fleetCsv, fleetReport, fleetVins, requireFleet, setInFleet, setOwnFleet } from '../lib/fleet.js';
+import { fleetCsv, fleetPositions, fleetReport, fleetVins, requireFleet, setInFleet, setOwnFleet } from '../lib/fleet.js';
 import { cancelInvite, getTeam, inviteMember, removeMember, setMemberRole } from '../lib/fleetTeam.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { renderFleetPdf } from '../lib/fleetPdf.js';
@@ -60,7 +60,11 @@ export async function fleetRoutes(app: FastifyInstance) {
     return getTeam(req.user.id);
   });
 
-  app.get<Q>('/api/fleet', report);
+  app.get<Q>('/api/fleet', async (req) => {
+    const r = await report(req);
+    // Rola „Podgląd” nie obejmuje lokalizacji
+    return { ...r, positions: req.user.fleet_role === 'viewer' ? null : await fleetPositions(req.user.id, r.vehicles.map((v) => v.vin)) };
+  });
   app.get<Q>('/api/fleet/report.csv', async (req, reply) => {
     const r = await report(req);
     return reply.type('text/csv; charset=utf-8').header('content-disposition', file(req, r, 'csv')).send(fleetCsv(r, lang(req)));

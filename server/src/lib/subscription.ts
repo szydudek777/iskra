@@ -23,7 +23,7 @@ export function listPrice(cars: number): number {
  * Cennik dla firm: cena netto za auto na miesiąc zależy od liczby aut i obowiązuje dla wszystkich aut na koncie
  * (u osób prywatnych każde kolejne auto ma swoją stawkę). VAT doliczamy raz, od sumy.
  */
-export const FLEET_TIERS = [{ from: 1, grosz: 2990 }, { from: 3, grosz: 2690 }, { from: 11, grosz: 2490 }];
+export const FLEET_TIERS = [{ from: 1, grosz: 2990 }, { from: 4, grosz: 2690 }, { from: 11, grosz: 2490 }];
 export const VAT_PCT = 23;
 export const fleetNet = (cars: number) => cars * (FLEET_TIERS.filter((x) => cars >= x.from).at(-1)?.grosz ?? 0);
 export const withVat = (net: number) => Math.round((net * (100 + VAT_PCT)) / 100);

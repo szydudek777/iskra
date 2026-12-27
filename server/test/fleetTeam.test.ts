@@ -86,6 +86,15 @@ describe.skipIf(!url)('konto firmy z rolami', () => {
     expect((await call('', '/api/login', 'POST', { email: 'szef@example.com', password: 'haslo-123-abc' })).statusCode).toBe(200);
   });
 
+  it('pozycję zaparkowanych aut widzi manager, a podgląd nie', async () => {
+    await q(`INSERT INTO vehicle_state (vin, state, online, updated_at) VALUES ('A', '{"Location":{"latitude":52,"longitude":21}}', false, now())`);
+    const fleet = async (email: string, password = 'haslo-123-abc') => (await call(cookieOf(await call('', '/api/login', 'POST', { email, password })), '/api/fleet')).json();
+    expect((await fleet('manager@example.com', 'nowe-haslo-1')).positions).toEqual([{ vin: 'A', moving: false, location: { lat: 52, lon: 21, place: null } }]);
+    const viewer = await fleet('podglad@example.com');
+    expect(viewer.vehicles).toHaveLength(1);
+    expect(viewer.positions).toBeNull();
+  });
+
   it('auto spoza floty jest dla osób z firmy niewidoczne', async () => {
     const c = await join('drugi@example.com', 'manager');
     const cars = async () => (await call(c, '/api/vehicles')).json().map((v: { vin: string }) => v.vin);

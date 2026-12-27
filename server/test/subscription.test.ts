@@ -18,9 +18,9 @@ describe('cennik', () => {
   it('19,90 zł za pierwsze auto, 18,99 zł za auta 2–5, 17,99 zł od szóstego', () => {
     expect([0, 1, 2, 5, 6, 7].map(listPrice)).toEqual([0, 1990, 3889, 9586, 11385, 13184]);
   });
-  it('firmy: 29,90 zł netto za auto do 2 aut, 26,90 zł netto za każde przy 3–10, 24,90 zł od 11', () => {
-    expect([0, 1, 2, 3, 10, 11].map(fleetNet)).toEqual([0, 2990, 5980, 8070, 26900, 27390]);
-    expect([1, 3, 10].map((n) => withVat(fleetNet(n)))).toEqual([3678, 9926, 33087]);
+  it('firmy: 29,90 zł netto za auto do 3 aut, 26,90 zł netto za każde przy 4–10, 24,90 zł od 11', () => {
+    expect([0, 1, 2, 3, 4, 10, 11].map(fleetNet)).toEqual([0, 2990, 5980, 8970, 10760, 26900, 27390]);
+    expect([1, 3, 10].map((n) => withVat(fleetNet(n)))).toEqual([3678, 11033, 33087]);
   });
   it('rabat od sumy, zaokrąglony do grosza', () => {
     expect(discounted(3889, 20)).toBe(3111);
@@ -264,7 +264,7 @@ describe.skipIf(!url)('abonament', () => {
     await db.query('UPDATE users SET fleet=true WHERE id=$1', [ala]);
     expect((await sub()).quote).toMatchObject({ amountGrosz: 3889, netGrosz: null });
     await call(admin, '/api/admin/fleet', 'PUT', { enabled: true });
-    expect(await sub()).toMatchObject({ tiers: [{ from: 1, grosz: 2990 }, { from: 3, grosz: 2690 }, { from: 11, grosz: 2490 }], quote: { netGrosz: 5980, listGrosz: 7355, amountGrosz: 7355 } });
+    expect(await sub()).toMatchObject({ tiers: [{ from: 1, grosz: 2990 }, { from: 4, grosz: 2690 }, { from: 11, grosz: 2490 }], quote: { netGrosz: 5980, listGrosz: 7355, amountGrosz: 7355 } });
     expect((await sub(cOla)).quote).toMatchObject({ amountGrosz: 1990, netGrosz: null });
     expect((await order(7355)).json().error).toBe('Podaj dane firmy do faktury');
     expect((await order(7355, cAla, { invoice: { nip: '5532588947', name: 'Firma', address: 'Ulica 1' } })).statusCode).toBe(200);

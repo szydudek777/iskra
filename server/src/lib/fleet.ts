@@ -1,5 +1,6 @@
 import { query } from '../db.js';
 import { HttpError } from './access.js';
+import { findPlace, type Place } from './geo.js';
 import type { Cell } from './xlsx.js';
 import { vehicleIdle } from './vehicleIdle.js';
 import { periodBounds, resolvePeriod, warsawToday, type Range } from './period.js';
@@ -164,6 +165,24 @@ export async function fleetReport(vins: string[], range: Range, now = new Date()
     totals: withRates(add([...cur.values()])), previous: prev && before ? { ...withRates(add([...before.values()])), ...prev } : null,
     vehicles, attention,
   };
+}
+
+export interface FleetPosition { vin: string; /** Auto jest w trasie */ moving: boolean; /** Tylko na postoju; null także bez zgody na zapis lokalizacji */ location: { lat: number; lon: number; place: string | null } | null }
+
+/** Gdzie stoją auta. W trasie położenia nie podajemy: panel floty nie śledzi jadących osób. Osobno od raportu, bo ten nie ma lokalizacji. */
+export async function fleetPositions(userId: number, vins: string[]): Promise<FleetPosition[]> {
+  const [cars, places] = await Promise.all([
+    query<{ vin: string; state: VehicleState | null; online: boolean | null; driving: boolean }>(
+      `SELECT v.vin, s.state, s.online, EXISTS (SELECT 1 FROM drives d WHERE d.vin = v.vin AND d.ended_at IS NULL) AS driving
+       FROM vehicles v LEFT JOIN vehicle_state s USING (vin) WHERE v.vin = ANY($1::text[]) ORDER BY v.created_at, v.vin`, [vins]),
+    query<Place>('SELECT * FROM places WHERE user_id=$1', [userId]),
+  ]);
+  return cars.rows.map((c) => {
+    const s = snapshot(c.state ?? {});
+    // Bez łączności ostatni bieg mógł zostać na D, choć auto dawno stoi
+    const moving = c.driving || (!!c.online && !!s.gear && s.gear !== 'P');
+    return { vin: c.vin, moving, location: moving || !s.location ? null : { ...s.location, place: findPlace(places.rows, s.location.lat, s.location.lon)?.name ?? null } };
+  });
 }
 
 // --- CSV dla księgowości ---

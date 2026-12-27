@@ -40,7 +40,7 @@ export async function fleetOwner(user: User): Promise<User | null> {
 
 /**
  * Kto pyta i o czyje auta. Zwykłe konto widzi swoje auta. Osoba z firmy na dozwolonych trasach dostaje do odczytu auta firmy należące do floty:
- * req.user to wtedy konto firmy bez uprawnień administratora, a na trasach własnego konta ona sama, bez aut.
+ * req.user to wtedy konto firmy bez uprawnień administratora, z rolą tej osoby w fleet_role, a na trasach własnego konta ona sama, bez aut.
  */
 export async function identify(req: FastifyRequest, user: User): Promise<{ user: User; vins: string[] }> {
   if (!user.fleet_owner_id) return { user, vins: await userVins(user.id) };
@@ -50,7 +50,7 @@ export async function identify(req: FastifyRequest, user: User): Promise<{ user:
   if (!read || !(PANEL.has(path) || (user.fleet_role === 'manager' && CARS.has(path)))) throw new HttpError(403, NO_ACCESS);
   const owner = await fleetOwner(user);
   if (!owner) throw new HttpError(404, 'Panel floty jest dostępny w wersji dla firm');
-  return { user: { ...owner, is_admin: false, fleet: true }, vins: await fleetVins(owner.id) };
+  return { user: { ...owner, is_admin: false, fleet: true, fleet_role: user.fleet_role }, vins: await fleetVins(owner.id) };
 }
 
 export interface TeamMember { id: number; email: string; name: string | null; role: FleetRole; disabled: boolean; created_at: Date; last_login_at: Date | null }
