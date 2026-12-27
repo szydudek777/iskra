@@ -126,7 +126,7 @@ describe.skipIf(!url)('panel floty', () => {
     expect((await call(other, '/api/me')).json().user.fleetSelf).toBeNull();
     expect((await self(true)).statusCode).toBe(404);
     expect((await call(admin, '/api/admin/fleet', 'PUT', { self_service: true })).json()).toEqual({ enabled: true, self_service: true });
-    expect((await call(other, '/api/me')).json().user).toMatchObject({ fleet: false, fleetSelf: { tiers: [{ from: 1, grosz: 2990 }, { from: 3, grosz: 2690 }] } });
+    expect((await call(other, '/api/me')).json().user).toMatchObject({ fleet: false, fleetSelf: { tiers: [{ from: 1, grosz: 2990 }, { from: 3, grosz: 2690 }, { from: 11, grosz: 2490 }] } });
     expect((await self('tak')).statusCode).toBe(400);
     expect((await self(true)).statusCode).toBe(200);
     expect((await call(other, '/api/fleet')).json().vehicles.map((v: { vin: string }) => v.vin)).toEqual(['X']);

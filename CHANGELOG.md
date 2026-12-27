@@ -7,7 +7,7 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 ### Nowe
 - Wersja dla firm: użytkownik sam włącza flotę w Ustawieniach („Zarządzam flotą”), jeśli administrator na to pozwoli. Auta, które ma już na koncie, są w niej od razu.
 - Wersja dla firm: na ekranie „Flota” wybiera się auta należące do floty. Odznaczone znikają z panelu, raportów i widoku osób z firmy, ale zostają na koncie.
-- Wersja dla firm: osobny cennik w „Abonamencie”. 1–2 auta: 29,90 zł netto za auto miesięcznie, od 3 aut: 26,90 zł netto za każde auto. Ekran pokazuje kwotę netto i brutto, a zamówienie wymaga danych do faktury.
+- Wersja dla firm: osobny cennik w „Abonamencie”. 1–2 auta: 29,90 zł netto za auto miesięcznie, 3–10 aut: 26,90 zł, od 11 aut: 24,90 zł. Stawka dotyczy wszystkich aut na koncie. Ekran pokazuje kwotę netto i brutto, a zamówienie wymaga danych do faktury.
 
 ### Administrator
 - Nowy przełącznik „Użytkownicy sami włączają flotę” (Ustawienia → Administracja), domyślnie wyłączony.
