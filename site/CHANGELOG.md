@@ -2,6 +2,18 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.15.0 (27 grudnia 2026)
+
+### Nowe
+- Podstrona „Dane spółki” (`/dane-spolki/`, EN `/en/company-details/`) z kompletem danych wymaganych na stronie spółki z o.o. (art. 206 KSH). Jest też w mapie witryny i llms.txt.
+
+### Zmiany
+- Stopka: zamiast pełnych danych sama nazwa spółki, NIP i link „Pełne dane spółki”.
+- Polityka prywatności (PL i EN), obowiązuje od 27 grudnia 2026 r.: te same pełne dane spółki co w regulaminie (doszły siedziba, sąd rejestrowy, REGON i kapitał zakładowy). Zasady przetwarzania danych bez zmian.
+
+### Poprawki
+- Regulamin miał nagłówek i tytuł „Funkcje”, a polityka prywatności „Regulamin” (PL i EN). Teraz tytuły są właściwe.
+
 ## 0.14.2 (26 grudnia 2026)
 
 ### Zmiany

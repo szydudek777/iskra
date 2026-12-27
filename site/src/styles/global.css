@@ -183,7 +183,7 @@ section { scroll-margin-top: 16px; }
 footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; align-items: flex-start; }
 .foot-brand { flex: 1 1 320px; max-width: 520px; }
 .foot-brand .pos { margin: 12px 0 0; font-size: 14px; color: var(--soft); }
-.foot-brand .disc { margin: 14px 0 0; font-size: 12.5px; line-height: 1.6; color: #8a93ba; }
+.foot-brand .disc { margin: 14px 0 0; font-size: 12.5px; line-height: 1.6; color: #8a93ba; } .foot-brand .disc a { color: var(--soft); } .foot-brand .disc a:hover { color: #fff; }
 .foot-nav { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14.5px; } .foot-nav a, .foot-nav span { padding: 6px 0; } .foot-nav span { color: #8a93ba; }
 
 /* Strony prawne i 404 */

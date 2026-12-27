@@ -4,6 +4,7 @@ Statyczna strona w [Astro](https://astro.build), osobna od aplikacji. Projekt: w
 
 - `/` po polsku, `/en/` po angielsku (przełącznik PL/EN w nagłówku).
 - `/regulamin/`, `/polityka-prywatnosci/`, `/en/terms/`, `/en/privacy/`: regulamin i polityka prywatności. Treść jest w `src/legal/`, osobno po polsku i po angielsku. Każdą zmianę wprowadź w obu językach i popraw datę obowiązywania (na końcu dokumentu i `legalDate` w `src/i18n/`).
+- `/dane-spolki/`, `/en/company-details/`: pełne dane spółki, do których prowadzi link w stopce. Dane są w `COMPANY` w `src/lib/config.ts` oraz w `court` i `capital` w `src/i18n/`; te same dane są w tekstach w `src/legal/`.
 - Fonty są w paczce strony (Fontsource), bez Google Fonts. Google Analytics (`GA_ID` w `src/lib/config.ts`) ładuje się dopiero po zgodzie: `src/components/Consent.astro` i `public/zgoda.js`. Domeny Google w CSP są w `deploy/caddy/Caddyfile` i `public/_headers`.
 
 ## Praca lokalnie

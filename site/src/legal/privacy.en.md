@@ -1,6 +1,6 @@
 ## §1. Who is responsible for your data
 
-1. The controller of personal data is DDK Services Sp. z o.o., ul. Browarna 950, 34-382 Wieprz, Poland, KRS 0001084516, tax ID (NIP) PL5532588947 (“we”), the owner of the Mileva service.
+1. The controller of personal data is DDK Services Sp. z o.o., with its registered office in Wieprz, ul. Browarna 950, 34-382 Wieprz, Poland, entered in the register of entrepreneurs of the National Court Register (KRS) under number 0001084516 (District Court in Bielsko-Biała, 8th Commercial Division of the KRS), tax ID (NIP) PL5532588947, REGON 527577467, share capital PLN 5,000 (“we”), the owner of the Mileva service.
 2. This policy covers the Mileva application and the website [mileva-app.com](https://mileva-app.com/en/).
 3. For personal data matters, write to [contact@mileva-app.com](mailto:contact@mileva-app.com) or to our postal address. We have not appointed a data protection officer.
 4. Mileva is an independent service, not affiliated with Tesla, Inc. Tesla processes your car's data under its own rules. It may use information it receives from us or from you in connection with linking your car in accordance with its [privacy notice](https://www.tesla.com/legal/privacy).
@@ -91,4 +91,4 @@ The application uses only cookies that are necessary for it to work and does not
 1. We protect data with measures including an encrypted connection, storing passwords and API keys only as hashes, encrypting Tesla Account access keys, two-step sign-in, lockout after repeated failed attempts, automatic sign-out and separation of users' data.
 2. If a personal data breach is likely to result in a high risk to your rights, we will inform you without undue delay.
 3. We may change this policy, for example when we add a feature or a provider. We will announce material changes by e-mail at least 14 days in advance. Any new use of data that requires consent will start only after you give it.
-4. This version applies from 26 December 2026.
+4. This version applies from 27 December 2026.
