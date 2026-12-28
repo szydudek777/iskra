@@ -5,6 +5,7 @@ We use these companies to run Mileva. They process personal data on our behalf a
 | **OVHcloud** | Server for the application, database, maps and backups | All data stored in Mileva: account, cars, history and, with your consent, location | Italy (Milan) |
 | **Zoho** | The contact@mileva-app.com mailbox and sending messages from the application and the website form | E-mail address and message content, e.g. a link to set a new password or a notification about the car | Data centre in the EU, remote access by technical support in India possible |
 | **Google Ireland Limited** | Google Analytics on mileva-app.com, only with your consent. The application does not use it | Website visit statistics and your browser's IP address, without account or car data | EU and USA |
+| **Anthropic Ireland, Limited** | Claude, an AI tool that helps us develop and maintain Mileva. The application itself sends nothing to it | Data from the database that may be visible during work on the server, e.g. when fixing a failure | Stored in the USA, also processed in other countries, including outside the EU |
 
 We do not load maps from an external provider. We do not sell data or use it for advertising.
 

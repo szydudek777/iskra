@@ -56,6 +56,7 @@ The application, database and backups run on a server in Milan, Italy. We serve 
 | **The bank that holds our account** (when you pay by bank transfer) | Transfer details: sender, account number, amount and reference | Separate controller; Poland |
 | **Payment operator** (once we offer BLIK or card payments) | Payment details | We will name it in this policy before we offer these payments |
 | **Google Ireland Limited** (Google Analytics on mileva-app.com, only with your consent) | The website visit statistics described in §2 and your browser's IP address, without account or car data | Processor; EU and USA |
+| **Anthropic Ireland, Limited** (Claude, an AI tool for developing and maintaining Mileva; the application itself sends nothing to it) | Data from the database that may be visible during work on the server, e.g. when fixing a failure | Processor; stored in the USA, also processed in other countries, including outside the EU |
 
 1. Until 21 December 2026 the application ran on an OVHcloud server in Singapore. A copy of the data from that day remains there solely in case of a failure after the move. We will delete it by 4 January 2027 at the latest.
 2. We may disclose data to public authorities where the law requires it, and to our legal and accounting advisers to the extent necessary.
@@ -91,4 +92,4 @@ The application uses only cookies that are necessary for it to work and does not
 1. We protect data with measures including an encrypted connection, storing passwords and API keys only as hashes, encrypting Tesla Account access keys, two-step sign-in, lockout after repeated failed attempts, automatic sign-out and separation of users' data.
 2. If a personal data breach is likely to result in a high risk to your rights, we will inform you without undue delay.
 3. We may change this policy, for example when we add a feature or a provider. We will announce material changes by e-mail at least 14 days in advance. Any new use of data that requires consent will start only after you give it.
-4. This version applies from 27 December 2026.
+4. This version applies from 28 December 2026.
