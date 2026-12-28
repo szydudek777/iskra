@@ -7,17 +7,18 @@ import { authenticate, deleteUser, deleteVehicles, markLogin, MIN_PASSWORD, norm
 import { deleteLocationHistory, setLocationConsent } from '../lib/privacy.js';
 import { exportUserData } from '../lib/export.js';
 import { removeTelemetry } from '../lib/telemetryConfig.js';
-import { dropLocation, forgetVehicles } from '../ingest.js';
+import { dropLocation, forgetVehicles, stopTracking } from '../ingest.js';
 import { mailConfigured, type MailLang } from '../lib/mail.js';
 import { ipKey, RateLimiter } from '../lib/rateLimit.js';
 import { completeLink, getSignup, readLink, recentSignups, requestReset, requestSignup, signupOpen } from '../lib/signup.js';
 import * as twoFactor from '../lib/twofactor.js';
 import { fleetSelfService, fleetSignup, fleetVisible } from '../lib/fleet.js';
 import { fleetOwner } from '../lib/fleetTeam.js';
-import { authorizeUrl, disconnectTesla, exchangeCode, giveChargingConsent, hasChargingConsent, hasChargingScope, hasTeslaAccount, needsReconnect, syncVehicles, virtualKeyUrl, WrongTeslaAccount } from '../lib/tesla.js';
+import { authorizeUrl, disconnectTesla, exchangeCode, giveChargingConsent, hasChargingConsent, hasChargingScope, hasTeslaAccount, needsReconnect, virtualKeyUrl, WrongTeslaAccount } from '../lib/tesla.js';
 import { syncSuperchargers } from '../lib/superchargers.js';
 import { FLEET_TIERS, getAccess, subscriptionVisible } from '../lib/subscription.js';
-import { getTrial, startTrial } from '../lib/trial.js';
+import { syncVehicles } from '../lib/carSale.js';
+import { getTrial } from '../lib/trial.js';
 import { query } from '../db.js';
 import { config } from '../config.js';
 import { HttpError } from '../lib/access.js';
@@ -203,7 +204,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (error) return reply.redirect(`/settings?tesla_error=${encodeURIComponent(error)}`);
     if (!code || !state || state !== req.cookies.tesla_oauth_state) return reply.code(400).send('Nieprawidłowy stan OAuth');
     reply.clearCookie('tesla_oauth_state', { path: '/auth/tesla' });
-    try { await exchangeCode(user.id, code); await startTrial(user.id); } catch (e) {
+    try { await exchangeCode(user.id, code); } catch (e) {
       if (!(e instanceof WrongTeslaAccount)) throw e;
       return reply.redirect(fromCharges ? '/charges?superchargers=account' : '/settings?tesla=account');
     }
@@ -324,6 +325,8 @@ export async function accountRoutes(app: FastifyInstance) {
     const telemetry = (await hasTeslaAccount(req.user.id)) ? await removeTelemetry(req.user.id, req.vins) : { removed: 0, failed: 0 };
     await disconnectTesla(req.user.id);
     const deleteHistory = req.query.deleteHistory === '1';
+    // Nawet gdy Tesla nie wyłączyła wysyłania, bez połączonego konta nie zapisujemy już żadnych danych tych aut
+    for (const vin of req.vins) await stopTracking(vin);
     if (deleteHistory) forgetVehicles(await deleteVehicles(req.user.id));
     return { ok: true, telemetry, deletedHistory: deleteHistory };
   });

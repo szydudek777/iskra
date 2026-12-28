@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { Pending, SkelStats, SkelTitle } from '../components/Loading';
 import { useApi } from '../hooks';
-import { useVehicle, vehicleName } from '../vehicle';
+import { realVin, useVehicle, vehicleName } from '../vehicle';
 import { fmt } from '../format';
 import Stat from '../components/Stat';
 import CarPhoto, { carLook, teslaRenders } from '../components/CarPhoto';
@@ -100,7 +100,7 @@ export default function Details() {
         </div>
         <div className="row">
           <span className="pill">{t('Dane z Tesli:')}{' '}{when(lastFetch)}</span>
-          <button className="ghost small" onClick={refresh} disabled={busy}>{busy ? t('Pobieram…') : t('Odśwież z Tesli')}</button>
+          {!vehicle?.sold_at && <button className="ghost small" onClick={refresh} disabled={busy}>{busy ? t('Pobieram…') : t('Odśwież z Tesli')}</button>}
         </div>
       </header>
       {refreshMsg && <p className="muted" style={{ fontSize: 13 }}>{refreshMsg}</p>}
@@ -109,7 +109,7 @@ export default function Details() {
         <CarPhoto look={carLook(vehicle)} renders={teslaRenders(vehicle)} />
         <div>
           <div className="chips">{facts.map((f) => <span key={f} className="pill">{f}</span>)}</div>
-          <p className="muted vin">VIN {data.vin}</p>
+          <p className="muted vin">VIN {realVin(data.vin)}</p>
         </div>
       </section>
 

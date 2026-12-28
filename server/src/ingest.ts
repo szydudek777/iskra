@@ -12,9 +12,22 @@ import { findPlace, routeKey, type Place } from './lib/geo.js';
 import { LOCATION_FIELDS, locationAllowed } from './lib/privacy.js';
 import { countSignal, flushSignals } from './lib/apiUsage.js';
 
-/** Zdarzenia na żywo dla przeglądarki (SSE): 'state' z pełnym stanem auta. */
+/** Zdarzenia na żywo dla przeglądarki (SSE): 'state' z pełnym stanem auta, 'released' z VIN-em auta, które odeszło z konta. */
 export const live = new EventEmitter();
-live.setMaxListeners(50);
+live.setMaxListeners(100);
+
+/**
+ * Podgląd na żywo aut z podanej listy; zwraca funkcję, która go zamyka. Auto, które odeszło z konta (sprzedaż),
+ * od razu znika także z otwartego podglądu, żeby poprzedni właściciel nie zobaczył danych nowego.
+ */
+export function watchLive<E extends { vin: string }>(vinList: string[], onState: (e: E) => void): () => void {
+  const mine = new Set(vinList);
+  const state = (e: E) => { if (mine.has(e.vin)) onState(e); };
+  const released = (vin: string) => { mine.delete(vin); };
+  live.on('state', state);
+  live.on('released', released);
+  return () => { live.off('state', state); live.off('released', released); };
+}
 
 interface VinCtx {
   state: VehicleState;
@@ -37,6 +50,9 @@ async function placesForVin(vin: string): Promise<Place[]> {
   return (await query<Place>('SELECT p.* FROM places p JOIN vehicles v ON v.user_id = p.user_id WHERE v.vin=$1', [vin])).rows;
 }
 
+/** Warunek SQL: auto jest nadal na koncie Tesli połączonym z Milevą (v = vehicles). */
+const COLLECTING = 'v.missing_since IS NULL AND EXISTS (SELECT 1 FROM tesla_accounts a WHERE a.user_id = v.user_id)';
+
 /** Auta bez konta w Milevie, sprawdzone niedawno: VIN -> do kiedy nie pytamy bazy ponownie. */
 const unowned = new Map<string, number>();
 const UNOWNED_RECHECK_MS = 60_000;
@@ -44,12 +60,13 @@ const UNOWNED_RECHECK_MS = 60_000;
 /**
  * Dane zapisujemy tylko dla aut przypisanych do konta (dodanych przy połączeniu konta Tesli).
  * Auto bez właściciela (np. po usunięciu konta, gdy nie udało się wyłączyć telemetrii) jest pomijane,
- * tak samo jak auta kont wstrzymanych po okresie próbnym.
+ * tak samo jak auta kont wstrzymanych po okresie próbnym, kont z odłączoną Teslą i auta, które zniknęły z konta Tesli
+ * (np. sprzedane): dane nowego właściciela nie mogą trafić do poprzedniego.
  */
 async function ownedVehicle(vin: string): Promise<boolean> {
   const until = unowned.get(vin);
   if (until && until > Date.now()) return false;
-  const r = await query('SELECT 1 FROM vehicles v JOIN users u ON u.id = v.user_id WHERE v.vin=$1 AND NOT u.paused', [vin]);
+  const r = await query(`SELECT 1 FROM vehicles v JOIN users u ON u.id = v.user_id WHERE v.vin=$1 AND NOT u.paused AND ${COLLECTING}`, [vin]);
   if (!r.rowCount) { unowned.set(vin, Date.now() + UNOWNED_RECHECK_MS); return false; }
   unowned.delete(vin);
   await query('INSERT INTO vehicle_state (vin) VALUES ($1) ON CONFLICT DO NOTHING', [vin]);
@@ -57,10 +74,10 @@ async function ownedVehicle(vin: string): Promise<boolean> {
 }
 
 /** Po usunięciu aut (konto, odłączenie Tesli z historią): zapominamy ich stan w pamięci, nic więcej się nie zapisze. */
-export function forgetVehicles(vinList: string[]) {
+export function forgetVehicles(vinList: string[], recheckMs = UNOWNED_RECHECK_MS) {
   for (const vin of vinList) {
     vins.delete(vin);
-    unowned.set(vin, Date.now() + UNOWNED_RECHECK_MS);
+    unowned.set(vin, Date.now() + recheckMs);
   }
 }
 
@@ -337,7 +354,7 @@ async function flush() {
   }
 }
 
-/** Konto wstrzymane po okresie próbnym: zamyka trwającą jazdę i ładowanie, zapisuje ostatni stan i przestaje śledzić auto. */
+/** Konto wstrzymane albo auto, którego już nie śledzimy: zamyka trwającą jazdę i ładowanie, zapisuje ostatni stan i przestaje śledzić auto. */
 async function pauseVehicle(vin: string, c: VinCtx, now: Date) {
   const s = snapshot(c.state);
   if (c.driveId !== null) await finalizeDrive(c.driveId, now, s);
@@ -348,6 +365,13 @@ async function pauseVehicle(vin: string, c: VinCtx, now: Date) {
   forgetVehicles([vin]);
 }
 
+/** Od razu przestaje zapisywać dane auta (sprzedaż, zniknięcie z konta Tesli, odłączenie Tesli). */
+export async function stopTracking(vin: string) {
+  const c = vins.get(vin);
+  if (c) await pauseVehicle(vin, c, new Date());
+  else forgetVehicles([vin]);
+}
+
 export async function tick() {
   const now = new Date();
   for (const [vin, c] of vins) for (const ev of c.detector.tick(now)) await handleEvent(vin, c, ev);
@@ -355,7 +379,7 @@ export async function tick() {
   for (const [vin, c] of vins) {
     try {
       const v = (await query<{ name: string | null; user_id: number | null; paused: boolean | null }>(
-        'SELECT v.name, v.user_id, u.paused FROM vehicles v LEFT JOIN users u ON u.id = v.user_id WHERE v.vin=$1', [vin])).rows[0];
+        `SELECT v.name, v.user_id, u.paused OR NOT (${COLLECTING}) AS paused FROM vehicles v LEFT JOIN users u ON u.id = v.user_id WHERE v.vin=$1`, [vin])).rows[0];
       // Auto usunięte albo bez właściciela: przestajemy je śledzić
       if (!v?.user_id) { forgetVehicles([vin]); continue; }
       if (v.paused) { await pauseVehicle(vin, c, now); continue; }

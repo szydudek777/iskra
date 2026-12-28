@@ -172,11 +172,11 @@ export async function refreshLooksDue() {
      JOIN tesla_accounts t ON t.user_id = v.user_id
      JOIN users u ON u.id = v.user_id AND NOT u.paused
      LEFT JOIN vehicle_state s USING (vin)
-     WHERE v.look_checked_at IS NULL
+     WHERE v.sold_at IS NULL AND v.missing_since IS NULL AND (v.look_checked_at IS NULL
         OR v.look_checked_at < now() - CASE
              WHEN v.option_codes IS NULL AND v.vehicle_config IS NULL AND s.online THEN interval '25 minutes'
              WHEN v.option_codes IS NULL AND v.vehicle_config IS NULL THEN interval '6 hours'
-             ELSE interval '30 days' END`,
+             ELSE interval '30 days' END)`,
   );
   for (const v of r.rows) {
     try { await refreshLook(v.user_id, v.vin, !!v.online); } catch (e) { console.warn('wygląd auta', v.vin, (e as Error).message); }

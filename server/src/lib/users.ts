@@ -82,6 +82,8 @@ export async function setPassword(id: number, password: string, mustChange: bool
 
 /** Tabele historii auta bez klucza obcego do vehicles: kasujemy je ręcznie razem z autem. */
 const HISTORY_TABLES = ['positions', 'battery_samples', 'connectivity_events', 'software_versions', 'notifications_log'];
+/** Tabele historii, które znikają kaskadowo z autem albo z jego ładowaniem. */
+const CASCADE_TABLES = ['vehicle_state', 'drives', 'charges', 'charge_samples', 'imports', 'supercharger_sessions', 'vehicle_details_cache'];
 
 /** Tabele statystyk kosztów (panel administratora): wiersze zostają, ale bez VIN-u. */
 const STATS_TABLES = ['telemetry_daily', 'telemetry_fields_daily'];
@@ -95,13 +97,26 @@ async function anonymizeStatsTx(client: import('pg').PoolClient, vins: string[])
 }
 
 /** Kasuje auta o podanych VIN-ach razem z całą historią i usuwa ich VIN-y ze statystyk. */
-async function purgeVinsTx(client: import('pg').PoolClient, vins: string[]) {
+export async function purgeVinsTx(client: import('pg').PoolClient, vins: string[]) {
   if (!vins.length) return;
   for (const t of HISTORY_TABLES) await client.query(`DELETE FROM ${t} WHERE vin = ANY($1::text[])`, [vins]);
   // drives, charges (z próbkami krzywej ładowania), vehicle_state i szczegóły auta znikają kaskadowo z autem
   await client.query('DELETE FROM vehicles WHERE vin = ANY($1::text[])', [vins]);
   await anonymizeStatsTx(client, vins);
 }
+
+/** Tabele z VIN-em, które przechodzą razem z autem pod nowy identyfikator (sprzedaż auta, zob. carSale.ts). */
+export const MOVED_TABLES = [...CASCADE_TABLES, ...HISTORY_TABLES, ...STATS_TABLES];
+
+/** Przenosi auto z całą historią pod inny identyfikator. Numer `to` musi być wolny. */
+export async function moveVinTx(client: import('pg').PoolClient, from: string, to: string) {
+  await client.query(`INSERT INTO vehicles SELECT (jsonb_populate_record(v, jsonb_build_object('vin', $2::text))).* FROM vehicles v WHERE vin=$1`, [from, to]);
+  for (const t of MOVED_TABLES) await client.query(`UPDATE ${t} SET vin=$2 WHERE vin=$1`, [from, to]);
+  await client.query('DELETE FROM vehicles WHERE vin=$1', [from]);
+}
+
+/** Usuwa jedno auto z całą historią. Pozostałe auta i konto zostają. */
+export const deleteVehicle = (vin: string) => inTx((c) => purgeVinsTx(c, [vin]));
 
 /** Usuwa auta użytkownika razem z całą ich historią (jazdy, ładowania, pozycje, bateria…) w ramach transakcji. */
 async function deleteVehiclesTx(client: import('pg').PoolClient, userId: number) {
@@ -110,7 +125,7 @@ async function deleteVehiclesTx(client: import('pg').PoolClient, userId: number)
   return vins;
 }
 
-async function inTx<T>(fn: (client: import('pg').PoolClient) => Promise<T>): Promise<T> {
+export async function inTx<T>(fn: (client: import('pg').PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

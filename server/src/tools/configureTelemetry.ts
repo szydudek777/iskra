@@ -12,7 +12,7 @@ export { FIELDS } from '../lib/telemetryConfig.js';
 
 const args = process.argv.slice(2);
 const rows = (await query<{ vin: string; user_id: number }>(
-  `SELECT vin, user_id FROM vehicles WHERE user_id IS NOT NULL AND (cardinality($1::text[]) = 0 OR vin = ANY($1::text[]))`, [args])).rows;
+  `SELECT vin, user_id FROM vehicles WHERE user_id IS NOT NULL AND sold_at IS NULL AND missing_since IS NULL AND (cardinality($1::text[]) = 0 OR vin = ANY($1::text[]))`, [args])).rows;
 if (!rows.length) throw new Error('Brak aut z właścicielem. Najpierw połącz konto Tesli w aplikacji.');
 const byUser = new Map<number, string[]>();
 for (const r of rows) byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r.vin]);

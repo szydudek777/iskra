@@ -5,6 +5,7 @@
  * W raporcie są wyłącznie wartości podane przez auto albo Teslę. Pojemności nowej baterii wpisanej w Ustawieniach
  * celowo tu nie ma: sprzedający mógłby ją dobrać tak, żeby utrata pojemności wyszła zerowa.
  */
+import { realVin } from './soldVin.js';
 import { query } from '../db.js';
 import { HttpError } from './access.js';
 import { batteryReport } from './batteryReport.js';
@@ -137,7 +138,7 @@ export async function buildBatteryDoc(userId: number, vin: string): Promise<Batt
     generated_at: new Date().toISOString(),
     vehicle: {
       model: id.model, year: id.year, drive_unit: id.drive_unit, battery_type: id.battery_type, battery_label: id.battery_label,
-      vin_last6: vin.slice(-6), odometer_km: c.odometerKm,
+      vin_last6: realVin(vin).slice(-6), odometer_km: c.odometerKm,
     },
     battery: {
       full_kwh: full, full_kwh_estimated: estimated && full !== null, range_at_100_km: median(recent.map((x) => x.range_at_100_km)),

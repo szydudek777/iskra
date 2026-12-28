@@ -80,6 +80,8 @@ export interface Vehicle {
   /** Adresy wizualizacji z konfiguratora Tesli, do wypróbowania po kolei (pusta lista = zdjęcie z Wikimedii) */
   /** Czy auto należy do floty (wersja dla firm) */
   in_fleet: boolean;
+  /** Sprzedane: zostaje historia, bez nowych danych */ sold_at?: string | null;
+  /** Od kiedy Tesla nie pokazuje auta na koncie (nie zapisujemy jego danych) */ missing_since?: string | null;
   tesla_images?: string[]; paint_name?: string | null; tesla_image?: boolean;
 }
 

@@ -15,6 +15,7 @@ import { query } from '../db.js';
 import { isPaused } from './pause.js';
 import { config } from '../config.js';
 import { fleet, partnerToken, SPECS_SCOPE } from './tesla.js';
+import { isSold, realVin } from './soldVin.js';
 import { decodeVin, type VinInfo } from './vin.js';
 import { batterySnapshot, cleanVersion, num, type VehicleState } from './telemetry.js';
 import type { OptionCode, VehicleConfig } from './carImage.js';
@@ -418,8 +419,8 @@ export function refreshDetails(userId: number, vin: string, opts: { force?: bool
   const running = inflight.get(job);
   if (running) return running;
   const p = (async () => {
-    // Konto wstrzymane po okresie próbnym: zostaje to, co już pobraliśmy
-    if (await isPaused(userId)) return;
+    // Konto wstrzymane po okresie próbnym i auto sprzedane: zostaje to, co już pobraliśmy
+    if (isSold(vin) || await isPaused(userId)) return;
     const rows = await cacheRows(vin);
     const state = (await query<{ state: VehicleState | null }>('SELECT state FROM vehicle_state WHERE vin=$1', [vin])).rows[0]?.state ?? {};
     const version = cleanVersion(state.Version);
@@ -551,7 +552,7 @@ export async function getVehicleDetails(userId: number, vin: string, opts: { ref
   const visitRows = await cacheRows(vin, 'visit:%');
   const ok = (s: SourceKey) => { const r = rows.get(s); return r?.data !== null && r?.data !== undefined ? r.data : null; };
 
-  const identity = decodeVin(vin);
+  const identity = decodeVin(realVin(vin));
   const odo = batterySnapshot(state).odometerKm;
   const specs = ok('specs') ? parseSpecs(ok('specs')) : null;
   const peak = (await query<{ max: number | null }>('SELECT max(nominal_full_kwh)::float8 AS max FROM battery_samples WHERE vin=$1', [vin])).rows[0];

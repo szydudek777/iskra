@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { realVin } from '../vehicle';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AccountUse from '../components/AccountUse';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -20,7 +21,7 @@ interface AdminUser {
   api_calls: number; api_calls_month: number;
   /** Szacowany koszt Fleet API w bieżącym miesiącu, w złotych */
   api_cost_month_pln: number;
-  vehicles: { vin: string; name: string | null; online: boolean | null; updated_at: string | null }[];
+  vehicles: { vin: string; name: string | null; online: boolean | null; updated_at: string | null; sold_at: string | null; missing_since: string | null }[];
   /** Okres próbny: dni do końca (ujemne po końcu, null = nie ruszył); paused = nowe dane się nie zapisują */
   /** Abonament: ostatni opłacony dzień */
   paid_until: string | null; paid_active: boolean;
@@ -289,7 +290,7 @@ function Accounts({ myId }: { myId: number }) {
                 {u.tesla_business && <div className="muted" style={{ fontSize: 13 }}>{t('konto firmowe')}</div>}
                 {u.tesla_business && u.tesla_business_failed_at && <div className="error" style={{ fontSize: 13 }}>{t('potrzebny nowy kod zgody')}</div>}</td>
               <td data-label={t('Auta')}>{u.vehicles.length ? u.vehicles.map((v) => (
-                <div key={v.vin} style={{ fontSize: 13 }}>{v.name ?? v.vin} <span className={v.online ? 'pill on' : 'muted'} style={v.online ? { padding: '0 6px' } : undefined}>{v.online ? 'online' : v.updated_at ? t('dane {d}', { d: fmtDate(v.updated_at) }) : t('brak danych')}</span></div>
+                <div key={v.vin} style={{ fontSize: 13 }}>{v.name ?? realVin(v.vin)}{v.sold_at ? ` (${t('sprzedane')})` : v.missing_since ? ` (${t('nie ma na koncie Tesli')})` : ''} <span className={v.online ? 'pill on' : 'muted'} style={v.online ? { padding: '0 6px' } : undefined}>{v.online ? 'online' : v.updated_at ? t('dane {d}', { d: fmtDate(v.updated_at) }) : t('brak danych')}</span></div>
               )) : <span className="muted">—</span>}</td>
               <td data-label={t('Zapytania API')} title={t('Zapytania do Fleet API Tesli wygenerowane przez tego użytkownika')}>
                 <b>{fmt(u.api_calls)}</b>
