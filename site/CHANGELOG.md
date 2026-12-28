@@ -2,11 +2,11 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
-## 0.17.2 (28 grudnia 2026)
+## 0.17.2 (29 grudnia 2026)
 
 ### Zmiany
 - Strona znów informuje, że dane są na serwerze w Unii Europejskiej (Włochy): na stronie głównej, w pytaniach, na stronie porównania i w llms.txt. Od 21 grudnia aplikacja i baza działają we Włoszech, a stary serwer w Singapurze jest wyczyszczony.
-- Polityka prywatności: zamiast zapowiedzi usunięcia kopii z Singapuru jest data jej usunięcia (28 grudnia 2026).
+- Polityka prywatności: zamiast zapowiedzi usunięcia kopii z Singapuru jest data jej usunięcia (29 grudnia 2026, gdy znika też automatyczna kopia OVH).
 
 ## 0.17.0 (27 grudnia 2026)
 

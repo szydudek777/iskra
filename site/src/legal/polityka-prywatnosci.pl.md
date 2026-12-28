@@ -57,7 +57,7 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 | **Operator płatności** (gdy udostępnimy płatności BLIK lub kartą) | Dane do płatności | Podamy jego nazwę w tej Polityce, zanim udostępnimy te płatności |
 | **Google Ireland Limited** (Google Analytics na mileva-app.com, tylko za Twoją zgodą) | Statystyki odwiedzin strony opisane w §2 i adres IP Twojej przeglądarki, bez danych konta i auta | Podmiot przetwarzający; UE i USA |
 
-1. Do 21 grudnia 2026 r. aplikacja działała na serwerze OVHcloud w Singapurze. Kopię danych, która tam została, usunęliśmy 28 grudnia 2026 r.
+1. Do 21 grudnia 2026 r. aplikacja działała na serwerze OVHcloud w Singapurze. Kopię danych, która tam została, usunęliśmy 29 grudnia 2026 r.
 2. Dane możemy przekazać organom państwowym, gdy wymaga tego prawo, oraz naszym doradcom prawnym i księgowym w niezbędnym zakresie.
 3. Gdy dane trafiają poza Europejski Obszar Gospodarczy, podstawą jest decyzja Komisji Europejskiej o odpowiednim poziomie ochrony (np. firmy z USA w programie Data Privacy Framework) albo standardowe klauzule umowne. Napisz do nas, jeśli chcesz dostać informacje o tych zabezpieczeniach.
 4. Kursy walut i ceny paliw nasz serwer pobiera bez żadnych danych o Tobie.
@@ -91,4 +91,4 @@ Aplikacja używa tylko plików niezbędnych do działania i nie ma w niej Google
 1. Dane chronimy m.in. przez szyfrowane połączenie, przechowywanie haseł i kluczy API tylko jako skrótów, szyfrowanie kluczy dostępu do Konta Tesla, logowanie dwuetapowe, blokadę po wielu nieudanych próbach, automatyczne wylogowanie oraz oddzielenie danych użytkowników.
 2. Jeżeli naruszenie ochrony danych może powodować wysokie ryzyko dla Twoich praw, poinformujemy Cię o nim bez zbędnej zwłoki.
 3. Politykę możemy zmienić, np. gdy dodamy funkcję lub dostawcę. O istotnych zmianach poinformujemy e-mailem co najmniej 14 dni wcześniej. Nowy sposób wykorzystania danych, który wymaga zgody, zacznie się dopiero po jej udzieleniu.
-4. Ta wersja obowiązuje od 28 grudnia 2026 r.
+4. Ta wersja obowiązuje od 29 grudnia 2026 r.
