@@ -2,9 +2,9 @@ Z tych firm korzystamy, żeby prowadzić Milevę. Przetwarzają dane osobowe w n
 
 | Firma | Do czego jej używamy | Jakie dane | Gdzie |
 | --- | --- | --- | --- |
-| **[OVHcloud](https://www.ovhcloud.com/pl/personal-data-protection/)** | Serwer aplikacji, bazy danych, map i kopii zapasowych | Wszystkie dane zapisane w Milevie: konto, auta, historia, a za Twoją zgodą także lokalizacja | Włochy (Mediolan) |
-| **[Zoho](https://www.zoho.com/privacy.html)** | Skrzynka contact@mileva-app.com oraz wysyłka wiadomości z aplikacji i formularza na stronie | Adres e-mail i treść wiadomości, np. link do nowego hasła lub powiadomienie o aucie | Centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
-| **[Google Ireland Limited](https://policies.google.com/privacy)** | Google Analytics na stronie mileva-app.com, tylko za Twoją zgodą. W aplikacji go nie ma | Statystyki odwiedzin strony i adres IP przeglądarki, bez danych konta i auta | UE i USA |
+| **OVHcloud** | Serwer aplikacji, bazy danych, map i kopii zapasowych | Wszystkie dane zapisane w Milevie: konto, auta, historia, a za Twoją zgodą także lokalizacja | Włochy (Mediolan) |
+| **Zoho** | Skrzynka contact@mileva-app.com oraz wysyłka wiadomości z aplikacji i formularza na stronie | Adres e-mail i treść wiadomości, np. link do nowego hasła lub powiadomienie o aucie | Centrum danych w UE, możliwy zdalny dostęp pomocy technicznej z Indii |
+| **Google Ireland Limited** | Google Analytics na stronie mileva-app.com, tylko za Twoją zgodą. W aplikacji go nie ma | Statystyki odwiedzin strony i adres IP przeglądarki, bez danych konta i auta | UE i USA |
 
 Map nie pobieramy od zewnętrznego dostawcy. Danych nie sprzedajemy i nie używamy do reklam.
 

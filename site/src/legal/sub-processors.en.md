@@ -2,9 +2,9 @@ We use these companies to run Mileva. They process personal data on our behalf a
 
 | Company | What we use it for | What data | Where |
 | --- | --- | --- | --- |
-| **[OVHcloud](https://www.ovhcloud.com/en/personal-data-protection/)** | Server for the application, database, maps and backups | All data stored in Mileva: account, cars, history and, with your consent, location | Italy (Milan) |
-| **[Zoho](https://www.zoho.com/privacy.html)** | The contact@mileva-app.com mailbox and sending messages from the application and the website form | E-mail address and message content, e.g. a link to set a new password or a notification about the car | Data centre in the EU, remote access by technical support in India possible |
-| **[Google Ireland Limited](https://policies.google.com/privacy)** | Google Analytics on mileva-app.com, only with your consent. The application does not use it | Website visit statistics and your browser's IP address, without account or car data | EU and USA |
+| **OVHcloud** | Server for the application, database, maps and backups | All data stored in Mileva: account, cars, history and, with your consent, location | Italy (Milan) |
+| **Zoho** | The contact@mileva-app.com mailbox and sending messages from the application and the website form | E-mail address and message content, e.g. a link to set a new password or a notification about the car | Data centre in the EU, remote access by technical support in India possible |
+| **Google Ireland Limited** | Google Analytics on mileva-app.com, only with your consent. The application does not use it | Website visit statistics and your browser's IP address, without account or car data | EU and USA |
 
 We do not load maps from an external provider. We do not sell data or use it for advertising.
 
