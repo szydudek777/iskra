@@ -16,7 +16,7 @@ export class HttpError extends Error {
 }
 
 export async function userVins(userId: number): Promise<string[]> {
-  return (await query<{ vin: string }>('SELECT vin FROM vehicles WHERE user_id=$1 ORDER BY created_at', [userId])).rows.map((r) => r.vin);
+  return (await query<{ vin: string }>('SELECT vin FROM vehicles WHERE user_id=$1 ORDER BY sold_at IS NOT NULL, created_at', [userId])).rows.map((r) => r.vin);
 }
 
 /**

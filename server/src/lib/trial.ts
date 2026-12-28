@@ -82,12 +82,12 @@ export async function applyPauses(): Promise<void> {
           if (u.paused) {
             // Po wznowieniu włączymy telemetrię tylko tam, skąd dane rzeczywiście przychodziły
             const active = (await query<{ vin: string }>(
-              `SELECT vin FROM vehicles JOIN vehicle_state s USING (vin) WHERE user_id=$1 AND s.state ? '_updatedAt'`, [u.id])).rows.map((r) => r.vin);
+              `SELECT vin FROM vehicles JOIN vehicle_state s USING (vin) WHERE user_id=$1 AND sold_at IS NULL AND missing_since IS NULL AND s.state ? '_updatedAt'`, [u.id])).rows.map((r) => r.vin);
             await query('UPDATE users SET paused_vins=$2 WHERE id=$1', [u.id, active]);
             await query('UPDATE vehicle_state s SET online=false FROM vehicles v WHERE v.vin = s.vin AND v.user_id=$1', [u.id]);
             done = (await removeTelemetry(u.id, await userVins(u.id))).failed === 0;
           } else {
-            const own = await userVins(u.id);
+            const own = (await query<{ vin: string }>('SELECT vin FROM vehicles WHERE user_id=$1 AND sold_at IS NULL AND missing_since IS NULL', [u.id])).rows.map((r) => r.vin);
             const back = u.paused_vins.filter((v) => own.includes(v));
             if (back.length) await configureTelemetry(u.id, back);
           }

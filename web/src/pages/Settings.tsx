@@ -5,10 +5,11 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { USER_RELEASES } from '../changelog';
 import { APP_VERSION } from '../version';
 import CarPhoto, { PHOTOS, autoLook, carLook, teslaRenders } from '../components/CarPhoto';
-import { api, type Me, type Place } from '../api';
+import { api, type Me, type Place, type Vehicle } from '../api';
 import FleetSelf from '../components/FleetSelf';
 import { roleLabel } from '../components/FleetTeam';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { SaleNotice, SoldCars, SoldDialog } from '../components/CarSale';
 import VehicleSetup from '../components/VehicleSetup';
 import GuideVideo from '../components/GuideVideo';
 import { TourButton, useTour } from '../components/Tour';
@@ -150,6 +151,8 @@ function OwnerSettings({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [removing, setRemoving] = useState<Place | null>(null);
   const [unlinking, setUnlinking] = useState(false);
   const [wipe, setWipe] = useState(false);
+  const [selling, setSelling] = useState<Vehicle | null>(null);
+  const mine = vehicles?.filter((v) => !v.sold_at);
 
   const sync = async () => {
     try {
@@ -224,6 +227,8 @@ function OwnerSettings({ me, onLogout }: { me: Me; onLogout: () => void }) {
         </ConfirmDialog>
       )}
 
+      {selling && <SoldDialog vehicle={selling} onClose={() => setSelling(null)} onDone={(m) => { setMsg(m); reloadVehicles(); }} />}
+
       <LanguageCard />
 
       <h2>{t('Pomoc na start')}</h2>
@@ -255,12 +260,13 @@ function OwnerSettings({ me, onLogout }: { me: Me; onLogout: () => void }) {
       </div>
 
       <h2>{t('Auta')}</h2>
+      <SaleNotice inSettings />
       <div className="card">
         <table className="cards" data-tour="cars"><thead><tr><th>{t('Nazwa')}</th><th>VIN</th><th>{t('Pojemność nowej baterii (kWh)')}</th><th>{t('Wygląd')}</th></tr></thead><tbody>
-          {vehicles?.map((v) => (
+          {mine?.map((v) => (
             <tr key={v.vin}>
               <td data-label={t('Nazwa')}><input style={{ maxWidth: 220 }} defaultValue={v.name ?? ''} placeholder={t('np. Model 3')} onBlur={(e) => saveName(v.vin, e.target.value)} /></td>
-              <td data-label="VIN" className="muted">{v.vin}</td>
+              <td data-label="VIN"><div className="muted">{v.vin}</div><button type="button" className="ghost small" style={{ marginTop: 6 }} onClick={() => setSelling(v)}>{t('Sprzedałem auto')}</button></td>
               <td data-label={t('Pojemność (kWh)')}><input style={{ maxWidth: 120 }} inputMode="decimal" defaultValue={v.battery_kwh ?? ''} placeholder={t('np. 75')} onBlur={(e) => saveBattery(v.vin, e.target.value)} /></td>
               <td data-label={t('Wygląd')}>
                 <div className="paint-pick">
@@ -278,7 +284,7 @@ function OwnerSettings({ me, onLogout }: { me: Me; onLogout: () => void }) {
           ))}
         </tbody></table>
         <h3 style={{ marginTop: 18 }}>{t('Klucz i telemetria')}</h3>
-        {vehicles?.map((v) => (
+        {mine?.map((v) => (
           <div key={v.vin} className="row" style={{ alignItems: 'flex-start', padding: '8px 0', borderTop: '1px solid var(--glass-line)' }}>
             <div style={{ minWidth: 160 }}><b>{v.name ?? v.vin}</b><div className="muted" style={{ fontSize: 12 }}>{v.vin}</div></div>
             <VehicleSetup vin={v.vin} keyUrl={me.keyUrl ?? ''} />
@@ -287,6 +293,8 @@ function OwnerSettings({ me, onLogout }: { me: Me; onLogout: () => void }) {
         <p className="muted" style={{ fontSize: 13 }}>{t('Nowe auto: najpierw na telefonie z aplikacją Tesla otwórz „Dodaj klucz” i zatwierdź klucz Milevy w aucie, potem kliknij „Włącz telemetrię”.')}</p>
         <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność nowej baterii służy do liczenia degradacji i szacowania zużycia, gdy auto nie raportuje energii w kWh.')}</p>
       </div>
+
+      <SoldCars onMessage={setMsg} />
 
       {me.user?.fleetSelf && <FleetSelf me={me} onChange={onLogout} />}
 

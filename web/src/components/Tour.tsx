@@ -73,7 +73,7 @@ export function TourProvider({ me, children }: { me: Me; children: ReactNode }) 
 function useSteps(me: Me, facts: Record<string, boolean>): Step[] {
   const { vehicles } = useVehicle();
   const { pathname } = useLocation();
-  const cars = vehicles ?? [];
+  const cars = (vehicles ?? []).filter((v) => !v.sold_at);
   const has = cars.length > 0;
   const all = (fact: Fact) => has && cars.every((v) => facts[`${fact}:${v.vin}`]);
   const connected = !!me.teslaConnected;

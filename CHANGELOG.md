@@ -2,6 +2,29 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.65.0] - 2026-12-28
+
+### Nowe
+- „Sprzedałem auto” przy aucie w Ustawieniach: auto przestaje wysyłać dane, znika z ceny abonamentu i zwalnia się dla nowego właściciela. Historia zostaje u sprzedającego (albo znika, jeśli tak wybierze), a pomyłkę można cofnąć, dopóki Tesla pokazuje auto na koncie.
+- Raz na dobę Mileva sprawdza, czy auto jest jeszcze na koncie Tesli. Gdy zabraknie go w dwóch kolejnych sprawdzeniach (drugie po ok. godzinie), przestaje zapisywać jego dane, pokazuje to na Panelu i w Ustawieniach i pisze maila do właściciela. Gdy auto wróci, włącza dane ponownie.
+- Nowy właściciel dodaje auto w Milevie z pustą historią. Auto przechodzi do niego tylko wtedy, gdy Tesla nie pokazuje go już u poprzedniego użytkownika; gdy nie da się tego sprawdzić (konto odłączone albo cofnięty dostęp), musi być właścicielem auta w Tesli, a nie osobą z udostępnionym dostępem.
+- Pojedyncze auto można usunąć z historią bez ruszania pozostałych.
+
+### Poprawki
+- Po „Odłącz” Mileva nie zapisuje już żadnych danych aut, także wtedy, gdy Tesla nie wyłączyła ich wysyłania. Wcześniej mogły dalej spływać do historii.
+- Okres próbny rusza dopiero, gdy na koncie jest choć jedno auto. Wcześniej ruszał też wtedy, gdy auto było zajęte przez inne konto.
+- Lista aut z Tesli obejmuje więcej niż 100 aut.
+
+### Administrator
+- Wyłączanie telemetrii: gdy token użytkownika już nie wystarcza (np. po sprzedaży auta), Mileva robi to tokenem partnera.
+- Lista użytkowników pokazuje przy autach „sprzedane” i „nie ma na koncie Tesli”.
+- Sprawdzanie aut to jedno płatne zapytanie do Tesli na konto dziennie (ok. 0,002 USD).
+
+### Uwagi
+- Publiczne API: nowe pola `sold_at` i `missing_since` w `/api/v1/vehicles` i `/api/v1/vehicles/{vin}`. Sprzedane auto ma `vin` w postaci `VIN~xxxxxx`. Nowych tras nie ma.
+- Migracja 036 (kolumny w `vehicles` i `tesla_accounts`). Bez nowych zmiennych.
+- Pierwsze sprawdzenie aut rusza ok. minuty po starcie. Konto połączone z innym kontem Tesli niż to, na którym są auta, po ok. godzinie przestanie zapisywać ich dane, a właściciel dostanie maila.
+
 ## [0.64.0] - 2026-12-28
 
 ### Administrator

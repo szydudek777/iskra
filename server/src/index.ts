@@ -16,6 +16,7 @@ import { startSuperchargerSync } from './lib/superchargers.js';
 import { pruneApiCalls } from './lib/apiUsage.js';
 import { pruneLinks } from './lib/signup.js';
 import { pruneOrders, sendPaidMails } from './lib/orders.js';
+import { checkOwnership, sendSaleMails } from './lib/carSale.js';
 import { startTrialJobs } from './lib/trial.js';
 
 const app = await buildApp();
@@ -45,7 +46,10 @@ const stopIngest = startIngest();
 const stopLooks = startLookRefresh();
 const stopFuel = startFuelPriceRefresh();
 const stopSuperchargers = startSuperchargerSync();
-const stopTrial = startTrialJobs(async () => { await sendPaidMails(); await pruneOrders(); });
+const stopTrial = startTrialJobs(async () => {
+  await checkOwnership().then(() => sendSaleMails()).catch((e) => console.error('sprawdzanie aut na kontach Tesli', e));
+  await sendPaidMails(); await pruneOrders();
+});
 // Statystyki zapytań do Tesli trzymamy ok. 13 miesięcy
 // Raz na dobę: stare statystyki oraz dane aut bez właściciela (nic nie zostaje po usuniętym koncie)
 const prune = () => {

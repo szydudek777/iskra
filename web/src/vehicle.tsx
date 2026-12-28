@@ -79,9 +79,12 @@ export function useVinPath(path: string): string | null {
 
 const text = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
 
+/** Numer VIN do pokazania; sprzedane auto ma w identyfikatorze dopisek po „~”. */
+export const realVin = (vin: string) => vin.split('~')[0];
+
 /** Nazwa auta: wpisana w Iskrze, potem nazwa z auta, potem model z VIN; pusty tekst traktujemy jak brak. */
 export const vehicleName = (v: Vehicle | null | undefined) => {
   if (!v) return '';
   const model = ({ '3': 'Model 3', Y: 'Model Y', S: 'Model S', X: 'Model X' } as Record<string, string>)[v.vin.charAt(3)];
-  return text(v.name) ?? text(v.state?.VehicleName) ?? model ?? v.vin;
+  return text(v.name) ?? text(v.state?.VehicleName) ?? model ?? realVin(v.vin);
 };

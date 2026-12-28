@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import { query } from '../db.js';
-import { live } from '../ingest.js';
+import { watchLive } from '../ingest.js';
 import { HttpError, userVins } from '../lib/access.js';
 import { authenticateKey, bearer, type Scope } from '../lib/apiKeys.js';
 import * as S from '../lib/apiSchemas.js';
@@ -226,17 +226,17 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
 
   // --- Auta ---
   const vehicleRows = async (vins: string[]) => (await query(
-    `SELECT v.vin, v.name, v.model, v.battery_kwh, v.created_at, v.option_codes, v.vehicle_config, s.state, s.online, s.updated_at
-     FROM vehicles v LEFT JOIN vehicle_state s USING (vin) WHERE v.vin = ANY($1::text[]) ORDER BY v.created_at`, [vins])).rows;
+    `SELECT v.vin, v.name, v.model, v.battery_kwh, v.created_at, v.sold_at, v.missing_since, v.option_codes, v.vehicle_config, s.state, s.online, s.updated_at
+     FROM vehicles v LEFT JOIN vehicle_state s USING (vin) WHERE v.vin = ANY($1::text[]) ORDER BY v.sold_at IS NOT NULL, v.created_at`, [vins])).rows;
   const vehicle = (row: Record<string, any>, withLocation: boolean) => ({
     vin: row.vin, name: row.name, model: row.model, battery_capacity_kwh: n(row.battery_kwh),
     paint: paintName({ option_codes: row.option_codes, vehicle_config: row.vehicle_config }),
-    created_at: row.created_at, state: vehicleState(row, withLocation),
+    created_at: row.created_at, sold_at: row.sold_at, missing_since: row.missing_since, state: vehicleState(row, withLocation),
   });
 
   app.get(`/vehicles`, {
     config: { scope: 'vehicles:read' },
-    schema: { summary: 'Lista aut', tags: ['Auta'], description: 'Wszystkie auta na koncie z bieżącym stanem.', response: res(S.list(S.Vehicle, 'Auta')) },
+    schema: { summary: 'Lista aut', tags: ['Auta'], description: 'Wszystkie auta na koncie z bieżącym stanem. Sprzedane auta (pole sold_at) są na końcu, a ich state to ostatni zapisany stan.', response: res(S.list(S.Vehicle, 'Auta')) },
   }, async (req) => ({ data: (await vehicleRows(req.vins)).map((r) => vehicle(r, hasLoc(req))) }));
 
   app.get<{ Params: { vin: string } }>(`/vehicles/:vin`, {
@@ -296,7 +296,7 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       produces: ['text/event-stream'],
     },
   }, async (req, reply) => {
-    const mine = new Set(ownVin(req, req.query.vin));
+    const vins = ownVin(req, req.query.vin);
     const keyId = req.apiKey!.id;
     if ((streams.get(keyId) ?? 0) >= LIMITS.streams) return fail(reply, 429, 'rate_limited', `Najwyżej ${LIMITS.streams} równoczesne strumienie na klucz`);
     streams.set(keyId, (streams.get(keyId) ?? 0) + 1);
@@ -306,17 +306,15 @@ export async function publicApiRoutes(app: FastifyInstance, opts: { routes: V1Ro
       'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'x-accel-buffering': 'no',
       'access-control-allow-origin': '*',
     });
-    const onState = (e: { vin: string; state: VehicleState }) => {
-      if (!mine.has(e.vin)) return;
+    const stop = watchLive(vins, (e: { vin: string; state: VehicleState }) => {
       reply.raw.write(`event: state\ndata: ${JSON.stringify({ vin: e.vin, ...vehicleState({ state: e.state, online: true, updated_at: new Date() }, withLoc) })}\n\n`);
-    };
-    live.on('state', onState);
+    });
     // Przy każdym pingu sprawdzamy klucz jeszcze raz: unieważniony albo wygasły zamyka też otwarty strumień
     const ping = setInterval(() => {
       stillValid(req).then((ok) => { if (ok) reply.raw.write(': ping\n\n'); else reply.raw.end(); }).catch((e) => req.log.warn(e));
     }, 25_000);
     req.raw.on('close', () => {
-      live.off('state', onState);
+      stop();
       clearInterval(ping);
       const left = (streams.get(keyId) ?? 1) - 1;
       if (left > 0) streams.set(keyId, left); else streams.delete(keyId);

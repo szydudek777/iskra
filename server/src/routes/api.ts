@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
-import { live } from '../ingest.js';
+import { watchLive } from '../ingest.js';
 import { downsample, findPlace, type Place } from '../lib/geo.js';
 import { assertOwns, HttpError, oneVin, scope } from '../lib/access.js';
 import { RateLimiter } from '../lib/rateLimit.js';
@@ -9,7 +9,9 @@ import { currentUser } from '../lib/session.js';
 const placesList = async (userId: number) => (await query<Place>('SELECT * FROM places WHERE user_id=$1', [userId])).rows;
 import { segmentProfile, type PositionPoint } from '../lib/analysis.js';
 import { snapshot, type VehicleState } from '../lib/telemetry.js';
-import { keyStatus, syncVehicles, virtualKeyUrl } from '../lib/tesla.js';
+import { markSold, syncVehicles, undoSold } from '../lib/carSale.js';
+import { assertNotSold, realVin } from '../lib/soldVin.js';
+import { keyStatus, virtualKeyUrl } from '../lib/tesla.js';
 import { configureTelemetry, telemetryReady, telemetryStatus } from '../lib/telemetryConfig.js';
 import { config } from '../config.js';
 import { paintName, refreshLook, teslaImageUrls } from '../lib/carImage.js';
@@ -42,13 +44,13 @@ export async function apiRoutes(app: FastifyInstance) {
   app.get('/api/vehicles', async (req) => {
     const r = await query(
       `SELECT v.*, s.state, s.online, s.updated_at FROM vehicles v LEFT JOIN vehicle_state s USING (vin)
-       WHERE v.vin = ANY($1::text[]) ORDER BY v.created_at`, [req.vins],
+       WHERE v.vin = ANY($1::text[]) ORDER BY v.sold_at IS NOT NULL, v.created_at`, [req.vins],
     );
     return r.rows.map(({ option_codes, vehicle_config, ...row }) => ({
       ...row,
       summary: snapshot(row.state ?? {}),
       // Wizualizacja z konfiguratora Tesli: adresy do wypróbowania po kolei (pusta lista = zdjęcie)
-      tesla_images: teslaImageUrls({ vin: row.vin, option_codes, vehicle_config }),
+      tesla_images: teslaImageUrls({ vin: realVin(row.vin), option_codes, vehicle_config }),
       paint_name: paintName({ option_codes, vehicle_config }),
     }));
   });
@@ -57,13 +59,26 @@ export async function apiRoutes(app: FastifyInstance) {
     teslaLimit(req.user.id);
     const vehicles = await syncVehicles(req.user.id);
     // Wygląd nowych aut pobieramy w tle, żeby nie wydłużać odświeżania listy
-    for (const v of vehicles) if (!v.taken) refreshLook(req.user.id, v.vin).catch((e) => console.warn('wygląd auta', v.vin, e.message));
+    for (const v of vehicles) if (!v.taken && !v.sold) refreshLook(req.user.id, v.vin).catch((e) => console.warn('wygląd auta', v.vin, e.message));
     return { vehicles };
+  });
+
+  // „Sprzedałem auto”: koniec zapisu danych, VIN wolny dla nowego właściciela, historia zostaje (albo znika przy deleteHistory)
+  app.post<{ Params: { vin: string }; Body: { deleteHistory?: boolean } }>('/api/vehicles/:vin/sold', async (req) => {
+    assertOwns(req, req.params.vin);
+    teslaLimit(req.user.id);
+    return markSold(req.user.id, req.params.vin, req.body?.deleteHistory === true);
+  });
+  app.delete<{ Params: { vin: string } }>('/api/vehicles/:vin/sold', async (req) => {
+    assertOwns(req, req.params.vin);
+    teslaLimit(req.user.id);
+    return undoSold(req.user.id, req.params.vin);
   });
 
   // Ponowne pobranie koloru, felg i wersji auta z Tesli (przycisk w Ustawieniach)
   app.post<{ Params: { vin: string } }>('/api/vehicles/:vin/look', async (req) => {
     assertOwns(req, req.params.vin);
+    assertNotSold(req.params.vin);
     teslaLimit(req.user.id);
     const online = (await query<{ online: boolean | null }>('SELECT online FROM vehicle_state WHERE vin=$1', [req.params.vin])).rows[0]?.online;
     return refreshLook(req.user.id, req.params.vin, !!online);
@@ -80,6 +95,7 @@ export async function apiRoutes(app: FastifyInstance) {
   app.get<{ Params: { vin: string } }>('/api/vehicles/:vin/setup', async (req) => {
     const vin = req.params.vin;
     assertOwns(req, vin);
+    assertNotSold(vin);
     teslaLimit(req.user.id);
     const [keys, telemetry] = await Promise.all([
       keyStatus(req.user.id, [vin]).catch(() => ({} as Record<string, boolean | null>)),
@@ -97,6 +113,7 @@ export async function apiRoutes(app: FastifyInstance) {
   });
   app.post<{ Params: { vin: string } }>('/api/vehicles/:vin/telemetry', async (req) => {
     assertOwns(req, req.params.vin);
+    assertNotSold(req.params.vin);
     teslaLimit(req.user.id);
     const r = await configureTelemetry(req.user.id, [req.params.vin]);
     const skipped = r.response?.skipped_vehicles ?? {};
@@ -122,14 +139,12 @@ export async function apiRoutes(app: FastifyInstance) {
     reply.raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'x-accel-buffering': 'no' });
     const send = (data: unknown) => reply.raw.write(`data: ${JSON.stringify(data)}\n\n`);
     // Tylko auta zalogowanego użytkownika
-    const mine = new Set(req.vins);
-    const onState = (e: { vin: string; state: Record<string, unknown> }) => { if (mine.has(e.vin)) send({ ...e, summary: snapshot(e.state) }); };
-    live.on('state', onState);
+    const stop = watchLive(req.vins, (e: { vin: string; state: Record<string, unknown> }) => send({ ...e, summary: snapshot(e.state) }));
     // Przy każdym pingu sprawdzamy sesję jeszcze raz: wylogowanie, zmiana hasła i blokada konta zamykają też otwarty podgląd
     const ping = setInterval(() => {
       currentUser(req).then((u) => { if (u) reply.raw.write(': ping\n\n'); else reply.raw.end(); }).catch((e) => req.log.warn(e));
     }, 25_000);
-    req.raw.on('close', () => { live.off('state', onState); clearInterval(ping); });
+    req.raw.on('close', () => { stop(); clearInterval(ping); });
   });
 
   app.get<{ Querystring: { vin?: string; limit?: string; before?: string; route_key?: string; min_km?: string; max_km?: string; from?: string; to?: string; place?: string; sort?: string } }>('/api/drives', async (req) => {

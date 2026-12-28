@@ -189,6 +189,20 @@ export function paidMail(lang: MailLang, days: number, lastDay: string, amount: 
   }, `${publicUrl}/subscription`);
 }
 
+/** Auto zniknęło z konta Tesli właściciela. sold = oznaczyliśmy je już jako sprzedane. */
+export function saleMail(lang: MailLang, car: string, sold: boolean, publicUrl: string): MailContent {
+  const name = car.replace(/\s+/g, ' ').trim().slice(0, 60);
+  const pl = lang === 'pl';
+  return render(lang, {
+    subject: pl ? `${name}: auta nie ma już na Twoim koncie Tesli` : `${name}: this car is no longer in your Tesla account`,
+    intro: pl
+      ? `Tesla nie pokazuje już auta ${name} na Twoim koncie, więc przestaliśmy zapisywać jego dane. Cała Twoja historia została.\n\n${sold ? 'Oznaczyliśmy auto jako sprzedane. Nie liczy się już do ceny abonamentu.' : 'Sprzedane? W Ustawieniach kliknij „Sprzedałem auto”. Jeśli nadal je masz, połącz tam ponownie konto Tesli, na którym jest to auto.'}`
+      : `Tesla no longer shows ${name} in your account, so we have stopped saving its data. All your history is still there.\n\n${sold ? 'We have marked the car as sold. It no longer counts towards the subscription price.' : 'Sold it? Click “I sold this car” in Settings. If you still have it, reconnect the Tesla account that has this car there.'}`,
+    button: pl ? 'Otwórz Ustawienia' : 'Open Settings',
+    note: pl ? 'Historię sprzedanego auta możesz dalej przeglądać, pobrać albo usunąć w Ustawieniach.' : 'You can still view, download or delete the history of a sold car in Settings.',
+  }, `${publicUrl}/settings`);
+}
+
 /** Zamówienie z przelewem: dane do wpłaty. */
 export function transferMail(lang: MailLang, id: number, d: { recipient: string; address: string; account: string; title: string; amountGrosz: number }, publicUrl: string): MailContent {
   const price = mailPrice(lang, d.amountGrosz);

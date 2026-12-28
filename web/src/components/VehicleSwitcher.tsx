@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLive, useVehicle, vehicleName } from '../vehicle';
+import { useLive, realVin, useVehicle, vehicleName } from '../vehicle';
 import type { Vehicle } from '../api';
 import { fmt } from '../format';
 import Icon from './Icon';
@@ -26,7 +26,7 @@ export default function VehicleSwitcher() {
   if (!vehicles.length || !vehicle) return <div className="switcher empty">{t('Brak aut')}</div>;
   const many = vehicles.length > 1;
   const online = (v: Vehicle) => live[v.vin]?.online ?? v.online;
-  const soc = (v: Vehicle) => fmt((live[v.vin]?.summary ?? v.summary).soc, 0, '%');
+  const soc = (v: Vehicle) => v.sold_at ? t('sprzedane') : fmt((live[v.vin]?.summary ?? v.summary).soc, 0, '%');
 
   const current = (
     <>
@@ -62,7 +62,7 @@ export default function VehicleSwitcher() {
               <button type="button" aria-current={v.vin === vehicle.vin} className={v.vin === vehicle.vin ? 'active' : ''}
                 onClick={() => { select(v.vin); setOpen(false); btn.current?.focus(); }}>
                 <span className={`dot ${online(v) ? 'on' : ''}`} />
-                <span className="switcher-name">{vehicleName(v)}<small>{v.vin}</small></span>
+                <span className="switcher-name">{vehicleName(v)}<small>{realVin(v.vin)}</small></span>
                 <span className="switcher-soc">{soc(v)}</span>
                 {v.vin === vehicle.vin && <Icon name="check" size={16} />}
               </button>
