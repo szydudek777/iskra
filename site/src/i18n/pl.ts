@@ -3,7 +3,7 @@ import { FAQ_PL } from './geo';
 const pl = {
   "nav": [
     "Funkcje",
-    "Dla firm",
+    "Dla flot",
     "Bezpieczeństwo",
     "Jak zacząć",
     "Cennik",
@@ -105,8 +105,8 @@ const pl = {
   "splitK": "Dla kogo",
   "splitT": "Jedno auto czy cała flota",
   "split": [
-    { "t": "Dla Ciebie lub małej firmy", "d": "Historia jazd, ładowań, kosztów i baterii Twojej Tesli. Także wielu aut na jednym koncie.", "a": "Zobacz funkcje" },
-    { "t": "Dla firm", "d": "To samo dla każdego auta, a do tego panel całej floty, raporty dla księgowości i dostęp dla zespołu.", "a": "Zobacz wersję dla firm" }
+    { "t": "Dla Ciebie", "d": "Historia jazd, ładowań, kosztów i baterii Twojej Tesli. Także wielu aut na jednym koncie i w małej firmie bez floty.", "a": "Zobacz funkcje" },
+    { "t": "Dla flot", "d": "To samo dla każdego auta, a do tego panel całej floty, raporty dla księgowości i dostęp dla zespołu.", "a": "Zobacz wersję dla flot" }
   ],
   "secK": "Bezpieczeństwo",
   "secT": "Twoje dane pod kontrolą",
@@ -181,7 +181,7 @@ const pl = {
     "Polityka prywatności",
     "Kontakt",
     "Porównanie z innymi aplikacjami",
-    "Dla firm"
+    "Dla flot"
   ],
   "disc": "Mileva jest niezależną aplikacją i nie jest powiązana z Tesla, Inc. ani przez nią sponsorowana. Tesla jest znakiem towarowym Tesla, Inc.",
   "copy": "© 2026 Mileva",

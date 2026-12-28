@@ -420,7 +420,7 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 .split .card a { margin-top: auto; color: var(--accent); font-weight: 600; text-decoration: none; }
 .split .card a:hover { text-decoration: underline; }
 
-/* Podstrona „Dla firm” */
+/* Podstrona „Dla flot” */
 .biz .hero-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 30px 0 14px; }
 .biz .shot { display: block; margin: 40px auto 0; padding: 8px; border-radius: 22px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
 .biz .shot img { width: 100%; height: auto; border-radius: 16px; }

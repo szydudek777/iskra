@@ -2,6 +2,13 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.17.1 (28 grudnia 2026)
+
+### Zmiany
+- „Dla firm” nazywa się teraz „Dla flot” (EN „For fleets”): w menu, stopce, na stronie głównej i na samej podstronie. Adresy `/dla-firm/` i `/en/business/` zostają.
+- Nad tytułem podstrony jest „Dla firm z flotą aut, już od kilku samochodów”, żeby mniejsze firmy wiedziały, że to też dla nich.
+- Podział na stronie głównej: „Dla Ciebie” i „Dla flot”. O małej firmie bez floty mówi opis pierwszej części.
+
 ## 0.17.0 (27 grudnia 2026)
 
 ### Nowe
