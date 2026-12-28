@@ -2,6 +2,15 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
+## 0.18.0 (28 grudnia 2026)
+
+### Nowe
+- Podstrona „Podwykonawcy przetwarzania danych” (`/podwykonawcy/`, EN `/en/sub-processors/`): kto przetwarza dane w naszym imieniu, po co, jakie i gdzie. Link jest w stopce, mapie witryny i llms.txt.
+- Na liście i w §4 Polityki prywatności jest też Anthropic (Claude), bo przy pracach na serwerze mogą być widoczne dane z bazy. Polityka obowiązuje od 28 grudnia 2026.
+
+### Uwagi
+- Lista musi się zgadzać z §4 Polityki prywatności: nowego dostawcę dopisuj w obu miejscach, po polsku i angielsku.
+
 ## 0.17.1 (28 grudnia 2026)
 
 ### Zmiany

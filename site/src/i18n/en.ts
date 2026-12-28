@@ -181,7 +181,8 @@ const en = {
     "Privacy policy",
     "Contact",
     "Comparison with other apps",
-    "For fleets"
+    "For fleets",
+    "Sub-processors"
   ],
   "disc": "Mileva is an independent app and is not affiliated with or sponsored by Tesla, Inc. Tesla is a trademark of Tesla, Inc.",
   "copy": "© 2026 Mileva",
@@ -200,10 +201,12 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 27 December 2026." },
+  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 28 December 2026.", "processors": "As of 28 December 2026." },
+  "processorsT": "Sub-processors",
   "legalDesc": {
     "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
-    "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."
+    "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have.",
+    "processors": "Companies that process data on behalf of Mileva: what we use them for, what data they receive and where."
   },
   "back": "Back to the home page",
   "nfT": "Page not found",

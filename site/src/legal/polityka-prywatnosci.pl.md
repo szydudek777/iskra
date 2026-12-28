@@ -56,6 +56,7 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 | **Bank, który prowadzi nasz rachunek** (gdy płacisz przelewem) | Dane z przelewu: nadawca, numer rachunku, kwota i tytuł | Odrębny administrator; Polska |
 | **Operator płatności** (gdy udostępnimy płatności BLIK lub kartą) | Dane do płatności | Podamy jego nazwę w tej Polityce, zanim udostępnimy te płatności |
 | **Google Ireland Limited** (Google Analytics na mileva-app.com, tylko za Twoją zgodą) | Statystyki odwiedzin strony opisane w §2 i adres IP Twojej przeglądarki, bez danych konta i auta | Podmiot przetwarzający; UE i USA |
+| **Anthropic Ireland, Limited** (Claude, narzędzie AI do rozwoju i utrzymania Milevy; aplikacja sama nic do niego nie wysyła) | Dane z bazy, które mogą być widoczne podczas prac na serwerze, np. przy usuwaniu awarii | Podmiot przetwarzający; przechowywanie w USA, przetwarzanie także w innych krajach, w tym poza UE |
 
 1. Do 21 grudnia 2026 r. aplikacja działała na serwerze OVHcloud w Singapurze. Kopia danych z tego dnia pozostaje tam wyłącznie na wypadek awarii po przeprowadzce. Usuniemy ją najpóźniej 4 stycznia 2027 r.
 2. Dane możemy przekazać organom państwowym, gdy wymaga tego prawo, oraz naszym doradcom prawnym i księgowym w niezbędnym zakresie.
@@ -91,4 +92,4 @@ Aplikacja używa tylko plików niezbędnych do działania i nie ma w niej Google
 1. Dane chronimy m.in. przez szyfrowane połączenie, przechowywanie haseł i kluczy API tylko jako skrótów, szyfrowanie kluczy dostępu do Konta Tesla, logowanie dwuetapowe, blokadę po wielu nieudanych próbach, automatyczne wylogowanie oraz oddzielenie danych użytkowników.
 2. Jeżeli naruszenie ochrony danych może powodować wysokie ryzyko dla Twoich praw, poinformujemy Cię o nim bez zbędnej zwłoki.
 3. Politykę możemy zmienić, np. gdy dodamy funkcję lub dostawcę. O istotnych zmianach poinformujemy e-mailem co najmniej 14 dni wcześniej. Nowy sposób wykorzystania danych, który wymaga zgody, zacznie się dopiero po jej udzieleniu.
-4. Ta wersja obowiązuje od 27 grudnia 2026 r.
+4. Ta wersja obowiązuje od 28 grudnia 2026 r.
