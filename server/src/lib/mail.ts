@@ -112,6 +112,21 @@ export function inviteMail(lang: MailLang, company: string, role: 'manager' | 'v
   }, url);
 }
 
+/** Konto założone przez administratora: login i link do ustawienia pierwszego hasła (samo hasło nigdy nie idzie mailem). */
+export function welcomeMail(lang: MailLang, login: string, days: number, url: string): MailContent {
+  return render(lang, lang === 'pl' ? {
+    subject: 'Twoje konto w Milevie jest gotowe',
+    intro: `Założyliśmy Ci konto w Milevie, aplikacji, która pokazuje Twoją Teslę w liczbach.\n\nTwój login: ${login}\n\nKliknij przycisk i ustaw swoje hasło. Po zalogowaniu połączysz konto Tesli w Ustawieniach.`,
+    button: 'Ustaw hasło',
+    note: `Link działa raz, przez ${days} dni. Gdy wygaśnie, na ekranie logowania wybierz „Nie pamiętam hasła”. Jeśli nie znasz Milevy, zignoruj tę wiadomość.`,
+  } : {
+    subject: 'Your Mileva account is ready',
+    intro: `We have created an account for you in Mileva, the app that shows your Tesla in numbers.\n\nYour login: ${login}\n\nClick the button and set your password. After signing in, connect your Tesla account in Settings.`,
+    button: 'Set password',
+    note: `The link works once, for ${days} days. If it expires, choose “Forgot password” on the sign-in screen. If you do not know Mileva, ignore this message.`,
+  }, url);
+}
+
 const TRIAL = {
   pl: {
     soon: (d: number) => `Jeszcze ${d} dni. Twoja Tesla zdążyła się przyzwyczaić`,
