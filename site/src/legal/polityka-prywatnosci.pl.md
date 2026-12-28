@@ -56,6 +56,7 @@ Aplikacja, baza danych i kopie zapasowe działają na serwerze w Mediolanie, we 
 | **Bank, który prowadzi nasz rachunek** (gdy płacisz przelewem) | Dane z przelewu: nadawca, numer rachunku, kwota i tytuł | Odrębny administrator; Polska |
 | **Operator płatności** (gdy udostępnimy płatności BLIK lub kartą) | Dane do płatności | Podamy jego nazwę w tej Polityce, zanim udostępnimy te płatności |
 | **Google Ireland Limited** (Google Analytics na mileva-app.com, tylko za Twoją zgodą) | Statystyki odwiedzin strony opisane w §2 i adres IP Twojej przeglądarki, bez danych konta i auta | Podmiot przetwarzający; UE i USA |
+| **Anthropic Ireland, Limited** (Claude, narzędzie AI do rozwoju i utrzymania Milevy; aplikacja sama nic do niego nie wysyła) | Dane z bazy, które mogą być widoczne podczas prac na serwerze, np. przy usuwaniu awarii | Podmiot przetwarzający; przechowywanie w USA, przetwarzanie także w innych krajach, w tym poza UE |
 
 1. Do 21 grudnia 2026 r. aplikacja działała na serwerze OVHcloud w Singapurze. Kopię danych, która tam została, usunęliśmy 29 grudnia 2026 r.
 2. Dane możemy przekazać organom państwowym, gdy wymaga tego prawo, oraz naszym doradcom prawnym i księgowym w niezbędnym zakresie.

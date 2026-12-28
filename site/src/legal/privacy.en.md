@@ -56,6 +56,7 @@ The application, database and backups run on a server in Milan, Italy. We serve 
 | **The bank that holds our account** (when you pay by bank transfer) | Transfer details: sender, account number, amount and reference | Separate controller; Poland |
 | **Payment operator** (once we offer BLIK or card payments) | Payment details | We will name it in this policy before we offer these payments |
 | **Google Ireland Limited** (Google Analytics on mileva-app.com, only with your consent) | The website visit statistics described in §2 and your browser's IP address, without account or car data | Processor; EU and USA |
+| **Anthropic Ireland, Limited** (Claude, an AI tool for developing and maintaining Mileva; the application itself sends nothing to it) | Data from the database that may be visible during work on the server, e.g. when fixing a failure | Processor; stored in the USA, also processed in other countries, including outside the EU |
 
 1. Until 21 December 2026 the application ran on an OVHcloud server in Singapore. We deleted the copy of the data that remained there on 29 December 2026.
 2. We may disclose data to public authorities where the law requires it, and to our legal and accounting advisers to the extent necessary.

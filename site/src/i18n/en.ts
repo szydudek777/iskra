@@ -3,7 +3,7 @@ import { FAQ_EN } from './geo';
 const en = {
   "nav": [
     "Features",
-    "For business",
+    "For fleets",
     "Security",
     "Get started",
     "Pricing",
@@ -105,8 +105,8 @@ const en = {
   "splitK": "Who it is for",
   "splitT": "One car or a whole fleet",
   "split": [
-    { "t": "For you or a small company", "d": "The history of drives, charging, costs and battery of your Tesla. Works for many cars on one account too.", "a": "See the features" },
-    { "t": "For business", "d": "The same for every car, plus a panel of the whole fleet, reports for accounting and access for your team.", "a": "See the business version" }
+    { "t": "For you", "d": "The history of drives, charging, costs and battery of your Tesla. Works for many cars on one account too, and for a small company without a fleet.", "a": "See the features" },
+    { "t": "For fleets", "d": "The same for every car, plus a panel of the whole fleet, reports for accounting and access for your team.", "a": "See the fleet version" }
   ],
   "secK": "Security",
   "secT": "Your data under your control",
@@ -116,7 +116,7 @@ const en = {
   },
   "security": [
     {
-      "t": "Data in the EU, yours alone",
+      "t": "EU server, data yours alone",
       "d": "The database and backups are on a server in Italy. Everyone sees only their own cars and history. Export or delete your account at any time."
     },
     {
@@ -181,7 +181,8 @@ const en = {
     "Privacy policy",
     "Contact",
     "Comparison with other apps",
-    "For business"
+    "For fleets",
+    "Sub-processors"
   ],
   "disc": "Mileva is an independent app and is not affiliated with or sponsored by Tesla, Inc. Tesla is a trademark of Tesla, Inc.",
   "copy": "© 2026 Mileva",
@@ -200,10 +201,12 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 29 December 2026." },
+  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 29 December 2026.", "processors": "As of 28 December 2026." },
+  "processorsT": "Sub-processors",
   "legalDesc": {
     "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",
-    "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have."
+    "privacy": "What data Mileva collects, why, for how long, where it is stored and what rights you have.",
+    "processors": "Companies that process data on behalf of Mileva: what we use them for, what data they receive and where."
   },
   "back": "Back to the home page",
   "nfT": "Page not found",

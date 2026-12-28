@@ -3,7 +3,7 @@ import { FAQ_PL } from './geo';
 const pl = {
   "nav": [
     "Funkcje",
-    "Dla firm",
+    "Dla flot",
     "Bezpieczeństwo",
     "Jak zacząć",
     "Cennik",
@@ -105,8 +105,8 @@ const pl = {
   "splitK": "Dla kogo",
   "splitT": "Jedno auto czy cała flota",
   "split": [
-    { "t": "Dla Ciebie lub małej firmy", "d": "Historia jazd, ładowań, kosztów i baterii Twojej Tesli. Także wielu aut na jednym koncie.", "a": "Zobacz funkcje" },
-    { "t": "Dla firm", "d": "To samo dla każdego auta, a do tego panel całej floty, raporty dla księgowości i dostęp dla zespołu.", "a": "Zobacz wersję dla firm" }
+    { "t": "Dla Ciebie", "d": "Historia jazd, ładowań, kosztów i baterii Twojej Tesli. Także wielu aut na jednym koncie i w małej firmie bez floty.", "a": "Zobacz funkcje" },
+    { "t": "Dla flot", "d": "To samo dla każdego auta, a do tego panel całej floty, raporty dla księgowości i dostęp dla zespołu.", "a": "Zobacz wersję dla flot" }
   ],
   "secK": "Bezpieczeństwo",
   "secT": "Twoje dane pod kontrolą",
@@ -116,7 +116,7 @@ const pl = {
   },
   "security": [
     {
-      "t": "Dane w UE, tylko dla Ciebie",
+      "t": "Serwer w UE, dane tylko dla Ciebie",
       "d": "Baza i kopie zapasowe są na serwerze we Włoszech. Każdy widzi wyłącznie swoje auta i ich historię. Eksport i usunięcie konta w każdej chwili."
     },
     {
@@ -181,7 +181,8 @@ const pl = {
     "Polityka prywatności",
     "Kontakt",
     "Porównanie z innymi aplikacjami",
-    "Dla firm"
+    "Dla flot",
+    "Podwykonawcy"
   ],
   "disc": "Mileva jest niezależną aplikacją i nie jest powiązana z Tesla, Inc. ani przez nią sponsorowana. Tesla jest znakiem towarowym Tesla, Inc.",
   "copy": "© 2026 Mileva",
@@ -200,10 +201,12 @@ const pl = {
   "menu": "Menu",
   "close": "Zamknij",
   "footNav": "Stopka",
-  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 29 grudnia 2026 r." },
+  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 29 grudnia 2026 r.", "processors": "Stan na 28 grudnia 2026 r." },
+  "processorsT": "Podwykonawcy przetwarzania danych",
   "legalDesc": {
     "terms": "Zasady korzystania z Milevy: konto, połączenie z Teslą, opłaty, odstąpienie od umowy i reklamacje.",
-    "privacy": "Jakie dane zbiera Mileva, po co, jak długo, gdzie są przechowywane i jakie masz prawa."
+    "privacy": "Jakie dane zbiera Mileva, po co, jak długo, gdzie są przechowywane i jakie masz prawa.",
+    "processors": "Firmy, które przetwarzają dane w imieniu Milevy: do czego ich używamy, jakie dane otrzymują i gdzie."
   },
   "back": "Wróć na stronę główną",
   "nfT": "Nie ma takiej strony",

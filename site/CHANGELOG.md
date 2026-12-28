@@ -2,11 +2,27 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
-## 0.17.2 (29 grudnia 2026)
+## 0.18.1 (29 grudnia 2026)
 
 ### Zmiany
 - Strona znów informuje, że dane są na serwerze w Unii Europejskiej (Włochy): na stronie głównej, w pytaniach, na stronie porównania i w llms.txt. Od 21 grudnia aplikacja i baza działają we Włoszech, a stary serwer w Singapurze jest wyczyszczony.
 - Polityka prywatności: zamiast zapowiedzi usunięcia kopii z Singapuru jest data jej usunięcia (29 grudnia 2026, gdy znika też automatyczna kopia OVH).
+
+## 0.18.0 (28 grudnia 2026)
+
+### Nowe
+- Podstrona „Podwykonawcy przetwarzania danych” (`/podwykonawcy/`, EN `/en/sub-processors/`): kto przetwarza dane w naszym imieniu, po co, jakie i gdzie. Link jest w stopce, mapie witryny i llms.txt.
+- Na liście i w §4 Polityki prywatności jest też Anthropic (Claude), bo przy pracach na serwerze mogą być widoczne dane z bazy. Polityka obowiązuje od 28 grudnia 2026.
+
+### Uwagi
+- Lista musi się zgadzać z §4 Polityki prywatności: nowego dostawcę dopisuj w obu miejscach, po polsku i angielsku.
+
+## 0.17.1 (28 grudnia 2026)
+
+### Zmiany
+- „Dla firm” nazywa się teraz „Dla flot” (EN „For fleets”): w menu, stopce, na stronie głównej i na samej podstronie. Adresy `/dla-firm/` i `/en/business/` zostają.
+- Nad tytułem podstrony jest „Dla firm z flotą aut, już od kilku samochodów”, żeby mniejsze firmy wiedziały, że to też dla nich.
+- Podział na stronie głównej: „Dla Ciebie” i „Dla flot”. O małej firmie bez floty mówi opis pierwszej części.
 
 ## 0.17.0 (27 grudnia 2026)
 

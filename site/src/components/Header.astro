@@ -8,7 +8,7 @@ interface Props { lang: Lang; /** 'guide': poradnik, tylko po polsku; przełącz
 const { lang, page } = Astro.props;
 const t = lang === 'pl' ? pl : en;
 const home = PATHS[lang].home;
-/** Dwie pierwsze pozycje („Funkcje”, „Dla firm”) prowadzą na podstrony, pozostałe do sekcji strony głównej. */
+/** Dwie pierwsze pozycje („Funkcje”, „Dla flot”) prowadzą na podstrony, pozostałe do sekcji strony głównej. */
 const subpages = ['features', 'business'] as const;
 const ids = ['bezpieczenstwo', 'jak-zaczac', 'cennik', 'faq'];
 const onHome = Astro.url.pathname === home;
