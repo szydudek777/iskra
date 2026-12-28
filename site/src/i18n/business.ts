@@ -1,5 +1,5 @@
 /**
- * Teksty podstrony „Dla firm” (/dla-firm/, /en/business/). Zmiany wprowadzaj w obu językach.
+ * Teksty podstrony „Dla flot” (/dla-firm/, /en/business/). Zmiany wprowadzaj w obu językach.
  * Zrzuty w public/img/firmy/{pl,en}/ pokazują wymyśloną firmę, nigdy dane prawdziwych kont.
  */
 import { FLEET_TIERS, SALES_FROM, money } from '../lib/pricing';
@@ -25,10 +25,10 @@ const last = FLEET_TIERS.length - 1;
 
 export const BUSINESS: Record<Lang, BusinessText> = {
   pl: {
-    metaTitle: 'Mileva dla firm: flota aut Tesla w jednym panelu',
+    metaTitle: 'Mileva dla flot: firmowe auta Tesla w jednym panelu',
     metaDesc: 'Panel floty dla firm z autami Tesla: koszty ładowania, zużycie, pozycja zaparkowanych aut, raporty PDF i CSV dla księgowości oraz role dla zespołu.',
-    navLabel: 'Dla firm',
-    kicker: 'Mileva dla firm',
+    navLabel: 'Dla flot',
+    kicker: 'Dla firm z flotą aut, już od kilku samochodów',
     title: 'Wszystkie auta firmy w jednym widoku',
     lead: 'Mileva zbiera dane z firmowych aut Tesla i pokazuje, ile kosztuje cała flota, które auto odstaje od reszty i gdzie stoją samochody. Bez arkuszy i bez urządzeń w autach.',
     cta: 'Poproś o dostęp', priceCta: 'Zobacz ceny', trial: '14 dni za darmo, bez podawania karty.',
@@ -68,13 +68,13 @@ export const BUSINESS: Record<Lang, BusinessText> = {
       { t: 'Połącz auta', d: 'Logujesz się na stronie Tesli kontem, na którym są firmowe auta, i zatwierdzasz klucz Milevy w każdym z nich.' },
       { t: 'Zaproś zespół', d: 'Dane zbierają się same. Dodajesz osoby, które mają widzieć panel, i pobierasz pierwszy raport.' },
     ],
-    priceK: 'Cennik dla firm', priceT: 'Im więcej aut, tym niższa cena każdego',
+    priceK: 'Cennik dla flot', priceT: 'Im więcej aut, tym niższa cena każdego',
     tiers: net('pl').map((price, i) => ({ price, cars: i === last ? `Od ${ranges[i]} aut` : `${ranges[i]} ${i === 0 ? 'auta' : 'aut'}` })),
     per: 'netto za auto miesięcznie',
     priceNote: `Do cen doliczamy 23% VAT. Stawka zależy od liczby aut i obowiązuje dla wszystkich aut na koncie. Płacisz za miesiąc z góry, a abonament nie odnawia się sam. Płatności przyjmujemy najwcześniej od ${salesDay('pl')}.`,
     faqT: 'Pytania firm',
     faq: [
-      { q: 'Czym wersja dla firm różni się od prywatnej?', a: 'Każde auto ma w obu te same funkcje: jazdy, ładowania, koszty i baterię. Wersja dla firm dodaje panel całej floty, raporty zbiorcze i konta dla zespołu.' },
+      { q: 'Czym wersja dla flot różni się od prywatnej?', a: 'Każde auto ma w obu te same funkcje: jazdy, ładowania, koszty i baterię. Wersja dla flot dodaje panel całej floty, raporty zbiorcze i konta dla zespołu.' },
       { q: 'Czy Mileva śledzi kierowców?', a: 'Panel floty pokazuje tylko miejsce postoju, a auta w trasie bez położenia. Historię tras widzi konto firmy i osoby z rolą Manager. Lokalizację można wyłączyć dla całego konta. O monitorowaniu aut firma musi wcześniej poinformować pracowników.' },
       { q: 'Czy muszę montować coś w autach?', a: 'Nie. Dane przychodzą z oficjalnego Tesla Fleet API, za zgodą właściciela konta Tesli. Mileva tylko je odczytuje i nie wysyła komend do aut.' },
       { q: 'Skąd bierze się koszt ładowań?', a: 'Liczymy go z cen prądu, które ustawisz, np. osobno dla siedziby firmy. Historii Superchargerów z fakturami Tesla nie udostępnia kontom firmowym, więc tam też liczymy koszt z ustawionej ceny.' },
@@ -84,10 +84,10 @@ export const BUSINESS: Record<Lang, BusinessText> = {
     ctaT: 'Pokaż nam swoją flotę', ctaD: 'Napisz, ile masz aut i jakie to modele. Odpiszemy, jak zacząć.',
   },
   en: {
-    metaTitle: 'Mileva for business: your Tesla fleet in one panel',
+    metaTitle: 'Mileva for fleets: your company Teslas in one panel',
     metaDesc: 'A fleet panel for companies with Tesla cars: charging costs, consumption, where parked cars are, PDF and CSV reports for accounting, and roles for your team.',
-    navLabel: 'For business',
-    kicker: 'Mileva for business',
+    navLabel: 'For fleets',
+    kicker: 'For companies with a car fleet, from just a few cars',
     title: 'All your company cars in one view',
     lead: 'Mileva collects data from your company Teslas and shows what the whole fleet costs, which car stands out and where the cars are parked. No spreadsheets and no devices in the cars.',
     cta: 'Request access', priceCta: 'See prices', trial: '14 days free, no card needed.',
@@ -127,13 +127,13 @@ export const BUSINESS: Record<Lang, BusinessText> = {
       { t: 'Connect the cars', d: 'Sign in on Tesla’s website with the account that holds the company cars and approve the Mileva key in each of them.' },
       { t: 'Invite your team', d: 'Data collects itself. Add the people who should see the panel and download your first report.' },
     ],
-    priceK: 'Business pricing', priceT: 'The more cars, the lower the price of each',
+    priceK: 'Fleet pricing', priceT: 'The more cars, the lower the price of each',
     tiers: net('en').map((price, i) => ({ price, cars: i === last ? `${ranges[i]} or more cars` : `${ranges[i]} cars` })),
     per: 'net per car per month',
     priceNote: `We add 23% VAT to these prices. The rate depends on the number of cars and applies to every car on the account. You pay for a month in advance and the subscription does not renew by itself. We accept payments from ${salesDay('en')} at the earliest.`,
     faqT: 'Questions from companies',
     faq: [
-      { q: 'How is the business version different from the private one?', a: 'Every car has the same features in both: drives, charging, costs and battery. The business version adds a panel of the whole fleet, summary reports and accounts for your team.' },
+      { q: 'How is the fleet version different from the private one?', a: 'Every car has the same features in both: drives, charging, costs and battery. The fleet version adds a panel of the whole fleet, summary reports and accounts for your team.' },
       { q: 'Does Mileva track drivers?', a: 'The fleet panel shows only where a car is parked, and cars on the road without a position. Route history is visible to the company account and people with the Manager role. Location can be turned off for the whole account. The company must tell its employees about car monitoring in advance.' },
       { q: 'Do I need to install anything in the cars?', a: 'No. Data comes from the official Tesla Fleet API with the consent of the Tesla account owner. Mileva only reads it and sends no commands to the cars.' },
       { q: 'Where do charging costs come from?', a: 'We calculate them from the electricity prices you set, for example a separate one for your head office. Tesla does not provide Supercharger history with invoices to business accounts, so there we also use the price you set.' },

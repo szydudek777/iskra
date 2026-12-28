@@ -31,8 +31,8 @@ function links() {
 - [Mileva – strona główna (polski)](${abs(PATHS.pl.home)}): funkcje, bezpieczeństwo, jak zacząć, cennik, FAQ
 - [Mileva features (English)](${abs(PATHS.en.features)}): every part of the app with screenshots: dashboard, drives, heatmap, costs, consumption, Supercharger bills and invoices, charging curve, battery health, battery report PDF, import from Tessie, activity, software updates
 - [Funkcje Milevy (polski)](${abs(PATHS.pl.features)}): wszystkie części aplikacji ze zrzutami ekranu
-- [Mileva for business (English)](${abs(PATHS.en.business)}): fleet panel with all company cars, map of parked cars, PDF and CSV reports, access roles for the team, net prices per car
-- [Mileva dla firm (polski)](${abs(PATHS.pl.business)}): panel floty, raporty, role i ceny netto
+- [Mileva for fleets (English)](${abs(PATHS.en.business)}): fleet panel with all company cars, map of parked cars, PDF and CSV reports, access roles for the team, net prices per car
+- [Mileva dla flot (polski)](${abs(PATHS.pl.business)}): panel floty, raporty, role i ceny netto
 - [Mileva vs Tessie, TeslaFi, TeslaMate and TezLab](${abs(PATHS.en.compare)}): fair comparison of Tesla statistics apps
 - [Mileva a Tessie, TeslaFi, TeslaMate i TezLab](${abs(PATHS.pl.compare)}): porównanie po polsku
 ${GUIDES.map((g) => `- [${g.title}](${abs(g.path)}): ${g.description}`).join('\n')}
