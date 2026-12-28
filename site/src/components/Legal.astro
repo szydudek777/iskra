@@ -1,5 +1,5 @@
 ---
-/** Regulamin i polityka prywatności. Treść w src/legal/*.md, osobny plik dla każdego języka: zmiany wprowadzaj w obu. */
+/** Regulamin, polityka prywatności i lista podwykonawców (musi się zgadzać z §4 polityki). Treść w src/legal/*.md, osobny plik dla każdego języka: zmiany wprowadzaj w obu. */
 import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
@@ -9,13 +9,15 @@ import { Content as TermsPl } from '../legal/regulamin.pl.md';
 import { Content as TermsEn } from '../legal/terms.en.md';
 import { Content as PrivacyPl } from '../legal/polityka-prywatnosci.pl.md';
 import { Content as PrivacyEn } from '../legal/privacy.en.md';
+import { Content as ProcessorsPl } from '../legal/podwykonawcy.pl.md';
+import { Content as ProcessorsEn } from '../legal/sub-processors.en.md';
 import pl from '../i18n/pl';
 import en from '../i18n/en';
-interface Props { lang: Lang; page: 'terms' | 'privacy'; }
+interface Props { lang: Lang; page: 'terms' | 'privacy' | 'processors'; }
 const { lang, page } = Astro.props;
 const t = lang === 'pl' ? pl : en;
-const title = page === 'terms' ? t.foot[1] : t.foot[2];
-const Content = { terms: { pl: TermsPl, en: TermsEn }, privacy: { pl: PrivacyPl, en: PrivacyEn } }[page][lang];
+const title = { terms: t.foot[1], privacy: t.foot[2], processors: t.processorsT }[page];
+const Content = { terms: { pl: TermsPl, en: TermsEn }, privacy: { pl: PrivacyPl, en: PrivacyEn }, processors: { pl: ProcessorsPl, en: ProcessorsEn } }[page][lang];
 const path = PATHS[lang][page];
 const metaTitle = `${title} – Mileva`;
 const description = t.legalDesc[page];

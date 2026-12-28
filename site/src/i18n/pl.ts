@@ -181,7 +181,8 @@ const pl = {
     "Polityka prywatności",
     "Kontakt",
     "Porównanie z innymi aplikacjami",
-    "Dla flot"
+    "Dla flot",
+    "Podwykonawcy"
   ],
   "disc": "Mileva jest niezależną aplikacją i nie jest powiązana z Tesla, Inc. ani przez nią sponsorowana. Tesla jest znakiem towarowym Tesla, Inc.",
   "copy": "© 2026 Mileva",
@@ -200,10 +201,12 @@ const pl = {
   "menu": "Menu",
   "close": "Zamknij",
   "footNav": "Stopka",
-  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 27 grudnia 2026 r." },
+  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 27 grudnia 2026 r.", "processors": "Stan na 28 grudnia 2026 r." },
+  "processorsT": "Podwykonawcy przetwarzania danych",
   "legalDesc": {
     "terms": "Zasady korzystania z Milevy: konto, połączenie z Teslą, opłaty, odstąpienie od umowy i reklamacje.",
-    "privacy": "Jakie dane zbiera Mileva, po co, jak długo, gdzie są przechowywane i jakie masz prawa."
+    "privacy": "Jakie dane zbiera Mileva, po co, jak długo, gdzie są przechowywane i jakie masz prawa.",
+    "processors": "Firmy, które przetwarzają dane w imieniu Milevy: do czego ich używamy, jakie dane otrzymują i gdzie."
   },
   "back": "Wróć na stronę główną",
   "nfT": "Nie ma takiej strony",
