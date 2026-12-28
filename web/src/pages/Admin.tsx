@@ -10,7 +10,7 @@ import { fmt, fmtDate, zl } from '../format';
 import AdminBilling from '../components/AdminBilling';
 import ApiUsage from '../components/ApiUsage';
 import TeslaBill, { type MonthBill } from '../components/TeslaBill';
-import { plural, t } from '../i18n';
+import { getLang, plural, t } from '../i18n';
 import { trialDate } from '../trial';
 
 interface AdminUser {
@@ -158,6 +158,31 @@ function BusinessTesla({ user, onClose, onDone }: { user: AdminUser; onClose: ()
   );
 }
 
+/** Hasło startowe widoczne raz, po założeniu konta albo resecie. canMail = można wysłać mail powitalny */
+interface Secret { id: number; email: string; password: string; canMail: boolean; isNew: boolean }
+
+/** Mail do nowego użytkownika: login i link, którym sam ustawi hasło. */
+function WelcomeMail({ user }: { user: Secret }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const send = async () => {
+    setState('busy'); setError(null);
+    try {
+      await api(`/api/admin/users/${user.id}/welcome-mail`, { method: 'POST', body: { lang: getLang() } });
+      setState('sent');
+    } catch (e) { setError((e as Error).message); setState('idle'); }
+  };
+  return (
+    <>
+      <p className={error ? 'error' : 'muted'} role="status" style={{ fontSize: 13, margin: 0, flexBasis: '100%' }}>
+        {error ?? (state === 'sent' ? t('Mail wysłany na {email}. Link do ustawienia hasła działa 7 dni.', { email: user.email })
+          : t('W mailu jest login i link, którym użytkownik sam ustawi hasło. Hasła startowego nie wysyłamy.'))}
+      </p>
+      <button className={state === 'sent' ? 'ghost' : undefined} onClick={send} disabled={state !== 'idle'}>{state === 'busy' ? t('Wysyłanie…') : state === 'sent' ? t('Wysłano') : t('Wyślij mail do użytkownika')}</button>
+    </>
+  );
+}
+
 /** Konta: zakładanie, reset hasła, blokada i usuwanie. */
 function Accounts({ myId }: { myId: number }) {
   const { data: users, reload, ...state } = useApi<AdminUser[]>('/api/admin/users');
@@ -165,7 +190,7 @@ function Accounts({ myId }: { myId: number }) {
   const { data: bill } = useApi<MonthBill>('/api/admin/month-bill');
   const monthDays = month && `${month.days} ${plural(month.days, ['dzień', 'dni', 'dni'], ['day', 'days'])}`;
   const [form, setForm] = useState({ email: '', name: '', fleet: false });
-  const [secret, setSecret] = useState<{ email: string; password: string; isNew: boolean } | null>(null);
+  const [secret, setSecret] = useState<Secret | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [business, setBusiness] = useState<AdminUser | null>(null);
 
@@ -177,16 +202,16 @@ function Accounts({ myId }: { myId: number }) {
   const create = (e: React.FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const r = await api<{ user: AdminUser; password: string }>('/api/admin/users', { method: 'POST', body: form });
-      setSecret({ email: r.user.email, password: r.password, isNew: true });
+      const r = await api<{ user: AdminUser; password: string; canMail: boolean }>('/api/admin/users', { method: 'POST', body: form });
+      setSecret({ id: r.user.id, email: r.user.email, password: r.password, canMail: r.canMail, isNew: true });
       setForm({ email: '', name: '', fleet: false });
     });
   };
   const reset = (u: AdminUser) => {
     if (!confirm(t('Ustawić nowe hasło startowe dla {email}? Zostanie wylogowany ze wszystkich urządzeń.', { email: u.email }))) return;
     run(async () => {
-      const r = await api<{ password: string }>(`/api/admin/users/${u.id}/reset-password`, { method: 'POST' });
-      setSecret({ email: u.email, password: r.password, isNew: false });
+      const r = await api<{ password: string; canMail: boolean }>(`/api/admin/users/${u.id}/reset-password`, { method: 'POST' });
+      setSecret({ id: u.id, email: u.email, password: r.password, canMail: r.canMail, isNew: false });
     });
   };
   const off2fa = (u: AdminUser) => {
@@ -223,7 +248,8 @@ function Accounts({ myId }: { myId: number }) {
           <div className="row"><span className="muted">{t('Login:')}</span><span className="secret">{secret.email}</span></div>
           <div className="row" style={{ marginTop: 8 }}><span className="muted">{t('Hasło:')}</span><span className="secret">{secret.password}</span></div>
           <div className="row" style={{ marginTop: 12 }}>
-            <button onClick={() => navigator.clipboard?.writeText(shareText).then(() => setMsg(null))}>{t('Kopiuj wiadomość dla użytkownika')}</button>
+            {secret.canMail && <WelcomeMail key={secret.password} user={secret} />}
+            <button className={secret.canMail ? 'ghost' : undefined} onClick={() => navigator.clipboard?.writeText(shareText).then(() => setMsg(null))}>{t('Kopiuj wiadomość dla użytkownika')}</button>
             <button className="ghost" onClick={() => setSecret(null)}>{t('Gotowe')}</button>
           </div>
         </div>

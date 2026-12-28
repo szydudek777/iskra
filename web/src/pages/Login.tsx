@@ -163,7 +163,7 @@ export function RequestLink({ kind }: { kind: 'signup' | 'reset' }) {
 /** Ekran z linku w mailu: ustawienie hasła przy zakładaniu konta albo po „Nie pamiętam hasła”. Token jest w adresie po #. */
 export function SetPassword({ onDone }: { onDone: () => void }) {
   const [token] = useState(() => location.hash.slice(1));
-  const [link, setLink] = useState<{ kind: 'signup' | 'reset' | 'invite'; email: string } | null>(null);
+  const [link, setLink] = useState<{ kind: 'signup' | 'reset' | 'invite' | 'welcome'; email: string } | null>(null);
   const [f, setF] = useState({ password: '', repeat: '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -171,7 +171,7 @@ export function SetPassword({ onDone }: { onDone: () => void }) {
   const [terms, setTerms] = useState(false);
   const legal = LEGAL[getLang()];
   useEffect(() => {
-    api<{ kind: 'signup' | 'reset' | 'invite'; email: string }>('/api/account-link', { method: 'POST', body: { token } })
+    api<{ kind: 'signup' | 'reset' | 'invite' | 'welcome'; email: string }>('/api/account-link', { method: 'POST', body: { token } })
       .then(setLink).catch((e) => setError((e as Error).message));
   }, [token]);
   const submit = async (e: React.FormEvent) => {
@@ -219,7 +219,7 @@ export function SetPassword({ onDone }: { onDone: () => void }) {
           </label>
         )}
         {error && <div className="error" role="alert">{error}</div>}
-        <button type="submit" className="auth-submit" disabled={busy}>{busy ? t('Zapisywanie…') : link.kind === 'reset' ? t('Ustaw hasło') : link.kind === 'invite' ? t('Dołącz do floty') : t('Załóż konto')}</button>
+        <button type="submit" className="auth-submit" disabled={busy}>{busy ? t('Zapisywanie…') : link.kind === 'reset' || link.kind === 'welcome' ? t('Ustaw hasło') : link.kind === 'invite' ? t('Dołącz do floty') : t('Załóż konto')}</button>
       </form>
     </AuthScreen>
   );
