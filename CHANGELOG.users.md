@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.65.1] - 2026-12-29
+
+### Poprawki
+- Po otwarciu Milevy od razu widać, że aplikacja się wczytuje, zamiast pustego ekranu.
+
 ## [0.65.0] - 2026-12-28
 
 ### Nowe
