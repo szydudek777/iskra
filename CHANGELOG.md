@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.65.2] - 2026-12-29
+
+### Poprawki
+- Start na iPhonie: poświata w tle, blask na ekranie logowania i cień auta nie używają już filtrów rozmycia. W logach telefon pobierał kod w ułamku sekundy, a potem stał 7-14 s. Pasuje to do znanego błędu iOS 26.2 i nowszych, w którym duże rozmycie wstrzymuje całą stronę (bugs.webkit.org 228312). Tło „Zorza” wygląda tak samo, bo te same plamy rysują teraz gradienty.
+
+### Uwagi
+- Tylko wygląd (`web/src/styles.css`). Bez migracji, nowych zmiennych i zmian w publicznym API. Caddy nie wymaga restartu.
+
 ## [0.65.1] - 2026-12-29
 
 ### Poprawki

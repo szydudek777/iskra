@@ -2,6 +2,11 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.65.2] - 2026-12-29
+
+### Poprawki
+- Poprawiliśmy tło aplikacji, które na iPhonie mogło opóźniać jej otwarcie o kilka sekund.
+
 ## [0.65.1] - 2026-12-29
 
 ### Poprawki
