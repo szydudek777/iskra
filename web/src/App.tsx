@@ -37,6 +37,8 @@ const Software = lazyPage(() => import('./pages/Software'));
 const Details = lazyPage(() => import('./pages/Details'));
 const Fleet = lazyPage(() => import('./pages/Fleet'));
 const Subscription = lazyPage(() => import('./pages/Subscription'));
+// Start na Panelu: jego kod pobieramy od razu, równolegle ze sprawdzeniem logowania, a nie dopiero po nim
+if (window.location.pathname === '/') Dashboard.preload();
 const PRELOAD = [Dashboard, Drives, DriveDetail, Battery, Charges, ChargeDetail, Analysis, Activity, Software, Settings, Details];
 
 // Etykiety po polsku; tłumaczy je t() przy rysowaniu

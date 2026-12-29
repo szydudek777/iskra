@@ -2,6 +2,18 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.65.1] - 2026-12-29
+
+### Poprawki
+- Start aplikacji: zamiast pustego granatowego ekranu od razu widać logo i tło. Są w samej stronie, więc nie czekają na pobranie kodu aplikacji.
+- Kod Panelu pobiera się równolegle ze sprawdzeniem logowania, a nie dopiero po nim.
+
+### Administrator
+- Caddy nie ogłasza już HTTP/3. Port 443/udp nie był wystawiony, więc przeglądarka mogła próbować połączenia, które nie miało prawa się udać, i czekać, zanim wróci do zwykłego. Nagłówek `Alt-Svc: clear` każe przeglądarkom zapomnieć wcześniejsze ogłoszenie. Dotyczy aplikacji i strony produktu.
+
+### Uwagi
+- Po wdrożeniu trzeba zrestartować Caddy (`docker compose restart caddy`), bo zmienił się `deploy/caddy/Caddyfile`. Bez migracji, nowych zmiennych i zmian w publicznym API.
+
 ## [0.65.0] - 2026-12-28
 
 ### Nowe
