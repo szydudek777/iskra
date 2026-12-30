@@ -17,7 +17,7 @@ const temp = [['90 km/h, ok. 20°C', 14.2], ['90 km/h, 4°C', 15.5], ['120 km/h,
   <p class="src">Pomiar: <a href="https://www.tabletowo.pl/tesla-model-3-test-highland-long-range/">Tabletowo</a>, kwiecień 2024, sam kierowca, włączona klimatyzacja. To jedno auto, więc traktuj liczby jako punkt odniesienia.</p>
 
   <h2>Zużycie zimą</h2>
-  <p>W chłodzie auto ogrzewa kabinę i baterię, a opony stawiają większy opór. Długa jazda w temperaturze ok. 5°C kosztowała w teście ok. 10% więcej energii niż przy 20°C. Na krótkich trasach różnica jest większa, bo auto za każdym razem nagrzewa się od nowa.</p>
+  <p>W chłodzie auto ogrzewa kabinę i baterię, a opony stawiają większy opór. Długa jazda w temperaturze ok. 5°C kosztowała w teście ok. 10% więcej energii niż przy 20°C. Na krótkich trasach różnica bywa dużo większa, co widać niżej na przykładzie prawdziwego auta.</p>
   <Bars title="Model Y Long Range AWD z 2021 roku (kWh/100 km)" max={24} rows={temp.map(([label, v]) => ({ label, value: v, text: num(v) }))} />
   <p class="src">Pomiary Bjørna Nylanda opisane przez InsideEVs: <a href="https://insideevs.com/news/531104/bjorn-range-mic-tesla-modely/">ciepło</a> i <a href="https://insideevs.com/news/581011/mic-tesla-modely-cold-range-test/">chłodno</a>. Auto miało w obu testach inne opony.</p>
 
@@ -32,9 +32,14 @@ const temp = [['90 km/h, ok. 20°C', 14.2], ['90 km/h, 4°C', 15.5], ['120 km/h,
   <p class="src">Dane ze <a href="https://www.tesla.com/pl_pl/support/power-consumption">strony Tesli</a>, grudzień 2026.</p>
   <p>WLTP to pomiar w laboratorium, w ok. 23°C i przy średniej prędkości poniżej 50 km/h. Pozwala porównać wersje, ale nie mówi, ile zużyjesz na autostradzie w styczniu. Obejmuje za to straty ładowania, których ekran auta nie pokazuje.</p>
 
-  <h2>Przykład z prawdziwej Tesli</h2>
-  <p>Model 3 Premium Long Range AWD przejechał od 13 do 22 grudnia 2026 roku 430 km przy średnio ok. 5°C i zużył <b>18,4 kWh/100 km</b>. To o 29% więcej niż 14,3 kWh/100 km według WLTP, choć ekran auta nie dolicza strat ładowania.</p>
-  <p class="src">Dane zapisała Mileva. To jedno auto i kilka zimowych dni, a nie średnia dla modelu.</p>
+  <h2>Przykład z dwóch prawdziwych aut</h2>
+  <p><b>Krótkie trasy zimą.</b> Model Y Long Range AWD jeździł od 16 do 29 grudnia 2026 roku tylko na odcinkach do 15 km, przy średnio ok. 6°C. Na najkrótszych zużywał o ok. {Math.round((27.0 / 20.0 - 1) * 100)}% więcej prądu, bo za każdym razem nagrzewał się od nowa.</p>
+  <Bars title="Model Y Long Range AWD zimą, według długości jazdy (kWh/100 km)" max={30} rows={[
+    { label: '1–5 km', note: '42 jazdy, 91 km', value: 27.0, text: '27,0' },
+    { label: '5–15 km', note: '29 jazd, 218 km', value: 20.0, text: '20,0' },
+  ]} />
+  <p><b>Zwykła jazda zimą.</b> Model 3 Premium Long Range AWD przejechał od 13 do 29 grudnia ok. 600 km, głównie na trasach od 15 do 50 km, przy średnio ok. 5°C. Zużył <b>18,6 kWh/100 km</b>, czyli o 30% więcej niż 14,3 według WLTP. Do tego dochodzą straty ładowania, których ekran auta nie dolicza.</p>
+  <p class="src">Dane zapisała Mileva. To dwa auta i dwa zimowe tygodnie, a nie średnia dla modeli. Aut nie należy porównywać ze sobą, bo jeździły po innych trasach.</p>
 
   <h2>Postój też zużywa prąd</h2>
   <p>Według <a href="https://www.tesla.com/pl_pl/support/range">Tesli</a> zaparkowane auto traci zwykle ok. 1% baterii dziennie. Więcej, gdy działa tryb wartownika, klimatyzacja albo ochrona kabiny przed przegrzaniem. Tej energii nie ma w zużyciu na 100 km, ale płacisz za nią przy ładowaniu.</p>

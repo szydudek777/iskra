@@ -5,7 +5,7 @@ Strona ma własną numerację wersji, niezależną od aplikacji.
 ## 0.19.0 (30 grudnia 2026)
 
 ### Nowe
-- Poradnik „Ile prądu zużywa Tesla na 100 km?” (`/poradnik/zuzycie-energii-tesli/`): zużycie według prędkości, zimą i według WLTP, zasięg Modelu Y zimą, postój i sposoby na niższe zużycie.
+- Poradnik „Ile prądu zużywa Tesla na 100 km?” (`/poradnik/zuzycie-energii-tesli/`): zużycie według prędkości, zimą i według WLTP, zasięg Modelu Y zimą, przykład z dwóch prawdziwych aut, postój i sposoby na niższe zużycie.
 - Kafle poradnika układają się na komputerze po dwa w rzędzie.
 
 ## 0.18.0 (28 grudnia 2026)
