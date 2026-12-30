@@ -6,7 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { config } from '../config.js';
 import { query } from '../db.js';
-import { accessToken, fleet, needsReconnect } from './tesla.js';
+import { isSold } from './soldVin.js';
+import { accessToken, fleet, needsReconnect, partnerToken } from './tesla.js';
 
 // Interwały w sekundach. Mniej pól i rzadsze odczyty = niższy koszt.
 export const FIELDS: Record<string, number> = {
@@ -79,7 +80,7 @@ export async function removePreviousTelemetry(userId: number, vins: string[]): P
   }
   await query(
     `DELETE FROM tesla_accounts_previous p WHERE p.user_id=$1
-       AND NOT EXISTS (SELECT 1 FROM vehicles v WHERE v.user_id=$1 AND v.vin <> ALL (p.vins_done))`, [userId]);
+       AND NOT EXISTS (SELECT 1 FROM vehicles v WHERE v.user_id=$1 AND v.sold_at IS NULL AND v.vin <> ALL (p.vins_done))`, [userId]);
 }
 
 /** Stan konfiguracji telemetrii w aucie (synced = auto pobrało konfigurację). */
@@ -106,11 +107,13 @@ export async function telemetryStatus(userId: number, vin: string) {
  * na nasz serwer, a my przestajemy płacić za nie Tesli. Błędy (np. wygasły token) nie przerywają usuwania.
  */
 export async function removeTelemetry(userId: number, vins: string[]): Promise<{ removed: number; failed: number }> {
-  await removePreviousTelemetry(userId, vins);
+  const own = vins.filter((v) => !isSold(v));
+  await removePreviousTelemetry(userId, own);
   let removed = 0, failed = 0;
-  for (const vin of vins) {
+  for (const vin of own) {
     try {
-      await deleteConfig(vin, { userId });
+      // Po sprzedaży auta token sprzedającego już nie wystarcza, a token partnera wyłącza telemetrię w każdym aucie
+      try { await deleteConfig(vin, { userId }); } catch { await deleteConfig(vin, { userId, token: await partnerToken() }); }
       removed++;
     } catch (e) {
       failed++;

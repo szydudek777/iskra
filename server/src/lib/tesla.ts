@@ -132,11 +132,10 @@ export class WrongTeslaAccount extends Error {
  * Sprawdzamy tylko przy podmianie działającego połączenia; gdy Tesla nie poda listy aut, nie blokujemy.
  */
 async function isOtherAccount(userId: number, token: string): Promise<boolean> {
-  const own = (await query<{ vin: string }>('SELECT v.vin FROM vehicles v JOIN tesla_accounts a USING (user_id) WHERE v.user_id=$1', [userId])).rows.map((r) => r.vin);
+  const own = (await query<{ vin: string }>('SELECT v.vin FROM vehicles v JOIN tesla_accounts a USING (user_id) WHERE v.user_id=$1 AND v.sold_at IS NULL AND v.missing_since IS NULL', [userId])).rows.map((r) => r.vin);
   if (!own.length) return false;
   try {
-    const list = (await fleet<{ response: FleetVehicle[] }>('/api/1/vehicles', { userId, token })).response;
-    return Array.isArray(list) && !list.some((v) => own.includes(v.vin));
+    return !(await listTeslaVehicles(userId, { token })).some((v) => own.includes(v.vin));
   } catch (e) {
     console.warn('lista aut nowego połączenia', (e as Error).message.slice(0, 300));
     return false;
@@ -285,27 +284,17 @@ export async function fleet<T = any>(path: string, init: { method?: string; body
   return (text ? JSON.parse(text) : {}) as T;
 }
 
-interface FleetVehicle { vin: string; display_name?: string; state?: string }
-export interface SyncedVehicle { vin: string; name: string | null; taken: boolean }
+export interface FleetVehicle { vin: string; display_name?: string; state?: string; /** OWNER = właściciel, DRIVER = auto udostępnione tej osobie */ access_type?: string }
 
-/**
- * Pobiera listę aut z konta Tesli użytkownika i przypisuje je do niego.
- * Auto, które ma już innego właściciela w Iskrze, zostaje u niego (taken = true).
- */
-export async function syncVehicles(userId: number): Promise<SyncedVehicle[]> {
-  const data = await fleet<{ response: FleetVehicle[] }>('/api/1/vehicles', { userId });
-  const out: SyncedVehicle[] = [];
-  for (const v of data.response) {
-    const r = await query<{ user_id: number | null }>(
-      `INSERT INTO vehicles (vin, name, user_id) VALUES ($1, $2, $3)
-       ON CONFLICT (vin) DO UPDATE SET
-         name = CASE WHEN vehicles.user_id IS NULL OR vehicles.user_id = EXCLUDED.user_id THEN COALESCE(EXCLUDED.name, vehicles.name) ELSE vehicles.name END,
-         user_id = COALESCE(vehicles.user_id, EXCLUDED.user_id)
-       RETURNING user_id`,
-      [v.vin, v.display_name?.trim() || null, userId],
-    );
-    await query('INSERT INTO vehicle_state (vin) VALUES ($1) ON CONFLICT DO NOTHING', [v.vin]);
-    out.push({ vin: v.vin, name: v.display_name?.trim() || null, taken: r.rows[0].user_id !== userId });
+/** Wszystkie auta z konta Tesli (Tesla oddaje je po 100 na stronę). */
+export async function listTeslaVehicles(userId: number, opts: { token?: string; allowPaused?: boolean } = {}): Promise<FleetVehicle[]> {
+  const out: FleetVehicle[] = [];
+  for (let page: number | null = 1; page && page <= 50;) {
+    const r: { response: FleetVehicle[]; pagination?: { next?: number | null } } = await fleet(`/api/1/vehicles${page > 1 ? `?page=${page}` : ''}`, { userId, ...opts });
+    if (!Array.isArray(r.response)) throw new Error('Tesla nie podała listy aut');
+    out.push(...r.response);
+    const next: number | null = Number(r.pagination?.next) || null;
+    page = next && next > page ? next : null;
   }
   return out;
 }

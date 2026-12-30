@@ -25,4 +25,12 @@ export const APPS: GuideMeta = {
   card: 'Do sterowania autem, statystyk, kosztów i planowania tras. Z tabelą porównawczą.',
   published: '2026-12-22', updated: '2026-12-23',
 };
-export const GUIDES: GuideMeta[] = [BATTERY, COST, APPS];
+export const USAGE: GuideMeta = {
+  path: '/poradnik/zuzycie-energii-tesli/',
+  title: 'Ile prądu zużywa Tesla na 100 km?',
+  metaTitle: 'Ile prądu zużywa Tesla na 100 km? Miasto, autostrada i zima',
+  description: 'Zużycie energii Tesli Model 3 i Model Y w kWh na 100 km: w mieście, przy 90, 120 i 140 km/h, zimą i według WLTP. Zasięg zimą i sposoby na niższe zużycie.',
+  card: 'Zużycie w mieście, na autostradzie i zimą. WLTP obok prawdziwych jazd.',
+  published: '2026-12-30', updated: '2026-12-30',
+};
+export const GUIDES: GuideMeta[] = [BATTERY, COST, USAGE, APPS];

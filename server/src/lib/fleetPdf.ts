@@ -1,4 +1,5 @@
 /** Raport floty jako PDF (A4): suma okresu, auta do sprawdzenia i tabela aut. Teksty są tutaj, bo dokument powstaje na serwerze. */
+import { realVin } from './soldVin.js';
 import type { Attention, FleetReport, FleetSums } from './fleet.js';
 import { CW, fill, INK, LINE, M, MUTED, newPdf, pdfHeader, TILE, W, type PdfLang } from './pdfBrand.js';
 
@@ -62,7 +63,7 @@ export async function renderFleetPdf(r: FleetReport, lang: PdfLang, now = new Da
 
   const page = () => { doc.addPage({ size: 'A4', margin: 0 }); pdfHeader(doc, T.title, 74); return 96; };
   const heading = (s: string, at: number) => text(s, M, at, { font: 'h', size: 13.5 }) + 4;
-  const name = (v: { name: string | null; vin: string }) => v.name?.trim() || `VIN …${v.vin.slice(-6)}`;
+  const name = (v: { name: string | null; vin: string }) => v.name?.trim() || `VIN …${realVin(v.vin).slice(-6)}`;
   const say = (a: Attention) => (a.code === 'no_data' && a.value === null ? T.no_data_ever : fill(T[a.code], { n: num(a.value, a.code === 'idle_loss' ? 1 : 0) }));
 
   y = heading(T.check, y + 14);

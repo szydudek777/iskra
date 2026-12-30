@@ -3,13 +3,14 @@ import type { FastifyInstance } from 'fastify';
 import { query } from '../db.js';
 import { disable as disableTwoFactor } from '../lib/twofactor.js';
 import { removeTelemetry } from '../lib/telemetryConfig.js';
-import { connectBusiness, hasTeslaAccount, syncVehicles, TokenError, WrongTeslaAccount } from '../lib/tesla.js';
+import { syncVehicles } from '../lib/carSale.js';
+import { connectBusiness, hasTeslaAccount, TokenError, WrongTeslaAccount } from '../lib/tesla.js';
 import { userVins } from '../lib/access.js';
 import { COST_SQL, monthBill, monthDataDays, parseRange, usageReport } from '../lib/apiUsage.js';
 import { PRICE_PLN } from '../lib/pricing.js';
-import { mailConfigured } from '../lib/mail.js';
-import { getSignup, recentSignups, setSignup } from '../lib/signup.js';
-import { extendTrial, getTrialSettings, refreshPauses, setExempt, setTrialSettings, startTrial } from '../lib/trial.js';
+import { mailConfigured, type MailLang } from '../lib/mail.js';
+import { getSignup, recentSignups, sendWelcome, setSignup } from '../lib/signup.js';
+import { extendTrial, getTrialSettings, refreshPauses, setExempt, setTrialSettings } from '../lib/trial.js';
 import { fleetVisible, getFleetSettings, setFleetSettings } from '../lib/fleet.js';
 import { adminBillingRoutes } from './billing.js';
 import { forgetVehicles } from '../ingest.js';
@@ -44,7 +45,7 @@ export async function adminRoutes(app: FastifyInstance) {
                AND a.ts >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw')
             + coalesce((SELECT sum(t.signals) FROM telemetry_daily t WHERE t.user_id = u.id
                AND t.day >= date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw')::date), 0)::float8 * ${PRICE_PLN.signal} AS api_cost_month_pln,
-            coalesce((SELECT json_agg(json_build_object('vin', v.vin, 'name', v.name, 'online', s.online, 'updated_at', s.updated_at) ORDER BY v.created_at)
+            coalesce((SELECT json_agg(json_build_object('vin', v.vin, 'name', v.name, 'online', s.online, 'updated_at', s.updated_at, 'sold_at', v.sold_at, 'missing_since', v.missing_since) ORDER BY v.sold_at IS NOT NULL, v.created_at)
                       FROM vehicles v LEFT JOIN vehicle_state s USING (vin) WHERE v.user_id = u.id), '[]') AS vehicles
      FROM users u ORDER BY u.created_at`)).rows;
     return rows.map((r) => ({ ...r, api_cost_month_pln: Math.round(r.api_cost_month_pln * 100) / 100 }));
@@ -117,7 +118,7 @@ export async function adminRoutes(app: FastifyInstance) {
     if (exists.rowCount) return reply.code(409).send({ error: 'Konto z tym adresem już istnieje' });
     const password = given || generatePassword();
     const user = await createUser({ email, name: req.body?.name, password, isAdmin: !!req.body?.isAdmin, fleet: req.body?.fleet === true, mustChange: true });
-    return { user, password };
+    return { user, password, canMail: mailConfigured() };
   });
 
   app.patch<{ Params: { id: string }; Body: { name?: string; isAdmin?: boolean; disabled?: boolean; fleet?: boolean } }>('/api/admin/users/:id', async (req, reply) => {
@@ -154,7 +155,6 @@ export async function adminRoutes(app: FastifyInstance) {
       req.log.warn({ status: e.status }, 'token firmowy Tesli odrzucony');
       return reply.code(502).send({ error: e.status < 500 ? 'Tesla nie przyjęła kodu zgody. Skopiuj go jeszcze raz albo poproś firmę o nową zgodę.' : 'Tesla chwilowo nie odpowiada. Spróbuj ponownie za chwilę.' });
     }
-    await startTrial(id);
     // Połączenie już działa, więc kłopot z listą aut nie jest jego błędem: listę można odświeżyć w Ustawieniach
     try {
       const cars = await syncVehicles(id);
@@ -172,8 +172,21 @@ export async function adminRoutes(app: FastifyInstance) {
     const exists = await query('SELECT 1 FROM users WHERE id=$1', [id]);
     if (!exists.rowCount) return reply.code(404).send({ error: 'Nie ma takiego konta' });
     const password = generatePassword();
-    await setPassword(id, password, true);
-    return { password };
+    const user = await setPassword(id, password, true);
+    // Mail powitalny pasuje tylko do kogoś, kto jeszcze się nie logował
+    return { password, canMail: mailConfigured() && !user.disabled && !user.last_login_at };
+  });
+
+  // Mail do nowego użytkownika: login i jednorazowy link do ustawienia hasła
+  app.post<{ Params: { id: string }; Body: { lang?: string } }>('/api/admin/users/:id/welcome-mail', async (req, reply) => {
+    if (!mailConfigured()) return reply.code(409).send({ error: 'Najpierw ustaw pocztę (SMTP) na serwerze' });
+    const u = (await query<{ id: number; email: string; disabled: boolean; last_login_at: Date | null }>('SELECT id, email, disabled, last_login_at FROM users WHERE id=$1', [Number(req.params.id)])).rows[0];
+    if (!u) return reply.code(404).send({ error: 'Nie ma takiego konta' });
+    if (u.disabled) return reply.code(409).send({ error: 'To konto jest zablokowane' });
+    if (u.last_login_at) return reply.code(409).send({ error: 'Ten użytkownik już się logował. Nowe hasło ustawi przez „Nie pamiętam hasła”.' });
+    const lang: MailLang = req.body?.lang === 'en' ? 'en' : 'pl';
+    if (!(await sendWelcome(u, lang))) return reply.code(502).send({ error: 'Nie udało się wysłać maila. Spróbuj ponownie za chwilę.' });
+    return { ok: true };
   });
 
   // Wyłączenie weryfikacji dwuetapowej, gdy użytkownik zgubił telefon i kody zapasowe

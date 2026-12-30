@@ -122,7 +122,7 @@ export async function getQuote(userId: number, now = new Date()): Promise<Quote>
     `SELECT f.cars, f.d::text AS "from", ((f.d + interval '1 month')::date - 1)::text AS "to", coalesce(f.paid_until - ${TODAY} > ${MAX_AHEAD_DAYS}, false) AS too_early,
             CASE WHEN c.kind = 'percent' AND cu.months_left > 0 THEN ((f.d + make_interval(months => cu.months_left))::date - 1)::text END AS discount_to,
             c.id, c.code, c.kind, c.percent, c.months, cu.months_left, f.fleet
-     FROM (SELECT id, fleet, paid_until, ${NEXT_FROM} AS d, (SELECT count(*)::int FROM vehicles v WHERE v.user_id = users.id) AS cars FROM users WHERE id=$2) f
+     FROM (SELECT id, fleet, paid_until, ${NEXT_FROM} AS d, (SELECT count(*)::int FROM vehicles v WHERE v.user_id = users.id AND v.sold_at IS NULL AND v.missing_since IS NULL) AS cars FROM users WHERE id=$2) f
      LEFT JOIN coupon_uses cu ON cu.user_id = f.id LEFT JOIN coupons c ON c.id = cu.coupon_id`, [now, userId])).rows[0];
   const percent = r.kind === 'percent' && r.months_left > 0 ? r.percent : 0;
   // Ceny dla firm działają razem z całą wersją dla firm, więc bez jej przełącznika obowiązuje zwykły cennik
@@ -179,7 +179,7 @@ export async function redeemCoupon(user: Account, code: string, now = new Date()
       `SELECT id, kind, months, active AND valid_to >= ${TODAY} AS valid, uses < max_uses AS free_slot FROM coupons WHERE code=$2 FOR UPDATE`, [now, normCode(code).slice(0, 40)])).rows[0];
     if (!k?.valid) throw new HttpError(404, 'Ten kod jest nieprawidłowy albo wygasł');
     if (!k.free_slot) throw new HttpError(409, 'Ten kod został już wykorzystany');
-    const vins = (await c.query<{ vin: string }>('SELECT vin FROM vehicles WHERE user_id=$1', [user.id])).rows.map((r) => r.vin);
+    const vins = (await c.query<{ vin: string }>('SELECT vin FROM vehicles WHERE user_id=$1 AND sold_at IS NULL AND missing_since IS NULL', [user.id])).rows.map((r) => r.vin);
     if (!vins.length) throw new HttpError(409, 'Najpierw połącz konto Tesli i dodaj auto');
     const used = await c.query('INSERT INTO coupon_uses (user_id, coupon_id, months_left) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
       [user.id, k.id, k.kind === 'percent' ? k.months : 0]);

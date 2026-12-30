@@ -1,10 +1,10 @@
 import { config } from '../config.js';
 import { revokeAllKeys } from './apiKeys.js';
 import { pool, query } from '../db.js';
-import { mailConfigured, mailContent, trySendMail, type MailLang } from './mail.js';
+import { mailConfigured, mailContent, trySendMail, welcomeMail, type MailLang } from './mail.js';
 import { hashToken, newToken } from './linkToken.js';
 import { getSetting, setSetting } from './settings.js';
-import { findActiveUser, hashPassword, setPassword, type User } from './users.js';
+import { findActiveUser, hashPassword, normEmail, setPassword, type User } from './users.js';
 
 /**
  * Samodzielna rejestracja i „Nie pamiętam hasła”. Oba działają tak samo: mail z jednorazowym linkiem,
@@ -26,9 +26,9 @@ export async function recentSignups(): Promise<number> {
   return (await query<{ n: number }>(`SELECT count(*)::int AS n FROM users WHERE self_signup AND created_at > now() - interval '24 hours'`)).rows[0].n;
 }
 
-export type LinkKind = 'signup' | 'reset' | 'invite';
+export type LinkKind = 'signup' | 'reset' | 'invite' | 'welcome';
 type MailedKind = Exclude<LinkKind, 'invite'>; // zaproszenia do firmy wysyła fleetTeam.ts
-const TTL_HOURS: Record<MailedKind, number> = { signup: 24, reset: 1 };
+const TTL_HOURS: Record<MailedKind, number> = { signup: 24, reset: 1, welcome: 7 * 24 };
 
 /** Nowy link. Token jest po #, więc przeglądarka nie wysyła go w adresie i nie trafia do logów. */
 async function createLink(kind: MailedKind, email: string, userId: number | null, fleet = false): Promise<string> {
@@ -59,6 +59,11 @@ export async function requestReset(email: string, lang: MailLang): Promise<void>
   await trySendMail(u.email, mailContent('reset', lang, await createLink('reset', email, u.id)));
 }
 
+/** Mail do użytkownika, któremu konto założył administrator: login i link do ustawienia pierwszego hasła. */
+export async function sendWelcome(user: { id: number; email: string }, lang: MailLang): Promise<boolean> {
+  return trySendMail(user.email, welcomeMail(lang, user.email, TTL_HOURS.welcome / 24, await createLink('welcome', normEmail(user.email), user.id)));
+}
+
 /** Ważny link albo null (nieznany, wykorzystany lub po terminie). */
 export async function readLink(token: string): Promise<{ kind: LinkKind; email: string } | null> {
   return (await query<{ kind: LinkKind; email: string }>(
@@ -71,11 +76,11 @@ export type CompleteResult =
   | { ok: true; kind: LinkKind; user: User }
   | { ok: false; reason: 'invalid' | 'closed' | 'limit' | 'exists' };
 
-/** Ustawia hasło z linku: zakłada konto (rejestracja) albo zmienia hasło (reset). Link i pozostałe linki na ten adres przestają działać. */
+/** Ustawia hasło z linku: zakłada konto (rejestracja) albo ustawia hasło na istniejącym (reset, pierwsze hasło). Link i pozostałe linki na ten adres przestają działać. */
 export async function completeLink(token: string, password: string, lang: MailLang): Promise<CompleteResult> {
   const link = await readLink(token);
   if (!link) return { ok: false, reason: 'invalid' };
-  if (link.kind === 'reset') {
+  if (link.kind === 'reset' || link.kind === 'welcome') {
     // Zajęcie linku jednym poleceniem: z dwóch równoczesnych prób uda się tylko jedna
     const taken = (await query<{ user_id: number }>('DELETE FROM account_links WHERE token_hash=$1 AND expires_at > now() RETURNING user_id', [hashToken(token)])).rows[0];
     if (!taken) return { ok: false, reason: 'invalid' };
@@ -83,8 +88,9 @@ export async function completeLink(token: string, password: string, lang: MailLa
     // Reset to typowa reakcja na włamanie: klucz API utworzony przez kogoś obcego nie może go przeżyć (zwykła zmiana hasła w Ustawieniach kluczy nie rusza)
     await revokeAllKeys(user.id);
     await query('UPDATE users SET email_verified_at=coalesce(email_verified_at, now()) WHERE id=$1', [user.id]);
-    void trySendMail(user.email, mailContent('changed', lang, config.publicUrl));
-    return { ok: true, kind: 'reset', user };
+    // Pierwsze hasło to nie zmiana hasła, więc bez maila z ostrzeżeniem
+    if (link.kind === 'reset') void trySendMail(user.email, mailContent('changed', lang, config.publicUrl));
+    return { ok: true, kind: link.kind, user };
   }
   // Zaproszenie do firmy działa także przy zamkniętej rejestracji i nie zużywa jej limitu
   const invite = link.kind === 'invite';

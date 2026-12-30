@@ -2,11 +2,17 @@
 
 Strona ma własną numerację wersji, niezależną od aplikacji.
 
-## 0.18.1 (29 grudnia 2026)
+## 0.19.1 (30 grudnia 2026)
 
 ### Zmiany
 - Strona znów informuje, że dane są na serwerze w Unii Europejskiej (Włochy): na stronie głównej, w pytaniach, na stronie porównania i w llms.txt. Od 21 grudnia aplikacja i baza działają we Włoszech, a stary serwer w Singapurze jest wyczyszczony.
 - Polityka prywatności: zamiast zapowiedzi usunięcia kopii z Singapuru jest data jej usunięcia (29 grudnia 2026, gdy znika też automatyczna kopia OVH).
+
+## 0.19.0 (30 grudnia 2026)
+
+### Nowe
+- Poradnik „Ile prądu zużywa Tesla na 100 km?” (`/poradnik/zuzycie-energii-tesli/`): zużycie według prędkości, zimą i według WLTP, zasięg Modelu Y zimą, przykład z dwóch prawdziwych aut, postój i sposoby na niższe zużycie.
+- Kafle poradnika układają się na komputerze po dwa w rzędzie.
 
 ## 0.18.0 (28 grudnia 2026)
 

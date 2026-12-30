@@ -112,6 +112,21 @@ export function inviteMail(lang: MailLang, company: string, role: 'manager' | 'v
   }, url);
 }
 
+/** Konto założone przez administratora: login i link do ustawienia pierwszego hasła (samo hasło nigdy nie idzie mailem). */
+export function welcomeMail(lang: MailLang, login: string, days: number, url: string): MailContent {
+  return render(lang, lang === 'pl' ? {
+    subject: 'Twoje konto w Milevie jest gotowe',
+    intro: `Założyliśmy Ci konto w Milevie, aplikacji, która pokazuje Twoją Teslę w liczbach.\n\nTwój login: ${login}\n\nKliknij przycisk i ustaw swoje hasło. Po zalogowaniu połączysz konto Tesli w Ustawieniach.`,
+    button: 'Ustaw hasło',
+    note: `Link działa raz, przez ${days} dni. Gdy wygaśnie, na ekranie logowania wybierz „Nie pamiętam hasła”. Jeśli nie znasz Milevy, zignoruj tę wiadomość.`,
+  } : {
+    subject: 'Your Mileva account is ready',
+    intro: `We have created an account for you in Mileva, the app that shows your Tesla in numbers.\n\nYour login: ${login}\n\nClick the button and set your password. After signing in, connect your Tesla account in Settings.`,
+    button: 'Set password',
+    note: `The link works once, for ${days} days. If it expires, choose “Forgot password” on the sign-in screen. If you do not know Mileva, ignore this message.`,
+  }, url);
+}
+
 const TRIAL = {
   pl: {
     soon: (d: number) => `Jeszcze ${d} dni. Twoja Tesla zdążyła się przyzwyczaić`,
@@ -172,6 +187,20 @@ export function paidMail(lang: MailLang, days: number, lastDay: string, amount: 
     button: pl ? 'Opłać kolejny miesiąc' : 'Pay for the next month',
     note: pl ? 'Nic nie pobierzemy sami: każdy miesiąc zamawiasz osobno.' : 'We never charge you by ourselves: you order each month separately.',
   }, `${publicUrl}/subscription`);
+}
+
+/** Auto zniknęło z konta Tesli właściciela. sold = oznaczyliśmy je już jako sprzedane. */
+export function saleMail(lang: MailLang, car: string, sold: boolean, publicUrl: string): MailContent {
+  const name = car.replace(/\s+/g, ' ').trim().slice(0, 60);
+  const pl = lang === 'pl';
+  return render(lang, {
+    subject: pl ? `${name}: auta nie ma już na Twoim koncie Tesli` : `${name}: this car is no longer in your Tesla account`,
+    intro: pl
+      ? `Tesla nie pokazuje już auta ${name} na Twoim koncie, więc przestaliśmy zapisywać jego dane. Cała Twoja historia została.\n\n${sold ? 'Oznaczyliśmy auto jako sprzedane. Nie liczy się już do ceny abonamentu.' : 'Sprzedane? W Ustawieniach kliknij „Sprzedałem auto”. Jeśli nadal je masz, połącz tam ponownie konto Tesli, na którym jest to auto.'}`
+      : `Tesla no longer shows ${name} in your account, so we have stopped saving its data. All your history is still there.\n\n${sold ? 'We have marked the car as sold. It no longer counts towards the subscription price.' : 'Sold it? Click “I sold this car” in Settings. If you still have it, reconnect the Tesla account that has this car there.'}`,
+    button: pl ? 'Otwórz Ustawienia' : 'Open Settings',
+    note: pl ? 'Historię sprzedanego auta możesz dalej przeglądać, pobrać albo usunąć w Ustawieniach.' : 'You can still view, download or delete the history of a sold car in Settings.',
+  }, `${publicUrl}/settings`);
 }
 
 /** Zamówienie z przelewem: dane do wpłaty. */

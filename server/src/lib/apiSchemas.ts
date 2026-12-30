@@ -66,12 +66,14 @@ export const VehicleState = obj({
 }, 'Bieżący stan auta z telemetrii');
 
 export const Vehicle = obj({
-  vin: { type: 'string', description: 'Numer VIN' },
+  vin: { type: 'string', description: 'Numer VIN. Po oznaczeniu auta jako sprzedane zmienia się na „VIN~xxxxxx” i tak trzeba je dalej wskazywać w zapytaniach' },
   name: str('Nazwa auta'),
   model: str('Model'),
   battery_capacity_kwh: num('Pojemność baterii wpisana w Ustawieniach, kWh'),
   paint: str('Kolor lakieru'),
   created_at: time('Kiedy auto dodano do Iskry'),
+  sold_at: time('Kiedy auto oznaczono jako sprzedane: historia zostaje, nowych danych nie zapisujemy (null = nie sprzedano)'),
+  missing_since: time('Od kiedy Tesla nie pokazuje auta na koncie właściciela i nie zapisujemy jego danych (null = auto jest na koncie)'),
   state: VehicleState,
 });
 

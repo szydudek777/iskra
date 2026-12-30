@@ -3,9 +3,17 @@
 	# Let's Encrypt z kluczem RSA: auto weryfikuje serwer telemetrii względem ISRG Root X1
 	acme_ca https://acme-v02.api.letsencrypt.org/directory
 	key_type rsa2048
+	# Bez HTTP/3: port 443/udp nie jest wystawiony (docker-compose.yml), a Caddy domyślnie ogłasza HTTP/3 w nagłówku Alt-Svc.
+	# Przeglądarka próbuje wtedy łączyć się po UDP i może czekać, zanim wróci do TCP.
+	servers {
+		protocols h1 h2
+	}
 }
 
 {$APP_DOMAINS} {
+	# Przeglądarki pamiętają ogłoszenie HTTP/3 do 30 dni; „clear” każe im je zapomnieć
+	header Alt-Svc clear
+
 	# Bez kompresji dla mapy: plik czytany jest fragmentami (Range), a kafelki są już skompresowane
 	@compress not path /maps/*
 	encode @compress gzip
@@ -46,6 +54,7 @@
 	root * /srv/site
 
 	header {
+		Alt-Svc clear
 		Content-Security-Policy "default-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff

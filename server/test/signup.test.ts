@@ -174,6 +174,50 @@ describe.skipIf(!url)('rejestracja i odzyskiwanie hasła', () => {
     await vi.waitFor(() => expect(mails().at(-1).subject).toBe('Hasło do Milevy zostało zmienione'));
   });
 
+  it('konto od administratora: mail z loginem i linkiem do pierwszego hasła, bez hasła startowego', async () => {
+    const adminPost = (path: string, payload: object = {}, cookie = admin) => app.inject({ method: 'POST', url: `/api/admin/users${path}`, headers: { cookie }, payload });
+    const made = (await adminPost('', { email: 'Nowa@Example.com' })).json();
+    expect(made.canMail).toBe(true);
+    const path = `/${made.user.id}/welcome-mail`;
+    expect((await adminPost(path, {}, '')).statusCode).toBe(401);
+    const plain = cookieOf(await post('/api/login', { email: 'ala@example.com', password: 'haslo-ali-2' }));
+    expect((await adminPost(path, {}, plain)).statusCode).toBe(403);
+    expect((await adminPost('/999999/welcome-mail')).statusCode).toBe(404);
+    expect(smtp.sendMail).not.toHaveBeenCalled();
+
+    expect((await adminPost(path)).json()).toEqual({ ok: true });
+    const [m] = mails();
+    expect(m.to.address).toBe('nowa@example.com');
+    expect(m.text).toContain('Twój login: nowa@example.com');
+    expect(m.text + m.html).not.toContain(made.password);
+    const hours = (await q(`SELECT extract(epoch FROM expires_at - now()) / 3600 AS h FROM account_links WHERE kind='welcome'`)).rows[0].h;
+    expect(Math.round(Number(hours))).toBe(168);
+    await adminPost(path, { lang: 'en' });
+    expect(mails()[1].subject).toBe('Your Mileva account is ready');
+
+    // „Nowe hasło” kasuje stare linki, a mail można wysłać ponownie, dopóki nikt się nie zalogował
+    const reset = (await adminPost(`/${made.user.id}/reset-password`)).json();
+    expect(reset.canMail).toBe(true);
+    expect((await setPw(tokenOf(m), 'haslo-nowe-1')).statusCode).toBe(410);
+    smtp.sendMail.mockRejectedValueOnce(new Error('awaria'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await adminPost(path)).statusCode).toBe(502);
+    log.mockRestore();
+    smtp.sendMail.mockClear();
+    await adminPost(path);
+    const token = tokenOf(mails()[0]);
+    expect((await post('/api/account-link', { token })).json()).toEqual({ kind: 'welcome', email: 'nowa@example.com' });
+    const r = await setPw(token, 'haslo-nowe-1');
+    expect((await me(cookieOf(r))).user).toMatchObject({ email: 'nowa@example.com', mustChangePassword: false });
+    expect((await post('/api/login', { email: 'nowa@example.com', password: reset.password })).statusCode).toBe(401);
+    expect((await setPw(token, 'haslo-nowe-2')).statusCode).toBe(410);
+    expect(smtp.sendMail).toHaveBeenCalledTimes(1); // bez maila „hasło zostało zmienione”
+
+    // Po pierwszym logowaniu mail powitalny już nie pasuje
+    expect((await adminPost(path)).statusCode).toBe(409);
+    expect((await adminPost(`/${made.user.id}/reset-password`)).json().canMail).toBe(false);
+  });
+
   it('zablokowane konto nie odzyska hasła, a 2FA nie da się ominąć', async () => {
     const t = await resetToken('ela@example.com');
     await q(`UPDATE users SET disabled=true WHERE email='ela@example.com'`);

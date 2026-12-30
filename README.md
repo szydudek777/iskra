@@ -103,6 +103,6 @@ npm test                            # testy izolacji kont: TEST_DATABASE_URL=pos
 cd ../web && npm i && npm run dev   # frontend na :5173 (proxy do API)
 ```
 
-Logujesz się loginem `admin` i hasłem z `APP_PASSWORD` (konto administratora powstaje przy pierwszym starcie). Symulowane auto nie ma właściciela, więc przypisz je sobie: `UPDATE vehicles SET user_id=1 WHERE vin='TESTVIN';`.
+Logujesz się loginem `admin` i hasłem z `APP_PASSWORD` (konto administratora powstaje przy pierwszym starcie). Dane zapisują się tylko dla aut na koncie połączonym z Teslą, więc przed symulacją dodaj auto i puste połączenie: `INSERT INTO vehicles (vin, user_id) VALUES ('TESTVIN', 1); INSERT INTO tesla_accounts (user_id, access_token, refresh_token, expires_at) VALUES (1, '', '', now());`.
 
 Przy przyspieszonej symulacji czas jazdy jest skrócony, więc średnia prędkość wychodzi nierealnie wysoka. To oczekiwane.

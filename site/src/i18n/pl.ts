@@ -201,7 +201,7 @@ const pl = {
   "menu": "Menu",
   "close": "Zamknij",
   "footNav": "Stopka",
-  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 29 grudnia 2026 r.", "processors": "Stan na 28 grudnia 2026 r." },
+  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 30 grudnia 2026 r.", "processors": "Stan na 28 grudnia 2026 r." },
   "processorsT": "Podwykonawcy przetwarzania danych",
   "legalDesc": {
     "terms": "Zasady korzystania z Milevy: konto, połączenie z Teslą, opłaty, odstąpienie od umowy i reklamacje.",

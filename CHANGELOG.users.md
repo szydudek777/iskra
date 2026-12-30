@@ -2,6 +2,26 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.65.2] - 2026-12-29
+
+### Poprawki
+- Poprawiliśmy tło aplikacji, które na iPhonie mogło opóźniać jej otwarcie o kilka sekund.
+
+## [0.65.1] - 2026-12-29
+
+### Poprawki
+- Po otwarciu Milevy od razu widać, że aplikacja się wczytuje, zamiast pustego ekranu.
+
+## [0.65.0] - 2026-12-28
+
+### Nowe
+- Sprzedajesz auto? W Ustawieniach kliknij przy nim „Sprzedałem auto”. Mileva przestanie zapisywać jego dane, a Twoja historia zostanie, chyba że wolisz ją usunąć. Nowy właściciel jej nie zobaczy.
+- Jeśli auto zniknie z Twojego konta Tesli, Mileva sama przestanie zapisywać jego dane i da Ci znać.
+- Kupujesz używaną Teslę, która była już w Milevie? Dodasz ją do swojego konta z pustą historią.
+
+### Poprawki
+- Po odłączeniu konta Tesli żadne nowe dane auta nie trafią już do historii.
+
 ## [0.58.1] - 2026-12-27
 
 ### Poprawki

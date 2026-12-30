@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { Charge, Drive, Me } from '../api';
 import { Pending, SkelDashboard, SkelLine, SkelList, SkelStats, SkelTitle } from '../components/Loading';
 import { useApi } from '../hooks';
+import { SaleNotice } from '../components/CarSale';
 import { useLive, useVehicle, useVinPath, vehicleName } from '../vehicle';
 import GuideVideo from '../components/GuideVideo';
 import { TourButton, useTour } from '../components/Tour';
@@ -92,7 +93,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
   const charging = s.charge === 'charging' || s.charge === 'starting';
   const driving = l?.driving || s.gear === 'D' || s.gear === 'R';
   const name = vehicleName(vehicle);
-  const headline = driving ? t('{name} jest w trasie', { name }) : charging ? t('{name} się ładuje', { name }) : t('{name} odpoczywa', { name });
+  const headline = vehicle.sold_at ? name : driving ? t('{name} jest w trasie', { name }) : charging ? t('{name} się ładuje', { name }) : t('{name} odpoczywa', { name });
   const limit = typeof state.ChargeLimitSoc === 'number' ? state.ChargeLimitSoc : Number(state.ChargeLimitSoc) || null;
 
   const [thisM, prevM] = months ?? [];
@@ -128,6 +129,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
           <p className="muted" style={{ margin: '6px 0 0' }}>{t('Twoja historia zostaje i możesz ją dalej przeglądać, ale nowe dane z auta się nie zapisują. Chcesz korzystać dalej? Napisz do nas:')}{' '}<a href="mailto:contact@mileva-app.com" style={{ color: 'var(--c1)', textDecoration: 'underline' }}>contact@mileva-app.com</a></p>
         </div>
       )}
+      <SaleNotice />
       {teslaReconnect && (
         <div className="card row between" style={{ marginBottom: 16 }}>
           <span>{t('Połącz ponownie konto Tesli')}</span>
@@ -135,7 +137,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
         </div>
       )}
       {/* Auto dodane, ale bez żadnych danych: zwykle brakuje klucza albo telemetrii (np. po przejściu na telefon) */}
-      {!updated && !paused && tour.status !== 'active' && (
+      {!updated && !paused && !vehicle.sold_at && !vehicle.missing_since && tour.status !== 'active' && (
         <div className="card row between" style={{ marginBottom: 16 }}>
           <span>{t('Auto jest dodane, ale nie wysłało jeszcze danych. Sprawdź, czy ma klucz Milevy i włączoną telemetrię.')}</span>
           <button type="button" onClick={() => { tour.start('key'); navigate('/settings'); }}>{t('Pokaż krok po kroku')}</button>
