@@ -108,6 +108,52 @@ describe.skipIf(!url)('konto firmy z rolami', () => {
     expect((await call(boss, `/api/fleet/team/${await idOf('drugi@example.com')}`, 'DELETE')).statusCode).toBe(200);
   });
 
+  it('wybrane auta: osoba widzi tylko je na każdej trasie, także w sumach i raportach', async () => {
+    await q(`INSERT INTO vehicles (vin, name, user_id) VALUES ('B', 'B', $1), ('C', 'C', $1)`, [bossId]);
+    const bDrive = (await q<{ id: number }>(`INSERT INTO drives (vin, started_at, ended_at, distance_km) VALUES ('B', now() - interval '2 hours', now() - interval '1 hour', 500) RETURNING id`)).rows[0]!.id;
+    const bCharge = (await q<{ id: number }>(`INSERT INTO charges (vin, started_at, ended_at, energy_added_kwh) VALUES ('B', now() - interval '2 hours', now() - interval '1 hour', 20) RETURNING id`)).rows[0]!.id;
+    const send = (vins: unknown, email = 'zle@example.com') => call(boss, '/api/fleet/team/invites', 'POST', { email, role: 'manager', vins });
+    expect((await send([])).statusCode).toBe(400);
+    expect((await send('A')).statusCode).toBe(400);
+    expect((await send(['A', 'X'])).statusCode).toBe(404); // auto innej firmy
+    expect(smtp.sendMail).not.toHaveBeenCalled();
+    expect((await send(['A'], 'jedno@example.com')).statusCode).toBe(200);
+    expect((await call(boss, '/api/fleet/team')).json()).toMatchObject({ cars: [{ vin: 'A' }, { vin: 'B' }, { vin: 'C' }], invites: [{ email: 'jedno@example.com', vins: ['A'] }] });
+    const token = smtp.sendMail.mock.calls[0]![0].text.match(/set-password#([\w-]{43})/)![1];
+    const c = cookieOf(await call('', '/api/account-link/password', 'POST', { token, password: 'haslo-123-abc', acceptTerms: true }));
+    const id = await idOf('jedno@example.com'), set = (body: object, who = boss) => call(who, `/api/fleet/team/${id}`, 'PATCH', body);
+    const cars = async () => [(await call(c, '/api/vehicles')).json(), (await call(c, '/api/fleet')).json().vehicles].map((l) => l.map((v: { vin: string }) => v.vin));
+
+    expect(await cars()).toEqual([['A'], ['A']]);
+    const fleet = (await call(c, '/api/fleet')).json();
+    expect(fleet.totals.distance_km).toBe(10);
+    expect(fleet.positions.map((p: { vin: string }) => p.vin)).toEqual(['A']);
+    expect(JSON.stringify([fleet, (await call(c, '/api/fleet/report.csv')).body])).not.toMatch(/500|"B"|;B;/);
+    for (const p of ['/api/vehicles/B/details', '/api/drives?vin=B', `/api/drives/${bDrive}`, '/api/charges?vin=B', `/api/charges/${bCharge}/curve`, '/api/battery?vin=B', '/api/battery/report.pdf?vin=B', '/api/software?vin=B', '/api/activity?vin=B', '/api/stats/summary?vin=B']) {
+      expect([p, (await call(c, p)).statusCode]).toEqual([p, 404]);
+    }
+    expect((await call(c, '/api/drives')).body).not.toContain('"B"');
+
+    // Zmiana aut nie rusza roli i odwrotnie
+    expect((await set({ vins: ['C', 'B'] })).json().members.find((m: { id: number }) => m.id === id)).toMatchObject({ role: 'manager', vins: ['B', 'C'] });
+    expect(await cars()).toEqual([['B', 'C'], ['B', 'C']]);
+    await set({ role: 'viewer' });
+    expect((await call(c, '/api/fleet')).json().vehicles.map((v: { vin: string }) => v.vin)).toEqual(['B', 'C']);
+    await set({ role: 'manager' });
+    for (const [body, code] of [[{}, 400], [{ vins: [] }, 400], [{ vins: ['X'] }, 404]] as const) expect((await set(body)).statusCode).toBe(code);
+    expect((await set({ vins: ['X'] }, rival)).statusCode).toBe(404);
+    expect((await call(c, `/api/fleet/team/${id}`, 'PATCH', { vins: null })).statusCode).toBe(403);
+    // Wybór nie przywraca auta wyjętego z floty, a po wyjęciu ostatniego nie otwiera całej floty
+    await call(boss, '/api/fleet/vehicles/B', 'PUT', { in_fleet: false });
+    expect(await cars()).toEqual([['C'], ['C']]);
+    await call(boss, '/api/fleet/vehicles/C', 'PUT', { in_fleet: false });
+    expect(await cars()).toEqual([[], []]);
+    await set({ vins: null });
+    expect(await cars()).toEqual([['A'], ['A']]);
+    await q(`DELETE FROM drives WHERE vin='B'`); await q(`DELETE FROM charges WHERE vin='B'`); await q(`DELETE FROM vehicles WHERE vin IN ('B', 'C')`);
+    expect((await call(boss, `/api/fleet/team/${id}`, 'DELETE')).statusCode).toBe(200);
+  });
+
   it('nowa trasa jest dla osób z firmy zamknięta, dopóki ktoś jej nie dopisze', async () => {
     const c = await login('podglad@example.com');
     expect((await call(c, '/api/subscription')).statusCode).toBe(403);

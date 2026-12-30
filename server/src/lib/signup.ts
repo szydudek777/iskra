@@ -106,14 +106,14 @@ export async function completeLink(token: string, password: string, lang: MailLa
     await client.query(`SELECT pg_advisory_xact_lock(hashtext('mileva.signup'))`);
     const n = (await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM users WHERE self_signup AND created_at > now() - interval '24 hours'`)).rows[0].n;
     if (!invite && n >= dailyLimit) { await client.query('ROLLBACK'); return { ok: false, reason: 'limit' }; }
-    const used = (await client.query<{ email: string; terms_accepted_at: Date | null; fleet_owner_id: number | null; fleet_role: string | null; fleet: boolean }>(
-      'DELETE FROM account_links WHERE token_hash=$1 AND expires_at > now() RETURNING email, terms_accepted_at, fleet_owner_id, fleet_role, fleet', [hashToken(token)])).rows[0];
+    const used = (await client.query<{ email: string; terms_accepted_at: Date | null; fleet_owner_id: number | null; fleet_role: string | null; fleet_vins: string[] | null; fleet: boolean }>(
+      'DELETE FROM account_links WHERE token_hash=$1 AND expires_at > now() RETURNING email, terms_accepted_at, fleet_owner_id, fleet_role, fleet_vins, fleet', [hashToken(token)])).rows[0];
     if (!used) { await client.query('ROLLBACK'); return { ok: false, reason: 'invalid' }; }
     const created = await client.query<{ id: number }>(
-      `INSERT INTO users (email, password_hash, self_signup, terms_accepted_at, email_verified_at, fleet_owner_id, fleet_role, trial_exempt, fleet)
-       VALUES ($1, $2, $3, coalesce($4, now()), now(), $5, $6, $7, $8) ON CONFLICT DO NOTHING RETURNING id`,
+      `INSERT INTO users (email, password_hash, self_signup, terms_accepted_at, email_verified_at, fleet_owner_id, fleet_role, trial_exempt, fleet, fleet_vins)
+       VALUES ($1, $2, $3, coalesce($4, now()), now(), $5, $6, $7, $8, $9) ON CONFLICT DO NOTHING RETURNING id`,
       // Regulamin przy zaproszeniu akceptuje się na ekranie hasła (sprawdza to trasa). Osoba z firmy nie ma aut, więc i okresu próbnego.
-      [used.email, hash, !invite, used.terms_accepted_at, used.fleet_owner_id, used.fleet_role, invite, used.fleet]);
+      [used.email, hash, !invite, used.terms_accepted_at, used.fleet_owner_id, used.fleet_role, invite, used.fleet, used.fleet_vins]);
     await client.query('DELETE FROM account_links WHERE email=$1', [used.email]);
     await client.query('COMMIT');
     if (!created.rowCount) return { ok: false, reason: 'exists' };

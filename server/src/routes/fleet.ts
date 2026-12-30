@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { assertOwns, HttpError } from '../lib/access.js';
 import { fleetCsv, fleetImages, fleetPositions, fleetReport, fleetVins, fleetWarranties, requireFleet, setInFleet, setOwnFleet } from '../lib/fleet.js';
-import { cancelInvite, getTeam, inviteMember, removeMember, setMemberRole } from '../lib/fleetTeam.js';
+import { cancelInvite, getTeam, inviteMember, removeMember, updateMember } from '../lib/fleetTeam.js';
 import { RateLimiter } from '../lib/rateLimit.js';
 import { renderFleetPdf } from '../lib/fleetPdf.js';
 import { normEmail, validEmail } from '../lib/users.js';
@@ -15,7 +15,8 @@ export async function fleetRoutes(app: FastifyInstance) {
     await requireFleet(req.user);
     const period = req.query.period ?? 'this_month';
     if (!isPeriod(period)) throw new HttpError(400, 'Nieprawidłowy okres');
-    return fleetReport(await fleetVins(req.user.id), await resolvePeriod(period, 30));
+    // Osoba z firmy ma w req.vins tylko auta, które jej pokazano (identify)
+    return fleetReport(req.user.fleet_role ? req.vins : await fleetVins(req.user.id), await resolvePeriod(period, 30));
   };
   const lang = (req: FastifyRequest<Q>) => (req.query.lang === 'en' ? 'en' : 'pl');
   const file = (req: FastifyRequest<Q>, r: { from: Date; to: Date }, ext: string) =>
@@ -41,12 +42,12 @@ export async function fleetRoutes(app: FastifyInstance) {
   const invitesTo = new RateLimiter(3, 3600_000);
   const found = (ok: boolean) => { if (!ok) throw new HttpError(404, 'Nie znaleziono'); };
   app.get('/api/fleet/team', async (req) => { await requireFleet(req.user); return getTeam(req.user.id); });
-  app.post<{ Body: { email?: unknown; role?: unknown; lang?: unknown } }>('/api/fleet/team/invites', async (req) => {
+  app.post<{ Body: { email?: unknown; role?: unknown; vins?: unknown; lang?: unknown } }>('/api/fleet/team/invites', async (req) => {
     await requireFleet(req.user);
     if (!invites.hit(String(req.user.id)).ok) throw new HttpError(429, 'Za dużo prób, spróbuj za chwilę');
     const to = normEmail(String(req.body?.email ?? ''));
     if (validEmail(to) && !invitesTo.hit(to).ok) throw new HttpError(429, 'Na ten adres wysłano już kilka zaproszeń. Spróbuj za godzinę.');
-    await inviteMember(req.user, req.body?.email, req.body?.role, req.body?.lang === 'en' ? 'en' : 'pl');
+    await inviteMember(req.user, req.body?.email, req.body?.role, req.body?.vins, req.body?.lang === 'en' ? 'en' : 'pl');
     return getTeam(req.user.id);
   });
   app.delete<{ Params: { id: string } }>('/api/fleet/team/invites/:id', async (req) => {
@@ -54,9 +55,9 @@ export async function fleetRoutes(app: FastifyInstance) {
     found(await cancelInvite(req.user.id, req.params.id));
     return getTeam(req.user.id);
   });
-  app.patch<{ Params: { id: string }; Body: { role?: unknown } }>('/api/fleet/team/:id', async (req) => {
+  app.patch<{ Params: { id: string }; Body: { role?: unknown; vins?: unknown } }>('/api/fleet/team/:id', async (req) => {
     await requireFleet(req.user);
-    found(await setMemberRole(req.user.id, Number(req.params.id), req.body?.role));
+    found(await updateMember(req.user.id, Number(req.params.id), req.body ?? {}));
     return getTeam(req.user.id);
   });
   app.delete<{ Params: { id: string } }>('/api/fleet/team/:id', async (req) => {
