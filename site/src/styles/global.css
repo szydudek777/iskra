@@ -300,7 +300,7 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 44px; display: flex;
 
 /* Poradnik */
 .guides { padding: 80px 0 0; }
-.guide-cards { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); max-width: 980px; margin: 0 auto; }
+.guide-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); max-width: 980px; margin: 0 auto; }
 .guide-cards a { padding: 26px; text-decoration: none; display: flex; flex-direction: column; gap: 10px; }
 .guide-cards a:hover { border-color: rgba(143,216,255,.5); }
 .guide-cards h3 { margin: 0; font-size: 21px; line-height: 1.25; } .guide-cards p { margin: 0; color: var(--mut); font-size: 15.5px; line-height: 1.55; }

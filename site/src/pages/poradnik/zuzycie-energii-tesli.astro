@@ -1,0 +1,55 @@
+---
+import Guide from '../../components/Guide.astro';
+import Bars from '../../components/Bars.astro';
+import { USAGE } from '../../lib/guides';
+import { WLTP } from '../../lib/charging';
+const num = (v: number) => v.toLocaleString('pl-PL', { minimumFractionDigits: 1 });
+/** Pomiary z testów; każda liczba ma źródło pod wykresem. */
+const speed = [['Miasto', 13.5], ['50 km/h', 9], ['90 km/h', 12.5], ['120 km/h', 17], ['140 km/h', 21]] as [string, number][];
+const temp = [['90 km/h, ok. 20°C', 14.2], ['90 km/h, 4°C', 15.5], ['120 km/h, 18°C', 19.5], ['120 km/h, 5°C', 21.4]] as [string, number][];
+---
+<Guide meta={USAGE} ctaT="Sprawdź zużycie swojej Tesli" ctaD="Mileva zapisuje każdą jazdę i pokazuje, jak zużycie zmienia się z prędkością, temperaturą i miesiącem. Nic nie wpisujesz ręcznie, a dostęp jest tylko do odczytu.">
+  <p class="intro">Tesla Model 3 i Model Y zużywają zwykle od <b>13 do 21 kWh na 100 km</b>. Najmniej przy spokojnej jeździe poza autostradą, najwięcej przy 140 km/h i zimą.</p>
+
+  <h2>Zużycie według prędkości</h2>
+  <p>Na autostradzie najbardziej liczy się prędkość, bo opór powietrza rośnie dużo szybciej niż ona. W teście z wykresu przejście ze 120 na 140 km/h podniosło zużycie o ok. {Math.round((21 / 17 - 1) * 100)}%.</p>
+  <Bars title="Model 3 Long Range, ok. 10°C (kWh/100 km)" max={24} rows={speed.map(([label, v]) => ({ label, value: v, text: num(v) }))} />
+  <p class="src">Pomiar: <a href="https://www.tabletowo.pl/tesla-model-3-test-highland-long-range/">Tabletowo</a>, kwiecień 2024, sam kierowca, włączona klimatyzacja. To jedno auto, więc traktuj liczby jako punkt odniesienia.</p>
+
+  <h2>Zużycie zimą</h2>
+  <p>W chłodzie auto ogrzewa kabinę i baterię, a opony stawiają większy opór. Długa jazda w temperaturze ok. 5°C kosztowała w teście ok. 10% więcej energii niż przy 20°C. Na krótkich trasach różnica jest większa, bo auto za każdym razem nagrzewa się od nowa.</p>
+  <Bars title="Model Y Long Range AWD z 2021 roku (kWh/100 km)" max={24} rows={temp.map(([label, v]) => ({ label, value: v, text: num(v) }))} />
+  <p class="src">Pomiary Bjørna Nylanda opisane przez InsideEVs: <a href="https://insideevs.com/news/531104/bjorn-range-mic-tesla-modely/">ciepło</a> i <a href="https://insideevs.com/news/581011/mic-tesla-modely-cold-range-test/">chłodno</a>. Auto miało w obu testach inne opony.</p>
+
+  <h3>Zasięg Modelu Y zimą</h3>
+  <p>W tych samych testach Model Y przejechał przy stałych 120 km/h <b>359 km</b> w cieple i <b>327 km</b> w chłodzie. Podobnie wyszło w <a href="https://elektromobilni.pl/pierwsze-porownanie-modelu-y-przed-i-po-liftingu/">teście portalu Elektromobilni</a> z marca 2025: przy 3°C i 120 km/h Model Y sprzed liftingu zużył 20,8 kWh/100 km, a nowy 21,1. Szacowany zasięg to ok. 320 i 350 km.</p>
+
+  <h2>Ile Tesla zużywa według producenta</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">Wersja</th><th scope="col">WLTP (kWh/100 km)</th></tr></thead>
+    <tbody>{WLTP.map(([n, v]) => <tr><td>{n}</td><td>{num(v)}</td></tr>)}</tbody>
+  </table></div>
+  <p class="src">Dane ze <a href="https://www.tesla.com/pl_pl/support/power-consumption">strony Tesli</a>, grudzień 2026.</p>
+  <p>WLTP to pomiar w laboratorium, w ok. 23°C i przy średniej prędkości poniżej 50 km/h. Pozwala porównać wersje, ale nie mówi, ile zużyjesz na autostradzie w styczniu. Obejmuje za to straty ładowania, których ekran auta nie pokazuje.</p>
+
+  <h2>Przykład z prawdziwej Tesli</h2>
+  <p>Model 3 Premium Long Range AWD przejechał od 13 do 22 grudnia 2026 roku 430 km przy średnio ok. 5°C i zużył <b>18,4 kWh/100 km</b>. To o 29% więcej niż 14,3 kWh/100 km według WLTP, choć ekran auta nie dolicza strat ładowania.</p>
+  <p class="src">Dane zapisała Mileva. To jedno auto i kilka zimowych dni, a nie średnia dla modelu.</p>
+
+  <h2>Postój też zużywa prąd</h2>
+  <p>Według <a href="https://www.tesla.com/pl_pl/support/range">Tesli</a> zaparkowane auto traci zwykle ok. 1% baterii dziennie. Więcej, gdy działa tryb wartownika, klimatyzacja albo ochrona kabiny przed przegrzaniem. Tej energii nie ma w zużyciu na 100 km, ale płacisz za nią przy ładowaniu.</p>
+
+  <h2>Jak zmniejszyć zużycie</h2>
+  <ul>
+    <li><b>Zwolnij na autostradzie.</b> To daje najwięcej: 120 zamiast 140 km/h to w teście z pierwszego wykresu 4 kWh mniej na każde 100 km.</li>
+    <li><b>Nagrzej auto przed jazdą</b>, gdy jest podłączone do ładowania. Energia pójdzie wtedy z gniazdka, a nie z baterii.</li>
+    <li><b>Włącz ogrzewanie foteli i kierownicy.</b> Zużywa mniej niż mocne grzanie całej kabiny.</li>
+    <li><b>Sprawdzaj ciśnienie w oponach</b> i zostaw kołpaki aero, jeśli auto je ma.</li>
+    <li><b>Zdejmij bagażnik dachowy</b>, gdy go nie używasz.</li>
+    <li><b>Wyłącz tryb wartownika</b> w domu i w innych bezpiecznych miejscach.</li>
+  </ul>
+
+  <h2>Gdzie sprawdzić zużycie</h2>
+  <p>Na ekranie auta otwórz aplikację <b>Energia</b>. Pokazuje zużycie z ostatnich 15, 150 albo 300 km i porównuje je z prognozą. Zużycie bywa podane w Wh/km: 180 Wh/km to 18 kWh/100 km.</p>
+  <p>Ile to kosztuje, policzysz w poradniku <a href="/poradnik/ile-kosztuje-ladowanie-tesli/">Ile kosztuje ładowanie Tesli</a>.</p>
+</Guide>
