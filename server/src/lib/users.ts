@@ -14,9 +14,11 @@ export interface User {
   fleet: boolean;
   /** Osoba z firmy: konto firmy, której auta ogląda, i jej rola (fleetTeam.ts); null = zwykłe konto */
   fleet_owner_id: number | null; fleet_role: 'manager' | 'viewer' | null;
+  /** Auta firmy, które widzi ta osoba; null = cała flota */
+  fleet_vins: string[] | null;
 }
 
-const COLS = 'id, email, name, is_admin, disabled, must_change_password, totp_enabled, session_epoch, created_at, last_login_at, location_consent, fleet, fleet_owner_id, fleet_role';
+const COLS = 'id, email, name, is_admin, disabled, must_change_password, totp_enabled, session_epoch, created_at, last_login_at, location_consent, fleet, fleet_owner_id, fleet_role, fleet_vins';
 
 /** Hasło: scrypt z losową solą, zapis „scrypt$sól$skrót”. */
 export async function hashPassword(pw: string): Promise<string> {

@@ -90,6 +90,8 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
   // Podgląd nie ma dostępu do pojedynczych aut, więc nazwy aut nie są wtedy przyciskami
   const cars = role !== 'viewer';
   const [period, setPeriod] = usePeriod();
+  // Zmiana aut we flocie odświeża listę aut do wyboru przy osobach
+  const [carsKey, setCarsKey] = useState(0);
   const { data, reload, ...state } = useApi<FleetResp>(`/api/fleet?${periodQuery(period)}`);
   const { vehicles, select } = useVehicle();
   const navigate = useNavigate();
@@ -216,8 +218,8 @@ export default function Fleet({ role = null }: { /** Rola osoby z firmy; null = 
           )}
           <p className="muted" style={{ fontSize: 13 }}>{t('Pojemność baterii to procent pojemności nowego auta, a gdy jej nie znamy, najwyższej zmierzonej.')} {t('Gwarancja kończy się z podaną datą albo przebiegiem, zależnie od tego, co nastąpi wcześniej.')}</p>
           <ReportCard period={period} />
-          {!role && <FleetCars onChange={reload} />}
-          {!role && <FleetTeam />}
+          {!role && <FleetCars onChange={() => { reload(); setCarsKey((k) => k + 1); }} />}
+          {!role && <FleetTeam carsKey={carsKey} />}
         </>
       )}
     </>

@@ -2,6 +2,16 @@
 
 Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje według zasady: większa zmiana funkcji podnosi drugą cyfrę (0.5.0), drobna poprawka trzecią (0.5.1).
 
+## [0.66.0] - 2026-12-30
+
+### Nowe
+- Flota: każdej osobie z dostępem (Podgląd i Manager) możesz pokazać całą flotę albo tylko wybrane auta. Wybór jest przy zaproszeniu, a później pod „Zmień” przy osobie i działa od razu.
+- Osoba z wybranymi autami widzi tylko je na wszystkich ekranach. Sumy, porównania i raporty PDF i CSV liczą się dla niej tylko z tych aut.
+
+### Uwagi
+- Osoby, które już mają dostęp, dalej widzą całą flotę. Auto dodane później widzi tylko ta osoba, która ma całą flotę.
+- Migracja 037 (`fleet_vins` w `users` i `account_links`). Bez nowych zmiennych i zmian w publicznym API: klucz API ma tylko konto firmy.
+
 ## [0.65.2] - 2026-12-29
 
 ### Poprawki

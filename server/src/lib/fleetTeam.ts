@@ -10,6 +10,7 @@ import { deleteUser, findActiveUser, normEmail, validEmail, type User } from './
 /**
  * Konto firmy z rolami. Właściciel to konto z podłączoną Teslą; zaprasza osoby, które mają własne logowanie.
  * manager: panel floty i ekrany aut (z trasami), tylko do odczytu; viewer: wyłącznie panel i raporty, bez lokalizacji.
+ * Każda osoba widzi całą flotę albo tylko wskazane auta (fleet_vins).
  */
 export type FleetRole = 'manager' | 'viewer';
 export const isFleetRole = (v: unknown): v is FleetRole => v === 'manager' || v === 'viewer';
@@ -50,27 +51,41 @@ export async function identify(req: FastifyRequest, user: User): Promise<{ user:
   if (!read || !(PANEL.has(path) || (user.fleet_role === 'manager' && CARS.has(path)))) throw new HttpError(403, NO_ACCESS);
   const owner = await fleetOwner(user);
   if (!owner) throw new HttpError(404, 'Panel floty jest dostępny w wersji dla firm');
-  return { user: { ...owner, is_admin: false, fleet: true, fleet_role: user.fleet_role }, vins: await fleetVins(owner.id) };
+  const vins = await fleetVins(owner.id);
+  return { user: { ...owner, is_admin: false, fleet: true, fleet_role: user.fleet_role }, vins: user.fleet_vins ? vins.filter((v) => user.fleet_vins!.includes(v)) : vins };
 }
 
-export interface TeamMember { id: number; email: string; name: string | null; role: FleetRole; disabled: boolean; created_at: Date; last_login_at: Date | null }
-export interface TeamInvite { id: string; email: string; role: FleetRole; expires_at: Date }
-export interface Team { members: TeamMember[]; invites: TeamInvite[]; max: number; mailConfigured: boolean }
+/** vins: auta, które widzi osoba; null = cała flota, także auta dodane później */
+export interface TeamMember { id: number; email: string; name: string | null; role: FleetRole; vins: string[] | null; disabled: boolean; created_at: Date; last_login_at: Date | null }
+export interface TeamInvite { id: string; email: string; role: FleetRole; vins: string[] | null; expires_at: Date }
+export interface Team { /** Auta floty do wyboru */ cars: { vin: string; name: string | null }[]; members: TeamMember[]; invites: TeamInvite[]; max: number; mailConfigured: boolean }
 
 export async function getTeam(ownerId: number): Promise<Team> {
-  const [members, invites] = await Promise.all([
-    query<TeamMember>('SELECT id, email, name, fleet_role AS role, disabled, created_at, last_login_at FROM users WHERE fleet_owner_id=$1 ORDER BY created_at', [ownerId]),
+  const [cars, members, invites] = await Promise.all([
+    query<Team['cars'][number]>('SELECT vin, name FROM vehicles WHERE user_id=$1 AND in_fleet ORDER BY created_at', [ownerId]),
+    query<TeamMember>('SELECT id, email, name, fleet_role AS role, fleet_vins AS vins, disabled, created_at, last_login_at FROM users WHERE fleet_owner_id=$1 ORDER BY created_at', [ownerId]),
     // Skrót tokenu nie wystarczy do użycia linku, więc może być identyfikatorem
-    query<TeamInvite>('SELECT token_hash AS id, email, fleet_role AS role, expires_at FROM account_links WHERE fleet_owner_id=$1 AND expires_at > now() ORDER BY created_at', [ownerId]),
+    query<TeamInvite>('SELECT token_hash AS id, email, fleet_role AS role, fleet_vins AS vins, expires_at FROM account_links WHERE fleet_owner_id=$1 AND expires_at > now() ORDER BY created_at', [ownerId]),
   ]);
-  return { members: members.rows, invites: invites.rows, max: MAX_MEMBERS, mailConfigured: mailConfigured() };
+  return { cars: cars.rows, members: members.rows, invites: invites.rows, max: MAX_MEMBERS, mailConfigured: mailConfigured() };
 }
 
-/** Zaproszenie mailem. Ponowne na ten sam adres zastępuje poprzednie (nowa rola, nowy link). */
-export async function inviteMember(owner: User, rawEmail: unknown, role: unknown, lang: MailLang): Promise<void> {
+/** Wybór aut z formularza: null albo brak = cała flota. Wskazać można tylko auta z własnej floty, co najmniej jedno. */
+async function carChoice(ownerId: number, raw: unknown): Promise<string[] | null> {
+  if (raw === null || raw === undefined) return null;
+  if (!Array.isArray(raw)) throw new HttpError(400, 'Nieprawidłowe dane w zapytaniu');
+  if (!raw.length) throw new HttpError(400, 'Wybierz co najmniej jedno auto');
+  const own = await fleetVins(ownerId);
+  if (!raw.every((v) => own.includes(v))) throw new HttpError(404, 'Nie znaleziono auta');
+  return own.filter((v) => raw.includes(v));
+}
+
+/** Zaproszenie mailem. Ponowne na ten sam adres zastępuje poprzednie (nowa rola i auta, nowy link). */
+export async function inviteMember(owner: User, rawEmail: unknown, role: unknown, cars: unknown, lang: MailLang): Promise<void> {
   const email = normEmail(String(rawEmail ?? ''));
   if (!validEmail(email)) throw new HttpError(400, 'Podaj poprawny adres e-mail');
   if (!isFleetRole(role)) throw new HttpError(400, 'Nieprawidłowe dane w zapytaniu');
+  const vins = await carChoice(owner.id, cars);
   if (!mailConfigured()) throw new HttpError(409, 'Wysyłka maili jest wyłączona. Napisz do administratora.');
   const { token, hash } = newToken();
   const client = await pool.connect();
@@ -84,8 +99,8 @@ export async function inviteMember(owner: User, rawEmail: unknown, role: unknown
       `SELECT (SELECT count(*) FROM users WHERE fleet_owner_id=$1)::int + (SELECT count(*) FROM account_links WHERE fleet_owner_id=$1 AND expires_at > now())::int AS n`, [owner.id])).rows[0].n;
     if (n >= MAX_MEMBERS) throw new HttpError(409, `Do firmy możesz dodać najwyżej ${MAX_MEMBERS} osób`);
     await client.query(
-      `INSERT INTO account_links (token_hash, kind, email, fleet_owner_id, fleet_role, expires_at) VALUES ($1, 'invite', $2, $3, $4, now() + $5 * interval '1 day')`,
-      [hash, email, owner.id, role, INVITE_DAYS]);
+      `INSERT INTO account_links (token_hash, kind, email, fleet_owner_id, fleet_role, expires_at, fleet_vins) VALUES ($1, 'invite', $2, $3, $4, now() + $5 * interval '1 day', $6)`,
+      [hash, email, owner.id, role, INVITE_DAYS, vins]);
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK');
@@ -104,9 +119,13 @@ export async function cancelInvite(ownerId: number, id: string): Promise<boolean
   return !!(await query('DELETE FROM account_links WHERE token_hash=$1 AND fleet_owner_id=$2', [id, ownerId])).rowCount;
 }
 
-export async function setMemberRole(ownerId: number, id: number, role: unknown): Promise<boolean> {
-  if (!isFleetRole(role)) throw new HttpError(400, 'Nieprawidłowe dane w zapytaniu');
-  return !!(await query('UPDATE users SET fleet_role=$3 WHERE id=$1 AND fleet_owner_id=$2', [id, ownerId, role])).rowCount;
+/** Zmienia rolę albo auta osoby; pominięte pole zostaje bez zmian. Działa od następnego zapytania tej osoby. */
+export async function updateMember(ownerId: number, id: number, change: { role?: unknown; vins?: unknown }): Promise<boolean> {
+  const { role, vins } = change;
+  if ((role === undefined && vins === undefined) || (role !== undefined && !isFleetRole(role))) throw new HttpError(400, 'Nieprawidłowe dane w zapytaniu');
+  const cars = await carChoice(ownerId, vins);
+  return !!(await query('UPDATE users SET fleet_role=coalesce($3, fleet_role), fleet_vins=CASE WHEN $4 THEN $5::text[] ELSE fleet_vins END WHERE id=$1 AND fleet_owner_id=$2',
+    [id, ownerId, role ?? null, vins !== undefined, cars])).rowCount;
 }
 
 /** Usuwa osobę razem z jej kontem: poza dostępem do firmy to konto niczego nie zawiera. */
