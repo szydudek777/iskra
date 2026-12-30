@@ -17,7 +17,7 @@ const en = {
   "pos": "Your place for Tesla statistics and analytics",
   "h1a": "Your car's whole history",
   "h1b": "in one place.",
-  "sub": "Statistics and analytics for every drive, every charge and every cent, collected automatically. In your browser, in English or Polish, nothing to install.",
+  "sub": "Statistics and analytics for every drive, every charge and every cent, collected automatically. In your browser, in English or Polish, with data on a server in the EU.",
   "trialNote": "14 days free, no card needed. Nothing to install. Works on desktop, tablet and phone.",
   "probK": "Sound familiar?",
   "probT1": "The car's app shows now.",
@@ -116,8 +116,8 @@ const en = {
   },
   "security": [
     {
-      "t": "Your data is yours alone",
-      "d": "Everyone sees only their own cars and history. Export or delete your account at any time."
+      "t": "EU server, data yours alone",
+      "d": "The database and backups are on a server in Italy. Everyone sees only their own cars and history. Export or delete your account at any time."
     },
     {
       "t": "Encrypted tokens",
@@ -201,7 +201,7 @@ const en = {
   "menu": "Menu",
   "close": "Close",
   "footNav": "Footer",
-  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 28 December 2026.", "processors": "As of 28 December 2026." },
+  "legalDate": { "terms": "Applies from 26 December 2026.", "privacy": "Applies from 30 December 2026.", "processors": "As of 28 December 2026." },
   "processorsT": "Sub-processors",
   "legalDesc": {
     "terms": "The rules for using Mileva: account, Tesla connection, fees, right of withdrawal and complaints.",

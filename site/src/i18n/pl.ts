@@ -17,7 +17,7 @@ const pl = {
   "pos": "Twoje miejsce na statystyki i analizy Tesli",
   "h1a": "Cała historia Twojego auta",
   "h1b": "w jednym miejscu.",
-  "sub": "Statystyki i analizy każdej jazdy, każdego ładowania i każdej złotówki, zbierane automatycznie. Po polsku, w przeglądarce, bez instalowania.",
+  "sub": "Statystyki i analizy każdej jazdy, każdego ładowania i każdej złotówki, zbierane automatycznie. Po polsku, w przeglądarce, z danymi na serwerze w UE.",
   "trialNote": "14 dni za darmo, bez podawania karty. Niczego nie instalujesz. Działa na komputerze, tablecie i telefonie.",
   "probK": "Znasz to?",
   "probT1": "Aplikacja w aucie pokazuje teraz.",
@@ -116,8 +116,8 @@ const pl = {
   },
   "security": [
     {
-      "t": "Dane tylko dla Ciebie",
-      "d": "Każdy widzi wyłącznie swoje auta i ich historię. Eksport i usunięcie konta w każdej chwili."
+      "t": "Serwer w UE, dane tylko dla Ciebie",
+      "d": "Baza i kopie zapasowe są na serwerze we Włoszech. Każdy widzi wyłącznie swoje auta i ich historię. Eksport i usunięcie konta w każdej chwili."
     },
     {
       "t": "Szyfrowane tokeny",
@@ -201,7 +201,7 @@ const pl = {
   "menu": "Menu",
   "close": "Zamknij",
   "footNav": "Stopka",
-  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 28 grudnia 2026 r.", "processors": "Stan na 28 grudnia 2026 r." },
+  "legalDate": { "terms": "Obowiązuje od 26 grudnia 2026 r.", "privacy": "Obowiązuje od 30 grudnia 2026 r.", "processors": "Stan na 28 grudnia 2026 r." },
   "processorsT": "Podwykonawcy przetwarzania danych",
   "legalDesc": {
     "terms": "Zasady korzystania z Milevy: konto, połączenie z Teslą, opłaty, odstąpienie od umowy i reklamacje.",
