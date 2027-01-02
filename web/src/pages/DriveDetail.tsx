@@ -6,7 +6,7 @@ import { Pending, SkelLine, SkelStats } from '../components/Loading';
 import { useApi } from '../hooks';
 import { usePageTitle } from '../pageTitle';
 import { useBackToList } from '../listReturn';
-import { fmt, fmtDate, fmtDuration, place } from '../format';
+import { fmt, fmtDate, fmtDuration, place, saving } from '../format';
 import Stat from '../components/Stat';
 import RouteMap, { type Seg } from '../components/RouteMap';
 import { t } from '../i18n';
@@ -45,7 +45,7 @@ export default function DriveDetail() {
         <Stat label={t('Bateria')} value={`${fmt(d.start_soc, 0, '%')} → ${fmt(d.end_soc, 0, '%')}`} sub={t('na zewnątrz {v}', { v: fmt(d.avg_outside_temp, 0, '°C') })} />
         {costs && <Stat label={t('Koszt prądu')} value={fmt(costs.electricity_pln, 2, 'zł')} sub={t('średnio {v}', { v: fmt(costs.price_per_kwh, 2, 'zł/kWh') })} />}
         {costs && <Stat label={t('Autem spalinowym')} value={fmt(costs.fuel_pln, 2, 'zł')}
-          sub={costs.saved_pln !== null ? `${costs.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(costs.saved_pln), 2, 'zł')} · ${fmt(costs.fuel.lPer100km, 1)} l/100 km · ${fmt(costs.fuel.pricePerL, 2, 'zł/l')}` : undefined} />}
+          sub={costs.saved_pln !== null ? `${costs.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(saving(costs.fuel_pln, costs.electricity_pln) ?? 0), 2, 'zł')} · ${fmt(costs.fuel.lPer100km, 1)} l/100 km · ${fmt(costs.fuel.pricePerL, 2, 'zł/l')}` : undefined} />}
       </div>
 
       {sameRoute && sameRoute.n > 0 && (

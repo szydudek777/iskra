@@ -8,7 +8,7 @@ import { useLive, useVehicle, useVinPath, vehicleName } from '../vehicle';
 import GuideVideo from '../components/GuideVideo';
 import { TourButton, useTour } from '../components/Tour';
 import type { Month } from '../components/MonthsChart';
-import { effColor, gearLabel, fmt, fmtDate, fmtDuration, place } from '../format';
+import { effColor, gearLabel, fmt, fmtDate, fmtDuration, place, saving } from '../format';
 import { lazyPage } from '../lazyPage';
 import Stat from '../components/Stat';
 import { BatteryRing, MiniRoute, Sparkline, WeekBars, chargeLabel } from '../components/Viz';
@@ -175,7 +175,7 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
 
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="between"><h3>{t('Ładowania · 7 dni')}</h3><span className="muted" style={{ fontSize: 12 }}>kWh</span></div>
-          {charges ? <div className="big">{fmt(weekKwh, 1)} <small>kWh · {fmt(weekCost, 0, 'zł')}</small></div> : <Pending of={chargesState}><SkelLine w="60%" h={30} /></Pending>}
+          {charges ? <div className="big">{fmt(weekKwh, 1)} <small>kWh · {fmt(weekCost, 2, 'zł')}</small></div> : <Pending of={chargesState}><SkelLine w="60%" h={30} /></Pending>}
           {charging && <div className="muted" style={{ fontSize: 13 }}>{chargeLabel(s.charge)} · +{fmt(s.chargeEnergyKwh, 1, 'kWh')}</div>}
           <WeekBars days={week} />
         </section>
@@ -256,9 +256,9 @@ export default function Dashboard({ teslaConnected, teslaReconnect, paused, subs
             <Stat label={t('Przejechane')} value={fmt(stats.distance_km, 0, 'km')} sub={`${stats.drives} ${plural(stats.drives, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])}`} />
             <Stat label={t('Średnie zużycie')} value={fmt(stats.wh_per_km, 0, 'Wh/km')} />
             <Stat label={t('Naładowano')} value={fmt(stats.energy_added_kwh, 0, 'kWh')} sub={`${stats.charges} ${plural(stats.charges, ['sesja', 'sesje', 'sesji'], ['session', 'sessions'])}`} />
-            <Stat label={t('Koszt prądu')} value={fmt(stats.cost_pln, 0, 'zł')} sub={stats.cost_per_100km_pln ? `${fmt(stats.cost_per_100km_pln, 2)} zł / 100 km` : undefined} />
-            <Stat label={t('Paliwo na tym dystansie')} value={fmt(stats.fuel_cost_pln, 0, 'zł')}
-              sub={stats.saved_pln !== null && stats.saved_pln !== undefined ? `${stats.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(stats.saved_pln), 0, 'zł')} · ${fmt(stats.fuel_per_100km_pln, 2)} zł / 100 km` : undefined} />
+            <Stat label={t('Koszt prądu')} value={fmt(stats.cost_pln, 2, 'zł')} sub={stats.cost_per_100km_pln ? `${fmt(stats.cost_per_100km_pln, 2)} zł / 100 km` : undefined} />
+            <Stat label={t('Paliwo na tym dystansie')} value={fmt(stats.fuel_cost_pln, 2, 'zł')}
+              sub={stats.saved_pln !== null && stats.saved_pln !== undefined ? `${stats.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(saving(stats.fuel_cost_pln, stats.cost_pln) ?? 0), 2, 'zł')} · ${fmt(stats.fuel_per_100km_pln, 2)} zł / 100 km` : undefined} />
           </div>
           {/* Tylko na ultraszerokich ekranach: kilometry i zużycie w ostatnich 12 miesiącach */}
           {ultra && months && months.length > 1 && (

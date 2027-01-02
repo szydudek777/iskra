@@ -4,7 +4,7 @@ import BarLabels from './BarLabels';
 import { Pending, SkelSection } from './Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
-import { fmt, monthName } from '../format';
+import { fmt, monthName, gr } from '../format';
 import { periodQuery } from '../periods';
 import { locale, plural, t } from '../i18n';
 
@@ -26,7 +26,7 @@ export default function ChargesChart({ period, onPick, table = false }: { period
   const daily = data.bucket === 'day';
   const narrow = typeof window !== 'undefined' && window.innerWidth < 700;
   const rows = data.data.map((p) => ({
-    ...p, label: daily ? dayName(p.start) : monthName(p.start), kwh: Math.round(p.energy_added_kwh), pln: Math.round(p.cost_pln),
+    ...p, label: daily ? dayName(p.start) : monthName(p.start), kwh: Math.round(p.energy_added_kwh), pln: gr(p.cost_pln),
   }));
   const any = rows.some((r) => r.charges > 0);
   // Na wąskim ekranie przy wielu słupkach liczby by się nakładały: wtedy wartości są w dymku po dotknięciu
@@ -47,15 +47,16 @@ export default function ChargesChart({ period, onPick, table = false }: { period
               <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
               <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={8} />
               <YAxis yAxisId="kwh" {...axis} unit=" kWh" width={70} hide={narrow} />
-              <YAxis yAxisId="pln" orientation="right" {...axis} unit=" zł" width={60} hide={narrow} />
+              <YAxis yAxisId="pln" orientation="right" {...axis} unit=" zł" width={60} hide={narrow} tickFormatter={(v: number) => fmt(v, Number.isInteger(v) ? 0 : 2)} />
               <Tooltip cursor={{ fill: 'rgba(255,255,255,.05)' }} contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }}
+                formatter={(v, _n, item) => fmt(Number(v), item.dataKey === 'pln' ? 2 : 0)}
                 labelFormatter={(_l, p) => (p?.[0] ? `${long(p[0].payload.start)} · ${p[0].payload.charges} ${plural(p[0].payload.charges, ['ładowanie', 'ładowania', 'ładowań'], ['charge', 'charges'])}` : '')} />
               <Bar isAnimationActive={MOTION} yAxisId="kwh" dataKey="kwh" name={t('Dodana energia (kWh)')} fill="url(#g-kwh)" radius={[6, 6, 0, 0]}
                 onClick={pick} style={onPick ? { cursor: 'pointer' } : undefined} />
               <Bar isAnimationActive={MOTION} yAxisId="pln" dataKey="pln" name={t('Koszt (zł)')} fill="#6EE7FF" radius={[6, 6, 0, 0]}
                 onClick={pick} style={onPick ? { cursor: 'pointer' } : undefined} />
               {labels && <BarLabels rows={rows} gap={daily ? 1 : 3} fontSize={narrow || daily ? 10 : 11}
-                series={[{ key: 'kwh', axis: 'kwh', fill: '#E6E9FF' }, { key: 'pln', axis: 'pln', fill: '#6EE7FF' }]} />}
+                series={[{ key: 'kwh', axis: 'kwh', fill: '#E6E9FF' }, { key: 'pln', axis: 'pln', fill: '#6EE7FF', money: true }]} />}
               <Legend wrapperStyle={{ fontSize: 13 }} />
             </BarChart>
           </ResponsiveContainer>
@@ -75,7 +76,7 @@ export default function ChargesChart({ period, onPick, table = false }: { period
                   <td data-label={t('Ładowania')}>{m.charges}</td>
                   <td data-label={t('Dodana energia')}><b>{fmt(m.energy_added_kwh, 0, 'kWh')}</b></td>
                   <td data-label={t('W tym DC')}>{m.dc_kwh ? fmt(m.dc_kwh, 0, 'kWh') : '–'}</td>
-                  <td data-label={t('Koszt')}>{fmt(m.cost_pln, 0, 'zł')}</td>
+                  <td data-label={t('Koszt')}>{fmt(m.cost_pln, 2, 'zł')}</td>
                   <td data-label={t('Średnia cena')}>{m.energy_added_kwh > 0 ? fmt(m.cost_pln / m.energy_added_kwh, 2, 'zł/kWh') : '–'}</td>
                 </tr>
               ))}

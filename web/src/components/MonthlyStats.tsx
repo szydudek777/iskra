@@ -3,7 +3,7 @@ import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, T
 import { Pending, SkelSection } from './Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
-import { effColor, fmt, fmtDuration, monthName } from '../format';
+import { effColor, fmt, fmtDuration, monthName, saving } from '../format';
 import { plural, t } from '../i18n';
 import { periodQuery } from '../periods';
 
@@ -28,6 +28,9 @@ export default function MonthlyStats({ period }: { period: string }) {
   // Sumy z miesięcy wybranego okresu
   const ytd = data;
   const sum = (f: (m: Month) => number | null) => ytd.reduce((a, m) => a + (f(m) ?? 0), 0);
+  const saved = (m: Month) => (m.saved_pln === null ? null : saving(m.fuel_cost_pln, m.cost_pln));
+  // Sumy liczymy z dokładnych kwot, tak jak w pozostałych zakładkach
+  const savedSum = saving(sum((m) => (m.saved_pln === null ? 0 : m.fuel_cost_pln)), sum((m) => (m.saved_pln === null ? 0 : m.cost_pln)));
   const ytdKm = sum((m) => m.distance_km);
   const ytdKwh = sum((m) => m.energy_kwh);
 
@@ -41,9 +44,9 @@ export default function MonthlyStats({ period }: { period: string }) {
             <div className="card stat"><div className="label">{t('W wybranym okresie')}</div><div className="value">{fmt(ytdKm, 0, 'km')}</div>
               <div className="sub">{sum((m) => m.drives)} {plural(sum((m) => m.drives), ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])} · {fmt(ytdKm ? (ytdKwh * 1000) / ytdKm : null, 0, 'Wh/km')}</div></div>
             <div className="card stat"><div className="label">{t('Średnio na miesiąc')}</div><div className="value">{fmt(ytd.length ? ytdKm / ytd.length : null, 0, 'km')}</div>
-              <div className="sub">{t('{v} za prąd w tym okresie', { v: fmt(sum((m) => m.cost_pln), 0, 'zł') })}</div></div>
-            <div className="card stat"><div className="label">{t('Oszczędność vs paliwo')}</div><div className="value saved">{fmt(sum((m) => m.saved_pln), 0, 'zł')}</div>
-              <div className="sub">{t('paliwo kosztowałoby {v} (Ustawienia → porównanie)', { v: fmt(sum((m) => m.fuel_cost_pln), 0, 'zł') })}</div></div>
+              <div className="sub">{t('{v} za prąd w tym okresie', { v: fmt(sum((m) => m.cost_pln), 2, 'zł') })}</div></div>
+            <div className="card stat"><div className="label">{t('Oszczędność vs paliwo')}</div><div className="value saved">{fmt(savedSum, 2, 'zł')}</div>
+              <div className="sub">{t('paliwo kosztowałoby {v} (Ustawienia → porównanie)', { v: fmt(sum((m) => m.fuel_cost_pln), 2, 'zł') })}</div></div>
           </div>
 
           <div className="card chart">
@@ -85,10 +88,10 @@ export default function MonthlyStats({ period }: { period: string }) {
                     <td data-label={t('Temp.')}>{fmt(m.avg_outside_temp, 0, '°C')}</td>
                     <td data-label={t('Ładowania')}>{m.charges}</td>
                     <td data-label={t('Naładowano')}>{fmt(m.energy_added_kwh, 0, 'kWh')}{m.dc_kwh ? <span className="muted"> (DC {fmt(m.dc_kwh, 0)})</span> : null}</td>
-                    <td data-label={t('Koszt')}>{fmt(m.cost_pln, 0, 'zł')}</td>
+                    <td data-label={t('Koszt')}>{fmt(m.cost_pln, 2, 'zł')}</td>
                     <td data-label={t('Zł / 100 km')}>{fmt(m.cost_per_100km_pln, 2, 'zł')}</td>
-                    <td data-label={t('Paliwo')}>{fmt(m.fuel_cost_pln, 0, 'zł')}</td>
-                    <td data-label={t('Oszczędność')} className={m.saved_pln && m.saved_pln > 0 ? 'saved' : ''}>{fmt(m.saved_pln, 0, 'zł')}</td>
+                    <td data-label={t('Paliwo')}>{fmt(m.fuel_cost_pln, 2, 'zł')}</td>
+                    <td data-label={t('Oszczędność')} className={(saved(m) ?? 0) > 0 ? 'saved' : ''}>{fmt(saved(m), 2, 'zł')}</td>
                   </tr>
                 ))}
               </tbody>

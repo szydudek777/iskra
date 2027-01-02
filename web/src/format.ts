@@ -2,7 +2,7 @@ import { locale, t } from './i18n';
 const nf = (d: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: d, minimumFractionDigits: d });
 
 export const fmt = (v: number | null | undefined, digits = 0, unit = '') =>
-  v === null || v === undefined || Number.isNaN(Number(v)) ? '–' : `${nf(digits).format(Number(v))}${unit ? ' ' + unit : ''}`;
+  v === null || v === undefined || Number.isNaN(Number(v)) ? '–' : `${nf(digits).format(Number(v))}${unit ? (unit.startsWith('zł') ? '\u00a0' : ' ') + unit : ''}`;
 
 export const fmtDate = (s: string | null | undefined) =>
   s ? new Date(s).toLocaleString(locale(), {
@@ -46,6 +46,12 @@ const CHARGE_PL: Record<string, string> = {
 /** Bieg i stan ładowania w bieżącym języku. */
 export const gearLabel = (g: string) => (GEAR_PL[g] ? t(GEAR_PL[g]) : g);
 export const chargeStateLabel = (c: string) => (CHARGE_PL[c] ? t(CHARGE_PL[c]) : c);
+
+/** Kwota zaokrąglona do groszy, czyli dokładnie ta, którą widać na ekranie. */
+export const gr = (v: number | null | undefined): number => Math.round(Number(v ?? 0) * 100) / 100;
+/** Oszczędność jako różnica kwot widocznych na ekranie, żeby paliwo − prąd zawsze się zgadzało; null bez ceny paliwa. */
+export const saving = (fuel: number | null | undefined, cost: number | null | undefined): number | null =>
+  fuel === null || fuel === undefined ? null : gr(gr(fuel) - gr(cost));
 
 /** Kwota w złotych; drobne kwoty z większą dokładnością, żeby nie znikały jako 0,00 zł. */
 export const zl = (v: number) => {

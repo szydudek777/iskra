@@ -5,8 +5,10 @@ Wszystkie istotne zmiany w aplikacji Mileva (wcześniej EVoke i Iskra). Wersje w
 ## [0.66.1] - 2027-01-02
 
 ### Poprawki
-- Analiza → Jazdy: karty „Koszt prądu na jazdy” i „Ten dystans na paliwie” pokazują grosze, a oszczędność to dokładnie różnica kwot z tych kart. Wcześniej każda kwota była osobno zaokrąglana do złotych, więc przy krótkim okresie 20 zł minus 5 zł dawało na ekranie 16 zł.
-- Wykresy jazd i ładowań: na wąskich słupkach wartości stoją jedna pod drugą nad całą parą, zamiast nachodzić na siebie. Wartość, która zaszłaby na sąsiedni dzień, jest tylko w dymku.
+- Wszystkie kwoty w aplikacji mają grosze: Panel, listy i podsumowania jazd i ładowań, tabele i karty w Analizie, szczegóły auta oraz dymki na wykresach.
+- Oszczędność to dokładnie różnica kwot widocznych na ekranie (paliwo minus prąd). Wcześniej każda kwota była osobno zaokrąglana do złotych, więc 20 zł minus 5 zł dawało na ekranie 16 zł.
+- Wykresy jazd i ładowań: na wąskich słupkach wartości stoją jedna pod drugą nad całą parą, zamiast nachodzić na siebie. Wartość, która zaszłaby na sąsiedni dzień, jest tylko w dymku. Kwoty nad słupkami mają grosze, jeśli się mieszczą; na ciasnym wykresie cały pokazuje pełne złote.
+- „zł” nie przenosi się już samo do następnej linii.
 
 ### Uwagi
 - Tylko frontend (`web/src/components/BarLabels.tsx`). Bez migracji, nowych zmiennych i zmian w publicznym API.

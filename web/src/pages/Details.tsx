@@ -250,7 +250,7 @@ export default function Details() {
       <div className="grid">
         <Stat label={t('Jazdy')} value={String(life.drives)} sub={`${fmt(life.distance_km, 0, 'km')} · ${t('{h} za kierownicą', { h: fmt(life.driving_hours, 0, 'h') })}`} />
         <Stat label={t('Ładowania')} value={String(life.charges)} sub={`${fmt(life.energy_added_kwh, 0, 'kWh')} · ${t('{n} na szybkich', { n: life.fast_charges })}`} />
-        <Stat label={t('Koszt prądu')} value={fmt(life.charging_cost_pln, 0, 'zł')} />
+        <Stat label={t('Koszt prądu')} value={fmt(life.charging_cost_pln, 2, 'zł')} />
       </div>
 
       {data.specs.length > 0 && (
