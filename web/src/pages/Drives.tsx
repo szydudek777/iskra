@@ -4,7 +4,7 @@ import type { Drive } from '../api';
 import { Pending, SkelRows, SkelStats, SkelTitle } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
-import { effColor, fmt, fmtDate, fmtDuration, place } from '../format';
+import { effColor, fmt, fmtDate, fmtDuration, place, saving } from '../format';
 import { FROM_LIST, useListReturn } from '../listReturn';
 import { locale, plural, t } from '../i18n';
 
@@ -113,8 +113,8 @@ export default function Drives() {
       {data && data.length > 0 && (
         <>
           <p className="muted" style={{ fontSize: 13 }}>
-            {data.length} {plural(data.length, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])} · {fmt(km, 0, 'km')} · {t('prąd ok. {v}', { v: fmt(cost, 0, 'zł') })} · {t('paliwo byłoby ok. {v}', { v: fmt(fuel, 0, 'zł') })}
-            {fuel > 0 && <> · <span className="saved">{t('oszczędność')}{' '}{fmt(fuel - cost, 0, 'zł')}</span></>}
+            {data.length} {plural(data.length, ['jazda', 'jazdy', 'jazd'], ['drive', 'drives'])} · {fmt(km, 0, 'km')} · {t('prąd ok. {v}', { v: fmt(cost, 2, 'zł') })} · {t('paliwo byłoby ok. {v}', { v: fmt(fuel, 2, 'zł') })}
+            {fuel > 0 && <> · <span className="saved">{t('oszczędność')}{' '}{fmt(saving(fuel, cost), 2, 'zł')}</span></>}
             {data.length === 500 && <><br />{t('Pokazujemy najwyżej 500 jazd naraz. Pozostałe znajdziesz, wybierając daty w polach Od i Do.')}</>}
           </p>
           <div className="card flush">

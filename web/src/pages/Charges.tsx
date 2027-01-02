@@ -5,7 +5,7 @@ import { Pending, SkelRows, SkelStats } from '../components/Loading';
 import { useApi } from '../hooks';
 import { useVehicle } from '../vehicle';
 import { useVinPath } from '../vehicle';
-import { fmt, fmtDate, fmtDuration, place } from '../format';
+import { fmt, fmtDate, fmtDuration, place, saving } from '../format';
 import Stat from '../components/Stat';
 import ChargeCurves from '../components/ChargeCurves';
 import ChargesChart from '../components/ChargesChart';
@@ -78,9 +78,9 @@ export default function Charges() {
       {sum && (
         <div className="grid" style={{ marginBottom: 20 }}>
           <Stat label={t('Dodana energia')} value={fmt(sum.grid_kwh, 0, 'kWh')} sub={`${sum.charges} ${plural(sum.charges, ['ładowanie', 'ładowania', 'ładowań'], ['charge', 'charges'])} · ${fmtDuration(sum.hours * 60)}${sum.dc_kwh ? ` · DC ${fmt(sum.dc_kwh, 0, 'kWh')}` : ''}`} />
-          <Stat label={t('Koszt prądu')} value={fmt(sum.cost_pln, 0, 'zł')} sub={t('średnio {v}', { v: fmt(sum.avg_price_per_kwh, 2, 'zł/kWh') })} />
-          <Stat label={t('Ten zasięg na paliwie')} value={fmt(sum.fuel_cost_pln, 0, 'zł')}
-            sub={sum.saved_pln !== null ? `${sum.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(sum.saved_pln), 0, 'zł')} · ${t('ok.')} ${fmt(sum.km_equivalent, 0, 'km')}` : t('brak średniego zużycia z jazd')} />
+          <Stat label={t('Koszt prądu')} value={fmt(sum.cost_pln, 2, 'zł')} sub={t('średnio {v}', { v: fmt(sum.avg_price_per_kwh, 2, 'zł/kWh') })} />
+          <Stat label={t('Ten zasięg na paliwie')} value={fmt(sum.fuel_cost_pln, 2, 'zł')}
+            sub={sum.saved_pln !== null ? `${sum.saved_pln >= 0 ? t('oszczędność') : t('drożej o')} ${fmt(Math.abs(saving(sum.fuel_cost_pln, sum.cost_pln) ?? 0), 2, 'zł')} · ${t('ok.')} ${fmt(sum.km_equivalent, 0, 'km')}` : t('brak średniego zużycia z jazd')} />
         </div>
       )}
       <ChargesChart period={period} onPick={setPeriod} />
@@ -105,7 +105,7 @@ export default function Charges() {
                   <td data-label={t('+ zasięg')}>{fmt(c.range_added_km, 0, 'km')}</td>
                   <td data-label={t('Moc / czas')}>{fmt(c.max_power_kw, 0, 'kW')} <span className="muted">· {fmtDuration(c.duration_min)}</span></td>
                   <td data-label={t('Koszt')}><CostCell c={c} onSaved={() => { reload(); reloadSum(); }} /></td>
-                  <td data-label={t('Paliwo')} title={c.km_equivalent ? t('tyle kosztowałoby paliwo na {v}', { v: fmt(c.km_equivalent, 0, 'km') }) : undefined}>{fmt(c.fuel_cost_pln, 0, 'zł')}</td>
+                  <td data-label={t('Paliwo')} title={c.km_equivalent ? t('tyle kosztowałoby paliwo na {v}', { v: fmt(c.km_equivalent, 0, 'km') }) : undefined}>{fmt(c.fuel_cost_pln, 2, 'zł')}</td>
                 </tr>
               ))}
             </tbody>

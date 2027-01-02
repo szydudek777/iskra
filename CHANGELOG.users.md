@@ -2,6 +2,12 @@
 
 Historia zmian dla użytkowników aplikacji. Tylko to, co widać i co się przydaje, bez spraw serwera, wdrożenia i administratora. Pełna historia jest w CHANGELOG.md. Wersji bez zmian dla użytkowników tu nie ma.
 
+## [0.66.1] - 2027-01-02
+
+### Poprawki
+- Koszty prądu, paliwa i oszczędność widzisz teraz wszędzie co do grosza, więc kwoty na ekranie się zgadzają.
+- Liczby na wykresach jazd i ładowań nie nachodzą już na siebie na telefonie.
+
 ## [0.65.2] - 2026-12-29
 
 ### Poprawki

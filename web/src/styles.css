@@ -847,3 +847,6 @@ dialog.confirm[open]::backdrop { animation: fade .2s ease-out; }
 .cars-choice input { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; accent-color: #8E7BFF; }
 .cars-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); column-gap: 16px; margin-left: 32px; max-height: 300px; overflow-y: auto; }
 .cars-cell { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Wartości nad parami słupków (BarLabels): pojawiają się, gdy słupki już urosły, i nie zasłaniają kliknięć */
+.bar-labels { pointer-events: none; animation: skel-in .3s ease-out 1.2s backwards; }
