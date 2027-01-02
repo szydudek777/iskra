@@ -1,5 +1,6 @@
 import { MOTION } from '../motion';
-import { Bar, BarChart, CartesianGrid, LabelList, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import BarLabels from './BarLabels';
 import { Pending, SkelSection } from './Loading';
 import { useApi } from '../hooks';
 import { useVinPath } from '../vehicle';
@@ -11,7 +12,6 @@ interface Point { start: string; charges: number; energy_added_kwh: number; dc_k
 interface Series { bucket: 'day' | 'month'; data: Point[] }
 
 const axis = { stroke: '#A8AEDA', fontSize: 12 };
-const label = (v: unknown) => (Number(v) > 0 ? fmt(Number(v), 0) : '');
 const dayName = (d: string, long = false) =>
   new Date(`${d}T12:00:00`).toLocaleDateString(locale(), long ? { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' });
 
@@ -42,7 +42,7 @@ export default function ChargesChart({ period, onPick, table = false }: { period
       {any && (
         <div className="card chart">
           <ResponsiveContainer>
-            <BarChart data={rows} margin={{ top: 22, right: 4, left: 0, bottom: 0 }} barGap={daily ? 1 : 3}>
+            <BarChart data={rows} margin={{ top: 30, right: 4, left: 0, bottom: 0 }} barGap={daily ? 1 : 3}>
               <defs><linearGradient id="g-kwh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8E7BFF" /><stop offset="1" stopColor="#4F6BFF" /></linearGradient></defs>
               <CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
               <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={8} />
@@ -51,13 +51,11 @@ export default function ChargesChart({ period, onPick, table = false }: { period
               <Tooltip cursor={{ fill: 'rgba(255,255,255,.05)' }} contentStyle={{ background: 'rgba(16,21,52,.95)', border: '1px solid rgba(255,255,255,.13)', borderRadius: 12 }}
                 labelFormatter={(_l, p) => (p?.[0] ? `${long(p[0].payload.start)} · ${p[0].payload.charges} ${plural(p[0].payload.charges, ['ładowanie', 'ładowania', 'ładowań'], ['charge', 'charges'])}` : '')} />
               <Bar isAnimationActive={MOTION} yAxisId="kwh" dataKey="kwh" name={t('Dodana energia (kWh)')} fill="url(#g-kwh)" radius={[6, 6, 0, 0]}
-                onClick={pick} style={onPick ? { cursor: 'pointer' } : undefined}>
-                {labels && <LabelList dataKey="kwh" position="top" fill="#E6E9FF" fontSize={narrow || daily ? 10 : 11} formatter={label} />}
-              </Bar>
+                onClick={pick} style={onPick ? { cursor: 'pointer' } : undefined} />
               <Bar isAnimationActive={MOTION} yAxisId="pln" dataKey="pln" name={t('Koszt (zł)')} fill="#6EE7FF" radius={[6, 6, 0, 0]}
-                onClick={pick} style={onPick ? { cursor: 'pointer' } : undefined}>
-                {labels && <LabelList dataKey="pln" position="top" fill="#6EE7FF" fontSize={narrow || daily ? 10 : 11} formatter={label} />}
-              </Bar>
+                onClick={pick} style={onPick ? { cursor: 'pointer' } : undefined} />
+              {labels && <BarLabels rows={rows} gap={daily ? 1 : 3} fontSize={narrow || daily ? 10 : 11}
+                series={[{ key: 'kwh', axis: 'kwh', fill: '#E6E9FF' }, { key: 'pln', axis: 'pln', fill: '#6EE7FF' }]} />}
               <Legend wrapperStyle={{ fontSize: 13 }} />
             </BarChart>
           </ResponsiveContainer>
